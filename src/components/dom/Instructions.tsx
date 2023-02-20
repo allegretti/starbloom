@@ -4,7 +4,7 @@ import {
   InstructionsStyle2,
   InstructionsStyle3,
   InstructionsStyle7,
-} from '@/components/dom/Instructions.style'
+} from '@/components/dom/Instructions.style';
 export default function Instructions({ children }) {
   return (
     <InstructionsStyle style={{ maxWidth: 'calc(100% - 28px)' }}>
@@ -26,5 +26,5 @@ export default function Instructions({ children }) {
         <InstructionsStyle7>/Logo</InstructionsStyle7>
       </InstructionsStyle2>
     </InstructionsStyle>
-  )
+  );
 }

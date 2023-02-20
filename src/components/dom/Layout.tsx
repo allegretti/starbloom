@@ -1,17 +1,17 @@
-import { LayoutStyle } from '@/components/dom/Layout.style'
-import { useRef, forwardRef, useImperativeHandle } from 'react'
+import { LayoutStyle } from '@/components/dom/Layout.style';
+import { useRef, forwardRef, useImperativeHandle } from 'react';
 
 const Layout = forwardRef(({ children, ...props }, ref) => {
-  const localRef = useRef()
+  const localRef = useRef();
 
-  useImperativeHandle(ref, () => localRef.current)
+  useImperativeHandle(ref, () => localRef.current);
 
   return (
     <LayoutStyle {...props} ref={localRef}>
       {children}
     </LayoutStyle>
-  )
-})
-Layout.displayName = 'Layout'
+  );
+});
+Layout.displayName = 'Layout';
 
-export default Layout
+export default Layout;

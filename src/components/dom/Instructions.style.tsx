@@ -1,4 +1,4 @@
-import styled from 'styled-components'
+import styled from 'styled-components';
 
 export const InstructionsStyle = styled.div`
   position: absolute;
@@ -26,7 +26,7 @@ export const InstructionsStyle = styled.div`
   --tw-translate-x: -50%;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
     skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-`
+`;
 
 export const InstructionsStyle1 = styled.p`
   display: none;
@@ -34,18 +34,18 @@ export const InstructionsStyle1 = styled.p`
   @media (min-width: 768px) {
     display: block;
   }
-`
+`;
 
 export const InstructionsStyle2 = styled.div`
   letter-spacing: 0.05em;
-`
+`;
 
 export const InstructionsStyle3 = styled.span`
   --tw-text-opacity: 1;
   color: rgb(187 247 208 / var(--tw-text-opacity));
-`
+`;
 
 export const InstructionsStyle7 = styled.span`
   --tw-text-opacity: 1;
   color: rgb(254 202 202 / var(--tw-text-opacity));
-`
+`;

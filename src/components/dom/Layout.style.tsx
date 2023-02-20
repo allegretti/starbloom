@@ -1,4 +1,4 @@
-import styled from 'styled-components'
+import styled from 'styled-components';
 
 export const LayoutStyle = styled.div`
   position: absolute;
@@ -12,4 +12,4 @@ export const LayoutStyle = styled.div`
   background-color: rgb(24 24 27 / var(--tw-bg-opacity));
   --tw-text-opacity: 1;
   color: rgb(249 250 251 / var(--tw-text-opacity));
-`
+`;
