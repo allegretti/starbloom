@@ -1,3 +1,39 @@
-# node-garden
+# Node Garden
 
-This project was bootstrapped with [`create-r3f-app`](https://github.com/utsuboco/create-r3f-app)
+Interactive 3D structural visualization of Node projects.
+Created by [Daniel Allegretti](https://www.github.com/allegretti). Original idea by Juan Bernabó.
+
+## Index
+
+// TODO: index
+
+## Features?
+
+// TODO: features descriptions
+
+## How to use?
+
+// TODO: installation instructions
+
+## Contribute
+
+### Stack
+
+// TODO: stack list
+
+### Scripts
+
+// TODO: scripts information
+
+### Roadmap
+
+- Add Unit tests;
+- Load and parse package file;
+- Load different 3D models for each file type;
+- Load a different 3D model (or an always camera-looking panel) for each library;
+- Lines showing application dependencies;
+- ...
+
+### Boilerplate
+
+This project was bootstrapped with [`create-r3f-app`](https://github.com/utsuboco/create-r3f-app). See [pmndrs/react-three-next](https://github.com/pmndrs/react-three-next) for more information.
