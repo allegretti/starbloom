@@ -1,9 +1,10 @@
-import Head from 'next/head'
+import Head from 'next/head';
 
-const titleDefault = 'React Three Next Starter'
-const url = 'https://react-three-next.vercel.app/'
-const description = 'The easiest and fastest way to create a 3D website using React Three Fiber and NextJS'
-const author = 'Author'
+const titleDefault = 'Node Garden';
+const url = 'https://github.com/allegretti/node-garden/';
+const description = 'Interactive 3D structural visualization of Node projects.';
+const author = 'Daniel Allegretti';
+const keywords = ['Node', 'Software Health Check', 'Software Visualization', 'Software Engineering', 'Data Science'];
 
 export default function Header({ title = titleDefault }) {
   return (
@@ -19,10 +20,7 @@ export default function Header({ title = titleDefault }) {
       {/* Search Engine Optimization Meta Tags */}
       <title>{title}</title>
       <meta name='description' content={description} />
-      <meta
-        name='keywords'
-        content='Software Engineer,Product Manager,Project Manager,Data Scientist,Computer Scientist'
-      />
+      <meta name='keywords' content={keywords.join(', ')} />
       <meta name='robots' content='index,follow' />
       <meta name='distribution' content='web' />
       {/* 
@@ -55,7 +53,7 @@ export default function Header({ title = titleDefault }) {
         documentation: https://dev.twitter.com/cards/getting-started
         Be sure validate your Twitter card markup on the documentation site. */}
       <meta name='twitter:card' content='summary' />
-      <meta name='twitter:site' content='@onirenaud' />
+      <meta name='twitter:site' content='@gnorto' />
     </Head>
-  )
+  );
 }
