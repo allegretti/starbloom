@@ -1,15 +1,12 @@
 import styled from 'styled-components';
 
-export const InstructionsStyle = styled.div`
+export const InstructionsWrapper = styled.div`
   position: absolute;
   max-width: 32rem;
-  padding-left: 2.5rem;
-  padding-right: 2.5rem;
-  padding-top: 2rem;
-  padding-bottom: 2rem;
+  padding: 2rem 2.5rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
-  --tw-bg-opacity: 1;
+  --tw-bg-opacity: 0.75;
   background-color: rgb(39 39 42 / var(--tw-bg-opacity));
   border-radius: 0.5rem;
   --tw-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
@@ -28,7 +25,7 @@ export const InstructionsStyle = styled.div`
     skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 `;
 
-export const InstructionsStyle1 = styled.p`
+export const InstructionsChildrenWrapper = styled.p`
   display: none;
   margin-bottom: 2rem;
   @media (min-width: 768px) {
@@ -36,16 +33,16 @@ export const InstructionsStyle1 = styled.p`
   }
 `;
 
-export const InstructionsStyle2 = styled.div`
+export const InstructionsContentWrapper = styled.div`
   letter-spacing: 0.05em;
 `;
 
-export const InstructionsStyle3 = styled.span`
+export const InstructionsHighlight = styled.span`
   --tw-text-opacity: 1;
   color: rgb(187 247 208 / var(--tw-text-opacity));
 `;
 
-export const InstructionsStyle7 = styled.span`
+export const InstructionsError = styled.span`
   --tw-text-opacity: 1;
   color: rgb(254 202 202 / var(--tw-text-opacity));
 `;

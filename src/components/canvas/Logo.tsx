@@ -13,20 +13,22 @@ export default function Logo({ route, ...props }) {
   useCursor(hovered);
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
-    mesh.current.rotation.y = 0.5 * t;
+    mesh.current.rotation.y += (hovered ? 2 : 0.5) * delta;
   });
+
+  const color = hovered ? '#73d3ff' : '#1fb2f5';
 
   return (
     <group ref={mesh} {...props}>
       {/* @ts-ignore */}
-      <Line worldUnits points={points} color='#1fb2f5' lineWidth={0.15} />
+      <Line worldUnits points={points} color={color} lineWidth={0.15} />
       {/* @ts-ignore */}
-      <Line worldUnits points={points} color='#1fb2f5' lineWidth={0.15} rotation={[0, 0, 1]} />
+      <Line worldUnits points={points} color={color} lineWidth={0.15} rotation={[0, 0, 1]} />
       {/* @ts-ignore */}
-      <Line worldUnits points={points} color='#1fb2f5' lineWidth={0.15} rotation={[0, 0, -1]} />
+      <Line worldUnits points={points} color={color} lineWidth={0.15} rotation={[0, 0, -1]} />
       <mesh onClick={() => router.push(route)} onPointerOver={() => hover(true)} onPointerOut={() => hover(false)}>
         <sphereGeometry args={[0.55, 64, 64]} />
-        <meshPhysicalMaterial roughness={0} color={hovered ? 'hotpink' : '#1fb2f5'} />
+        <meshPhysicalMaterial roughness={0} color={color} />
       </mesh>
     </group>
   );

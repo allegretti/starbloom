@@ -4,16 +4,17 @@ export default function Camera({ ...props }) {
   // Everything defined in here will persist between route changes, only children are swapped
   return (
     <PerspectiveCamera
+      makeDefault
       key={undefined}
+      position={[0, 0, 25]}
       onPointerMissed={undefined}
       view={undefined}
       quaternion={undefined}
       attach={undefined}
       args={undefined}
       onUpdate={undefined}
-      position={undefined}
       up={undefined}
-      scale={undefined}
+      scale={1}
       rotation={undefined}
       matrix={undefined}
       layers={undefined}
