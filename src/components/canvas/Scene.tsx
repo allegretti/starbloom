@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Preload } from '@react-three/drei';
+import { OrbitControls, Preload, Stars } from '@react-three/drei';
 import { Perf } from 'r3f-perf';
 
 import Camera from './Camera';
@@ -7,14 +7,16 @@ import Camera from './Camera';
 export default function Scene({ children, ...props }) {
   // Everything defined in here will persist between route changes, only children are swapped
   return (
-    <Canvas {...props}>
+    <Canvas shadows {...props}>
       <Perf />
       <Camera {...props} />
-      <directionalLight intensity={0.75} />
+      <directionalLight intensity={1} />
       <ambientLight intensity={0.75} />
-      {children}
+      <pointLight position={[10, 10, 10]} />
       <Preload all />
       <OrbitControls />
+      <Stars radius={100} depth={50} count={500} factor={4} saturation={0} fade speed={1} />
+      {children}
     </Canvas>
   );
 }
