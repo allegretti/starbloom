@@ -21,49 +21,58 @@ export default function Logo({ route, ...props }) {
 
   return (
     <group ref={mesh} {...props}>
-      <group position={[2, -2, 1.125]}>
-        {/* @ts-ignore */}
-        <Text color='white' anchorX='center' anchorY='middle'>
-          React
-        </Text>
-        {/* @ts-ignore */}
-        <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>
-          <meshStandardMaterial color={colorDark} metalness={0.75} roughness={0.75} />
-        </Box>
-      </group>
-
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={colorDark} lineWidth={0.15} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={color} lineWidth={0.075} position={[0, 0, 0.2]} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={color} lineWidth={0.075} position={[0, 0, -0.2]} />
-
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={colorDark} lineWidth={0.15} rotation={[0, 0, 1]} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, 1]} position={[0, 0, 0.2]} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, 1]} position={[0, 0, -0.2]} />
-
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={colorDark} lineWidth={0.15} rotation={[0, 0, -1]} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, -1]} position={[0, 0, 0.2]} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, -1]} position={[0, 0, -0.2]} />
-
-      <mesh onClick={() => router.push(route)} onPointerOver={() => hover(true)} onPointerOut={() => hover(false)}>
-        <sphereGeometry args={[0.55, 64, 64]} />
-        <meshPhysicalMaterial roughness={0.75} color={color} />
-      </mesh>
-
-      {hovered && (
-        <>
+      <group key={'logo'}>
+        <group position={[2, -2, 1.125]}>
           {/* @ts-ignore */}
-          <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />
-        </>
-      )}
+          <Text color='white' anchorX='center' anchorY='middle'>
+            React
+          </Text>
+          {/* @ts-ignore */}
+          <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>
+            <meshStandardMaterial color={colorDark} metalness={0.75} roughness={0.75} />
+          </Box>
+        </group>
+
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={colorDark} lineWidth={0.15} />
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={color} lineWidth={0.075} position={[0, 0, 0.2]} />
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={color} lineWidth={0.075} position={[0, 0, -0.2]} />
+
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={colorDark} lineWidth={0.15} rotation={[0, 0, 1]} />
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, 1]} position={[0, 0, 0.2]} />
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, 1]} position={[0, 0, -0.2]} />
+
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={colorDark} lineWidth={0.15} rotation={[0, 0, -1]} />
+        {/* @ts-ignore */}
+        <Line worldUnits points={points} color={color} lineWidth={0.075} rotation={[0, 0, -1]} position={[0, 0, 0.2]} />
+        {/* @ts-ignore */}
+        <Line
+          worldUnits
+          points={points}
+          color={color}
+          lineWidth={0.075}
+          rotation={[0, 0, -1]}
+          position={[0, 0, -0.2]}
+        />
+
+        <mesh onClick={() => router.push(route)} onPointerOver={() => hover(true)} onPointerOut={() => hover(false)}>
+          <sphereGeometry args={[0.55, 64, 64]} />
+          <meshPhysicalMaterial roughness={0.75} color={color} />
+        </mesh>
+
+        {hovered && (
+          <>
+            {/* @ts-ignore */}
+            <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />
+          </>
+        )}
+      </group>
     </group>
   );
 }
