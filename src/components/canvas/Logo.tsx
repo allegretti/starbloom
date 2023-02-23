@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame } from '@react-three/fiber';
-import { Line, useCursor } from '@react-three/drei';
+import { Text, Line, Box, Sparkles, useCursor } from '@react-three/drei';
 
 export default function Logo({ route, ...props }) {
   const router = useRouter();
@@ -21,6 +21,17 @@ export default function Logo({ route, ...props }) {
 
   return (
     <group ref={mesh} {...props}>
+      <group position={[2, -2, 1.125]}>
+        {/* @ts-ignore */}
+        <Text color='white' anchorX='center' anchorY='middle'>
+          React
+        </Text>
+        {/* @ts-ignore */}
+        <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>
+          <meshStandardMaterial color={colorDark} metalness={0.75} roughness={0.75} />
+        </Box>
+      </group>
+
       {/* @ts-ignore */}
       <Line worldUnits points={points} color={colorDark} lineWidth={0.15} />
       {/* @ts-ignore */}
