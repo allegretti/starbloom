@@ -57,6 +57,21 @@ export default function Logo({ route, ...props }) {
         <sphereGeometry args={[0.55, 64, 64]} />
         <meshPhysicalMaterial roughness={0.75} color={color} />
       </mesh>
+
+      {hovered && (
+        <>
+          {/* @ts-ignore */}
+          <Sparkles
+            count={100}
+            speed={1}
+            opacity={1}
+            // color={}
+            // size={}
+            scale={10}
+            noise={1}
+          />
+        </>
+      )}
     </group>
   );
 }
