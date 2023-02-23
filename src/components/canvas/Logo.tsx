@@ -61,15 +61,7 @@ export default function Logo({ route, ...props }) {
       {hovered && (
         <>
           {/* @ts-ignore */}
-          <Sparkles
-            count={100}
-            speed={1}
-            opacity={1}
-            // color={}
-            // size={}
-            scale={10}
-            noise={1}
-          />
+          <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />
         </>
       )}
     </group>
