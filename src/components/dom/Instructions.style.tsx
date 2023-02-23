@@ -41,8 +41,3 @@ export const InstructionsHighlight = styled.span`
   --tw-text-opacity: 1;
   color: rgb(187 247 208 / var(--tw-text-opacity));
 `;
-
-export const InstructionsError = styled.span`
-  --tw-text-opacity: 1;
-  color: rgb(254 202 202 / var(--tw-text-opacity));
-`;
