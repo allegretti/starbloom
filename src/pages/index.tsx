@@ -5,7 +5,7 @@ import Instructions from '@/components/dom/Instructions';
 // WARNING ! errors might get obfuscated by using dynamic import.
 // If something goes wrong go back to a static import to show the error.
 // https://github.com/pmndrs/react-three-next/issues/49
-const Logo = dynamic(() => import('@/components/canvas/Logo'), { ssr: false });
+const Tree = dynamic(() => import('@/components/canvas/Tree'), { ssr: false });
 
 // Dom components go here
 export default function Page(props) {
@@ -23,7 +23,7 @@ export default function Page(props) {
 // Canvas components go here
 // It will receive same props as the Page component (from getStaticProps, etc.)
 // @ts-ignore
-Page.canvas = (props) => <Logo scale={0.5} route='/blob' position-y={-4} />;
+Page.canvas = (props) => <Tree scale={0.5} route='/blob' position-y={-4} />;
 
 export async function getStaticProps() {
   return { props: { title: 'Node Garden' } };
