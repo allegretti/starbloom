@@ -21,6 +21,11 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 
 // TODO: stack list
 
+- React
+- Three
+- Nx
+- Ink
+
 ### Scripts
 
 // TODO: scripts information
