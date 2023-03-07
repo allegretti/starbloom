@@ -1,6 +1,6 @@
 # Node Garden
 
-Interactive 3D structural visualization of Node projects.
+Three dimensional structural interactive visualization of Node projects.
 Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an original idea by by Juan Bernabó.
 
 ## Index
