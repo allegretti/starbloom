@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame } from '@react-three/fiber';
