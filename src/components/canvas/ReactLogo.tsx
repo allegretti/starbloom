@@ -1,6 +1,4 @@
-import * as THREE from 'three';
-import { useMemo } from 'react';
-import { Text, Line, Box, Sparkles, useCursor } from '@react-three/drei';
+import { Text, Box, Sparkles, useCursor } from '@react-three/drei';
 
 type ReactLogoProps = {
   hovered: boolean;
@@ -9,8 +7,6 @@ type ReactLogoProps = {
 };
 
 export default function ReactLogo({ hovered, onClickHandler, setHoveredHandler }: ReactLogoProps) {
-  const points = useMemo(() => new THREE.EllipseCurve(0, 0, 3, 1.15, 0, 2 * Math.PI, false, 0).getPoints(50), []);
-
   useCursor(hovered);
 
   const primaryColor = hovered ? '#3da9db' : 'rgb(2, 153, 222)';
@@ -29,61 +25,25 @@ export default function ReactLogo({ hovered, onClickHandler, setHoveredHandler }
         </Box>
       </group>
 
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={secondaryColor} lineWidth={0.15} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={primaryColor} lineWidth={0.075} position={[0, 0, 0.2]} />
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={primaryColor} lineWidth={0.075} position={[0, 0, -0.2]} />
-
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={secondaryColor} lineWidth={0.15} rotation={[0, 0, 1]} />
-      {/* @ts-ignore */}
-      <Line
-        worldUnits
-        points={points}
-        color={primaryColor}
-        lineWidth={0.075}
-        rotation={[0, 0, 1]}
-        position={[0, 0, 0.2]}
-      />
-      {/* @ts-ignore */}
-      <Line
-        worldUnits
-        points={points}
-        color={primaryColor}
-        lineWidth={0.075}
-        rotation={[0, 0, 1]}
-        position={[0, 0, -0.2]}
-      />
-
-      {/* @ts-ignore */}
-      <Line worldUnits points={points} color={secondaryColor} lineWidth={0.15} rotation={[0, 0, -1]} />
-      {/* @ts-ignore */}
-      <Line
-        worldUnits
-        points={points}
-        color={primaryColor}
-        lineWidth={0.075}
-        rotation={[0, 0, -1]}
-        position={[0, 0, 0.2]}
-      />
-      {/* @ts-ignore */}
-      <Line
-        worldUnits
-        points={points}
-        color={primaryColor}
-        lineWidth={0.075}
-        rotation={[0, 0, -1]}
-        position={[0, 0, -0.2]}
-      />
+      <mesh scale={[1, 0.4, 1]}>
+        <torusGeometry args={[3, 0.15, 16, 128]} />
+        <meshStandardMaterial roughness={0.75} color={primaryColor} />
+      </mesh>
+      <mesh scale={[1, 0.4, 1]} rotation={[0, 0, 1]}>
+        <torusGeometry args={[3, 0.15, 16, 128]} />
+        <meshStandardMaterial roughness={0.75} color={primaryColor} />
+      </mesh>
+      <mesh scale={[1, 0.4, 1]} rotation={[0, 0, -1]}>
+        <torusGeometry args={[3, 0.15, 16, 128]} />
+        <meshStandardMaterial roughness={0.75} color={primaryColor} />
+      </mesh>
 
       <mesh
         onClick={() => onClickHandler()}
         onPointerOver={() => setHoveredHandler(true)}
         onPointerOut={() => setHoveredHandler(false)}>
         <sphereGeometry args={[0.55, 64, 64]} />
-        <meshPhysicalMaterial roughness={0.75} color={primaryColor} />
+        <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
 
       {hovered && (
