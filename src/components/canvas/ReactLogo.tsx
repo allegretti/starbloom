@@ -1,4 +1,4 @@
-import { Text, Box, Sparkles, useCursor } from '@react-three/drei';
+import { Text, Box, Sparkles, useCursor, Billboard } from '@react-three/drei';
 
 type ReactLogoProps = {
   hovered: boolean;
@@ -14,15 +14,18 @@ export default function ReactLogo({ hovered, onClickHandler, setHoveredHandler }
 
   return (
     <group key={'logo'}>
-      <group position={[2, -2, 1.125]}>
+      <group position={[2, -2, 1.75]}>
         {/* @ts-ignore */}
-        <Text color='white' anchorX='center' anchorY='middle'>
-          React
-        </Text>
-        {/* @ts-ignore */}
-        <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>
-          <meshStandardMaterial color={secondaryColor} metalness={0.75} roughness={0.75} />
-        </Box>
+        <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
+          {/* @ts-ignore */}
+          <Text color='white' anchorX='center' anchorY='middle'>
+            React
+          </Text>
+          {/* @ts-ignore */}
+          <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>
+            <meshStandardMaterial color={secondaryColor} metalness={0.75} roughness={0.75} />
+          </Box>
+        </Billboard>
       </group>
 
       <mesh scale={[1, 0.4, 1]}>

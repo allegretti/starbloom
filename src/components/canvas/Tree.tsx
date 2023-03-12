@@ -10,7 +10,7 @@ export default function Logo({ route, ...props }) {
   const [hoveredLogo, setHoveredLogo] = useState(false);
 
   useFrame((state, delta) => {
-    mesh.current.rotation.y += (hoveredLogo ? 2 : 0.5) * delta;
+    // mesh.current.rotation.y += (hoveredLogo ? 2 : 0.5) * delta;
   });
 
   return (
