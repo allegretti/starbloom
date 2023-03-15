@@ -22,7 +22,8 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 // TODO: stack list
 
 - React
-- Three
+- Three (react-three-fiber)
+- [drei](https://github.com/pmndrs/drei)
 - Nx
 - Ink
 
