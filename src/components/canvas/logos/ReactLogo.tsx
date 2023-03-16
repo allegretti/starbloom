@@ -1,25 +1,35 @@
 import { Text, Box, Sparkles, useCursor, Billboard } from '@react-three/drei';
 
 type ReactLogoProps = {
+  label: string;
+  position?: any;
+  scale?: number;
   hovered: boolean;
   onClickHandler: () => void;
   setHoveredHandler: (boolean) => void;
 };
 
-export default function ReactLogo({ hovered, onClickHandler, setHoveredHandler }: ReactLogoProps) {
+export default function ReactLogo({
+  label,
+  hovered,
+  onClickHandler,
+  setHoveredHandler,
+  position = [0, 0, 0],
+  scale = 1,
+}: ReactLogoProps) {
   useCursor(hovered);
 
   const primaryColor = hovered ? '#3da9db' : 'rgb(2, 153, 222)';
   const secondaryColor = hovered ? '#4ec7ff' : 'rgb(2, 118, 172)';
 
   return (
-    <group key={'logo'}>
+    <group key={'logo'} position={position} scale={scale}>
       <group position={[2, -2, 1.75]}>
         {/* @ts-ignore */}
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
           {/* @ts-ignore */}
           <Text color='white' anchorX='center' anchorY='middle'>
-            React
+            {label}
           </Text>
           {/* @ts-ignore */}
           <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>

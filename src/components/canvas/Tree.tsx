@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame } from '@react-three/fiber';
 
-import ReactLogo from './ReactLogo';
+import ReactLogo from './logos/ReactLogo';
 
 export default function Logo({ route, ...props }) {
   const router = useRouter();
@@ -15,7 +15,45 @@ export default function Logo({ route, ...props }) {
 
   return (
     <group ref={mesh} {...props}>
-      <ReactLogo hovered={hoveredLogo} onClickHandler={() => router.push(route)} setHoveredHandler={setHoveredLogo} />
+      <ReactLogo
+        label='react'
+        hovered={hoveredLogo}
+        onClickHandler={() => router.push(route)}
+        setHoveredHandler={setHoveredLogo}
+        position={[0, 0, 0]}
+      />
+      <ReactLogo
+        label='react-query'
+        hovered={hoveredLogo}
+        onClickHandler={() => router.push(route)}
+        setHoveredHandler={setHoveredLogo}
+        position={[20, 0, 0]}
+        scale={0.5}
+      />
+      <ReactLogo
+        label='react-vitualize'
+        hovered={hoveredLogo}
+        onClickHandler={() => router.push(route)}
+        setHoveredHandler={setHoveredLogo}
+        position={[-20, 0, 0]}
+        scale={0.5}
+      />
+      <ReactLogo
+        label='react-testing-tools'
+        hovered={hoveredLogo}
+        onClickHandler={() => router.push(route)}
+        setHoveredHandler={setHoveredLogo}
+        position={[0, 0, 20]}
+        scale={0.5}
+      />
+      <ReactLogo
+        label='react-is'
+        hovered={hoveredLogo}
+        onClickHandler={() => router.push(route)}
+        setHoveredHandler={setHoveredLogo}
+        position={[0, 0, -20]}
+        scale={0.5}
+      />
     </group>
   );
 }
