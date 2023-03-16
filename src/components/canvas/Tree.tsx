@@ -27,7 +27,7 @@ export default function Logo({ route, ...props }) {
         hovered={hoveredLogo}
         onClickHandler={() => router.push(route)}
         setHoveredHandler={setHoveredLogo}
-        position={[20, 0, 0]}
+        position={[10, -5, 0]}
         scale={0.5}
       />
       <ReactLogo
@@ -35,7 +35,7 @@ export default function Logo({ route, ...props }) {
         hovered={hoveredLogo}
         onClickHandler={() => router.push(route)}
         setHoveredHandler={setHoveredLogo}
-        position={[-20, 0, 0]}
+        position={[-10, -5, 0]}
         scale={0.5}
       />
       <ReactLogo
@@ -43,7 +43,7 @@ export default function Logo({ route, ...props }) {
         hovered={hoveredLogo}
         onClickHandler={() => router.push(route)}
         setHoveredHandler={setHoveredLogo}
-        position={[0, 0, 20]}
+        position={[0, -5, 10]}
         scale={0.5}
       />
       <ReactLogo
@@ -51,7 +51,7 @@ export default function Logo({ route, ...props }) {
         hovered={hoveredLogo}
         onClickHandler={() => router.push(route)}
         setHoveredHandler={setHoveredLogo}
-        position={[0, 0, -20]}
+        position={[0, -5, -10]}
         scale={0.5}
       />
     </group>
