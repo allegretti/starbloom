@@ -26,6 +26,7 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 - [drei](https://github.com/pmndrs/drei)
 - Nx
 - Ink
+- Jest
 
 ### Scripts
 
