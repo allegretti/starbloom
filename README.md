@@ -27,6 +27,7 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 - Nx
 - Ink
 - Jest
+- react testing library
 
 ### Scripts
 
