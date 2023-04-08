@@ -28,6 +28,9 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 - Ink
 - Jest
 - react testing library
+- node
+- yarn
+- npm (package)
 
 ### Scripts
 
