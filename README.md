@@ -38,6 +38,7 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 
 ### Roadmap
 
+- Layout
 - Add Unit tests;
 - Load and parse package file;
 - Load different 3D models for each file type;
