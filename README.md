@@ -31,6 +31,7 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 - node
 - yarn
 - npm (package)
+- Playwright
 
 ### Scripts
 
