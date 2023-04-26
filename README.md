@@ -39,9 +39,9 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 
 ### Roadmap
 
-- Layout
+- Layout;
 - Add Unit tests;
-- Create basic package model
+- Create basic package model;
 - Load and parse package file;
 - Load different 3D models for each file type;
 - Load a different 3D model (or an always camera-looking panel) for each library;
