@@ -39,7 +39,7 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 
 ### Roadmap
 
-- Layout;
+- Default theme (layout);
 - Add Unit tests;
 - Create basic package model;
 - Load and parse package file;
