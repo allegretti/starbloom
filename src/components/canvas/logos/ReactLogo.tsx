@@ -32,7 +32,7 @@ export default function ReactLogo({
             {label}
           </Text>
           {/* @ts-ignore */}
-          <Box args={[3, 1.25, 0.25]} position={[0, 0, -0.25]}>
+          <Box args={[0.5 * label.length + 0.5, 1.25, 0.25]} position={[0, 0, -0.25]}>
             <meshStandardMaterial color={secondaryColor} metalness={0.75} roughness={0.75} />
           </Box>
         </Billboard>
