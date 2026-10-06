@@ -22,9 +22,16 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 // TODO: stack list
 
 - React
-- Three
+- Three (react-three-fiber)
+- [drei](https://github.com/pmndrs/drei)
 - Nx
 - Ink
+- Jest
+- react testing library
+- node
+- yarn
+- npm (package)
+- Playwright
 
 ### Scripts
 
@@ -32,7 +39,9 @@ Created by [Daniel Allegretti](https://www.github.com/allegretti), based on an o
 
 ### Roadmap
 
+- Default theme (layout);
 - Add Unit tests;
+- Create basic package model;
 - Load and parse package file;
 - Load different 3D models for each file type;
 - Load a different 3D model (or an always camera-looking panel) for each library;
