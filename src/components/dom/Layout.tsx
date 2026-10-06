@@ -1,10 +1,14 @@
 import { LayoutStyle } from '@/components/dom/Layout.style';
-import { useRef, forwardRef, useImperativeHandle } from 'react';
+import { useRef, forwardRef, useImperativeHandle, HTMLAttributes } from 'react';
 
-const Layout = forwardRef(({ children, ...props }, ref) => {
-  const localRef = useRef();
+interface LayoutProps extends HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+}
 
-  useImperativeHandle(ref, () => localRef.current);
+const Layout = forwardRef<HTMLDivElement, LayoutProps>(({ children, ...props }, ref) => {
+  const localRef = useRef<HTMLDivElement>(null);
+
+  useImperativeHandle(ref, () => localRef.current as HTMLDivElement);
 
   return (
     <LayoutStyle {...props} ref={localRef}>

@@ -1,14 +1,18 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Preload, Stars } from '@react-three/drei';
-import { Perf } from 'r3f-perf';
+import { ReactNode } from 'react';
 
 import Camera from './Camera';
 
-export default function Scene({ children, ...props }) {
+interface SceneProps {
+  children: ReactNode;
+  [key: string]: unknown;
+}
+
+export default function Scene({ children, ...props }: SceneProps) {
   // Everything defined in here will persist between route changes, only children are swapped
   return (
     <Canvas shadows {...props}>
-      <Perf />
       <Camera {...props} />
       <directionalLight intensity={1} />
       <ambientLight intensity={0.75} />

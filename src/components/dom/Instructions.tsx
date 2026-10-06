@@ -4,7 +4,13 @@ import {
   InstructionsContentWrapper,
   InstructionsHighlight,
 } from '@/components/dom/Instructions.style';
-export default function Instructions({ children }) {
+import { ReactNode } from 'react';
+
+interface InstructionsProps {
+  children: ReactNode;
+}
+
+export default function Instructions({ children }: InstructionsProps) {
   return (
     <InstructionsWrapper style={{ maxWidth: 'calc(100% - 28px)' }}>
       <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>

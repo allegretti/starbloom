@@ -28,18 +28,18 @@
     "@types/node": "18.14.0",
     "@types/react": "17.0.43",
     "@types/styled-components": "5.1.26",
-    "autoprefixer": "10.4.12",
-    "babel-plugin-styled-components": "2.0.7",
+    "@types/three": "0.149.0",
+    "autoprefixer": "10.6.1",
+    "babel-plugin-styled-components": "2.3.0",
     "eslint": "8.33.0",
     "eslint-config-next": "13.1.6",
-    "eslint-config-prettier": "8.6.0",
+    "eslint-config-prettier": "10.1.8",
     "eslint-plugin-tailwind": "0.2.1",
     "file-loader": "6.2.0",
     "glslify": "7.1.1",
     "glslify-loader": "2.0.0",
-    "postcss": "8.4.21",
-    "prettier": "2.8.3",
-    "r3f-perf": "^7.1.2",
+    "postcss": "8.5.29",
+    "prettier": "3.9.9",
     "raw-loader": "4.0.2",
     "typescript": "4.9.5",
     "url-loader": "4.1.1"
@@ -53,5 +53,8 @@
     "export": "EXPORT=true next build && EXPORT=true next export",
     "analyze": "ANALYZE=true next build",
     "start": "next start"
+  },
+  "resolutions": {
+    "three-mesh-bvh": "0.5.22"
   }
 }

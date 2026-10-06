@@ -6,24 +6,33 @@
 import { addEffect, useFrame } from '@react-three/fiber';
 import Lenis from '@studio-freight/lenis';
 import { useEffect } from 'react';
-import { useRef } from 'react';
+import { useRef, ReactNode } from 'react';
 import * as THREE from 'three';
 
-const state = {
+interface ScrollState {
+  top: number;
+  progress: number;
+}
+
+const state: ScrollState = {
   top: 0,
   progress: 0,
 };
 
 const { damp } = THREE.MathUtils;
 
-export default function Scroll({ children }) {
-  const content = useRef(null);
-  const wrapper = useRef(null);
+interface ScrollProps {
+  children: ReactNode;
+}
+
+export default function Scroll({ children }: ScrollProps) {
+  const content = useRef<HTMLDivElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const lenis = new Lenis({
-      wrapper: wrapper.current,
-      content: content.current,
+      wrapper: wrapper.current ?? undefined,
+      content: content.current ?? undefined,
       duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // https://www.desmos.com/calculator/brs54l4xou
       direction: 'vertical', // vertical, horizontal
@@ -34,7 +43,7 @@ export default function Scroll({ children }) {
       infinite: false,
     });
 
-    lenis.on('scroll', ({ scroll, progress }) => {
+    lenis.on('scroll', ({ scroll, progress }: { scroll: number; progress: number }) => {
       state.top = scroll;
       state.progress = progress;
     });
@@ -67,7 +76,11 @@ export default function Scroll({ children }) {
   );
 }
 
-export const ScrollTicker = ({ smooth = 9999999 }) => {
+interface ScrollTickerProps {
+  smooth?: number;
+}
+
+export const ScrollTicker = ({ smooth = 9999999 }: ScrollTickerProps) => {
   useFrame(({ viewport, camera }, delta) => {
     camera.position.y = damp(camera.position.y, -state.progress * viewport.height, smooth, delta);
   });
