@@ -1,16 +1,6 @@
 import { Text, Box, Sparkles, useCursor, Billboard } from '@react-three/drei';
 import { useState } from 'react';
 
-/**
- * Props for the ReactLogo atom component.
- * Represents a single atom with nucleus, orbital rings, and text labels.
- * 
- * @interface ReactLogoProps
- * @property {string} label - Text to display on front/back labels
- * @property {[number, number, number]} [position=[0,0,0]] - 3D position [x, y, z] in scene
- * @property {number} [scale=1] - Uniform scale multiplier
- * @property {() => void} onClickHandler - Callback when atom is clicked
- */
 type ReactLogoProps = {
   label: string;
   position?: [number, number, number];
@@ -18,34 +8,6 @@ type ReactLogoProps = {
   onClickHandler: () => void;
 };
 
-/**
- * Atom visualization component - renders a stylized atom with:
- * - Front text label with background plate (Billboard facing camera)
- * - Back text label with background plate (Billboard facing camera)
- * - Three orthogonal torus rings representing electron orbitals (XY, YZ, XZ planes)
- * - Central sphere (nucleus) with click/hover interactions
- * - Sparkles effect on hover
- * 
- * Uses an invisible hit-box mesh (sphere) for reliable hit detection
- * instead of attaching events to the group or individual meshes.
- * 
- * The Billboard components ensure text always faces the camera regardless of atom rotation.
- * Torus rings are centered at origin with scale [1, 0.4, 1] for elliptical orbitals.
- * 
- * @component
- * @param {ReactLogoProps} props - Component props
- * @returns {JSX.Element} Group containing the complete atom visualization
- * 
- * @example
- * ```tsx
- * <ReactLogo
- *   label="react"
- *   position={[0, 0, 0]}
- *   scale={1}
- *   onClickHandler={() => router.push('/blob')}
- * />
- * ```
- */
 export default function ReactLogo({
   label,
   onClickHandler,
@@ -63,13 +25,12 @@ export default function ReactLogo({
   const handlePointerOut = () => setHovered(false);
   const handleClick = () => onClickHandler();
 
-  // Hit-box radius: covers nucleus (0.55) + torus rings (3.0) + text plates (~2.5)
-  // Using radius 4 to comfortably encompass the entire atom
+  // Hit-box radius covers nucleus (0.55), torus rings (3.0), text plates (~2.5)
   const HIT_BOX_RADIUS = 4;
 
   return (
     <group key={'logo'} position={position} scale={scale}>
-      {/* Invisible hit-box for reliable mouse interaction */}
+      {/* Invisible hit-box for reliable mouse interaction across entire atom */}
       <mesh
         visible={false}
         onPointerOver={handlePointerOver}
@@ -79,7 +40,7 @@ export default function ReactLogo({
         <meshBasicMaterial />
       </mesh>
 
-      {/* front text - positioned at positive Z, faces camera via Billboard */}
+      {/* Front text plate - positioned at +Z, Billboard faces camera */}
       <group position={[2, -2, 1.75]}>
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
           <Text color='white' anchorX='center' anchorY='middle'>
@@ -91,7 +52,7 @@ export default function ReactLogo({
         </Billboard>
       </group>
 
-      {/* back text - positioned at negative Z, also faces camera via Billboard */}
+      {/* Back text plate - positioned at -Z, Billboard faces camera */}
       <group position={[-1.75, -2, -1.75]}>
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
           <Text color='white' anchorX='center' anchorY='middle'>
@@ -103,30 +64,27 @@ export default function ReactLogo({
         </Billboard>
       </group>
 
-      {/* torus rings - centered at origin (atom center) */}
-      {/* XY plane - horizontal orbital */}
+      {/* Orbital rings - elliptical torus (scale [1, 0.4, 1]) with arbitrary orientations */}
       <mesh scale={[1, 0.4, 1]} rotation={[0, 0, Math.PI / 2]}>
         <torusGeometry args={[3, 0.15, 16, 128]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
-      {/* YZ plane - vertical orbital (rotated 90° on X axis) */}
       <mesh scale={[1, 0.4, 1]} rotation={[Math.PI / 4, Math.PI / 8, 0]}>
         <torusGeometry args={[3, 0.15, 16, 128]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
-      {/* XZ plane - depth orbital (rotated 90° on Z axis) */}
       <mesh scale={[1, 0.4, 1]} rotation={[0, Math.PI / 4, -Math.PI / 8]}>
         <torusGeometry args={[3, 0.15, 16, 128]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
 
-      {/* central sphere (nucleus) */}
+      {/* Central nucleus sphere */}
       <mesh>
         <sphereGeometry args={[0.55, 64, 64]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
 
-      {/* hover sparkles effect */}
+      {/* Hover sparkles effect */}
       {hovered && (
         <>
           <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />
