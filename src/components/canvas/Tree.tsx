@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
-import ReactLogo from './logos/ReactLogo';
+import { ReactLogo } from './NodeAtom';
 
 /**
  * Props for the Tree component.
