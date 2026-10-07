@@ -65,6 +65,11 @@ export default function NodeAtom({
   };
   const handleClick = () => onClickHandler();
 
+  // Sync back plate material opacity with camera angle
+  useEffect(() => {
+    backPlateMaterial.opacity = backPlateOpacity;
+  }, [backPlateMaterial, backPlateOpacity]);
+
   const HIT_BOX_RADIUS = 4;
 
   const displayLabel = label ?? '';
@@ -89,7 +94,6 @@ export default function NodeAtom({
       <BackPlate
         material={backPlateMaterial}
         label={label}
-        opacity={useAtomOpacity(yawDeg)}
         position={[-1.75, -2, -1.75]}
       />
 

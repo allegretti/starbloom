@@ -3,11 +3,10 @@ import { Text, Box, Billboard } from '@react-three/drei';
 interface BackPlateProps {
   material: THREE.Material;
   label: string;
-  opacity: number;
   position?: [number, number, number];
 }
 
-export default function BackPlate({ material, label, opacity, position = [-1.75, -2, -1.75] }: BackPlateProps) {
+export default function BackPlate({ material, label, position = [-1.75, -2, -1.75] }: BackPlateProps) {
   return (
     <group position={position}>
       <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
