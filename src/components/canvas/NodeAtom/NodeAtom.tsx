@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Text, Box, Billboard, Sparkles, useCursor } from '@react-three/drei';
@@ -44,20 +44,24 @@ export default function NodeAtom({
   const backPlateOpacity = useAtomOpacity(yawDeg);
   const materials = useAtomMaterials(mergedTheme);
 
+  // Create a unique back plate material per atom for independent opacity
+  const backPlateMaterial = useMemo(() => {
+    const mat = materials.backPlate.clone();
+    mat.transparent = true;
+    return mat;
+  }, [materials.backPlate]);
+
   useEffect(() => {
     updateMaterialsOnHover(materials, false);
-    materials.backPlate.opacity = backPlateOpacity;
-  }, [materials, backPlateOpacity]);
+  }, [materials]);
 
   const handlePointerOver = () => {
     setHovered(true);
     updateMaterialsOnHover(materials, true);
-    materials.backPlate.opacity = backPlateOpacity;
   };
   const handlePointerOut = () => {
     setHovered(false);
     updateMaterialsOnHover(materials, false);
-    materials.backPlate.opacity = backPlateOpacity;
   };
   const handleClick = () => onClickHandler();
 
@@ -83,9 +87,9 @@ export default function NodeAtom({
       />
 
       <BackPlate
-        material={materials.backPlate}
+        material={backPlateMaterial}
         label={label}
-        opacity={backPlateOpacity}
+        opacity={useAtomOpacity(yawDeg)}
         position={[-1.75, -2, -1.75]}
       />
 
