@@ -1,27 +1,52 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
+    /* Base Configuration */
+    "baseUrl": ".",                                    // Base directory for non-relative imports
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"]                                 // Path alias: @/components → src/components
     },
-    "target": "es5",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "noEmit": true,
-    "incremental": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "node",
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "resolveJsonModule": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "noPropertyAccessFromIndexSignature": true
+
+    /* Language & Environment */
+    "target": "es5",                                   // Output ES5 for broad browser support
+    "lib": [                                           // Library files to include
+      "dom",                                           // DOM APIs
+      "dom.iterable",                                  // Iterable DOM collections
+      "esnext"                                         // Latest ECMAScript features
+    ],
+    "allowJs": true,                                   // Allow JavaScript files in compilation
+    "skipLibCheck": true,                              // Skip type checking declaration files (faster)
+
+    /* Strict Type Checking (ENABLED FOR SAFETY) */
+    "strict": true,                                    // Enable all strict checks below
+    "noUncheckedIndexedAccess": true,                  // array[i] returns T | undefined (prevents runtime errors)
+    "noImplicitOverride": true,                        // Require 'override' keyword for overriding methods
+    "noPropertyAccessFromIndexSignature": true,        // obj['key'] vs obj.key distinction (catches typos)
+
+    /* Module System */
+    "module": "esnext",                                // Use ESNext module syntax
+    "moduleResolution": "node",                        // Node.js resolution strategy
+    "isolatedModules": true,                           // Ensure each file can be transpiled independently
+    "esModuleInterop": true,                           // Enable CommonJS/ESM interop (synthetic default imports)
+    "resolveJsonModule": true,                         // Allow importing JSON files
+
+    /* Output */
+    "noEmit": true,                                    // No .js output (Next.js handles compilation)
+    "forceConsistentCasingInFileNames": true,          // Enforce consistent casing in imports
+
+    /* Incremental Builds */
+    "incremental": true,                               // Cache compilation info (.tsbuildinfo)
+
+    /* JSX */
+    "jsx": "preserve"                                  // Keep JSX for Next.js/SWC to transform
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules"]
+
+  /* File Inclusion */
+  "include": [
+    "next-env.d.ts",                                   // Next.js types
+    "**/*.ts",                                         // All TypeScript files
+    "**/*.tsx"                                         // All TSX files
+  ],
+  "exclude": [
+    "node_modules"                                     // Exclude dependencies
+  ]
 }
