@@ -46,15 +46,18 @@ export default function NodeAtom({
 
   useEffect(() => {
     updateMaterialsOnHover(materials, false);
-  }, [materials]);
+    materials.backPlate.opacity = backPlateOpacity;
+  }, [materials, backPlateOpacity]);
 
   const handlePointerOver = () => {
     setHovered(true);
     updateMaterialsOnHover(materials, true);
+    materials.backPlate.opacity = backPlateOpacity;
   };
   const handlePointerOut = () => {
     setHovered(false);
     updateMaterialsOnHover(materials, false);
+    materials.backPlate.opacity = backPlateOpacity;
   };
   const handleClick = () => onClickHandler();
 

@@ -14,9 +14,7 @@ export default function BackPlate({ material, label, opacity, position = [-1.75,
         <Text color='white' anchorX='center' anchorY='middle'>
           {label}
         </Text>
-        <Box args={[0.5 * label.length + 0.5, 1.25, 0.25]} position={[0, 0, -0.25]}>
-          <primitive object={material} attach="material" />
-        </Box>
+        <Box args={[0.5 * label.length + 0.5, 1.25, 0.25]} position={[0, 0, -0.25]} material={material} />
       </Billboard>
     </group>
   );
