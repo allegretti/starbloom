@@ -76,7 +76,7 @@ export default function ReactLogo({
       </group>
 
       {/* back text - positioned at negative Z, also faces camera via Billboard */}
-      <group position={[-1.75, -2, -1.75]}>
+      <group>
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
           <Text color='white' anchorX='center' anchorY='middle'>
             {label}
@@ -89,17 +89,17 @@ export default function ReactLogo({
 
       {/* torus rings - centered at origin (atom center) */}
       {/* XY plane - horizontal orbital */}
-      <mesh scale={[1, 0.4, 1]}>
+      <mesh scale={[1, 0.5, 1]} rotation={[0, 0, Math.PI / 2]}>
         <torusGeometry args={[3, 0.15, 16, 128]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
       {/* YZ plane - vertical orbital (rotated 90° on X axis) */}
-      <mesh scale={[1, 0.4, 1]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh scale={[1, 0.5, 1]} rotation={[Math.PI / 4, Math.PI / 8, 0]}>
         <torusGeometry args={[3, 0.15, 16, 128]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
       {/* XZ plane - depth orbital (rotated 90° on Z axis) */}
-      <mesh scale={[1, 0.4, 1]} rotation={[0, 0, Math.PI / 2]}>
+      <mesh scale={[1, 0.5, 1]} rotation={[0, Math.PI / 4, -Math.PI / 8]}>
         <torusGeometry args={[3, 0.15, 16, 128]} />
         <meshStandardMaterial roughness={0.75} color={primaryColor} />
       </mesh>
