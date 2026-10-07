@@ -51,13 +51,43 @@ const logoPositions: LogoPosition[] = [
 ];
 
 /**
- * Main atom tree component - renders a static arrangement of ReactLogo atoms.
- * Unlike the original design, this version does NOT rotate the entire group.
- * Each atom is positioned statically in a tree formation.
+ * Connection line from parent to child atom.
+ * Straight white line using a thin cylinder mesh.
+ * 
+ * @component
+ * @param {{ from: [number, number, number]; to: [number, number, number] }} props
+ * @returns {JSX.Element} Straight line connecting two points
+ */
+function ConnectionLine({ from, to }: { from: [number, number, number]; to: [number, number, number] }) {
+  const start = new THREE.Vector3(from[0], from[1], from[2]);
+  const end = new THREE.Vector3(to[0], to[1], to[2]);
+  const direction = new THREE.Vector3().subVectors(end, start);
+  const distance = direction.length();
+  const midPoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+  
+  // Calculate rotation to align cylinder (Y-up) with direction
+  const quaternion = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.clone().normalize()
+  );
+  const euler = new THREE.Euler().setFromQuaternion(quaternion);
+  const rotation = [euler.x, euler.y, euler.z] as [number, number, number];
+  
+  return (
+    <mesh position={midPoint.toArray()} rotation={rotation}>
+      <cylinderGeometry args={[0.04, 0.04, distance, 8, 1, true]} />
+      <meshBasicMaterial color="white" transparent opacity={0.4} />
+    </mesh>
+  );
+}
+
+/**
+ * Main atom tree component - renders a static arrangement of ReactLogo atoms
+ * with connection lines from parent to children.
  * 
  * @component
  * @param {TreeProps} props - Component props
- * @returns {JSX.Element} Group containing positioned ReactLogo atoms
+ * @returns {JSX.Element} Group containing positioned ReactLogo atoms and connection lines
  * 
  * @example
  * ```tsx
@@ -67,8 +97,21 @@ const logoPositions: LogoPosition[] = [
 export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: TreeProps) {
   const router = useRouter();
 
+  const centerPos: [number, number, number] = [0, 0, 0];
+  const children = logoPositions.filter(p => p.label !== 'react');
+
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
+      {/* Connection lines from center to each child */}
+      {children.map((child) => (
+        <ConnectionLine
+          key={`connection-${child.label}`}
+          from={centerPos}
+          to={child.position}
+        />
+      ))}
+
+      {/* Atoms */}
       {logoPositions.map(({ label, position, scale: logoScale }) => (
         <ReactLogo
           key={label}
