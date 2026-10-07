@@ -7,10 +7,43 @@ import '@/styles/index.css';
 
 const Scene = dynamic(() => import('@/components/canvas/Scene'), { ssr: true });
 
+/**
+ * Page props interface for static generation.
+ * 
+ * @interface PageProps
+ * @property {string} title - Page title for SEO/meta tags
+ */
 interface PageProps {
   title: string;
 }
 
+/**
+ * Custom App component - integrates DOM layout with persistent 3D Canvas.
+ * 
+ * KEY PATTERN: Each page exports a `.canvas` static property returning 3D content.
+ * This component renders both:
+ * 1. DOM content: `<Component {...pageProps} />` (standard Next.js page)
+ * 2. 3D content: `<Scene>{Component.canvas(pageProps)}</Scene>` (persistent canvas)
+ * 
+ * Event handling:
+ * - Layout ref is shared as eventSource with Scene
+ * - Canvas has pointer-events-none to allow DOM events through
+ * - eventPrefix='client' normalizes event coordinates
+ * 
+ * @component
+ * @param {AppProps<PageProps>} props - Next.js App props with typed pageProps
+ * @returns {JSX.Element} App wrapper with Header, Layout, and conditional Scene
+ * 
+ * @example
+ * ```tsx
+ * // Page defines:
+ * Page.canvas = (props) => <Tree {...props} />
+ * 
+ * // _app renders:
+ * <Comp {...pageProps} />                    // DOM
+ * <Scene>{Comp.canvas(pageProps)}</Scene>    // 3D
+ * ```
+ */
 export default function App({ Component, pageProps }: AppProps<PageProps>) {
   const ref = useRef();
   // @ts-ignore - Next.js AppProps Component type issue

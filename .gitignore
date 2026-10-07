@@ -1,6 +1,9 @@
 # dependencies
 /node_modules
 
+# typescript build info
+*.tsbuildinfo
+
 # testing
 /coverage
 
