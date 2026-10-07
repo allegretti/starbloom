@@ -73,9 +73,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
         <ReactLogo
           key={label}
           label={label}
-          hovered={false}
           onClickHandler={() => router.push(route)}
-          setHoveredHandler={() => {}}
           position={position}
           scale={logoScale}
         />
