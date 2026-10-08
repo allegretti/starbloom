@@ -49,22 +49,11 @@ export default function NodeAtom({
   if (!backPlateMaterialRef.current) {
     const mat = materials.backPlate.clone();
     mat.transparent = true;
-    mat.opacity = 1;
+    mat.opacity = 0;
     mat.depthWrite = true;
     backPlateMaterialRef.current = mat;
   }
   const backPlateMaterial = backPlateMaterialRef.current!;
-
-  // Blinking state for back plate identification
-  const [blinkPhase, setBlinkPhase] = useState(0); // 0 = hidden, 1 = visible
-  const [blinkTime, setBlinkTime] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setBlinkPhase(prev => 1 - prev); // Toggle between 0 and 1
-    }, 1000); // 1 second interval
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     updateMaterialsOnHover(materials, false);
@@ -80,15 +69,9 @@ export default function NodeAtom({
   };
   const handleClick = () => onClickHandler();
 
-  // Apply blinking effect to back plate
-  useFrame(() => {
-    if (blinkPhase === 0) {
-      backPlateMaterial.opacity = 0;
-    } else {
-      backPlateMaterial.opacity = 1;
-    }
-    backPlateMaterial.needsUpdate = true;
-  });
+  // Force back plate material opacity to 0 (invisible)
+  backPlateMaterial.opacity = 0;
+  backPlateMaterial.needsUpdate = true;
 
   const HIT_BOX_RADIUS = 4;
 
