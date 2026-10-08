@@ -32,24 +32,39 @@ export default function NodeAtom({
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
-  const mergedTheme: ColorTheme = {
+  const mergedTheme = useMemo<ColorTheme>(() => ({
     primary: theme?.primary ?? primaryColor ?? '#3da9db',
     textBackground: theme?.textBackground ?? textBgColor ?? '#4ec7ff',
     hoverPrimary: theme?.hoverPrimary ?? theme?.primary,
     hoverTextBackground: theme?.hoverTextBackground ?? theme?.textBackground,
     connection: theme?.connection,
-  };
+  }), [theme, primaryColor, textBgColor]);
 
-  const { yawDeg } = useCameraLocal(groupRef);
+  const { yawDeg, cameraLocalZ } = useCameraLocal(groupRef);
   const backPlateOpacity = useAtomOpacity(yawDeg);
   const materials = useAtomMaterials(mergedTheme);
 
-  // Create a unique back plate material per atom for independent opacity
-  const backPlateMaterial = useMemo(() => {
+  // Create back plate material ONCE using useRef - stable reference
+  const backPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  if (!backPlateMaterialRef.current) {
     const mat = materials.backPlate.clone();
     mat.transparent = true;
-    return mat;
-  }, [materials.backPlate]);
+    mat.opacity = 1;
+    mat.depthWrite = true;
+    backPlateMaterialRef.current = mat;
+  }
+  const backPlateMaterial = backPlateMaterialRef.current!;
+
+  // Blinking state for back plate identification
+  const [blinkPhase, setBlinkPhase] = useState(0); // 0 = hidden, 1 = visible
+  const [blinkTime, setBlinkTime] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setBlinkPhase(prev => 1 - prev); // Toggle between 0 and 1
+    }, 1000); // 1 second interval
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     updateMaterialsOnHover(materials, false);
@@ -65,10 +80,15 @@ export default function NodeAtom({
   };
   const handleClick = () => onClickHandler();
 
-  // Sync back plate material opacity with camera angle
-  useEffect(() => {
-    backPlateMaterial.opacity = backPlateOpacity;
-  }, [backPlateMaterial, backPlateOpacity]);
+  // Apply blinking effect to back plate
+  useFrame(() => {
+    if (blinkPhase === 0) {
+      backPlateMaterial.opacity = 0;
+    } else {
+      backPlateMaterial.opacity = 1;
+    }
+    backPlateMaterial.needsUpdate = true;
+  });
 
   const HIT_BOX_RADIUS = 4;
 
@@ -78,8 +98,8 @@ export default function NodeAtom({
     <group ref={groupRef} key={'atom'} position={position} scale={scale}>
       <mesh
         visible={false}
-        onPointerOver={() => setHovered(true)}
-        onPointerOut={() => setHovered(false)}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
         onClick={handleClick}>
         <sphereGeometry args={[4, 32, 32]} />
         <meshBasicMaterial />

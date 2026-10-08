@@ -1,24 +1,19 @@
-import { useState, useEffect } from 'react';
-
 export function getBackPlateOpacity(yawDeg: number): number {
   const absYaw = Math.abs(yawDeg);
   
+  // Back plate should be:
+  // 0° (front): 0 (hidden)
+  // 90° (side): 0.5
+  // 180° (back): 1 (fully visible)
   if (absYaw >= 90) {
-    const t = (absYaw - 90) / 90;
-    const eased = t * (2 - t);
-    return 1 - eased;
+    // 90° to 180°: 0.5 to 1
+    return 0.5 + (absYaw - 90) / 180;
   }
-  
-  const t = absYaw / 90;
-  return t * (2 - t);
+  // 0° to 90°: 0 to 0.5
+  return absYaw / 180;
 }
 
 export function useAtomOpacity(yawDeg: number): number {
-  const [opacity, setOpacity] = useState(1);
-  
-  useEffect(() => {
-    setOpacity(getBackPlateOpacity(yawDeg));
-  }, [yawDeg]);
-  
+  const opacity = getBackPlateOpacity(yawDeg);
   return opacity;
 }
