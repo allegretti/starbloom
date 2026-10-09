@@ -49,7 +49,7 @@ export default function NodeAtom({
   if (!backPlateMaterialRef.current) {
     const mat = materials.backPlate.clone();
     mat.transparent = true;
-    mat.opacity = 0;
+    mat.opacity = 1;
     mat.depthWrite = true;
     backPlateMaterialRef.current = mat;
   }
@@ -69,8 +69,8 @@ export default function NodeAtom({
   };
   const handleClick = () => onClickHandler();
 
-  // Force back plate material opacity to 0 (invisible)
-  backPlateMaterial.opacity = 0;
+  // Force back plate material opacity to 1 (fully visible)
+  backPlateMaterial.opacity = 1;
   backPlateMaterial.needsUpdate = true;
 
   const HIT_BOX_RADIUS = 4;

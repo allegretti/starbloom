@@ -15,11 +15,11 @@ export default function BackPlate({ material, label, position = [-1.75, -2, -1.7
 
   useFrame(() => {
     if (textRef.current && textRef.current.material instanceof THREE.Material) {
-      textRef.current.material.opacity = 0;
+      textRef.current.material.opacity = 1;
       textRef.current.material.needsUpdate = true;
     }
     if (boxRef.current && boxRef.current.material instanceof THREE.Material) {
-      boxRef.current.material.opacity = 0;
+      boxRef.current.material.opacity = 1;
       boxRef.current.material.needsUpdate = true;
     }
   });
