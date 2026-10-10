@@ -4,12 +4,11 @@ import * as THREE from 'three';
 import { Text, Box, Billboard, Sparkles, useCursor } from '@react-three/drei';
 
 import {
-  FrontPlate,
-  BackPlate,
+  Plate,
   Orbitals,
   Nucleus,
 } from './parts';
-import { useCameraLocal, useAtomOpacity, useAtomMaterials, updateMaterialsOnHover } from './hooks';
+import { useCameraLocal, useAtomOpacity, useAtomMaterials, updateMaterialsOnHover, usePlateVisibility } from './hooks';
 import { NodeAtomProps, ColorTheme } from './types';
 
 const REACT_DEFAULT_THEME: ColorTheme = {
@@ -43,6 +42,12 @@ export default function NodeAtom({
   const { yawDeg, cameraLocalZ } = useCameraLocal(groupRef);
   const backPlateOpacity = useAtomOpacity(yawDeg);
   const materials = useAtomMaterials(mergedTheme);
+  
+  // Use the new plate visibility hook for distance-based opacity
+  const { frontOpacity, backOpacity } = usePlateVisibility({
+    groupRef,
+    scale,
+  });
 
   // Create back plate material ONCE using useRef - stable reference
   const backPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
@@ -69,10 +74,6 @@ export default function NodeAtom({
   };
   const handleClick = () => onClickHandler();
 
-  // Force back plate material opacity to 1 (fully visible)
-  backPlateMaterial.opacity = 1;
-  backPlateMaterial.needsUpdate = true;
-
   const HIT_BOX_RADIUS = 4;
 
   const displayLabel = label ?? '';
@@ -88,16 +89,18 @@ export default function NodeAtom({
         <meshBasicMaterial />
       </mesh>
 
-      <FrontPlate
+      <Plate
         material={materials.frontPlate}
         label={label}
         position={[2, -2, 1.75]}
+        opacity={frontOpacity}
       />
 
-      <BackPlate
+      <Plate
         material={backPlateMaterial}
         label={label}
         position={[-1.75, -2, -1.75]}
+        opacity={backOpacity}
       />
 
       <Orbitals material={materials.orbital} primaryColor={mergedTheme.primary} />

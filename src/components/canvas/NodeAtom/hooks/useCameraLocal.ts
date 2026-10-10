@@ -13,6 +13,26 @@ export function useCameraLocal(
   const initializedRef = useRef(false);
   const frameCountRef = useRef(0);
   const rotationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isMouseDownRef = useRef(false);
+
+  // Track mouse interaction to only detect intentional user rotation
+  useEffect(() => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+
+    const handleMouseDown = () => { isMouseDownRef.current = true; };
+    const handleMouseUp = () => { isMouseDownRef.current = false; };
+
+    canvas.addEventListener('mousedown', handleMouseDown);
+    canvas.addEventListener('mouseup', handleMouseUp);
+    canvas.addEventListener('mouseleave', () => { isMouseDownRef.current = false; });
+
+    return () => {
+      canvas.removeEventListener('mousedown', handleMouseDown);
+      canvas.removeEventListener('mouseup', handleMouseUp);
+      canvas.removeEventListener('mouseleave', () => {});
+    };
+  }, []);
 
   useFrame(({ camera }) => {
     if (!groupRef.current) return;
@@ -42,18 +62,31 @@ export function useCameraLocal(
     const velocity = Math.abs(yaw - prevYawRef.current);
     prevYawRef.current = yaw;
 
+    // Only track rotation when user is actually dragging (mouse down)
+    if (!isMouseDownRef.current) {
+      return;
+    }
+
     // Detect rotation start (velocity > threshold AND sustained)
-    const isReallyRotating = velocity > 0.03 && !isRotating;
-    if (isReallyRotating) {
+    if (velocity > 1.0 && !isRotating) {
       setIsRotating(true);
       console.log('🎥 Camera rotation STARTED');
     }
 
-    // Detect rotation stop (velocity <= threshold AND sustained)
-    const isReallyStopped = velocity < 0.03 && isRotating;
-    if (isReallyStopped) {
-      setIsRotating(false);
-      console.log('🎥 Camera rotation STOPPED');
+    // Clear previous timeout
+    if (rotationTimeoutRef.current) {
+      clearTimeout(rotationTimeoutRef.current);
+    }
+
+    // Detect rotation stop (velocity below threshold for 300ms)
+    // Use higher threshold (0.3) to account for OrbitControls damping
+    if (velocity < 0.3) {
+      rotationTimeoutRef.current = setTimeout(() => {
+        if (isRotating) {
+          setIsRotating(false);
+          console.log('🛑 Camera rotation STOPPED');
+        }
+      }, 300);
     }
   });
 

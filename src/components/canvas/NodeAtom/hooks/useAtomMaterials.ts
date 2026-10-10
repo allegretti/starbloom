@@ -18,6 +18,7 @@ export function useAtomMaterials(theme: ColorTheme) {
         color: defaultTextBackground,
         metalness: 0,
         roughness: 1,
+        transparent: true,
       }),
       backPlate: new THREE.MeshStandardMaterial({
         color: defaultTextBackground,

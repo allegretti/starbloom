@@ -7,19 +7,20 @@ interface BackPlateProps {
   material: THREE.Material;
   label: string;
   position?: [number, number, number];
+  opacity?: number;
 }
 
-export default function BackPlate({ material, label, position = [-1.75, -2, -1.75] }: BackPlateProps) {
+export default function BackPlate({ material, label, position = [-1.75, -2, -1.75], opacity = 1 }: BackPlateProps) {
   const textRef = useRef<THREE.Mesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
 
   useFrame(() => {
     if (textRef.current && textRef.current.material instanceof THREE.Material) {
-      textRef.current.material.opacity = 1;
+      textRef.current.material.opacity = opacity;
       textRef.current.material.needsUpdate = true;
     }
     if (boxRef.current && boxRef.current.material instanceof THREE.Material) {
-      boxRef.current.material.opacity = 1;
+      boxRef.current.material.opacity = opacity;
       boxRef.current.material.needsUpdate = true;
     }
   });
