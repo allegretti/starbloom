@@ -35,7 +35,7 @@ export default function Page({ title }: PageProps) {
       <a href='https://www.github.com/allegretti' target={'_blank'} rel='noreferrer'>
         Daniel Allegretti
       </a>
-      , based on an original idea by by Juan Bernabó.
+      , based on an original idea by Juan Bernabó.
     </Instructions>
   );
 }
