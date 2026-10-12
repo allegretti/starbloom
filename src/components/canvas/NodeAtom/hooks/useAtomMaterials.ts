@@ -58,19 +58,31 @@ export function useAtomMaterials(theme: ColorTheme) {
   }, [theme]);
 }
 
+/**
+ * Update material colors based on hover state.
+ * 
+ * @param plateMaterial - The front plate material (MeshStandardMaterial)
+ * @param backPlateMaterial - The back plate material (MeshStandardMaterial)
+ * @param hoverStates - Hover color states (frontPlate, backPlate as hex strings or numbers)
+ * @param defaultStates - Default color states (frontPlate, backPlate as hex strings or numbers)
+ * @param hovered - Whether the atom is being hovered
+ */
 export function updateMaterialsOnHover(
-  materials: ReturnType<typeof useAtomMaterials>,
+  plateMaterial: THREE.MeshStandardMaterial,
+  backPlateMaterial: THREE.MeshStandardMaterial,
+  hoverStates: { frontPlate: string; backPlate: string },
+  defaultStates: { frontPlate: string; backPlate: string },
   hovered: boolean
 ) {
+  const setColor = (material: THREE.MeshStandardMaterial, color: string) => {
+    material.color.set(color);
+  };
+
   if (hovered) {
-    materials.frontPlate.color.set(materials.hover.frontPlate);
-    materials.backPlate.color.set(materials.hover.backPlate);
-    materials.orbital.color.set(materials.hover.orbital);
-    materials.nucleus.color.set(materials.hover.nucleus);
+    setColor(plateMaterial, hoverStates.frontPlate);
+    setColor(backPlateMaterial, hoverStates.backPlate);
   } else {
-    materials.frontPlate.color.set(materials.default.frontPlate);
-    materials.backPlate.color.set(materials.default.backPlate);
-    materials.orbital.color.set(materials.default.orbital);
-    materials.nucleus.color.set(materials.default.nucleus);
+    setColor(plateMaterial, defaultStates.frontPlate);
+    setColor(backPlateMaterial, defaultStates.backPlate);
   }
 }

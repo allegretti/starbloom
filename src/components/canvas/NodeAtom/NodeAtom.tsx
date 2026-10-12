@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { Text, Box, Billboard, Sparkles, useCursor } from '@react-three/drei';
 
 import {
-  Plate,
   Orbitals,
   Nucleus,
 } from './parts';
-import { useCameraLocal, useAtomOpacity, useAtomMaterials, updateMaterialsOnHover, usePlateVisibility } from './hooks';
+import { Plate } from './parts';
+import { useCameraLocal, usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 
 const REACT_DEFAULT_THEME: ColorTheme = {
@@ -41,8 +41,9 @@ export default function NodeAtom({
   }), [theme, primaryColor, textBgColor]);
 
   const { yawDeg, cameraLocalZ } = useCameraLocal(groupRef);
-  const backPlateOpacity = useAtomOpacity(yawDeg);
-  const materials = useAtomMaterials(mergedTheme);
+  
+  // Use the new icon materials hook
+  const materials = useIconMaterials(mergedTheme);
   
   // Use the new plate visibility hook for distance-based opacity
   const { frontOpacity, backOpacity } = usePlateVisibility({
@@ -51,9 +52,10 @@ export default function NodeAtom({
   });
 
   // Create back plate material ONCE using useRef - stable reference
+  // Use the back plate material from the materials factory
   const backPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
   if (!backPlateMaterialRef.current) {
-    const mat = materials.backPlate.clone();
+    const mat = materials.backPlateMaterial.clone();
     mat.transparent = true;
     mat.opacity = 1;
     mat.depthWrite = true;
@@ -62,16 +64,34 @@ export default function NodeAtom({
   const backPlateMaterial = backPlateMaterialRef.current!;
 
   useEffect(() => {
-    updateMaterialsOnHover(materials, false);
-  }, [materials]);
+    updateMaterialsOnHover(
+      materials.plateMaterial,
+      backPlateMaterial,
+      materials.hoverStates,
+      materials.defaultStates,
+      false
+    );
+  }, [materials, backPlateMaterial]);
 
   const handlePointerOver = () => {
     setHovered(true);
-    updateMaterialsOnHover(materials, true);
+    updateMaterialsOnHover(
+      materials.plateMaterial,
+      backPlateMaterial,
+      materials.hoverStates,
+      materials.defaultStates,
+      true
+    );
   };
   const handlePointerOut = () => {
     setHovered(false);
-    updateMaterialsOnHover(materials, false);
+    updateMaterialsOnHover(
+      materials.plateMaterial,
+      backPlateMaterial,
+      materials.hoverStates,
+      materials.defaultStates,
+      false
+    );
   };
   const handleClick = () => onClickHandler();
 
@@ -79,12 +99,15 @@ export default function NodeAtom({
 
   const displayLabel = label ?? '';
 
-  const iconProps: IconComponentProps = {
+  // Use typed position to avoid TypeScript error
+  const iconPosition: [number, number, number] = [0, 0, 0];
+
+  const iconProps = {
     theme: mergedTheme,
-    position: [0, 0, 0],
+    position: iconPosition,
     scale: 1,
     onClick: handleClick,
-  };
+  } as IconComponentProps;
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale}>
@@ -98,7 +121,7 @@ export default function NodeAtom({
       </mesh>
 
       <Plate
-        material={materials.frontPlate}
+        material={materials.plateMaterial}
         label={label}
         position={[2, -2, 1.75]}
         opacity={frontOpacity}
@@ -115,8 +138,8 @@ export default function NodeAtom({
         <Icon {...iconProps} />
       ) : (
         <>
-          <Orbitals material={materials.orbital} primaryColor={mergedTheme.primary} />
-          <Nucleus material={materials.nucleus} primaryColor={mergedTheme.primary} />
+          <Orbitals material={materials.orbitalMaterial} primaryColor={mergedTheme.primary} />
+          <Nucleus material={materials.nucleusMaterial} primaryColor={mergedTheme.primary} />
         </>
       )}
 
