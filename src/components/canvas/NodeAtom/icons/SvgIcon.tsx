@@ -23,6 +23,12 @@ const SANDWICH_ROUNDED_SIZE = 4.0;
 const SANDWICH_ROUNDED_RADIUS = 1.6;
 const SANDWICH_ROUNDED_HEIGHT = 0.3;
 
+// Module-level cache: the same SVG (e.g. React logo) is used by many nodes.
+// Extrude once per (svgPath, shapeGap) and share the resulting geometries.
+// Entries are never evicted — the set of SVGs is small and fixed at build time,
+// and cached geometries must outlive individual component unmounts.
+const geometryCache = new Map<string, THREE.BufferGeometry[]>();
+
 function createRoundedRectShape(size: number, radius: number): THREE.Shape {
   const shape = new THREE.Shape();
   const half = size / 2;
@@ -53,6 +59,13 @@ export function SvgIcon({
 
   useEffect(() => {
     let cancelled = false;
+
+    const cacheKey = `${svgPath}|${shapeGap}`;
+    const cached = geometryCache.get(cacheKey);
+    if (cached) {
+      setGeometries(cached);
+      return;
+    }
 
     const loadSvg = async () => {
       try {
@@ -105,6 +118,7 @@ export function SvgIcon({
             g.scale(normalizationScale, -normalizationScale, normalizationScale);
           }
 
+          geometryCache.set(cacheKey, geos);
           setGeometries(geos);
         } else {
           const geo = new THREE.ExtrudeGeometry(allShapes, extrudeSettings);
@@ -120,7 +134,9 @@ export function SvgIcon({
           geo.translate(-centerX, -centerY, 0);
           geo.scale(normalizationScale, -normalizationScale, normalizationScale);
 
-          setGeometries([geo]);
+          const result = [geo];
+          geometryCache.set(cacheKey, result);
+          setGeometries(result);
         }
       } catch {
         // SVG load failed — keep empty
