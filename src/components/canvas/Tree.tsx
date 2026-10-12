@@ -3,7 +3,15 @@ import { useMemo, useRef, ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
-import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, ForceNodeData, ForceLink } from './NodeAtom';
+import {
+  NodeAtom,
+  iconRegistry,
+  DefaultIcon,
+  useForceLayout,
+  useProgressiveCount,
+  ForceNodeData,
+  ForceLink,
+} from './NodeAtom';
 import { techIconMap, TechConfig } from '../../config/techIcons';
 
 interface TreeProps extends GroupProps {
@@ -173,6 +181,12 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
 
 const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
 
+// Progressive reveal tuning: first batch appears immediately, then a new
+// batch every 150ms until all nodes are mounted (~1.35s for ~90 nodes).
+const REVEAL_INITIAL = 10;
+const REVEAL_BATCH_SIZE = 10;
+const REVEAL_DELAY_MS = 150;
+
 function buildParentMap(links: ForceLink[]): Map<string, string> {
   const parentOf = new Map<string, string>();
   for (const link of links) {
@@ -251,13 +265,18 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
 
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
 
+  // Reveal nodes progressively in batches to spread the cost of mounting
+  // Text/SVG-heavy atoms over time instead of all at once at startup.
+  const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
+  const visibleNodes = useMemo(() => nodesArray.slice(0, revealedCount), [nodesArray, revealedCount]);
+
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
       {links.map((link, i) => (
         <DynamicConnectionLine key={`link-${i}`} sourceId={link.source} targetId={link.target} positions={positions} />
       ))}
 
-      {nodesArray.map((node) => {
+      {visibleNodes.map((node) => {
         const config = techIconMap[node.id];
         if (!config) return null;
         const iconKey = effectiveIcons.get(node.id);
