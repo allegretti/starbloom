@@ -33,6 +33,10 @@ export interface NodeAtomProps {
   primaryColor?: string;
   textBgColor?: string;
   Icon?: React.FC<IconComponentProps>;
+  /** Small secondary icon rendered over the main icon */
+  BadgeIcon?: React.FC<IconComponentProps>;
+  badgePosition?: [number, number, number];
+  badgeScale?: number;
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;

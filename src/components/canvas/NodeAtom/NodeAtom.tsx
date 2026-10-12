@@ -25,6 +25,9 @@ export default function NodeAtom({
   primaryColor,
   textBgColor,
   Icon,
+  BadgeIcon,
+  badgePosition = [1.3, 1.3, 0],
+  badgeScale = 0.45,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -107,6 +110,14 @@ export default function NodeAtom({
     hovered,
   } as IconComponentProps;
 
+  const badgeProps = {
+    theme: mergedTheme,
+    position: [0, 0, 0] as [number, number, number],
+    scale: 1,
+    onClick: handleClick,
+    hovered,
+  } as IconComponentProps;
+
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale}>
       <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
@@ -119,6 +130,12 @@ export default function NodeAtom({
       <Plate material={backPlateMaterial} label={label} position={[-1.75, -2, -1.75]} opacity={backOpacity} />
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
+
+      {BadgeIcon && (
+        <group position={badgePosition} scale={badgeScale}>
+          <BadgeIcon {...badgeProps} />
+        </group>
+      )}
 
       {hovered && (
         <>
