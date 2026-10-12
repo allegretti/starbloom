@@ -5,7 +5,8 @@ export interface ForceNodeData {
   id: string;
   label: string;
   fixed?: boolean;
-  kind?: 'dep' | 'devDep';
+  kind?: 'dep' | 'devDep' | 'group';
+  yTarget?: number;
 }
 
 export interface ForceLink {
@@ -68,9 +69,10 @@ export function useForceLayout(
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       const theta = (idx / nodesArray.length) * Math.PI * 2;
-      const y = node.kind === 'devDep' ? -5 : 5;
+      const y = node.yTarget ?? (node.kind === 'devDep' ? -5 : 5);
+      const radius = node.yTarget !== undefined ? 3 : 6;
 
-      positionsRef.current.set(node.id, new THREE.Vector3(5 * Math.cos(theta), y, 5 * Math.sin(theta)));
+      positionsRef.current.set(node.id, new THREE.Vector3(radius * Math.cos(theta), y, radius * Math.sin(theta)));
       velocitiesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
       forcesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
     }
@@ -139,7 +141,8 @@ export function useForceLayout(
       f.x -= centerForce * pos.x;
       f.z -= centerForce * pos.z;
 
-      const yTarget = node.kind === 'devDep' ? -8 : 8;
+      // Y target: per-node yTarget or kind-based fallback
+      const yTarget = node.yTarget ?? (node.kind === 'devDep' ? -8 : 8);
       f.y -= centerForce * (pos.y - yTarget);
     }
 
