@@ -22,6 +22,7 @@ interface ForceLayoutConfig {
   springRestLength?: number;
   damping?: number;
   centerForce?: number;
+  yCenterForce?: number;
 }
 
 export interface ForceLayoutResult {
@@ -50,6 +51,7 @@ export function useForceLayout(
     springRestLength = 5,
     damping = 0.92,
     centerForce = 0.02,
+    yCenterForce = 0.15,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -143,7 +145,7 @@ export function useForceLayout(
 
       // Y target: per-node yTarget or kind-based fallback
       const yTarget = node.yTarget ?? (node.kind === 'devDep' ? -8 : 8);
-      f.y -= centerForce * (pos.y - yTarget);
+      f.y -= yCenterForce * (pos.y - yTarget);
     }
 
     // 4. Integrate + clamp
