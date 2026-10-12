@@ -121,7 +121,7 @@ export default function NodeAtom({
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale}>
       <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
-        <sphereGeometry args={[4, 32, 32]} />
+        <sphereGeometry args={[4, 8, 8]} />
         <meshBasicMaterial />
       </mesh>
 
