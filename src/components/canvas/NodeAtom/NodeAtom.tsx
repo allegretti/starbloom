@@ -46,10 +46,7 @@ export default function NodeAtom({
   const materials = useIconMaterials(mergedTheme);
 
   // Use the new plate visibility hook for distance-based opacity
-  const { frontOpacity, backOpacity } = usePlateVisibility({
-    groupRef,
-    scale,
-  });
+  const { frontOpacity, backOpacity } = usePlateVisibility({ groupRef });
 
   // Create back plate material ONCE using useRef - stable reference
   // Use the back plate material from the materials factory

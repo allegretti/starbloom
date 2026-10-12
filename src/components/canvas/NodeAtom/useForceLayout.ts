@@ -5,7 +5,7 @@ export interface ForceNodeData {
   id: string;
   label: string;
   fixed?: boolean;
-  kind?: 'dep' | 'devDep' | 'group';
+  kind?: 'dep' | 'devDep' | 'group' | 'config';
   yTarget?: number;
 }
 
