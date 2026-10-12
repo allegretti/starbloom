@@ -1,15 +1,14 @@
-import { useRef, useMemo, useEffect } from 'react';
+import { useRef, useMemo } from 'react';
 import * as THREE from 'three';
 
-interface ForceNodeData {
+export interface ForceNodeData {
   id: string;
   label: string;
   fixed?: boolean;
-  position?: THREE.Vector3;
-  velocity?: THREE.Vector3;
+  kind?: 'dep' | 'devDep';
 }
 
-interface ForceLink {
+export interface ForceLink {
   source: string;
   target: string;
   restLength?: number;
@@ -22,11 +21,9 @@ interface ForceLayoutConfig {
   springRestLength?: number;
   damping?: number;
   centerForce?: number;
-  stabilizationTime?: number;
-  fps?: number;
 }
 
-interface ForceLayoutResult {
+export interface ForceLayoutResult {
   positions: Map<string, THREE.Vector3>;
   velocities: Map<string, THREE.Vector3>;
   update: (delta: number) => void;
@@ -35,199 +32,150 @@ interface ForceLayoutResult {
   unfreeze: () => void;
 }
 
+const DT = 0.5;
+const MAX_SPEED = 0.4;
+const MAX_XZ = 22;
+const MAX_Y = 18;
+const MIN_DIST = 3;
+
 export function useForceLayout(
   nodes: Map<string, ForceNodeData>,
   links: Array<ForceLink>,
-  config: ForceLayoutConfig = {}
+  config: ForceLayoutConfig = {},
 ): ForceLayoutResult {
   const {
-    repulsionStrength = 500,
-    springStrength = 0.1,
-    springRestLength = 8,
-    damping = 0.9,
-    centerForce = 0.01,
-    stabilizationTime = 3000,
-    fps = 60,
+    repulsionStrength = 40,
+    springStrength = 0.5,
+    springRestLength = 5,
+    damping = 0.92,
+    centerForce = 0.02,
   } = config;
 
-  // Refs para estado da simulação
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const velocitiesRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const forcesRef = useRef<Map<string, THREE.Vector3>>(new Map());
-  const lastTimeRef = useRef<number>(0);
   const isFrozenRef = useRef<boolean>(false);
+  const nodesKeyRef = useRef<string>('');
 
-  // Inicializar posições e velocidades ao montar (run once)
-  useEffect(() => {
-    // Limpar mapas anteriores
+  const nodesKey = useMemo(() => Array.from(nodes.keys()).join(','), [nodes]);
+  if (nodesKeyRef.current !== nodesKey) {
+    nodesKeyRef.current = nodesKey;
     positionsRef.current.clear();
     velocitiesRef.current.clear();
     forcesRef.current.clear();
 
     const nodesArray = Array.from(nodes.values());
-
     for (let idx = 0; idx < nodesArray.length; idx++) {
-      // Usando ! non-null assertion - sabemos que o mapa tem valores
-      const node: ForceNodeData = nodesArray[idx]!;
-      // Posicionar: distribuição circular baseada no índice
-      const theta = (idx / nodesArray.length) * Math.PI * 2 + Math.random() * 0.5;
-      const phi = Math.random() * Math.PI;
-      const radius = 12;
+      const node = nodesArray[idx]!;
+      const theta = (idx / nodesArray.length) * Math.PI * 2;
+      const y = node.kind === 'devDep' ? -5 : 5;
 
-      positionsRef.current.set(node.id, new THREE.Vector3(
-        radius * Math.sin(phi) * Math.cos(theta),
-        radius * Math.cos(phi),
-        radius * Math.sin(phi) * Math.sin(theta)
-      ));
-
+      positionsRef.current.set(node.id, new THREE.Vector3(5 * Math.cos(theta), y, 5 * Math.sin(theta)));
       velocitiesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
       forcesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
     }
+  }
 
-    lastTimeRef.current = Date.now();
-  }, [nodes]); // Depende do mapa de nós
+  const dir = new THREE.Vector3();
+  const force = new THREE.Vector3();
 
-  // Loop de física a cada frame
-  const update = (delta: number) => {
+  const update = (_delta: number) => {
     if (isFrozenRef.current) return;
 
-    const now = Date.now();
-    const dt = (delta / 1000) * (fps / 60);
     const nodesArray = Array.from(nodes.values());
 
-    // Reset total de forças
     for (let idx = 0; idx < nodesArray.length; idx++) {
-      // Usando ! non-null assertion
       forcesRef.current.set(nodesArray[idx]!.id, new THREE.Vector3(0, 0, 0));
     }
 
-    // 1. Repulsão Coulomb entre todos os pares (O(n²))
+    // 1. Repulsion — push apart
     for (let i = 0; i < nodesArray.length; i++) {
-      const nodeI: ForceNodeData = nodesArray[i]!;
-      const posI = positionsRef.current.get(nodeI.id)!;
-      const velI = velocitiesRef.current.get(nodeI.id)!;
+      const posI = positionsRef.current.get(nodesArray[i]!.id);
+      const fI = forcesRef.current.get(nodesArray[i]!.id);
+      if (!posI || !fI) continue;
 
       for (let j = i + 1; j < nodesArray.length; j++) {
-        const nodeJ: ForceNodeData = nodesArray[j]!;
-        const posJ = positionsRef.current.get(nodeJ.id)!;
-        const velJ = velocitiesRef.current.get(nodeJ.id)!;
+        const posJ = positionsRef.current.get(nodesArray[j]!.id);
+        const fJ = forcesRef.current.get(nodesArray[j]!.id);
+        if (!posJ || !fJ) continue;
 
-        const dx = posI.x - posJ.x;
-        const dy = posI.y - posJ.y;
-        const dz = posI.z - posJ.z;
-        const distance = Math.max(Math.sqrt(dx * dx + dy * dy + dz * dz), 1);
+        dir.subVectors(posI, posJ);
+        const dist = Math.max(dir.length(), MIN_DIST);
+        dir.normalize().multiplyScalar(repulsionStrength / (dist * dist));
 
-        // F = k / r²
-        const repulsionForce = repulsionStrength / (distance * distance);
-
-        const fx = (dx / distance) * repulsionForce;
-        const fy = (dy / distance) * repulsionForce;
-        const fz = (dz / distance) * repulsionForce;
-
-        // Aplicar força oposta nos dois nós
-        forcesRef.current.get(nodeI.id)!.x += fx;
-        forcesRef.current.get(nodeI.id)!.y += fy;
-        forcesRef.current.get(nodeI.id)!.z += fz;
-
-        forcesRef.current.get(nodeI.id)!.x -= fx;
-        forcesRef.current.get(nodeI.id)!.y -= fy;
-        forcesRef.current.get(nodeI.id)!.z -= fz;
+        fI.add(dir);
+        fJ.sub(dir);
       }
     }
 
-    // 2. Atração via molas (nós conectados)
-    for (const link of links) {
-      const sourcePos = positionsRef.current.get(link.source);
-      const targetPos = positionsRef.current.get(link.target);
+    // 2. Springs — pull together
+    for (let idx = 0; idx < links.length; idx++) {
+      const link = links[idx]!;
+      const posS = positionsRef.current.get(link.source);
+      const posT = positionsRef.current.get(link.target);
+      const fS = forcesRef.current.get(link.source);
+      const fT = forcesRef.current.get(link.target);
+      if (!posS || !posT || !fS || !fT) continue;
 
-      if (sourcePos && targetPos) {
-        const dx = targetPos.x - sourcePos.x;
-        const dy = targetPos.y - sourcePos.y;
-        const dz = targetPos.z - sourcePos.z;
-        const distance = Math.max(Math.sqrt(dx * dx + dy * dy + dz * dz), 1);
+      dir.subVectors(posT, posS);
+      const dist = Math.max(dir.length(), 0.1);
+      dir.normalize();
 
-        const delta = distance - (link.restLength || springRestLength);
-        const springForce = -springStrength * delta;
+      const restLen = link.restLength ?? springRestLength;
+      const stiff = link.stiffness ?? springStrength;
+      force.copy(dir).multiplyScalar(stiff * (dist - restLen));
 
-        const fx = (dx / distance) * springForce;
-        const fy = (dy / distance) * springForce;
-        const fz = (dz / distance) * springForce;
-
-        const sourceForce = forcesRef.current.get(link.source)!;
-        const targetForce = forcesRef.current.get(link.target)!;
-
-        sourceForce.x += fx;
-        sourceForce.y += fy;
-        sourceForce.z += fz;
-
-        targetForce.x -= fx;
-        targetForce.y -= fy;
-        targetForce.z -= fz;
-      }
+      fS.add(force);
+      fT.sub(force);
     }
 
-    // 3. Força central (puxar para o centro)
-    if (centerForce > 0) {
-      for (let idx = 0; idx < nodesArray.length; idx++) {
-        // Usando ! non-null assertion
-        const node: ForceNodeData = nodesArray[idx]!;
-        const pos = positionsRef.current.get(node.id)!;
-        const fx = -centerForce * pos.x;
-        const fy = -centerForce * pos.y;
-        const fz = -centerForce * pos.z;
-        const f = forcesRef.current.get(node.id)!;
-        f.x += fx;
-        f.y += fy;
-        f.z += fz;
-      }
-    }
-
-    // 4. Atualizar velocidades e posições
+    // 3. Center + Y target
     for (let idx = 0; idx < nodesArray.length; idx++) {
-      // Usando ! non-null assertion
-      const node: ForceNodeData = nodesArray[idx]!;
-      const vel = velocitiesRef.current.get(node.id)!;
-      const force = forcesRef.current.get(node.id)!;
-      const mass = node.fixed ? 0.001 : 1;
+      const node = nodesArray[idx]!;
+      const pos = positionsRef.current.get(node.id);
+      const f = forcesRef.current.get(node.id);
+      if (!pos || !f) continue;
 
-      // vel += F/m * dt
-      vel.x += (force.x / mass) * dt;
-      vel.y += (force.y / mass) * dt;
-      vel.z += (force.z / mass) * dt;
+      f.x -= centerForce * pos.x;
+      f.z -= centerForce * pos.z;
 
-      // Aplicar damping
-      vel.x *= damping;
-      vel.y *= damping;
-      vel.z *= damping;
+      const yTarget = node.kind === 'devDep' ? -8 : 8;
+      f.y -= centerForce * (pos.y - yTarget);
+    }
 
-      // pos += v * dt
-      const pos = positionsRef.current.get(node.id)!;
-      pos.x += vel.x * dt;
-      pos.y += vel.y * dt;
-      pos.z += vel.z * dt;
+    // 4. Integrate + clamp
+    for (let idx = 0; idx < nodesArray.length; idx++) {
+      const node = nodesArray[idx]!;
+      const vel = velocitiesRef.current.get(node.id);
+      const f = forcesRef.current.get(node.id);
+      const pos = positionsRef.current.get(node.id);
+      if (!vel || !f || !pos) continue;
 
-      // Nós fixos: posição permanece, velocidade zerada
-      if (node.fixed) {
-        vel.set(0, 0, 0);
-      }
+      vel.addScaledVector(f, DT);
+      vel.multiplyScalar(damping);
+
+      const speed = vel.length();
+      if (speed > MAX_SPEED) vel.multiplyScalar(MAX_SPEED / speed);
+
+      pos.addScaledVector(vel, DT);
+
+      pos.x = THREE.MathUtils.clamp(pos.x, -MAX_XZ, MAX_XZ);
+      pos.z = THREE.MathUtils.clamp(pos.z, -MAX_XZ, MAX_XZ);
+      pos.y = THREE.MathUtils.clamp(pos.y, -MAX_Y, MAX_Y);
+
+      if (Math.abs(pos.x) >= MAX_XZ) vel.x = 0;
+      if (Math.abs(pos.z) >= MAX_XZ) vel.z = 0;
+      if (Math.abs(pos.y) >= MAX_Y) vel.y = 0;
+
+      if (node.fixed) vel.set(0, 0, 0);
     }
   };
 
-  // Reiniciar mantendo posições atuais
   const reset = () => {
     const nodesArray = Array.from(nodes.values());
     for (let idx = 0; idx < nodesArray.length; idx++) {
-      // Usando ! non-null assertion
-      velocitiesRef.current.set(nodesArray[idx]!.id, new THREE.Vector3(0, 0, 0));
+      velocitiesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
     }
-  };
-
-  // Congelar/descongelar
-  const freeze = () => {
-    isFrozenRef.current = true;
-  };
-  const unfreeze = () => {
-    isFrozenRef.current = false;
   };
 
   return {
@@ -235,7 +183,11 @@ export function useForceLayout(
     velocities: velocitiesRef.current,
     update,
     reset,
-    freeze,
-    unfreeze,
+    freeze: () => {
+      isFrozenRef.current = true;
+    },
+    unfreeze: () => {
+      isFrozenRef.current = false;
+    },
   };
 }

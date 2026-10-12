@@ -1,13 +1,10 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Text, Box, Billboard, Sparkles, useCursor } from '@react-three/drei';
+import { Sparkles, useCursor } from '@react-three/drei';
 
-import {
-  Orbitals,
-  Nucleus,
-} from './parts';
 import { Plate } from './parts';
+import { DefaultIcon } from './icons';
 import { useCameraLocal, usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 
@@ -32,19 +29,22 @@ export default function NodeAtom({
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
-  const mergedTheme = useMemo<ColorTheme>(() => ({
-    primary: theme?.primary ?? primaryColor ?? '#3da9db',
-    textBackground: theme?.textBackground ?? textBgColor ?? '#4ec7ff',
-    hoverPrimary: theme?.hoverPrimary ?? theme?.primary,
-    hoverTextBackground: theme?.hoverTextBackground ?? theme?.textBackground,
-    connection: theme?.connection,
-  }), [theme, primaryColor, textBgColor]);
+  const mergedTheme = useMemo<ColorTheme>(
+    () => ({
+      primary: theme?.primary ?? primaryColor ?? '#3da9db',
+      textBackground: theme?.textBackground ?? textBgColor ?? '#4ec7ff',
+      hoverPrimary: theme?.hoverPrimary ?? theme?.primary,
+      hoverTextBackground: theme?.hoverTextBackground ?? theme?.textBackground,
+      connection: theme?.connection,
+    }),
+    [theme, primaryColor, textBgColor],
+  );
 
   const { yawDeg, cameraLocalZ } = useCameraLocal(groupRef);
-  
+
   // Use the new icon materials hook
   const materials = useIconMaterials(mergedTheme);
-  
+
   // Use the new plate visibility hook for distance-based opacity
   const { frontOpacity, backOpacity } = usePlateVisibility({
     groupRef,
@@ -69,7 +69,7 @@ export default function NodeAtom({
       backPlateMaterial,
       materials.hoverStates,
       materials.defaultStates,
-      false
+      false,
     );
   }, [materials, backPlateMaterial]);
 
@@ -80,7 +80,7 @@ export default function NodeAtom({
       backPlateMaterial,
       materials.hoverStates,
       materials.defaultStates,
-      true
+      true,
     );
   };
   const handlePointerOut = () => {
@@ -90,7 +90,7 @@ export default function NodeAtom({
       backPlateMaterial,
       materials.hoverStates,
       materials.defaultStates,
-      false
+      false,
     );
   };
   const handleClick = () => onClickHandler();
@@ -107,41 +107,21 @@ export default function NodeAtom({
     position: iconPosition,
     scale: 1,
     onClick: handleClick,
+    hovered,
   } as IconComponentProps;
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale}>
-      <mesh
-        visible={false}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}>
+      <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
         <sphereGeometry args={[4, 32, 32]} />
         <meshBasicMaterial />
       </mesh>
 
-      <Plate
-        material={materials.plateMaterial}
-        label={label}
-        position={[2, -2, 1.75]}
-        opacity={frontOpacity}
-      />
+      <Plate material={materials.plateMaterial} label={label} position={[2, -2, 1.75]} opacity={frontOpacity} />
 
-      <Plate
-        material={backPlateMaterial}
-        label={label}
-        position={[-1.75, -2, -1.75]}
-        opacity={backOpacity}
-      />
+      <Plate material={backPlateMaterial} label={label} position={[-1.75, -2, -1.75]} opacity={backOpacity} />
 
-      {Icon ? (
-        <Icon {...iconProps} />
-      ) : (
-        <>
-          <Orbitals material={materials.orbitalMaterial} primaryColor={mergedTheme.primary} />
-          <Nucleus material={materials.nucleusMaterial} primaryColor={mergedTheme.primary} />
-        </>
-      )}
+      {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
 
       {hovered && (
         <>

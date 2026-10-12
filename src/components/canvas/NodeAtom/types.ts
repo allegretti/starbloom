@@ -21,6 +21,7 @@ export interface IconComponentProps {
   scale?: number;
   onClick: () => void;
   animation?: IconAnimationConfig;
+  hovered?: boolean;
 }
 
 export interface NodeAtomProps {
