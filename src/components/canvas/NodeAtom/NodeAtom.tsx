@@ -9,7 +9,7 @@ import {
   Nucleus,
 } from './parts';
 import { useCameraLocal, useAtomOpacity, useAtomMaterials, updateMaterialsOnHover, usePlateVisibility } from './hooks';
-import { NodeAtomProps, ColorTheme } from './types';
+import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 
 const REACT_DEFAULT_THEME: ColorTheme = {
   primary: '#3da9db',
@@ -27,6 +27,7 @@ export default function NodeAtom({
   onClickHandler,
   primaryColor,
   textBgColor,
+  Icon,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -78,6 +79,13 @@ export default function NodeAtom({
 
   const displayLabel = label ?? '';
 
+  const iconProps: IconComponentProps = {
+    theme: mergedTheme,
+    position: [0, 0, 0],
+    scale: 1,
+    onClick: handleClick,
+  };
+
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale}>
       <mesh
@@ -103,8 +111,14 @@ export default function NodeAtom({
         opacity={backOpacity}
       />
 
-      <Orbitals material={materials.orbital} primaryColor={mergedTheme.primary} />
-      <Nucleus material={materials.nucleus} primaryColor={mergedTheme.primary} />
+      {Icon ? (
+        <Icon {...iconProps} />
+      ) : (
+        <>
+          <Orbitals material={materials.orbital} primaryColor={mergedTheme.primary} />
+          <Nucleus material={materials.nucleus} primaryColor={mergedTheme.primary} />
+        </>
+      )}
 
       {hovered && (
         <>
