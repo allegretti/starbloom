@@ -8,7 +8,7 @@ import { ReactNode } from 'react';
 
 /**
  * Props for the Instructions component.
- * 
+ *
  * @interface InstructionsProps
  * @property {ReactNode} children - Custom content rendered above default instructions
  */
@@ -22,9 +22,9 @@ interface InstructionsProps {
  * - Drag to rotate
  * - Scroll to zoom
  * - Ctrl/Cmd + drag to pan (move)
- * 
+ *
  * Responsive: hides children content on mobile (< 768px).
- * 
+ *
  * @component
  * @param {InstructionsProps} props - Component props
  * @returns {JSX.Element} Styled instruction panel
