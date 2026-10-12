@@ -188,6 +188,17 @@ const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
 
 // Progressive reveal tuning: first batch appears immediately, then a new
 // batch every 150ms until all nodes are mounted (~1.35s for ~90 nodes).
+// Kind reveal priority: structural nodes (groups, packages) appear first,
+// then filesystem folders/files, then config files (smallest/most numerous).
+const KIND_PRIORITY: Record<string, number> = {
+  group: 0,
+  dep: 1,
+  devDep: 2,
+  folder: 3,
+  file: 4,
+  config: 5,
+};
+
 const REVEAL_INITIAL = 10;
 const REVEAL_BATCH_SIZE = 10;
 const REVEAL_DELAY_MS = 150;
@@ -294,7 +305,15 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
     }
   });
 
-  const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
+  const nodesArray = useMemo(
+    () =>
+      Array.from(nodes.values()).sort((a, b) => {
+        const pa = KIND_PRIORITY[a.kind ?? ''] ?? 99;
+        const pb = KIND_PRIORITY[b.kind ?? ''] ?? 99;
+        return pa - pb;
+      }),
+    [nodes],
+  );
 
   // Reveal nodes progressively in batches to spread the cost of mounting
   // Text/SVG-heavy atoms over time instead of all at once at startup.
