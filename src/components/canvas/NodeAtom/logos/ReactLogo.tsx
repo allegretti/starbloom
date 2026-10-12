@@ -5,6 +5,8 @@ interface ReactLogoProps {
   position?: [number, number, number];
   scale?: number;
   onClickHandler: () => void;
+  primaryColor?: string;
+  textBgColor?: string;
 }
 
 export default function ReactLogo({
@@ -12,6 +14,8 @@ export default function ReactLogo({
   onClickHandler,
   position = [0, 0, 0],
   scale = 1,
+  primaryColor = '#1B84C4',
+  textBgColor = '#2196F3',
 }: ReactLogoProps) {
   return (
     <NodeAtom
@@ -19,8 +23,8 @@ export default function ReactLogo({
       position={position}
       scale={scale}
       onClickHandler={onClickHandler}
-      primaryColor="#3da9db"
-      textBgColor="#4ec7ff"
+      primaryColor={primaryColor}
+      textBgColor={textBgColor}
     />
   );
 }
