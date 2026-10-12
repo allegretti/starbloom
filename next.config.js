@@ -14,7 +14,7 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 
 const withPWA = require('next-pwa')({
   dest: 'public',                           // Service worker output directory
-  disable: process.env.NODE_ENV === 'development',  // Disable in dev (no SW caching during dev)
+  disable: true,                            // PWA disabled (stale sw.js caused precache 404 errors)
 })
 
 /** @type {import('next').NextConfig} */
