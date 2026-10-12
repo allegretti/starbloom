@@ -16,19 +16,23 @@ export default function Plate({ material, label, position = [0, 0, 0], opacity =
   const textRef = useRef<THREE.Mesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
   const billboardRef = useRef<THREE.Group>(null);
+  const lastOpacityRef = useRef<number>(Number.NaN);
 
   const invParentQuat = useMemo(() => new THREE.Quaternion(), []);
 
   useFrame(({ camera }) => {
-    // Sync text material opacity
-    if (textRef.current && textRef.current.material instanceof THREE.Material) {
-      textRef.current.material.opacity = opacity;
-      textRef.current.material.needsUpdate = true;
-    }
-    // Sync box material opacity
-    if (boxRef.current && boxRef.current.material instanceof THREE.Material) {
-      boxRef.current.material.opacity = opacity;
-      boxRef.current.material.needsUpdate = true;
+    // Sync material opacity — only touch needsUpdate when opacity actually
+    // changed (setting it every frame forces a shader recompilation check).
+    if (opacity !== lastOpacityRef.current) {
+      lastOpacityRef.current = opacity;
+      if (textRef.current && textRef.current.material instanceof THREE.Material) {
+        textRef.current.material.opacity = opacity;
+        textRef.current.material.needsUpdate = true;
+      }
+      if (boxRef.current && boxRef.current.material instanceof THREE.Material) {
+        boxRef.current.material.opacity = opacity;
+        boxRef.current.material.needsUpdate = true;
+      }
     }
 
     // Face the camera in world space, compensating for parent rotation
