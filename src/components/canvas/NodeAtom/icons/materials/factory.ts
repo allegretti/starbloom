@@ -3,15 +3,12 @@ import { ColorTheme, IconMaterialConfig } from '../../types';
 
 /**
  * Creates a complete set of materials for an icon.
- * 
+ *
  * @param theme - The color theme
  * @param config - Optional material configuration overrides
  * @returns Object with all material references and hover states
  */
-export function createIconMaterials(
-  theme: ColorTheme,
-  config?: IconMaterialConfig
-) {
+export function createIconMaterials(theme: ColorTheme, config?: IconMaterialConfig) {
   const primary = theme.primary;
   const textBackground = theme.textBackground;
   const hoverPrimary = theme.hoverPrimary ?? theme.primary;
@@ -36,10 +33,10 @@ export function createIconMaterials(
   });
 
   const accentMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-    color: config?.accent?.color ?? (primary ?? '#3da9db'),
+    color: config?.accent?.color ?? primary ?? '#3da9db',
     roughness: config?.accent?.roughness ?? 0.3,
     metalness: config?.accent?.metalness ?? 0,
-    emissive: config?.accent?.emissive ? new THREE.Color(config.accent.emissive) : undefined,
+    ...(config?.accent?.emissive ? { emissive: new THREE.Color(config.accent.emissive) } : {}),
     emissiveIntensity: config?.accent?.emissiveIntensity ?? 0.15,
   });
 
@@ -58,8 +55,9 @@ export function createIconMaterials(
     opacity: 0,
   });
 
+  const orbitalColor = new THREE.Color(defaultPrimary).multiplyScalar(0.75);
   const orbitalMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-    color: defaultPrimary,
+    color: orbitalColor,
     metalness: 0,
     roughness: 1,
   });
