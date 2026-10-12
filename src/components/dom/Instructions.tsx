@@ -37,7 +37,7 @@ export default function Instructions({ children }: InstructionsProps) {
         To <InstructionsHighlight>rotate</InstructionsHighlight>, <strong>drag</strong> with mouse. Use scroll to{' '}
         <InstructionsHighlight>zoom</InstructionsHighlight>.
         <br />
-        Press <strong>Shift</strong> key <InstructionsHighlight>move</InstructionsHighlight>.
+        Press <strong>Shift</strong> key <InstructionsHighlight>to move</InstructionsHighlight>.
       </InstructionsContentWrapper>
     </InstructionsWrapper>
   );
