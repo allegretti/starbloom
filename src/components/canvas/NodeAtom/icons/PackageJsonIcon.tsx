@@ -9,12 +9,7 @@ const WOOD_LIGHT = 0x8b7355;
 const WOOD_DARK = 0x5d4e37;
 const METAL_GRAY = 0x4a4a4a;
 
-export function PackageJsonIcon({ 
-  theme,
-  position = [0, 0, 0],
-  scale = 1, 
-  onClick 
-}: IconComponentProps) {
+export function PackageJsonIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
   const targetScaleRef = useRef(1);
@@ -48,52 +43,63 @@ export function PackageJsonIcon({
   }, []);
 
   // Materials - created once
-  const woodMaterial = useMemo(() => 
-    new THREE.MeshStandardMaterial({
-      color: WOOD_LIGHT,
-      metalness: 0,
-      roughness: 0.85,
-    }), []);
+  const woodMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: WOOD_LIGHT,
+        metalness: 0,
+        roughness: 0.85,
+      }),
+    [],
+  );
 
-  const woodDarkMaterial = useMemo(() => 
-    new THREE.MeshStandardMaterial({
-      color: WOOD_DARK,
-      metalness: 0,
-      roughness: 0.9,
-    }), []);
+  const woodDarkMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: WOOD_DARK,
+        metalness: 0,
+        roughness: 0.9,
+      }),
+    [],
+  );
 
-  const metalMaterial = useMemo(() => 
-    new THREE.MeshStandardMaterial({
-      color: METAL_GRAY,
-      metalness: 0.9,
-      roughness: 0.2,
-    }), []);
+  const metalMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: METAL_GRAY,
+        metalness: 0.9,
+        roughness: 0.2,
+      }),
+    [],
+  );
 
-  const accentMaterial = useMemo(() => 
-    new THREE.MeshStandardMaterial({
-      color: NPM_RED,
-      metalness: 0,
-      roughness: 0.3,
-      emissive: new THREE.Color(NPM_RED_DARK),
-      emissiveIntensity: 0.15,
-    }), []);
+  const accentMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: NPM_RED,
+        metalness: 0,
+        roughness: 0.3,
+        emissive: new THREE.Color(NPM_RED_DARK),
+        emissiveIntensity: 0.15,
+      }),
+    [],
+  );
 
-  const lidMaterial = useMemo(() => 
-    new THREE.MeshStandardMaterial({
-      color: WOOD_LIGHT,
-      metalness: 0,
-      roughness: 0.8,
-    }), []);
+  const lidMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: WOOD_LIGHT,
+        metalness: 0,
+        roughness: 0.8,
+      }),
+    [],
+  );
 
   // Animation
   useFrame(({ clock }) => {
     // Gentle hover scale animation
-    hoverScaleRef.current = THREE.MathUtils.lerp(
-      hoverScaleRef.current,
-      targetScaleRef.current,
-      0.1
-    );
-    
+    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, 0.1);
+
     if (groupRef.current) {
       groupRef.current.scale.setScalar(hoverScaleRef.current * scale);
     }
@@ -124,8 +130,14 @@ export function PackageJsonIcon({
 
   // Corner positions (8 corners of the crate)
   const cornerPositions: [number, number, number][] = [
-    [-0.86, 0, -0.86], [0.86, 0, -0.86], [0.86, 0, 0.86], [-0.86, 0, 0.86], // bottom
-    [-0.86, 1.6, -0.86], [0.86, 1.6, -0.86], [0.86, 1.6, 0.86], [-0.86, 1.6, 0.86], // top
+    [-0.86, 0, -0.86],
+    [0.86, 0, -0.86],
+    [0.86, 0, 0.86],
+    [-0.86, 0, 0.86], // bottom
+    [-0.86, 1.6, -0.86],
+    [0.86, 1.6, -0.86],
+    [0.86, 1.6, 0.86],
+    [-0.86, 1.6, 0.86], // top
   ];
 
   // Strap positions (horizontal straps around the crate)
@@ -137,14 +149,12 @@ export function PackageJsonIcon({
   ];
 
   // Nail positions on corners
-  const nailPositions: [number, number, number][] = cornerPositions.map(([x, y, z]) => [
-    x * 0.95, y, z * 0.95
-  ]);
+  const nailPositions: [number, number, number][] = cornerPositions.map(([x, y, z]) => [x * 0.95, y, z * 0.95]);
 
   return (
-    <group 
-      ref={groupRef} 
-      position={position} 
+    <group
+      ref={groupRef}
+      position={position}
       scale={scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
@@ -152,12 +162,12 @@ export function PackageJsonIcon({
     >
       {/* Crate body */}
       <mesh geometry={crateGeometry} material={woodMaterial} castShadow receiveShadow />
-      
+
       {/* Darker wood grain strips */}
-      <mesh 
-        geometry={crateGeometry} 
-        material={woodDarkMaterial} 
-        castShadow 
+      <mesh
+        geometry={crateGeometry}
+        material={woodDarkMaterial}
+        castShadow
         receiveShadow
         position={[0, 0, 0]}
         scale={[1, 1, 1]}
@@ -167,102 +177,98 @@ export function PackageJsonIcon({
 
       {/* Corner reinforcements (metal brackets) */}
       {cornerPositions.map((pos, i) => (
-        <mesh 
+        <mesh
           key={`corner-${i}`}
-          geometry={cornerGeometry} 
-          material={metalMaterial} 
+          geometry={cornerGeometry}
+          material={metalMaterial}
           position={pos as [number, number, number]}
-          castShadow 
+          castShadow
           receiveShadow
         />
       ))}
 
       {/* Nails on corners */}
       {nailPositions.map((pos, i) => (
-        <mesh 
+        <mesh
           key={`nail-${i}`}
-          geometry={nailGeometry} 
-          material={metalMaterial} 
+          geometry={nailGeometry}
+          material={metalMaterial}
           position={pos as [number, number, number]}
-          castShadow 
+          castShadow
           receiveShadow
         />
       ))}
 
       {/* Straps (metal bands) */}
       {strapPositions.map((strap, i) => (
-        <mesh 
+        <mesh
           key={`strap-${i}`}
-          geometry={strapGeometry} 
-          material={metalMaterial} 
+          geometry={strapGeometry}
+          material={metalMaterial}
           position={[0, strap.y, 0]}
           rotation={[0, strap.rotation, 0]}
-          castShadow 
+          castShadow
           receiveShadow
         />
       ))}
 
       {/* Top lid */}
-      <mesh 
-        geometry={lidGeometry} 
-        material={lidMaterial} 
-        position={[0, 1.6 + 0.075, 0]}
-        castShadow 
-        receiveShadow
-      />
+      <mesh geometry={lidGeometry} material={lidMaterial} position={[0, 1.6 + 0.075, 0]} castShadow receiveShadow />
 
       {/* Accent stripe - npm red */}
-      <mesh 
-        geometry={new THREE.BoxGeometry(1.85, 0.08, 1.85, 2, 1, 2)} 
-        material={accentMaterial} 
+      <mesh
+        geometry={new THREE.BoxGeometry(1.85, 0.08, 1.85, 2, 1, 2)}
+        material={accentMaterial}
         position={[0, 0.8, 0]}
-        castShadow 
+        castShadow
         receiveShadow
       />
 
       {/* Shipping label area (front face) */}
-      <mesh 
-        geometry={new THREE.PlaneGeometry(1.2, 0.8)} 
-        material={new THREE.MeshStandardMaterial({
-          color: 0xf5f0e0,
-          metalness: 0,
-          roughness: 0.95,
-          side: THREE.DoubleSide,
-        })}
+      <mesh
+        geometry={new THREE.PlaneGeometry(1.2, 0.8)}
+        material={
+          new THREE.MeshStandardMaterial({
+            color: 0xf5f0e0,
+            metalness: 0,
+            roughness: 0.95,
+            side: THREE.DoubleSide,
+          })
+        }
         position={[0, 0.8, 0.91]}
         rotation={[-Math.PI / 2, 0, 0]}
-        castShadow 
+        castShadow
         receiveShadow
       />
 
       {/* "FRAGILE" / handling marks - small red triangles on sides */}
-      <mesh 
-        geometry={new THREE.ConeGeometry(0.12, 0.2, 3)} 
-        material={accentMaterial} 
+      <mesh
+        geometry={new THREE.ConeGeometry(0.12, 0.2, 3)}
+        material={accentMaterial}
         position={[0.95, 1.2, 0]}
         rotation={[0, 0, -Math.PI / 2]}
-        castShadow 
+        castShadow
       />
-      <mesh 
-        geometry={new THREE.ConeGeometry(0.12, 0.2, 3)} 
-        material={accentMaterial} 
+      <mesh
+        geometry={new THREE.ConeGeometry(0.12, 0.2, 3)}
+        material={accentMaterial}
         position={[-0.95, 1.2, 0]}
         rotation={[0, 0, Math.PI / 2]}
-        castShadow 
+        castShadow
       />
 
       {/* Up arrows on top */}
-      <mesh 
-        geometry={new THREE.ConeGeometry(0.1, 0.25, 4)} 
-        material={accentMaterial} 
+      <mesh
+        geometry={new THREE.ConeGeometry(0.1, 0.25, 4)}
+        material={accentMaterial}
         position={[0.5, 1.85, 0.5]}
-        castShadow 
+        castShadow
       />
-      <mesh 
-        geometry={new THREE.ConeGeometry(0.1, 0.25, 4)} 
-        material={accentMaterial} 
+      <mesh
+        geometry={new THREE.ConeGeometry(0.1, 0.25, 4)}
+        material={accentMaterial}
         position={[-0.5, 1.85, -0.5]}
-        castShadow 
+        castShadow
       />
     </group>
   );

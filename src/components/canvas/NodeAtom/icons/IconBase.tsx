@@ -39,11 +39,7 @@ export default function IconBase({
   useFrame(({ clock }) => {
     // Hover scale - lerp towards target when hovered, back to 1 when not
     const targetScale = hovered ? targetHoverScaleRef.current : 1;
-    hoverScaleRef.current = THREE.MathUtils.lerp(
-      hoverScaleRef.current,
-      targetScale,
-      0.1
-    );
+    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScale, 0.1);
 
     if (groupRef.current) {
       groupRef.current.scale.setScalar(hoverScaleRef.current * scale);
