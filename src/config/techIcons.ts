@@ -2,18 +2,43 @@ export interface TechConfig {
   icon: string | null;
   color: string;
   label: string;
-  kind: 'dep' | 'devDep';
+  kind: 'dep' | 'devDep' | 'group';
   scale?: number;
   textBgColor?: string;
+  yTarget?: number;
 }
 
 export const techIconMap: Record<string, TechConfig> = {
+  scripts: {
+    icon: 'scripts',
+    color: '#8b4513',
+    textBgColor: '#a0522d',
+    label: 'Scripts',
+    kind: 'group',
+    scale: 1.2,
+  },
+  deps: {
+    icon: 'deps',
+    color: '#8b7355',
+    textBgColor: '#a08060',
+    label: 'Deps',
+    kind: 'group',
+    scale: 1.2,
+  },
+  devDeps: {
+    icon: 'devDeps',
+    color: '#5d4e37',
+    textBgColor: '#7a6a50',
+    label: 'Dev Deps',
+    kind: 'group',
+    scale: 1.2,
+  },
   'package.json': {
     icon: 'package.json',
     color: '#cb3837',
     textBgColor: '#e04848',
     label: 'package.json',
-    kind: 'dep',
+    kind: 'group',
     scale: 1.5,
   },
   react: {
@@ -261,6 +286,70 @@ export const techIconMap: Record<string, TechConfig> = {
     color: '#FFFFFF',
     textBgColor: '#333333',
     label: 'Bundle Analyzer',
+    kind: 'devDep',
+    scale: 0.5,
+  },
+  lint: {
+    icon: 'script',
+    color: '#c9a84c',
+    textBgColor: '#a08030',
+    label: 'lint',
+    kind: 'devDep',
+    scale: 0.6,
+  },
+  'script:eslint': {
+    icon: 'script',
+    color: '#4B32C3',
+    textBgColor: '#3A2699',
+    label: 'eslint',
+    kind: 'devDep',
+    scale: 0.5,
+  },
+  'script:prettier': {
+    icon: 'script',
+    color: '#F7B93E',
+    textBgColor: '#B8860B',
+    label: 'prettier',
+    kind: 'devDep',
+    scale: 0.5,
+  },
+  'script:dev': {
+    icon: 'script',
+    color: '#4ECDC4',
+    textBgColor: '#2E8B8B',
+    label: 'dev',
+    kind: 'devDep',
+    scale: 0.6,
+  },
+  build: {
+    icon: 'script',
+    color: '#8CC84B',
+    textBgColor: '#6B9E32',
+    label: 'build',
+    kind: 'devDep',
+    scale: 0.6,
+  },
+  export: {
+    icon: 'script',
+    color: '#FF8C42',
+    textBgColor: '#CC6622',
+    label: 'export',
+    kind: 'devDep',
+    scale: 0.5,
+  },
+  analyze: {
+    icon: 'script',
+    color: '#FF6B6B',
+    textBgColor: '#CC4444',
+    label: 'analyze',
+    kind: 'devDep',
+    scale: 0.5,
+  },
+  start: {
+    icon: 'script',
+    color: '#3178C6',
+    textBgColor: '#245A94',
+    label: 'start',
     kind: 'devDep',
     scale: 0.5,
   },
