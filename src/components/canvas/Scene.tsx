@@ -6,6 +6,7 @@ import * as THREE from 'three';
 
 import Camera from './Camera';
 import { useInteractions } from '@/context/InteractionContext';
+import { unfreezePhysics } from './physicsControl';
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 
@@ -48,6 +49,9 @@ export default function Scene({ children, ...props }: SceneProps) {
     const controls = controlsRef.current;
     if (!controls) return;
 
+    // Wake the force layout if it auto-froze while settled
+    unfreezePhysics();
+
     const current = snapshotControls(controls);
     const prev = prevSnapshotRef.current;
     if (prev) {
@@ -70,7 +74,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       <directionalLight intensity={0.5} position={[5, 10, 5]} />
       <ambientLight intensity={0.1} />
       <pointLight position={[10, 10, 10]} intensity={0.3} />
-      <pointLight position={[-10, -10, -10]} intensity={0.2} />
+      <pointLight position={[-10, 10, -10]} intensity={0.2} />
       <Preload all />
       <OrbitControls ref={controlsRef} onChange={handleOrbitChange} />
       <Stars radius={100} depth={50} count={750} factor={4} saturation={0} fade speed={0.5} />

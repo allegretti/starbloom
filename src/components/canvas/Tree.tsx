@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { useMemo, useRef, ReactNode } from 'react';
+import { useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
@@ -12,6 +12,7 @@ import {
   ForceNodeData,
   ForceLink,
 } from './NodeAtom';
+import { registerUnfreeze } from './physicsControl';
 import { techIconMap, TechConfig } from '../../config/techIcons';
 
 interface TreeProps extends GroupProps {
@@ -191,6 +192,11 @@ const REVEAL_INITIAL = 10;
 const REVEAL_BATCH_SIZE = 10;
 const REVEAL_DELAY_MS = 150;
 
+// Auto-freeze tuning: physics sleeps once max node velocity stays below
+// SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~1s at 60fps).
+const SETTLE_EPSILON = 0.01;
+const SETTLE_FRAMES = 60;
+
 function buildParentMap(links: ForceLink[]): Map<string, string> {
   const parentOf = new Map<string, string>();
   for (const link of links) {
@@ -255,7 +261,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
 
   const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, techIconMap), [parentOf]);
 
-  const { positions, update } = useForceLayout(nodes, links, {
+  const { positions, velocities, update, freeze, unfreeze } = useForceLayout(nodes, links, {
     repulsionStrength: 40,
     springStrength: 0.5,
     springRestLength: 5,
@@ -263,8 +269,29 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
     centerForce: 0.02,
   });
 
+  // Register unfreeze so Scene's OrbitControls can wake physics on interaction
+  useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
+
+  // Auto-freeze physics once the layout settles (max velocity below epsilon
+  // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
+  const settleCounterRef = useRef(0);
   useFrame((_, delta) => {
     update(delta);
+
+    let maxSpeed = 0;
+    velocities.forEach((vel) => {
+      const speed = vel.length();
+      if (speed > maxSpeed) maxSpeed = speed;
+    });
+
+    if (maxSpeed < SETTLE_EPSILON) {
+      settleCounterRef.current += 1;
+      if (settleCounterRef.current >= SETTLE_FRAMES) {
+        freeze();
+      }
+    } else {
+      settleCounterRef.current = 0;
+    }
   });
 
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);

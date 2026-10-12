@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 
 export interface ForceNodeData {
@@ -181,16 +181,20 @@ export function useForceLayout(
     }
   };
 
+  const freeze = useCallback(() => {
+    isFrozenRef.current = true;
+  }, []);
+
+  const unfreeze = useCallback(() => {
+    isFrozenRef.current = false;
+  }, []);
+
   return {
     positions: positionsRef.current,
     velocities: velocitiesRef.current,
     update,
     reset,
-    freeze: () => {
-      isFrozenRef.current = true;
-    },
-    unfreeze: () => {
-      isFrozenRef.current = false;
-    },
+    freeze,
+    unfreeze,
   };
 }
