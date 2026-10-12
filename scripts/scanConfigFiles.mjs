@@ -2,7 +2,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { CONFIG_FILE_PATTERNS, colorsFor } from './configFilePatterns.mjs';
+import { CONFIG_FILE_PATTERNS, colorsFor, techIconFor } from './configFilePatterns.mjs';
+import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outputPath = join(root, 'src', 'config', 'generatedConfigs.ts');
@@ -25,28 +26,6 @@ const CONFIG_NODE = {
   yTarget: 16,
 };
 
-function parseGitignore(content) {
-  return content
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('#'));
-}
-
-function toRegex(pattern) {
-  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`^${escaped.replace(/\*/g, '.*')}$`);
-}
-
-function isIgnored(name, ignorePatterns) {
-  for (const pattern of ignorePatterns) {
-    if (pattern.startsWith('!')) continue;
-    const normalized = pattern.startsWith('/') ? pattern.slice(1) : pattern;
-    if (normalized.includes('/')) continue;
-    if (toRegex(normalized).test(name)) return true;
-  }
-  return false;
-}
-
 const ignorePatterns = parseGitignore(readFileSync(join(root, '.gitignore'), 'utf8'));
 const entries = readdirSync(root, { withFileTypes: true });
 
@@ -54,12 +33,19 @@ const found = entries
   .filter((entry) => entry.isFile())
   .map((entry) => entry.name)
   .filter((name) => CONFIG_FILE_PATTERNS.includes(name))
-  .filter((name) => !isIgnored(name, ignorePatterns))
+  .filter((name) => !isIgnoredPath(name, ignorePatterns))
   .sort();
 
 const lines = found.map((name) => {
   const { color, textBgColor } = colorsFor(name);
-  const node = { ...CONFIG_NODE, color, textBgColor, label: name };
+  const techIcon = techIconFor(name);
+  const node = {
+    ...CONFIG_NODE,
+    ...(techIcon ? { icon: techIcon, badge: 'configs' } : {}),
+    color,
+    textBgColor,
+    label: name,
+  };
   return `  '${name.replace(/'/g, "\\'")}': ${JSON.stringify(node, null, 2).replace(/\n/g, '\n  ')}`;
 });
 

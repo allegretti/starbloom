@@ -69,6 +69,38 @@ export const CONFIG_FILE_PATTERNS = [
   'netlify.toml',
 ];
 
+// Main tech icon for config files that have a dedicated logo.
+// These nodes render the tech icon as main + the gear ('configs') as badge.
+export const CONFIG_TECH_ICONS = {
+  // ESLint
+  '.eslintrc': 'eslint',
+  '.eslintrc.json': 'eslint',
+  'eslint.config.js': 'eslint',
+  '.eslintignore': 'eslint',
+
+  // Prettier
+  '.prettierrc': 'prettier',
+  '.prettierrc.json': 'prettier',
+  'prettier.config.js': 'prettier',
+  '.prettierignore': 'prettier',
+
+  // TypeScript
+  'tsconfig.json': 'typescript',
+  'jsconfig.json': 'typescript',
+
+  // Next.js
+  'next.config.js': 'next',
+  'next.config.mjs': 'next',
+
+  // Jest
+  'jest.config.js': 'jest',
+  'jest.config.ts': 'jest',
+};
+
+export function techIconFor(pattern) {
+  return CONFIG_TECH_ICONS[pattern] ?? null;
+}
+
 const DEFAULT_COLOR = '#9AA7B8';
 const DEFAULT_TEXT_BG = '#6E7A8A';
 
