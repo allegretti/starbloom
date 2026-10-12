@@ -96,13 +96,14 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
   const children = new Set<string>();
   const names = Object.keys(techMap);
 
-  const GROUPS = ['package.json', 'devDeps', 'deps', 'scripts'];
+  const GROUPS = ['package.json', 'devDeps', 'deps', 'scripts', 'configs'];
   const isGroup = (n: string) => GROUPS.includes(n);
 
-  // Radial from package.json: → Dev Deps, Deps, Scripts
+  // Radial from package.json: → Dev Deps, Deps, Scripts, Configs
   links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: 8 });
   links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: 8 });
   links.push({ source: 'package.json', target: 'scripts', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'configs', stiffness: 0.3, restLength: 8 });
 
   // Group @types/* under typescript
   for (const name of names) {
@@ -122,6 +123,7 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
       const configB = techMap[b];
       if (!configA || !configB) continue;
       if (configA.kind !== configB.kind) continue;
+      if (configA.kind === 'config' || configB.kind === 'config') continue;
       if (a.length >= 3 && b.length > a.length && b.startsWith(a)) {
         children.add(b);
         const restLen = Math.max(configA.scale ?? 1, configB.scale ?? 1) * 4 + 2;
@@ -146,6 +148,8 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
       name === 'start'
     ) {
       parent = 'scripts';
+    } else if (config.kind === 'config') {
+      parent = 'configs';
     } else if (config.kind === 'devDep') {
       parent = 'devDeps';
     } else {
