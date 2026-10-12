@@ -14,6 +14,7 @@ import JestIcon from './JestIcon';
 import NextIcon from './NextIcon';
 import ThreeIcon from './ThreeIcon';
 import StyledIcon from './StyledIcon';
+import GearIcon from './GearIcon';
 
 export {
   PackageJsonIcon,
@@ -30,6 +31,7 @@ export {
   NextIcon,
   ThreeIcon,
   StyledIcon,
+  GearIcon,
 };
 export { default as IconBase } from './IconBase';
 export { default as SvgIcon } from './SvgIcon';
@@ -49,4 +51,5 @@ export const iconRegistry: Record<string, FC<IconComponentProps>> = {
   next: NextIcon,
   three: ThreeIcon,
   styled: StyledIcon,
+  configs: GearIcon,
 };
