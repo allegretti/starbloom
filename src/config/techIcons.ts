@@ -1,17 +1,21 @@
 import { configsGroup, generatedConfigs } from './generatedConfigs';
+import { rootGroup, generatedRoot } from './generatedRoot';
 
 export interface TechConfig {
   icon: string | null;
   color: string;
   label: string;
-  kind: 'dep' | 'devDep' | 'group' | 'config';
+  kind: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
   scale?: number;
   textBgColor?: string;
   yTarget?: number;
+  /** Icon key rendered as a small badge over the main icon (e.g. gear on config nodes) */
+  badge?: string;
 }
 
 export const techIconMap: Record<string, TechConfig> = {
-  scripts: {
+  root: rootGroup,
+  'npm-scripts': {
     icon: 'scripts',
     color: '#8b4513',
     textBgColor: '#a0522d',
@@ -348,5 +352,6 @@ export const techIconMap: Record<string, TechConfig> = {
     kind: 'devDep',
     scale: 0.8,
   },
+  ...generatedRoot,
   ...generatedConfigs,
 };
