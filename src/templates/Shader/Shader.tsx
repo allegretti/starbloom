@@ -38,7 +38,7 @@ const Shader = forwardRef<THREE.Mesh, ShaderProps>(({ children, ...props }, ref)
   });
   // @ts-ignore - shaderImpl is added via extend()
   // @ts-ignore - ref type and JSX element
-  return <shaderImpl ref={localRef} glsl={THREE.GLSL3} key={ShaderImpl.key} {...props} attach="material" />;
+  return <shaderImpl ref={localRef} glsl={THREE.GLSL3} key={ShaderImpl.key} {...props} attach='material' />;
 });
 
 export default Shader;
