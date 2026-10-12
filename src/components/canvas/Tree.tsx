@@ -81,10 +81,28 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
   const children = new Set<string>();
   const names = Object.keys(techMap);
 
-  // Group children: link child → parent (prefix matching, same kind only)
+  const GROUPS = ['package.json', 'devDeps', 'deps', 'scripts'];
+  const isGroup = (n: string) => GROUPS.includes(n);
+
+  // Radial from package.json: → Dev Deps, Deps, Scripts
+  links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'scripts', stiffness: 0.3, restLength: 8 });
+
+  // Group @types/* under typescript
+  for (const name of names) {
+    if (name.startsWith('@types/') && techMap['typescript'] && techMap[name]) {
+      children.add(name);
+      const restLen = Math.max(0.8, techMap[name]?.scale ?? 0.5) * 4 + 2;
+      links.push({ source: 'typescript', target: name, stiffness: 0.3, restLength: restLen });
+    }
+  }
+
+  // Group children: link child → parent (prefix matching, same kind only, skip groups)
   for (const a of names) {
     for (const b of names) {
-      if (a === b) continue;
+      if (a === b || isGroup(a) || isGroup(b)) continue;
+      if (b.startsWith('@types/')) continue;
       const configA = techMap[a];
       const configB = techMap[b];
       if (!configA || !configB) continue;
@@ -97,13 +115,31 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     }
   }
 
-  // Link parents + standalone nodes to package.json (skip children)
+  // Link non-group, non-child nodes to their group parent
   for (const name of names) {
-    if (name !== 'package.json' && !children.has(name)) {
-      const config = techMap[name];
-      const restLen = (config?.scale ?? 1) * 4 + 4;
-      links.push({ source: 'package.json', target: name, stiffness: 0.15, restLength: restLen });
+    if (isGroup(name) || children.has(name)) continue;
+    const config = techMap[name];
+    if (!config) continue;
+
+    let parent: string;
+    if (
+      name.startsWith('script:') ||
+      name === 'lint' ||
+      name === 'build' ||
+      name === 'export' ||
+      name === 'analyze' ||
+      name === 'start'
+    ) {
+      parent = 'scripts';
+    } else if (config.kind === 'devDep') {
+      parent = 'devDeps';
+    } else {
+      parent = 'deps';
     }
+
+    const parentConfig = techMap[parent];
+    const restLen = ((config.scale ?? 1) + (parentConfig?.scale ?? 1)) * 2 + 2;
+    links.push({ source: parent, target: name, stiffness: 0.2, restLength: restLen });
   }
 
   return links;
@@ -115,7 +151,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
   const nodes = useMemo(() => {
     const map = new Map<string, ForceNodeData>();
     for (const [name, config] of Object.entries(techIconMap)) {
-      map.set(name, { id: name, label: config.label, kind: config.kind });
+      map.set(name, { id: name, label: config.label, kind: config.kind, yTarget: config.yTarget });
     }
     return map;
   }, []);
