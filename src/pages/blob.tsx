@@ -4,7 +4,7 @@ import { GetStaticProps } from 'next';
 
 /**
  * Blob page component - renders DOM instructions and provides interactive Blob canvas.
- * 
+ *
  * @component
  * @param {PageProps} props - Page props from getStaticProps
  * @returns {JSX.Element} Instructions with blob page description
@@ -13,7 +13,7 @@ const Blob = dynamic(() => import('@/components/canvas/Blob'), { ssr: false, loa
 
 /**
  * Page props interface for static generation.
- * 
+ *
  * @interface PageProps
  * @property {string} title - Page title for SEO/meta tags
  */
@@ -24,7 +24,7 @@ interface PageProps {
 /**
  * Blob page - DOM content only.
  * The 3D content is provided via Page.canvas static property.
- * 
+ *
  * @param {PageProps} props - Page props
  * @returns {JSX.Element} Instructions component with blob page info
  */
