@@ -14,7 +14,10 @@ export function ScriptIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: 
     [theme.primary],
   );
   const pagesMat = useMemo(() => new THREE.MeshStandardMaterial({ color: PAGES, roughness: 0.95, metalness: 0 }), []);
-  const spineMat = useMemo(() => new THREE.MeshStandardMaterial({ color: SPINE_GOLD, roughness: 0.4, metalness: 0.3 }), []);
+  const spineMat = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: SPINE_GOLD, roughness: 0.4, metalness: 0.3 }),
+    [],
+  );
 
   const coverGeo = useMemo(() => new THREE.BoxGeometry(2.2, 0.18, 1.6), []);
   const pagesGeo = useMemo(() => new THREE.BoxGeometry(2.0, 0.28, 1.45), []);

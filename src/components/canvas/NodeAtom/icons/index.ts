@@ -6,9 +6,33 @@ import ScriptsIcon from './ScriptsIcon';
 import ScriptIcon from './ScriptIcon';
 import ReactAtomIcon from './ReactAtomIcon';
 import DefaultIcon from './DefaultIcon';
+import TypeScriptIcon from './TypeScriptIcon';
+import JavaScriptIcon from './JavaScriptIcon';
+import EslintIcon from './EslintIcon';
+import PrettierIcon from './PrettierIcon';
+import JestIcon from './JestIcon';
+import NextIcon from './NextIcon';
+import ThreeIcon from './ThreeIcon';
+import StyledIcon from './StyledIcon';
 
-export { PackageJsonIcon, CrateStackIcon, ScriptsIcon, ScriptIcon, ReactAtomIcon, DefaultIcon };
+export {
+  PackageJsonIcon,
+  CrateStackIcon,
+  ScriptsIcon,
+  ScriptIcon,
+  ReactAtomIcon,
+  DefaultIcon,
+  TypeScriptIcon,
+  JavaScriptIcon,
+  EslintIcon,
+  PrettierIcon,
+  JestIcon,
+  NextIcon,
+  ThreeIcon,
+  StyledIcon,
+};
 export { default as IconBase } from './IconBase';
+export { default as SvgIcon } from './SvgIcon';
 
 export const iconRegistry: Record<string, FC<IconComponentProps>> = {
   'package.json': PackageJsonIcon,
@@ -17,4 +41,12 @@ export const iconRegistry: Record<string, FC<IconComponentProps>> = {
   scripts: ScriptsIcon,
   script: ScriptIcon,
   react: ReactAtomIcon,
+  typescript: TypeScriptIcon,
+  javascript: JavaScriptIcon,
+  eslint: EslintIcon,
+  prettier: PrettierIcon,
+  jest: JestIcon,
+  next: NextIcon,
+  three: ThreeIcon,
+  styled: StyledIcon,
 };
