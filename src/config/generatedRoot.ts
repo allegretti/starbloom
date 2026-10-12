@@ -183,6 +183,15 @@ export const generatedRoot: Record<string, TechConfig> = {
     kind: 'file',
     scale: 0.45,
   },
+  'src/context': {
+    icon: 'folder',
+    color: '#E3A857',
+    textBgColor: '#8A6420',
+    yTarget: 0,
+    label: 'context',
+    kind: 'folder',
+    scale: 0.6,
+  },
   'src/index.d.ts': {
     icon: null,
     color: '#9AA7B8',

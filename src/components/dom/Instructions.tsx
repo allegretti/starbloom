@@ -4,40 +4,51 @@ import {
   InstructionsContentWrapper,
   InstructionsHighlight,
 } from '@/components/dom/Instructions.style';
-import { ReactNode } from 'react';
+import { ReactNode, Fragment } from 'react';
+import { useInteractions } from '@/context/InteractionContext';
 
-/**
- * Props for the Instructions component.
- *
- * @interface InstructionsProps
- * @property {ReactNode} children - Custom content rendered above default instructions
- */
 interface InstructionsProps {
   children: ReactNode;
 }
 
-/**
- * User instruction overlay displayed in the top-center of the viewport.
- * Shows mouse/keyboard controls for 3D scene interaction:
- * - Drag to rotate
- * - Scroll to zoom
- * - Ctrl/Cmd + drag to pan (move)
- *
- * Responsive: hides children content on mobile (< 768px).
- *
- * @component
- * @param {InstructionsProps} props - Component props
- * @returns {JSX.Element} Styled instruction panel
- */
 export default function Instructions({ children }: InstructionsProps) {
+  const { rotated, zoomed, moved } = useInteractions();
+
+  const hints: ReactNode[] = [];
+  if (!rotated) {
+    hints.push(
+      <Fragment key='rotate'>
+        To <InstructionsHighlight>rotate</InstructionsHighlight>, <strong>drag</strong> with mouse.
+      </Fragment>,
+    );
+  }
+  if (!zoomed) {
+    hints.push(
+      <Fragment key='zoom'>
+        Use scroll to <InstructionsHighlight>zoom</InstructionsHighlight>.
+      </Fragment>,
+    );
+  }
+  if (!moved) {
+    hints.push(
+      <Fragment key='move'>
+        Press <strong>Shift</strong> key <InstructionsHighlight>to move</InstructionsHighlight>.
+      </Fragment>,
+    );
+  }
+
+  if (hints.length === 0) return null;
+
   return (
     <InstructionsWrapper style={{ maxWidth: 'calc(100% - 28px)' }}>
-      <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>
+      {!rotated && !zoomed && !moved && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
       <InstructionsContentWrapper>
-        To <InstructionsHighlight>rotate</InstructionsHighlight>, <strong>drag</strong> with mouse. Use scroll to{' '}
-        <InstructionsHighlight>zoom</InstructionsHighlight>.
-        <br />
-        Press <strong>Shift</strong> key <InstructionsHighlight>to move</InstructionsHighlight>.
+        {hints.map((hint, index) => (
+          <Fragment key={index}>
+            {index > 0 && <br />}
+            {hint}
+          </Fragment>
+        ))}
       </InstructionsContentWrapper>
     </InstructionsWrapper>
   );
