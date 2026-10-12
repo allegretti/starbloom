@@ -14,10 +14,12 @@ interface TreeProps extends GroupProps {
 
 function PhysicsNode({
   nodeId,
+  parentId,
   positions,
   children,
 }: {
   nodeId: string;
+  parentId?: string;
   positions: Map<string, THREE.Vector3>;
   children: ReactNode;
 }) {
@@ -27,6 +29,19 @@ function PhysicsNode({
     const pos = positions.get(nodeId);
     if (pos && groupRef.current) {
       groupRef.current.position.set(pos.x, pos.y, pos.z);
+
+      if (parentId) {
+        const parentPos = positions.get(parentId);
+        if (parentPos) {
+          const dx = pos.x - parentPos.x;
+          const dz = pos.z - parentPos.z;
+          const targetYaw = Math.atan2(dx, dz);
+          const current = groupRef.current.rotation.y;
+          let diff = targetYaw - current;
+          diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+          groupRef.current.rotation.y = current + diff * 0.08;
+        }
+      }
     }
   });
 
@@ -147,14 +162,20 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
 
 const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
 
-function resolveEffectiveIcons(links: ForceLink[], techMap: Record<string, TechConfig>): Map<string, string | null> {
+function buildParentMap(links: ForceLink[]): Map<string, string> {
   const parentOf = new Map<string, string>();
   for (const link of links) {
     if (!parentOf.has(link.target)) {
       parentOf.set(link.target, link.source);
     }
   }
+  return parentOf;
+}
 
+function resolveEffectiveIcons(
+  parentOf: Map<string, string>,
+  techMap: Record<string, TechConfig>,
+): Map<string, string | null> {
   const effective = new Map<string, string | null>();
 
   const resolve = (nodeId: string): string | null => {
@@ -195,7 +216,9 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
 
   const links = useMemo(() => buildLinks(techIconMap), []);
 
-  const effectiveIcons = useMemo(() => resolveEffectiveIcons(links, techIconMap), [links]);
+  const parentOf = useMemo(() => buildParentMap(links), [links]);
+
+  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, techIconMap), [parentOf]);
 
   const { positions, update } = useForceLayout(nodes, links, {
     repulsionStrength: 40,
@@ -224,7 +247,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
         const Icon = iconKey ? iconRegistry[iconKey] : undefined;
 
         return (
-          <PhysicsNode key={node.id} nodeId={node.id} positions={positions}>
+          <PhysicsNode key={node.id} nodeId={node.id} parentId={parentOf.get(node.id)} positions={positions}>
             <NodeAtom
               label={config.label}
               scale={config.scale ?? 1}
