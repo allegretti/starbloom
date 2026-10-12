@@ -96,13 +96,16 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
   const children = new Set<string>();
   const names = Object.keys(techMap);
 
-  const GROUPS = ['package.json', 'devDeps', 'deps', 'scripts', 'configs'];
+  const GROUPS = ['root', 'package.json', 'devDeps', 'deps', 'npm-scripts', 'configs'];
   const isGroup = (n: string) => GROUPS.includes(n);
+
+  // Root → package.json (everything hangs off the Root group)
+  links.push({ source: 'root', target: 'package.json', stiffness: 0.3, restLength: 8 });
 
   // Radial from package.json: → Dev Deps, Deps, Scripts, Configs
   links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: 8 });
   links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'package.json', target: 'scripts', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'npm-scripts', stiffness: 0.3, restLength: 8 });
   links.push({ source: 'package.json', target: 'configs', stiffness: 0.3, restLength: 8 });
 
   // Group @types/* under typescript
@@ -147,9 +150,13 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
       name === 'analyze' ||
       name === 'start'
     ) {
-      parent = 'scripts';
+      parent = 'npm-scripts';
     } else if (config.kind === 'config') {
       parent = 'configs';
+    } else if (config.kind === 'folder' || config.kind === 'file') {
+      // Explicit hierarchy: 'src/components' → 'src', anything else → root
+      const slash = name.lastIndexOf('/');
+      parent = slash > 0 ? name.slice(0, slash) : 'root';
     } else if (config.kind === 'devDep') {
       parent = 'devDeps';
     } else {
@@ -185,6 +192,12 @@ function resolveEffectiveIcons(
   const resolve = (nodeId: string): string | null => {
     const cached = effective.get(nodeId);
     if (cached !== undefined) return cached;
+
+    // Files are generic: never inherit a logo (render the default icon)
+    if (techMap[nodeId]?.kind === 'file') {
+      effective.set(nodeId, null);
+      return null;
+    }
 
     const own = techMap[nodeId]?.icon ?? null;
     if (own) {
@@ -249,6 +262,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
         if (!config) return null;
         const iconKey = effectiveIcons.get(node.id);
         const Icon = iconKey ? iconRegistry[iconKey] : undefined;
+        const BadgeIcon = config.badge ? iconRegistry[config.badge] : undefined;
 
         return (
           <PhysicsNode key={node.id} nodeId={node.id} parentId={parentOf.get(node.id)} positions={positions}>
@@ -259,6 +273,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
+              BadgeIcon={BadgeIcon}
             />
           </PhysicsNode>
         );
