@@ -15,6 +15,8 @@ import NextIcon from './NextIcon';
 import ThreeIcon from './ThreeIcon';
 import StyledIcon from './StyledIcon';
 import GearIcon from './GearIcon';
+import RootIcon from './RootIcon';
+import FolderIcon from './FolderIcon';
 
 export {
   PackageJsonIcon,
@@ -32,6 +34,8 @@ export {
   ThreeIcon,
   StyledIcon,
   GearIcon,
+  RootIcon,
+  FolderIcon,
 };
 export { default as IconBase } from './IconBase';
 export { default as SvgIcon } from './SvgIcon';
@@ -52,4 +56,6 @@ export const iconRegistry: Record<string, FC<IconComponentProps>> = {
   three: ThreeIcon,
   styled: StyledIcon,
   configs: GearIcon,
+  root: RootIcon,
+  folder: FolderIcon,
 };
