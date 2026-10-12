@@ -30,19 +30,10 @@ export default function Plate({ material, label, position = [0, 0, 0], opacity =
   return (
     <group position={position}>
       <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
-        <Text
-          ref={textRef}
-          color='white'
-          anchorX='center'
-          anchorY='middle'>
+        <Text ref={textRef} color='white' anchorX='center' anchorY='middle'>
           {label}
         </Text>
-        <Box
-          ref={boxRef}
-          args={[0.5 * label.length + 0.5, 1.25, 0.25]}
-          position={[0, 0, -0.25]}
-          material={material}
-        />
+        <Box ref={boxRef} args={[0.5 * label.length + 0.5, 1.25, 0.25]} position={[0, 0, -0.25]} material={material} />
       </Billboard>
     </group>
   );
