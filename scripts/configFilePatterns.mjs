@@ -1,0 +1,103 @@
+// Source of truth for config file patterns that belong to the "Configs" group.
+// If a matching file exists in the project root (and is not gitignored),
+// it becomes a node under the configs group.
+
+export const CONFIG_FILE_PATTERNS = [
+  // Package management & Node.js core
+  'package-lock.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  '.npmrc',
+  '.yarnrc',
+  '.node-version',
+  '.nvmrc',
+
+  // Compilers & transpilers
+  'tsconfig.json',
+  'jsconfig.json',
+  'babel.config.js',
+  '.babelrc',
+
+  // Code quality & formatting
+  '.eslintrc',
+  '.eslintrc.json',
+  'eslint.config.js',
+  '.eslintignore',
+  '.prettierrc',
+  '.prettierrc.json',
+  'prettier.config.js',
+  '.prettierignore',
+  '.editorconfig',
+
+  // Framework config
+  'next.config.js',
+  'next.config.mjs',
+  'sandbox.config.json',
+
+  // Bundlers & build tools
+  'turbo.json',
+
+  // Testing
+  'jest.config.js',
+  'jest.config.ts',
+  'vitest.config.ts',
+  'playwright.config.ts',
+  'cypress.config.js',
+  'cypress.config.ts',
+
+  // Environment variables
+  '.env',
+  '.env.example',
+  '.env.template',
+  '.env.local',
+  '.env.development',
+  '.env.production',
+
+  // Git
+  '.gitignore',
+  '.gitattributes',
+
+  // Local automation & git hooks
+  'lint-staged.config.js',
+  '.lintstagedrc',
+
+  // Containers & infrastructure
+  'Dockerfile',
+  'docker-compose.yml',
+  'vercel.json',
+  'netlify.toml',
+];
+
+const DEFAULT_COLOR = '#9AA7B8';
+const DEFAULT_TEXT_BG = '#6E7A8A';
+
+export const CONFIG_FILE_COLORS = {
+  '.eslintrc': ['#4B32C3', '#3A2699'],
+  '.eslintrc.json': ['#4B32C3', '#3A2699'],
+  'eslint.config.js': ['#4B32C3', '#3A2699'],
+  '.eslintignore': ['#4B32C3', '#3A2699'],
+  '.prettierrc': ['#F7B93E', '#B8860B'],
+  '.prettierrc.json': ['#F7B93E', '#B8860B'],
+  'prettier.config.js': ['#F7B93E', '#B8860B'],
+  '.prettierignore': ['#F7B93E', '#B8860B'],
+  'next.config.js': ['#FFFFFF', '#333333'],
+  'next.config.mjs': ['#FFFFFF', '#333333'],
+  'tsconfig.json': ['#3178C6', '#245A94'],
+  'jsconfig.json': ['#3178C6', '#245A94'],
+  '.gitignore': ['#F05033', '#C4402A'],
+  '.gitattributes': ['#F05033', '#C4402A'],
+  'yarn.lock': ['#2C8EBB', '#1F6A8A'],
+  'package-lock.json': ['#CB3837', '#9E2A2A'],
+  'pnpm-lock.yaml': ['#F69220', '#B86D18'],
+  Dockerfile: ['#2496ED', '#1B73B8'],
+  'docker-compose.yml': ['#2496ED', '#1B73B8'],
+  'vercel.json': ['#FFFFFF', '#333333'],
+  'jest.config.js': ['#C21325', '#9C0F1E'],
+  'jest.config.ts': ['#C21325', '#9C0F1E'],
+};
+
+export function colorsFor(pattern) {
+  const [color, textBgColor] = CONFIG_FILE_COLORS[pattern] ?? [DEFAULT_COLOR, DEFAULT_TEXT_BG];
+  return { color, textBgColor };
+}

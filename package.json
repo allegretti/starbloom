@@ -48,8 +48,11 @@
     "lint": "yarn prettier && yarn eslint",
     "eslint": "next lint --fix --dir src",
     "prettier": "prettier --list-different \"./src/**/*.{ts,tsx,md}\"",
+    "predev": "node scripts/scanConfigFiles.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/scanConfigFiles.mjs",
     "build": "next build",
+    "preexport": "node scripts/scanConfigFiles.mjs",
     "export": "EXPORT=true next build && EXPORT=true next export",
     "analyze": "ANALYZE=true next build",
     "start": "next start"

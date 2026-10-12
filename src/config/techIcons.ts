@@ -1,8 +1,10 @@
+import { configsGroup, generatedConfigs } from './generatedConfigs';
+
 export interface TechConfig {
   icon: string | null;
   color: string;
   label: string;
-  kind: 'dep' | 'devDep' | 'group';
+  kind: 'dep' | 'devDep' | 'group' | 'config';
   scale?: number;
   textBgColor?: string;
   yTarget?: number;
@@ -41,6 +43,7 @@ export const techIconMap: Record<string, TechConfig> = {
     kind: 'group',
     scale: 1.5,
   },
+  configs: configsGroup,
   react: {
     icon: 'react',
     color: '#1B84C4',
@@ -345,4 +348,5 @@ export const techIconMap: Record<string, TechConfig> = {
     kind: 'devDep',
     scale: 0.8,
   },
+  ...generatedConfigs,
 };
