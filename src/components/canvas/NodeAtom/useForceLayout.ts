@@ -61,13 +61,13 @@ export function useForceLayout(
   const nodesKeyRef = useRef<string>('');
 
   const nodesKey = useMemo(() => Array.from(nodes.keys()).join(','), [nodes]);
+  const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
     positionsRef.current.clear();
     velocitiesRef.current.clear();
     forcesRef.current.clear();
 
-    const nodesArray = Array.from(nodes.values());
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       const theta = (idx / nodesArray.length) * Math.PI * 2;
@@ -86,10 +86,9 @@ export function useForceLayout(
   const update = (_delta: number) => {
     if (isFrozenRef.current) return;
 
-    const nodesArray = Array.from(nodes.values());
-
     for (let idx = 0; idx < nodesArray.length; idx++) {
-      forcesRef.current.set(nodesArray[idx]!.id, new THREE.Vector3(0, 0, 0));
+      // Zero the existing force vector in place (no per-frame allocation)
+      forcesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
     }
 
     // 1. Repulsion — push apart
@@ -177,7 +176,6 @@ export function useForceLayout(
   };
 
   const reset = () => {
-    const nodesArray = Array.from(nodes.values());
     for (let idx = 0; idx < nodesArray.length; idx++) {
       velocitiesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
     }

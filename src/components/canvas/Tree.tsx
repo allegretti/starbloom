@@ -60,6 +60,13 @@ function PhysicsNode({
   );
 }
 
+// Reusable scratch objects for per-frame line updates (avoids ~3 allocations
+// per link per frame — GC pressure with ~90 links at 60fps).
+const lineDirection = new THREE.Vector3();
+const lineMidPoint = new THREE.Vector3();
+const lineUp = new THREE.Vector3(0, 1, 0);
+const lineQuaternion = new THREE.Quaternion();
+
 function DynamicConnectionLine({
   sourceId,
   targetId,
@@ -76,17 +83,14 @@ function DynamicConnectionLine({
     const target = positions.get(targetId);
     if (!source || !target || !meshRef.current) return;
 
-    const direction = new THREE.Vector3().subVectors(target, source);
-    const distance = direction.length();
-    const midPoint = new THREE.Vector3().addVectors(source, target).multiplyScalar(0.5);
+    lineDirection.subVectors(target, source);
+    const distance = lineDirection.length();
+    lineMidPoint.addVectors(source, target).multiplyScalar(0.5);
 
-    meshRef.current.position.copy(midPoint);
+    meshRef.current.position.copy(lineMidPoint);
 
-    const quaternion = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      direction.clone().normalize(),
-    );
-    meshRef.current.quaternion.copy(quaternion);
+    lineQuaternion.setFromUnitVectors(lineUp, lineDirection.normalize());
+    meshRef.current.quaternion.copy(lineQuaternion);
 
     meshRef.current.scale.set(1, distance, 1);
   });
