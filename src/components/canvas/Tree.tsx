@@ -1,148 +1,165 @@
 import * as THREE from 'three';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
-import { NodeAtom, PackageJsonIcon, ReactLogo } from './NodeAtom';
+import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, ForceNodeData, ForceLink } from './NodeAtom';
+import { techIconMap, TechConfig } from '../../config/techIcons';
 
-/**
- * Props for the Tree component.
- * Extends Three.js GroupProps for 3D transform properties (position, rotation, scale).
- * 
- * @interface TreeProps
- * @extends GroupProps
- * @property {string} route - Target route for navigation when atom is clicked
- * @property {number} [positionY=-4] - Vertical position of the entire tree
- * @property {number} [scale=0.5] - Global scale multiplier for the tree
- */
 interface TreeProps extends GroupProps {
   route: string;
   positionY?: number;
   scale?: number;
 }
 
-/**
- * Configuration for a single atom position in the tree visualization.
- * 
- * @interface LogoPosition
- * @property {string} label - Display label for the atom (used as text and React key)
- * @property {[number, number, number]} position - 3D coordinates [x, y, z] relative to tree center
- * @property {number} [scale=1] - Size multiplier for this specific atom (0.5 = half size)
- */
-interface LogoPosition {
-  label: string;
-  position: [number, number, number];
-  scale?: number;
+function PhysicsNode({
+  nodeId,
+  positions,
+  children,
+}: {
+  nodeId: string;
+  positions: Map<string, THREE.Vector3>;
+  children: ReactNode;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const pos = positions.get(nodeId);
+    if (pos && groupRef.current) {
+      groupRef.current.position.set(pos.x, pos.y, pos.z);
+    }
+  });
+
+  return (
+    <group ref={groupRef} position={[0, 0, 0]}>
+      {children}
+    </group>
+  );
 }
 
-/**
- * Predefined atom positions forming a tree-like structure.
- * Grandfather (package.json) at top, center atom (React) at origin, 
- * with 4 branches extending in X/Z axes.
- * 
- * @constant {LogoPosition[]} logoPositions
- * @default
- */
-const logoPositions: LogoPosition[] = [
-  { label: 'package.json', position: [0, 6, 0], scale: 1.5 },   // Grandfather - ABOVE React
-  { label: 'react', position: [0, 0, 0], scale: 1 },             // Father - center
-  { label: 'react-query', position: [8, -4, 0], scale: 0.6 },
-  { label: 'react-virtualized', position: [-8, -4, 0], scale: 0.6 },
-  { label: 'react-testing-tools', position: [0, -4, 8], scale: 0.6 },
-  { label: 'react-is', position: [0, -4, -8], scale: 0.6 },
-];
+function DynamicConnectionLine({
+  sourceId,
+  targetId,
+  positions,
+}: {
+  sourceId: string;
+  targetId: string;
+  positions: Map<string, THREE.Vector3>;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
 
-/**
- * Connection line from parent to child atom.
- * Straight white line using a thin cylinder mesh.
- * 
- * @component
- * @param {{ from: [number, number, number]; to: [number, number, number] }} props
- * @returns {JSX.Element} Straight line connecting two points
- */
-function ConnectionLine({ from, to }: { from: [number, number, number]; to: [number, number, number] }) {
-  const start = new THREE.Vector3(from[0], from[1], from[2]);
-  const end = new THREE.Vector3(to[0], to[1], to[2]);
-  const direction = new THREE.Vector3().subVectors(end, start);
-  const distance = direction.length();
-  const midPoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
-  
-  // Calculate rotation to align cylinder (Y-up) with direction
-  const quaternion = new THREE.Quaternion().setFromUnitVectors(
-    new THREE.Vector3(0, 1, 0),
-    direction.clone().normalize()
-  );
-  const euler = new THREE.Euler().setFromQuaternion(quaternion);
-  const rotation = [euler.x, euler.y, euler.z] as [number, number, number];
-  
+  useFrame(() => {
+    const source = positions.get(sourceId);
+    const target = positions.get(targetId);
+    if (!source || !target || !meshRef.current) return;
+
+    const direction = new THREE.Vector3().subVectors(target, source);
+    const distance = direction.length();
+    const midPoint = new THREE.Vector3().addVectors(source, target).multiplyScalar(0.5);
+
+    meshRef.current.position.copy(midPoint);
+
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      direction.clone().normalize(),
+    );
+    meshRef.current.quaternion.copy(quaternion);
+
+    meshRef.current.scale.set(1, distance, 1);
+  });
+
   return (
-    <mesh position={midPoint.toArray()} rotation={rotation}>
-      <cylinderGeometry args={[0.04, 0.04, distance, 8, 1, true]} />
-      <meshBasicMaterial color="white" transparent opacity={0.4} />
+    <mesh ref={meshRef}>
+      <cylinderGeometry args={[0.04, 0.04, 1, 8, 1, true]} />
+      <meshBasicMaterial color='white' transparent opacity={0.4} />
     </mesh>
   );
 }
 
-/**
- * Main atom tree component - renders a static arrangement of atoms
- * with connection lines from parent to children.
- * 
- * @component
- * @param {TreeProps} props - Component props
- * @returns {JSX.Element} Group containing positioned atoms and connection lines
- * 
- * @example
- * ```tsx
- * <Tree route="/blob" positionY={-4} scale={0.5} />
- * ```
- */
+function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
+  const links: ForceLink[] = [];
+  const children = new Set<string>();
+  const names = Object.keys(techMap);
+
+  // Group children: link child → parent (prefix matching, same kind only)
+  for (const a of names) {
+    for (const b of names) {
+      if (a === b) continue;
+      const configA = techMap[a];
+      const configB = techMap[b];
+      if (!configA || !configB) continue;
+      if (configA.kind !== configB.kind) continue;
+      if (a.length >= 3 && b.length > a.length && b.startsWith(a)) {
+        children.add(b);
+        const restLen = Math.max(configA.scale ?? 1, configB.scale ?? 1) * 4 + 2;
+        links.push({ source: a, target: b, stiffness: 0.3, restLength: restLen });
+      }
+    }
+  }
+
+  // Link parents + standalone nodes to package.json (skip children)
+  for (const name of names) {
+    if (name !== 'package.json' && !children.has(name)) {
+      const config = techMap[name];
+      const restLen = (config?.scale ?? 1) * 4 + 4;
+      links.push({ source: 'package.json', target: name, stiffness: 0.15, restLength: restLen });
+    }
+  }
+
+  return links;
+}
+
 export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: TreeProps) {
   const router = useRouter();
 
-  const centerPos: [number, number, number] = [0, 0, 0];
+  const nodes = useMemo(() => {
+    const map = new Map<string, ForceNodeData>();
+    for (const [name, config] of Object.entries(techIconMap)) {
+      map.set(name, { id: name, label: config.label, kind: config.kind });
+    }
+    return map;
+  }, []);
+
+  const links = useMemo(() => buildLinks(techIconMap), []);
+
+  const { positions, update } = useForceLayout(nodes, links, {
+    repulsionStrength: 40,
+    springStrength: 0.5,
+    springRestLength: 5,
+    damping: 0.92,
+    centerForce: 0.02,
+  });
+
+  useFrame((_, delta) => {
+    update(delta);
+  });
+
+  const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
 
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
-      {/* Connection line from package.json (grandfather) to react (father) */}
-      <ConnectionLine
-        from={[0, 6, 0]}
-        to={[0, 0, 0]}
-      />
-      
-      {/* Connection lines from react (father) to children */}
-      {logoPositions
-        .filter(p => p.label !== 'package.json')
-        .map((child) => (
-          <ConnectionLine
-            key={`connection-${child.label}`}
-            from={[0, 0, 0]}
-            to={child.position}
-          />
-        ))}
-
-      {/* Atoms */}
-      {logoPositions.map(({ label, position, scale: logoScale }) => (
-        label === 'package.json' ? (
-          <NodeAtom
-            key={label}
-            label={label}
-            onClickHandler={() => router.push('/')}
-            position={position}
-            scale={logoScale}
-            Icon={PackageJsonIcon}
-            primaryColor="#cb3837"
-            textBgColor="#e04848"
-          />
-        ) : (
-          <ReactLogo
-            key={label}
-            label={label}
-            onClickHandler={() => router.push(route)}
-            position={position}
-            scale={logoScale}
-          />
-        )
+      {links.map((link, i) => (
+        <DynamicConnectionLine key={`link-${i}`} sourceId={link.source} targetId={link.target} positions={positions} />
       ))}
+
+      {nodesArray.map((node) => {
+        const config = techIconMap[node.id];
+        if (!config) return null;
+        const Icon = config.icon ? iconRegistry[config.icon] : undefined;
+
+        return (
+          <PhysicsNode key={node.id} nodeId={node.id} positions={positions}>
+            <NodeAtom
+              label={config.label}
+              scale={config.scale ?? 1}
+              onClickHandler={() => router.push(node.id === 'package.json' ? '/' : route)}
+              primaryColor={config.color}
+              textBgColor={config.textBgColor ?? config.color}
+              Icon={Icon ?? DefaultIcon}
+            />
+          </PhysicsNode>
+        );
+      })}
     </group>
   );
 }

@@ -6,7 +6,7 @@ import { MeshProps } from '@react-three/fiber';
 /**
  * Props for the Blob component.
  * Extends Three.js MeshProps for mesh properties.
- * 
+ *
  * @interface BlobProps
  * @extends MeshProps
  * @property {string} route - Target route for navigation when blob is clicked
@@ -22,11 +22,11 @@ interface BlobProps extends MeshProps {
  * - Cursor change on hover (pointer)
  * - Click navigation to specified route
  * - MeshDistortMaterial for organic distortion effect
- * 
+ *
  * @component
  * @param {BlobProps} props - Component props including route
  * @returns {JSX.Element} Mesh with sphere geometry and interactive material
- * 
+ *
  * @example
  * ```tsx
  * <Blob route="/" positionY={-0.75} />
@@ -41,7 +41,8 @@ export default function Blob({ route, ...props }: BlobProps) {
       onClick={() => router.push(route)}
       onPointerOver={() => setHovered(true)}
       onPointerOut={() => setHovered(false)}
-      {...props}>
+      {...props}
+    >
       <sphereGeometry args={[1, 64, 64]} />
       <MeshDistortMaterial roughness={0} color={hovered ? 'hotpink' : '#1fb2f5'} />
     </mesh>
