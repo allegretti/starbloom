@@ -269,11 +269,22 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
   // Text/SVG-heavy atoms over time instead of all at once at startup.
   const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
   const visibleNodes = useMemo(() => nodesArray.slice(0, revealedCount), [nodesArray, revealedCount]);
+  // Only draw links once BOTH endpoints are revealed (no dangling lines)
+  const revealedSet = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
+  const visibleLinks = useMemo(
+    () => links.filter((l) => revealedSet.has(l.source) && revealedSet.has(l.target)),
+    [links, revealedSet],
+  );
 
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
-      {links.map((link, i) => (
-        <DynamicConnectionLine key={`link-${i}`} sourceId={link.source} targetId={link.target} positions={positions} />
+      {visibleLinks.map((link) => (
+        <DynamicConnectionLine
+          key={`link-${link.source}-${link.target}`}
+          sourceId={link.source}
+          targetId={link.target}
+          positions={positions}
+        />
       ))}
 
       {visibleNodes.map((node) => {
