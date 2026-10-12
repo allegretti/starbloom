@@ -145,6 +145,43 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
   return links;
 }
 
+const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
+
+function resolveEffectiveIcons(links: ForceLink[], techMap: Record<string, TechConfig>): Map<string, string | null> {
+  const parentOf = new Map<string, string>();
+  for (const link of links) {
+    if (!parentOf.has(link.target)) {
+      parentOf.set(link.target, link.source);
+    }
+  }
+
+  const effective = new Map<string, string | null>();
+
+  const resolve = (nodeId: string): string | null => {
+    const cached = effective.get(nodeId);
+    if (cached !== undefined) return cached;
+
+    const own = techMap[nodeId]?.icon ?? null;
+    if (own) {
+      effective.set(nodeId, own);
+      return own;
+    }
+
+    const parentId = parentOf.get(nodeId);
+    if (!parentId || INHERITANCE_BREAKERS.has(parentId)) {
+      effective.set(nodeId, null);
+      return null;
+    }
+
+    const inherited = resolve(parentId);
+    effective.set(nodeId, inherited);
+    return inherited;
+  };
+
+  for (const id of Object.keys(techMap)) resolve(id);
+  return effective;
+}
+
 export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: TreeProps) {
   const router = useRouter();
 
@@ -157,6 +194,8 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
   }, []);
 
   const links = useMemo(() => buildLinks(techIconMap), []);
+
+  const effectiveIcons = useMemo(() => resolveEffectiveIcons(links, techIconMap), [links]);
 
   const { positions, update } = useForceLayout(nodes, links, {
     repulsionStrength: 40,
@@ -181,7 +220,8 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
       {nodesArray.map((node) => {
         const config = techIconMap[node.id];
         if (!config) return null;
-        const Icon = config.icon ? iconRegistry[config.icon] : undefined;
+        const iconKey = effectiveIcons.get(node.id);
+        const Icon = iconKey ? iconRegistry[iconKey] : undefined;
 
         return (
           <PhysicsNode key={node.id} nodeId={node.id} positions={positions}>

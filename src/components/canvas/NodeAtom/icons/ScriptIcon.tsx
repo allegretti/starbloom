@@ -19,9 +19,9 @@ export function ScriptIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: 
     [],
   );
 
-  const coverGeo = useMemo(() => new THREE.BoxGeometry(2.2, 0.18, 1.6), []);
-  const pagesGeo = useMemo(() => new THREE.BoxGeometry(2.0, 0.28, 1.45), []);
-  const spineGeo = useMemo(() => new THREE.BoxGeometry(0.1, 0.5, 1.6), []);
+  const coverGeo = useMemo(() => new THREE.BoxGeometry(2.8, 0.45, 2.0), []);
+  const pagesGeo = useMemo(() => new THREE.BoxGeometry(2.5, 0.55, 1.85), []);
+  const spineGeo = useMemo(() => new THREE.BoxGeometry(0.15, 0.85, 2.0), []);
 
   useFrame((_, delta) => {
     if (groupRef.current) {
