@@ -4,7 +4,7 @@ import { ColorTheme } from '../types';
 
 /**
  * Hook that creates all materials for an icon with hover states.
- * 
+ *
  * @param theme - The color theme
  * @param config - Optional material configuration
  * @returns Object with all material references and hover states

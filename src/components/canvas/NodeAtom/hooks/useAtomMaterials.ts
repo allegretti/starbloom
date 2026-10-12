@@ -60,7 +60,7 @@ export function useAtomMaterials(theme: ColorTheme) {
 
 /**
  * Update material colors based on hover state.
- * 
+ *
  * @param plateMaterial - The front plate material (MeshStandardMaterial)
  * @param backPlateMaterial - The back plate material (MeshStandardMaterial)
  * @param hoverStates - Hover color states (frontPlate, backPlate as hex strings or numbers)
@@ -72,7 +72,7 @@ export function updateMaterialsOnHover(
   backPlateMaterial: THREE.MeshStandardMaterial,
   hoverStates: { frontPlate: string; backPlate: string },
   defaultStates: { frontPlate: string; backPlate: string },
-  hovered: boolean
+  hovered: boolean,
 ) {
   const setColor = (material: THREE.MeshStandardMaterial, color: string) => {
     material.color.set(color);

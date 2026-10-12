@@ -15,7 +15,7 @@ interface PlateVisibilityResult {
 /**
  * Hook to calculate which plate (front/back) is closer to the camera
  * and return opacity values with smooth 250ms transitions.
- * 
+ *
  * @param groupRef - Ref to the group containing the plates
  * @param scale - Scale of the atom group
  * @returns { frontOpacity, backOpacity } - Opacity values (0-1) with 250ms smooth transitions
@@ -54,15 +54,15 @@ export function usePlateVisibility({
 
     // Front plate world position (relative to group)
     const frontLocalPos = new THREE.Vector3(2, -2, 1.75).multiplyScalar(scale);
-    const frontWorldPos = new THREE.Vector3().copy(groupPosition).add(
-      new THREE.Vector3(2, -2, 1.75).multiplyScalar(scale)
-    );
+    const frontWorldPos = new THREE.Vector3()
+      .copy(groupPosition)
+      .add(new THREE.Vector3(2, -2, 1.75).multiplyScalar(scale));
 
     // Back plate world position (relative to group)
     const backLocalPos = new THREE.Vector3(-1.75, -2, -1.75).multiplyScalar(scale);
-    const backWorldPos = new THREE.Vector3().copy(groupPosition).add(
-      new THREE.Vector3(-1.75, -2, -1.75).multiplyScalar(scale)
-    );
+    const backWorldPos = new THREE.Vector3()
+      .copy(groupPosition)
+      .add(new THREE.Vector3(-1.75, -2, -1.75).multiplyScalar(scale));
 
     // Calculate distances from camera to each plate
     const cameraPos = camera.position;
@@ -107,7 +107,7 @@ export function usePlateVisibility({
     // Smooth lerp transition (250ms)
     // lerp factor: 1 - exp(-delta * 1000 / 250) = 1 - exp(-4 * delta)
     // At 60fps (delta ~ 0.0167), factor = 1 - exp(-4 * 0.0167) ≈ 0.064
-    const lerpFactor = 1 - Math.exp(-4 * (1/60)); // ~0.064 for 60fps
+    const lerpFactor = 1 - Math.exp(-4 * (1 / 60)); // ~0.064 for 60fps
 
     // Smooth lerp for front opacity
     frontOpacityRef.current += (targetFrontOpacityRef.current - frontOpacityRef.current) * 0.064;

@@ -1,6 +1,6 @@
 export function getBackPlateOpacity(yawDeg: number): number {
   const absYaw = Math.abs(yawDeg);
-  
+
   // Back plate should be:
   // 0° (front): 0 (hidden)
   // 90° (side): 0.5

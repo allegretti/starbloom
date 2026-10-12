@@ -2,9 +2,11 @@ import { useFrame } from '@react-three/fiber';
 import { useRef, useState, useEffect } from 'react';
 import * as THREE from 'three';
 
-export function useCameraLocal(
-  groupRef: React.RefObject<THREE.Group>
-): { cameraLocalZ: number; yawDeg: number; isRotating: boolean } {
+export function useCameraLocal(groupRef: React.RefObject<THREE.Group>): {
+  cameraLocalZ: number;
+  yawDeg: number;
+  isRotating: boolean;
+} {
   const [cameraLocalZ, setCameraLocalZ] = useState(0);
   const [yawDeg, setYawDeg] = useState(0);
   const [isRotating, setIsRotating] = useState(false);
@@ -20,12 +22,18 @@ export function useCameraLocal(
     const canvas = document.querySelector('canvas');
     if (!canvas) return;
 
-    const handleMouseDown = () => { isMouseDownRef.current = true; };
-    const handleMouseUp = () => { isMouseDownRef.current = false; };
+    const handleMouseDown = () => {
+      isMouseDownRef.current = true;
+    };
+    const handleMouseUp = () => {
+      isMouseDownRef.current = false;
+    };
 
     canvas.addEventListener('mousedown', handleMouseDown);
     canvas.addEventListener('mouseup', handleMouseUp);
-    canvas.addEventListener('mouseleave', () => { isMouseDownRef.current = false; });
+    canvas.addEventListener('mouseleave', () => {
+      isMouseDownRef.current = false;
+    });
 
     return () => {
       canvas.removeEventListener('mousedown', handleMouseDown);
@@ -39,9 +47,9 @@ export function useCameraLocal(
 
     invMatrixRef.current.copy(groupRef.current.matrixWorld).invert();
     const local = camera.position.clone().applyMatrix4(invMatrixRef.current);
-    
+
     setCameraLocalZ(local.z);
-    const yaw = Math.atan2(local.x, -local.z) * 180 / Math.PI;
+    const yaw = (Math.atan2(local.x, -local.z) * 180) / Math.PI;
     setYawDeg(yaw);
 
     frameCountRef.current += 1;
@@ -97,5 +105,5 @@ export function getYawDeg(groupRef: React.RefObject<THREE.Group>, camera: THREE.
   if (!groupRef.current) return 0;
   const invMatrix = new THREE.Matrix4().copy(groupRef.current.matrixWorld).invert();
   const local = camera.position.clone().applyMatrix4(invMatrix);
-  return Math.atan2(local.x, -local.z) * 180 / Math.PI;
+  return (Math.atan2(local.x, -local.z) * 180) / Math.PI;
 }
