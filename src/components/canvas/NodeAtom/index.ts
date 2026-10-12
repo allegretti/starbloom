@@ -1,11 +1,8 @@
 export { default as NodeAtom } from './NodeAtom';
 export * from './types';
-export * from './hooks/useCameraLocal';
-export * from './hooks/useAtomOpacity';
-export * from './hooks/useAtomMaterials';
+export * from './hooks';
 export { default as ReactLogo } from './logos/ReactLogo';
+export { default as PackageJsonIcon } from './icons/PackageJsonIcon';
+export { default as IconBase } from './icons/IconBase';
 export * from './logos';
-export * from './parts/FrontPlate';
-export * from './parts/BackPlate';
-export * from './parts/Orbitals';
-export * from './parts/Nucleus';
+export * from './parts';

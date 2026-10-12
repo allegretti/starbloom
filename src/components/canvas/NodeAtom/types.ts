@@ -9,6 +9,20 @@ export interface ColorTheme {
   connection?: string;
 }
 
+export interface IconAnimationConfig {
+  hoverScale?: number;
+  clickScale?: number;
+  duration?: number;
+}
+
+export interface IconComponentProps {
+  theme: ColorTheme;
+  position?: [number, number, number];
+  scale?: number;
+  onClick: () => void;
+  animation?: IconAnimationConfig;
+}
+
 export interface NodeAtomProps {
   label: string;
   theme?: ColorTheme;
@@ -17,18 +31,40 @@ export interface NodeAtomProps {
   onClickHandler: () => void;
   primaryColor?: string;
   textBgColor?: string;
+  Icon?: React.FC<IconComponentProps>;
 }
 
-export interface LogoComponentProps {
-  position?: [number, number, number];
-  scale?: number;
-  onClickHandler: () => void;
-}
-
-export type LogoComponent = React.FC<LogoComponentProps>;
+export type LogoComponent = React.FC<IconComponentProps>;
 
 export interface LogoPosition {
   label: string;
   position: [number, number, number];
   scale?: number;
+}
+
+export interface IconMaterialConfig {
+  primary?: {
+    color: string;
+    roughness?: number;
+    metalness?: number;
+    clearcoat?: number;
+    clearcoatRoughness?: number;
+  };
+  secondary?: {
+    color: string;
+    roughness?: number;
+    metalness?: number;
+  };
+  accent?: {
+    color: string;
+    roughness?: number;
+    metalness?: number;
+    emissive?: string;
+    emissiveIntensity?: number;
+  };
+  plate?: {
+    color: string;
+    roughness?: number;
+    metalness?: number;
+  };
 }
