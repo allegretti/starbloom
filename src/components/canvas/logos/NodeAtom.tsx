@@ -3,20 +3,20 @@ import { useState, ReactNode } from 'react';
 
 /**
  * Generic atom visualization - used for ALL file types in the visualization.
- * 
+ *
  * Usage:
  * - Base atom for any package/module
  * - React ecosystem: wrapped by ReactLogo.tsx
  * - Other ecosystems: create their own wrapper (VueLogo, PythonLogo, GoLogo, etc.)
  * - Custom: use directly with props
- * 
+ *
  * Props:
  * - label: Text to display on front/back plates
  * - textBgColor: Background color for text plates (default: secondaryColor)
  * - primaryColor: Color for orbitals and nucleus (default: blue theme)
  * - logo: Optional custom logo/icon (ReactNode) rendered at center
  * - onClickHandler: Click callback
- * 
+ *
  * @component
  */
 interface NodeAtomProps {
@@ -69,11 +69,7 @@ export default function NodeAtom({
   return (
     <group key={'atom'} position={position} scale={scale}>
       {/* Invisible hit-box for reliable mouse interaction across entire atom */}
-      <mesh
-        visible={false}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}>
+      <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
         <sphereGeometry args={[HIT_BOX_RADIUS, 32, 32]} />
         <meshBasicMaterial />
       </mesh>
