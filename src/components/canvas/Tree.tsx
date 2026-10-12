@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
-import { ReactLogo } from './NodeAtom';
+import { NodeAtom, PackageJsonIcon, ReactLogo } from './NodeAtom';
 
 /**
  * Props for the Tree component.
@@ -37,13 +37,15 @@ interface LogoPosition {
 
 /**
  * Predefined atom positions forming a tree-like structure.
- * Center atom at origin with 4 branches extending in X/Z axes.
+ * Grandfather (package.json) at top, center atom (React) at origin, 
+ * with 4 branches extending in X/Z axes.
  * 
  * @constant {LogoPosition[]} logoPositions
  * @default
  */
 const logoPositions: LogoPosition[] = [
-  { label: 'react', position: [0, 0, 0], scale: 1 },
+  { label: 'package.json', position: [0, 6, 0], scale: 1.5 },   // Grandfather - ABOVE React
+  { label: 'react', position: [0, 0, 0], scale: 1 },             // Father - center
   { label: 'react-query', position: [8, -4, 0], scale: 0.6 },
   { label: 'react-virtualized', position: [-8, -4, 0], scale: 0.6 },
   { label: 'react-testing-tools', position: [0, -4, 8], scale: 0.6 },
@@ -82,12 +84,12 @@ function ConnectionLine({ from, to }: { from: [number, number, number]; to: [num
 }
 
 /**
- * Main atom tree component - renders a static arrangement of ReactLogo atoms
+ * Main atom tree component - renders a static arrangement of atoms
  * with connection lines from parent to children.
  * 
  * @component
  * @param {TreeProps} props - Component props
- * @returns {JSX.Element} Group containing positioned ReactLogo atoms and connection lines
+ * @returns {JSX.Element} Group containing positioned atoms and connection lines
  * 
  * @example
  * ```tsx
@@ -98,28 +100,48 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
   const router = useRouter();
 
   const centerPos: [number, number, number] = [0, 0, 0];
-  const children = logoPositions.filter(p => p.label !== 'react');
 
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
-      {/* Connection lines from center to each child */}
-      {children.map((child) => (
-        <ConnectionLine
-          key={`connection-${child.label}`}
-          from={centerPos}
-          to={child.position}
-        />
-      ))}
+      {/* Connection line from package.json (grandfather) to react (father) */}
+      <ConnectionLine
+        from={[0, 6, 0]}
+        to={[0, 0, 0]}
+      />
+      
+      {/* Connection lines from react (father) to children */}
+      {logoPositions
+        .filter(p => p.label !== 'package.json')
+        .map((child) => (
+          <ConnectionLine
+            key={`connection-${child.label}`}
+            from={[0, 0, 0]}
+            to={child.position}
+          />
+        ))}
 
       {/* Atoms */}
       {logoPositions.map(({ label, position, scale: logoScale }) => (
-        <ReactLogo
-          key={label}
-          label={label}
-          onClickHandler={() => router.push(route)}
-          position={position}
-          scale={logoScale}
-        />
+        label === 'package.json' ? (
+          <NodeAtom
+            key={label}
+            label={label}
+            onClickHandler={() => router.push('/')}
+            position={position}
+            scale={logoScale}
+            Icon={PackageJsonIcon}
+            primaryColor="#cb3837"
+            textBgColor="#e04848"
+          />
+        ) : (
+          <ReactLogo
+            key={label}
+            label={label}
+            onClickHandler={() => router.push(route)}
+            position={position}
+            scale={logoScale}
+          />
+        )
       ))}
     </group>
   );
