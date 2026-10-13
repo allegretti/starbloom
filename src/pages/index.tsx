@@ -1,6 +1,8 @@
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
 import Instructions from '@/components/dom/Instructions';
 import { GetStaticProps } from 'next';
+import { techIconMap } from '@/config/techIcons';
 
 /**
  * Home page component - renders DOM instructions and provides 3D Tree canvas.
@@ -19,6 +21,23 @@ const Tree = dynamic(() => import('@/components/canvas/Tree'), { ssr: false });
  */
 interface PageProps {
   title: string;
+}
+
+/**
+ * Wrapper that injects project data and navigation into the generic Tree component.
+ * Keeps Next.js router coupling in the page layer, not in the 3D tree.
+ */
+function HomeTree() {
+  const router = useRouter();
+  return (
+    // @ts-ignore - dynamic import type mismatch with React types
+    <Tree
+      scale={0.5}
+      positionY={-4}
+      data={techIconMap}
+      onNodeClick={(id) => router.push(id === 'package.json' ? '/' : '/blob')}
+    />
+  );
 }
 
 /**
@@ -46,7 +65,7 @@ export default function Page({ title }: PageProps) {
  * Receives same props as the Page component (from getStaticProps).
  */
 // @ts-ignore - dynamic import static property type issue
-Page.canvas = (props: PageProps) => <Tree scale={0.5} route='/blob' positionY={-4} />;
+Page.canvas = (props: PageProps) => <HomeTree />;
 
 export const getStaticProps: GetStaticProps<PageProps> = async () => {
   return { props: { title: 'Node Garden' } };

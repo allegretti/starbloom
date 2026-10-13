@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { useMemo, useRef, useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/router';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
 import {
@@ -13,10 +12,13 @@ import {
   ForceLink,
 } from './NodeAtom';
 import { registerUnfreeze } from './physicsControl';
-import { techIconMap, TechConfig } from '../../config/techIcons';
+import type { TechConfig } from '../../config/techIcons';
 
 interface TreeProps extends GroupProps {
-  route: string;
+  /** Project data: map of node id → TechConfig. Injected by the caller. */
+  data: Record<string, TechConfig>;
+  /** Called when a node is clicked. The caller decides navigation. */
+  onNodeClick?: (nodeId: string) => void;
   positionY?: number;
   scale?: number;
 }
@@ -255,22 +257,20 @@ function resolveEffectiveIcons(
   return effective;
 }
 
-export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: TreeProps) {
-  const router = useRouter();
-
+export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, ...props }: TreeProps) {
   const nodes = useMemo(() => {
     const map = new Map<string, ForceNodeData>();
-    for (const [name, config] of Object.entries(techIconMap)) {
+    for (const [name, config] of Object.entries(data)) {
       map.set(name, { id: name, label: config.label, kind: config.kind, yTarget: config.yTarget });
     }
     return map;
-  }, []);
+  }, [data]);
 
-  const links = useMemo(() => buildLinks(techIconMap), []);
+  const links = useMemo(() => buildLinks(data), [data]);
 
   const parentOf = useMemo(() => buildParentMap(links), [links]);
 
-  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, techIconMap), [parentOf]);
+  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, data), [parentOf, data]);
 
   const { positions, velocities, update, freeze, unfreeze } = useForceLayout(nodes, links, {
     repulsionStrength: 40,
@@ -338,7 +338,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
       ))}
 
       {visibleNodes.map((node) => {
-        const config = techIconMap[node.id];
+        const config = data[node.id];
         if (!config) return null;
         const iconKey = effectiveIcons.get(node.id);
         const Icon = iconKey ? iconRegistry[iconKey] : undefined;
@@ -349,7 +349,7 @@ export default function Tree({ route, positionY = -4, scale = 0.5, ...props }: T
             <NodeAtom
               label={config.label}
               scale={config.scale ?? 1}
-              onClickHandler={() => router.push(node.id === 'package.json' ? '/' : route)}
+              onClickHandler={() => onNodeClick?.(node.id)}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
