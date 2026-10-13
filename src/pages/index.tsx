@@ -35,7 +35,10 @@ function HomeTree() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/scan')
+    // Dev-only: ?scan=<path> forwards to the API for testing other projects
+    const scanQuery =
+      typeof router.query['scan'] === 'string' ? `?path=${encodeURIComponent(router.query['scan'])}` : '';
+    fetch(`/api/scan${scanQuery}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`scan ${res.status}`))))
       .then((json) => {
         if (!cancelled) setData(json as Record<string, TechConfig>);
@@ -46,7 +49,7 @@ function HomeTree() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router.query]);
 
   if (!data) return null;
 
