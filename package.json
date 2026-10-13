@@ -1,11 +1,40 @@
 {
   "name": "node-garden",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Interactive 3D visualization of Node.js project structures as atomic models",
+  "keywords": [
+    "visualization",
+    "3d",
+    "three.js",
+    "nodejs",
+    "dependencies",
+    "cli",
+    "atomic"
+  ],
   "authors": [
     "Daniel Allegretti <https://www.github.com/allegretti>"
   ],
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allegretti/node-garden.git"
+  },
+  "bin": {
+    "nodegarden": "./bin/nodegarden.mjs",
+    "ndgdn": "./bin/nodegarden.mjs"
+  },
+  "main": "./server/index.mjs",
+  "exports": {
+    ".": "./server/index.mjs"
+  },
+  "files": [
+    "bin",
+    "server",
+    "scripts",
+    "out",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=14"
   },
@@ -13,12 +42,16 @@
     "@react-three/drei": "9.56.5",
     "@react-three/fiber": "8.10.1",
     "@studio-freight/lenis": "^0.2.28",
+    "commander": "^12.0.0",
+    "express": "^4.19.0",
     "glsl-random": "0.0.5",
     "next": "13.1.6",
     "next-pwa": "5.6.0",
+    "open": "^8.4.2",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "react-is": "18.2.0",
+    "simple-git": "^3.24.0",
     "styled-components": "5.3.6",
     "three": "0.149.0",
     "three-stdlib": "2.21.6"
