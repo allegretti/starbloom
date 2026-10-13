@@ -2,8 +2,9 @@
 // map compatible with the Tree component (Record<nodeId, TechConfig>).
 // Usable as a library (returns data) or CLI (prints JSON to stdout).
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
 
@@ -170,8 +171,6 @@ export function scanProject(rootDir) {
 }
 
 // --- CLI mode: print JSON to stdout ---
-const { realpathSync } = await import('node:fs');
-const { fileURLToPath } = await import('node:url');
 const isMainModule =
   process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 

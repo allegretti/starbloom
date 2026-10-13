@@ -1,8 +1,9 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
 import { GetStaticProps } from 'next';
-import { techIconMap } from '@/config/techIcons';
+import { techIconMap, TechConfig } from '@/config/techIcons';
 
 /**
  * Home page component - renders DOM instructions and provides 3D Tree canvas.
@@ -26,15 +27,35 @@ interface PageProps {
 /**
  * Wrapper that injects project data and navigation into the generic Tree component.
  * Keeps Next.js router coupling in the page layer, not in the 3D tree.
+ * Fetches live scan data from /api/scan; falls back to the static map on error.
  */
 function HomeTree() {
   const router = useRouter();
+  const [data, setData] = useState<Record<string, TechConfig> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/scan')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`scan ${res.status}`))))
+      .then((json) => {
+        if (!cancelled) setData(json as Record<string, TechConfig>);
+      })
+      .catch(() => {
+        if (!cancelled) setData(techIconMap);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!data) return null;
+
   return (
     // @ts-ignore - dynamic import type mismatch with React types
     <Tree
       scale={0.5}
       positionY={-4}
-      data={techIconMap}
+      data={data}
       onNodeClick={(id) => router.push(id === 'package.json' ? '/' : '/blob')}
     />
   );
