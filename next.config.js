@@ -38,10 +38,19 @@ const nextConfig = {
   experimental: {},
 
   /**
+   * Page Extensions
+   *
+   * Normal pages use .tsx; API routes use .api.ts so `EXPORT=true` builds
+   * (static export for the CLI bundle) can exclude them via ['tsx'] only —
+   * `next export` does not support API routes.
+   */
+  pageExtensions: process.env.EXPORT === 'true' ? ['tsx'] : ['tsx', 'api.ts'],
+
+  /**
    * Image Optimization
    * 
    * Empty - using default Next.js image optimization.
-   * Configure domains, formats, sizes here if using next/image.
+   * Configure domains, formats, sizes here for next/image.
    */
   images: {},
 
