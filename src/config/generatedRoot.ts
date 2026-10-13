@@ -300,4 +300,13 @@ export const generatedRoot: Record<string, TechConfig> = {
     kind: 'file',
     scale: 0.5,
   },
+  'ROADMAP.md': {
+    icon: null,
+    color: '#9AA7B8',
+    textBgColor: '#6E7A8A',
+    yTarget: 0,
+    label: 'ROADMAP.md',
+    kind: 'file',
+    scale: 0.5,
+  },
 };
