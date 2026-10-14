@@ -1,5 +1,5 @@
 {
-  "name": "node-garden",
+  "name": "node-grove",
   "version": "0.1.0",
   "description": "Interactive 3D visualization of Node.js project structures as atomic models",
   "keywords": [
@@ -17,11 +17,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/allegretti/node-garden.git"
+    "url": "https://github.com/allegretti/node-grove.git"
   },
   "bin": {
-    "nodegarden": "./bin/nodegarden.mjs",
-    "ndgdn": "./bin/nodegarden.mjs"
+    "node-grove": "./bin/node-grove.mjs",
+    "ngrove": "./bin/node-grove.mjs"
   },
   "main": "./server/index.mjs",
   "exports": {

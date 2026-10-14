@@ -1,7 +1,7 @@
 import Head from 'next/head';
 
 const titleDefault = 'Node Garden';
-const url = 'https://github.com/allegretti/node-garden/';
+const url = 'https://github.com/allegretti/node-grove/';
 const description = 'Interactive 3D structural visualization of Node projects.';
 const author = 'Daniel Allegretti';
 const keywords = ['Node', 'Software Health Check', 'Software Visualization', 'Software Engineering', 'Data Science'];
