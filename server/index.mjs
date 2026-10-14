@@ -1,6 +1,6 @@
 // node-grove server: serves the static UI (out/) and a /api/scan endpoint
 // that scans the target project at runtime. Usable programmatically or via
-// bin/nodegarden.mjs.
+// bin/nodegrove.mjs.
 
 import express from 'express';
 import { existsSync } from 'node:fs';
@@ -43,12 +43,12 @@ function findPort(start = PORT_START, host = '0.0.0.0') {
 
 /**
  * Creates the node-grove Express app + HTTP server for a project directory.
- * Does not listen; call the returned server's listen() or use startGarden().
+ * Does not listen; call the returned server's listen() or use startGrove().
  *
  * @param {{ projectPath: string, outDir?: string }} options
  * @returns {{ app: import('express').Express, server: import('node:http').Server, rescan: () => object }}
  */
-export function createGardenServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
+export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const app = express();
   const absProjectPath = resolve(projectPath);
 
@@ -104,19 +104,19 @@ export function createGardenServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
  * @param {{ projectPath: string, port?: number, outDir?: string }} options
  * @returns {Promise<{ url: string, port: number, server: import('node:http').Server, rescan: () => object }>}
  */
-export async function startGarden({ projectPath, port, outDir }) {
-  const garden = createGardenServer({ projectPath, outDir });
+export async function startGrove({ projectPath, port, outDir }) {
+  const grove = createGroveServer({ projectPath, outDir });
   const foundPort = port ?? (await findPort(PORT_START));
 
   return new Promise((resolvePromise, reject) => {
-    garden.server.once('error', reject);
-    garden.server.listen(foundPort, () => {
+    grove.server.once('error', reject);
+    grove.server.listen(foundPort, () => {
       resolvePromise({
         url: `http://localhost:${foundPort}`,
         port: foundPort,
-        server: garden.server,
-        rescan: garden.rescan,
-        projectPath: garden.projectPath,
+        server: grove.server,
+        rescan: grove.rescan,
+        projectPath: grove.projectPath,
       });
     });
   });

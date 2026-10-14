@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// nodegarden — visualize any Node.js project as a 3D atomic garden.
-// Usage: nodegarden [dir] [--port 3042] [--no-open] [--json]
+// nodegrove — visualize any Node.js project as a 3D atomic grove.
+// Usage: nodegrove [dir] [--port 3042] [--no-open] [--json]
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Command } from 'commander';
 import open from 'open';
-import { startGarden } from '../server/index.mjs';
+import { startGrove } from '../server/index.mjs';
 
 const program = new Command();
 
 program
-  .name('nodegarden')
+  .name('nodegrove')
   .description('Interactive 3D visualization of a Node.js project structure')
   .version('0.1.0')
   .argument('[dir]', 'project directory to visualize', '.')
@@ -34,13 +34,13 @@ program
 
     try {
       const port = opts.port ? Number(opts.port) : undefined;
-      const garden = await startGarden({ projectPath, port });
-      console.log(`nodegarden serving ${garden.projectPath}`);
-      console.log(`  → ${garden.url}`);
+      const grove = await startGrove({ projectPath, port });
+      console.log(`nodegrove serving ${grove.projectPath}`);
+      console.log(`  → ${grove.url}`);
       console.log('  press Ctrl+C to stop');
 
       if (opts.open) {
-        open(garden.url);
+        open(grove.url);
       }
     } catch (err) {
       if (err && err.code === 'ERR_UI_MISSING') {
