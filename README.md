@@ -102,39 +102,3 @@ Supported locales: en (default), jp. Disabled when EXPORT=true.
 License
 
 MIT
-
-About
-
-No description, website, or topics provided.
-Resources
-Readme
-MIT license
-Contributing
-Contributing
-Activity
-Stars
-0 stars
-Watchers
-0 watching
-Forks
-0 forks
-Releases
-No releases published
-Create a new release
-Packages
-No packages published
-Publish your first package
-Contributors
-1
- (1)
-@allegretti
-allegrettiDaniel Allegretti
-Languages
-TypeScript
-77.6%
-JavaScript
-16.9%
-CSS
-5.3%
-GLSL
-0.2%
