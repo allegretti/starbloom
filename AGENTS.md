@@ -1,4 +1,4 @@
-# Agent Instructions for Node Garden
+# Agent Instructions for Node Grove
 
 ## Project Context
 
@@ -6,6 +6,7 @@
 Each package/module is rendered as an atom with nucleus, orbital rings, and billboard text labels.
 
 **Stack**:
+
 - Next.js 13 (Pages Router)
 - React Three Fiber (R3F) + Drei
 - TypeScript (strict mode)
@@ -34,7 +35,7 @@ Each package/module is rendered as an atom with nucleus, orbital rings, and bill
 ## Critical Files to Understand
 
 | File | Purpose |
-|------|---------|
+| ------ | --------- |
 | `src/pages/_app.tsx` | App wrapper, DOM + Canvas integration, Page.canvas pattern |
 | `src/components/canvas/Scene.tsx` | Persistent Canvas, lights, controls, stars |
 | `src/components/canvas/Tree.tsx` | Main atom tree with static positions |
@@ -50,6 +51,7 @@ Each package/module is rendered as an atom with nucleus, orbital rings, and bill
 ### 1. Page + Canvas Pattern (KEY)
 
 Each page exports BOTH:
+
 - Default export: DOM content (React components)
 - `Page.canvas` static property: 3D content (R3F components)
 
@@ -63,6 +65,7 @@ Page.canvas = (props: PageProps) => <Tree {...props} />;  // 3D
 ```
 
 In `_app.tsx`, both are rendered:
+
 ```tsx
 <Comp {...pageProps} />                    // DOM
 <Scene>{Comp.canvas(pageProps)}</Scene>    // 3D (inside persistent Canvas)
@@ -77,6 +80,7 @@ Persistent: Camera, Lights, OrbitControls, Stars, Preload.
 ### 3. Atom Visualization (ReactLogo)
 
 Each atom = nucleus + 3 orbitals + 2 text labels:
+
 - **Nucleus**: Central sphere (clickable, hoverable)
 - **Orbitals**: 3 torus rings in XY, YZ, XZ planes (scale [1, 0.4, 1])
 - **Labels**: Front/back text plates with Billboard (always face camera)
@@ -86,7 +90,7 @@ Each atom = nucleus + 3 orbitals + 2 text labels:
 ## Known Issues & Workarounds
 
 | Issue | Workaround |
-|-------|------------|
+| ------- | ------------ |
 | `three-mesh-bvh@0.8+` requires three@0.159+ | Pinned `three-mesh-bvh@0.5.22` in resolutions |
 | `r3f-perf` incompatible with three@0.149 | Removed `r3f-perf` and `<Perf />` from Scene |
 | `@react-three/drei@10+` requires React 19 + R3F v9 | Pinned `@react-three/drei@9.56.5` |
@@ -139,7 +143,7 @@ yarn export       # Static export (EXPORT=true)
 When working on this codebase, use this context:
 
 ```
-You are working on Node Garden, a Next.js + Three.js 3D visualization project.
+You are working on Node Grove, a Next.js + Three.js 3D visualization project.
 
 Key patterns:
 - Pages export both DOM (default) and 3D (Page.canvas) content

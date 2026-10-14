@@ -1,23 +1,23 @@
-# Node Garden
+# node-grove
 
 Interactive 3D visualization of Node.js project structures as atomic models.
 Each dependency, script, config file, and folder becomes an atom with a
 nucleus, orbital rings, and a billboard label.
 
 ```bash
-npm install -g node-garden
+npm install -g node-grove
 cd your-project
-nodegarden
-```
+nodegrove
 
 Then open the printed URL (auto-opened by default). Drag to rotate, scroll
-to zoom, Shift+drag to pan. Click the `package.json` atom to go back, any
+to zoom, Shift+drag to pan. Click the package.json atom to go back, any
 other atom to open the Blob scene.
+```
 
 ## CLI
 
 ```
-Usage: nodegarden [dir] [options]
+Usage: nodegrove [dir] [options]
 
 Arguments:
   dir                   project directory to visualize (default: current)
@@ -27,46 +27,41 @@ Options:
   --no-open             do not open the browser automatically
   -V, --version         output the version number
   -h, --help            display help for command
-```
+Alias: ndgdn (same binary).
 
-Alias: `ndgdn` (same binary).
-
-### Examples
+Examples
 
 ```bash
-nodegarden                      # visualize the current directory
-nodegarden ../some-other-app    # visualize another project
-nodegarden --port 4000          # pin the port
-nodegarden --json > scan.json   # dump the raw scan data and exit
+nodegrove ./                   # visualize the current directory
+nodegrove ./some-other-app     # visualize another project
+nodegrove --port 4000          # pin the port
+nodegrove --json > scan.json   # dump the raw scan data and exit
 ```
 
 The server scans the project on startup (package.json dependencies,
 devDependencies and scripts, plus the root file tree respecting
-`.gitignore`) and reuses the result. `POST /api/rescan` refreshes it.
-`GET /api/scan` returns the node data as JSON.
+`.gitignore`) and reuses the result. POST /api/rescan refreshes it.
+GET /api/scan returns the node data as JSON.
 
 ## Programmatic API
 
-```js
-import { startGarden } from 'node-garden';
+import { startGrove } from 'node-grove';
 
-const garden = await startGarden({ projectPath: '/path/to/project' });
-console.log(garden.url); // http://localhost:3042
-// garden.rescan() re-reads the project
-// garden.server is the http.Server (call .close() to stop)
-```
+const grove = await startGrove({ projectPath: '/path/to/project' });
+console.log(grove.url); // <http://localhost:3042>
+// grove.rescan() re-reads the project
+// grove.server is the http.Server (call .close() to stop)
 
-## What gets visualized
+What gets visualized
 
-- **Groups**: Root, package.json, Deps, Dev Deps, Scripts, Configs
-- **Dependencies / devDependencies**: known packages (react, next,
-  typescript, eslint, ...) get curated icons and colors; unknown ones get
-  deterministic hash-based colors
-- **npm scripts**: one atom per script entry
-- **Root tree**: top-level folders (one level of children) and loose files,
-  respecting `.gitignore`
-- **Config files**: tsconfig, eslint, prettier, next, jest, ... with a gear
-  badge
+**Groups**: Root, package.json, Deps, Dev Deps, Scripts, Configs
+**Dependencies / devDependencies**: known packages (react, next, typescript,
+eslint, ...) get curated icons and colors; unknown ones get deterministic
+hash-based colors
+**npm scripts**: one atom per script entry
+**Root tree**: top-level folders (one level of children) and loose files,
+respecting .gitignore
+**Config files**: tsconfig, eslint, prettier, next, jest, ... with a gear badge
 
 ## Tech Stack
 
@@ -85,25 +80,61 @@ yarn tsc --noEmit   # type checking
 yarn lint           # prettier + eslint
 yarn build          # production build
 yarn export         # static UI export into out/ (used by the CLI)
+
+ANALYZE=true next build
 ```
 
 Architecture notes:
 
-- Pages export DOM content (default) and 3D content (`Page.canvas`); the
-  Canvas in `Scene.tsx` persists across route changes
-- `Tree.tsx` is a generic consumer of `Record<nodeId, TechConfig>` data;
-  the home page fetches it from `/api/scan`
-- `scripts/scanProject.mjs` is the scanner library, also used by the CLI
-  server; `EXPORT=true` builds exclude API routes via `pageExtensions` so
-  `next export` works
-- Publishing runs `prepack` → `yarn export`, so the npm tarball always
-  ships a fresh UI bundle; runtime dependencies stay minimal (express,
-  commander, open, simple-git)
+Pages export DOM content (default) and 3D content (Page.canvas); the
+Canvas in Scene.tsx persists across route changes
+Tree.tsx is a generic consumer of Record<nodeId, TechConfig> data; the
+home page fetches it from /api/scan
+scripts/scanProject.mjs is the scanner library, also used by the CLI
+server; EXPORT=true builds exclude API routes via pageExtensions so next
+export works
+Publishing runs prepack → yarn export, so the npm tarball always ships a
+fresh UI bundle; runtime dependencies stay minimal (express, commander,
+open, simple-git)
+I18n
+Supported locales: en (default), jp. Disabled when EXPORT=true.
 
-## I18n
-
-Supported locales: `en` (default), `jp`. Disabled when `EXPORT=true`.
-
-## License
+License
 
 MIT
+
+About
+
+No description, website, or topics provided.
+Resources
+Readme
+MIT license
+Contributing
+Contributing
+Activity
+Stars
+0 stars
+Watchers
+0 watching
+Forks
+0 forks
+Releases
+No releases published
+Create a new release
+Packages
+No packages published
+Publish your first package
+Contributors
+1
+ (1)
+@allegretti
+allegrettiDaniel Allegretti
+Languages
+TypeScript
+77.6%
+JavaScript
+16.9%
+CSS
+5.3%
+GLSL
+0.2%

@@ -1,4 +1,4 @@
-# Contributing to Node Garden
+# Contributing to Node Grove
 
 Thank you for your interest in contributing! This guide will help you get started.
 
@@ -16,11 +16,11 @@ By participating, you agree to maintain a respectful and inclusive environment. 
 
 ```bash
 # Fork on GitHub, then clone your fork
-git clone https://github.com/YOUR-USERNAME/node-garden.git
-cd node-garden
+git clone https://github.com/YOUR-USERNAME/node-grove.git
+cd node-grove
 
 # Add upstream remote
-git remote add upstream https://github.com/allegretti/node-garden.git
+git remote add upstream https://github.com/allegretti/node-grove.git
 ```
 
 ### 2. Create a Branch
@@ -54,7 +54,7 @@ yarn tsc --noEmit && yarn lint && yarn build
 
 Use [Conventional Commits](https://www.conventionalcommits.org/):
 
-```
+```bash
 type(scope): brief description
 
 # Types
@@ -207,8 +207,9 @@ export default function MyComponent({ label, onClick }: { label: string; onClick
 ## Recognition
 
 Contributors will be added to:
+
 - README.md contributors section
 - Release notes
 - GitHub contributors graph
 
-Thank you for making Node Garden better! 🌱
+Thank you for making Node Grove better! 🌱

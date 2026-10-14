@@ -1,14 +1,17 @@
 # Package.json 3D Icon - Design Specification
 
 ## Overview
-Create a distinctive 3D icon for `package.json` - the manifest file that defines a JavaScript/Node.js package. This will serve as the "grandfather" node in the Node Garden hierarchy (above React which is the "father").
+
+Create a distinctive 3D icon for `package.json` - the manifest file that defines a JavaScript/Node.js package. This will serve as the "grandfather" node in the Node Grove hierarchy (above React which is the "father").
 
 ## Visual Concept
 
 ### Core Metaphor
+
 A stylized **package/box** representing npm's package.json - the manifest file that defines a JavaScript package. The box should look like a software package ready to be opened.
 
 ### Key Visual Elements
+
 1. **Box body** - Rounded rectangular box (package body) in dark theme
 2. **Flap** - Top lid slightly ajar (15-20° open) - suggests "opening" the package
 3. **Front face** - `{ package.json }` text - instantly recognizable as package.json
@@ -20,7 +23,7 @@ A stylized **package/box** representing npm's package.json - the manifest file t
 ## 1. Physical Dimensions & Proportions
 
 | Component | Dimensions (relative units) | Notes |
-|-----------|----------------------------|-------|
+| ----------- | ---------------------------- | ------- |
 | **Box body** | 1.0 × 1.2 × 0.15 (W×H×D) | Landscape orientation like a book |
 | **Flap thickness** | 0.08 | Thin but visible |
 | **Flap open angle** | 15-20° | Slightly open, inviting |
@@ -34,7 +37,7 @@ A stylized **package/box** representing npm's package.json - the manifest file t
 ## 2. Color Scheme & Materials
 
 | Element | Color | Material Properties |
-|---------|-------|---------------------|
+| --------- | ------- | --------------------- |
 | **Box body** | `#1B1F24` (dark charcoal) | `metalness: 0, roughness: 0.9, emissive: #1B1F24, emissiveIntensity: 0.15` |
 | **Flap** | Same as body | Same material |
 | **Text/Brackets** | `#FFFFFF` (white) | Emissive white, slight glow |
@@ -42,6 +45,7 @@ A stylized **package/box** representing npm's package.json - the manifest file t
 | **Emissive glow** | `#4EC7FF` (cyan) | `emissiveIntensity: 0.15` on text |
 
 **Material settings**:
+
 - `metalness: 0` (non-metallic)
 - `roughness: 0.9` (matte, paper-like)
 - `transparent: true` (for opacity animations)
@@ -54,6 +58,7 @@ A stylized **package/box** representing npm's package.json - the manifest file t
 **Front face text**: `{ package.json }` - instantly recognizable as package.json
 
 **Text rendering**:
+
 - Use `Text` from @react-three/drei with `Billboard` (always faces camera)
 - Font: Monospace (source code feel)
 - Size: ~0.5 height relative to box height
@@ -65,7 +70,7 @@ A stylized **package/box** representing npm's package.json - the manifest file t
 ## 4. Animation/Interaction States
 
 | State | Behavior |
-|-------|----------|
+| ------- | ---------- |
 | **Idle** | Flap at 15-20° open, gentle breathing animation on text glow |
 | **Hover** | Flap opens further (30°), glow intensifies, slight scale up (1.05x) |
 | **Click** | "Pop" animation - quick scale bounce, flap snaps open wider momentarily |
@@ -76,6 +81,7 @@ A stylized **package/box** representing npm's package.json - the manifest file t
 ## 3D Model Technical Specifications
 
 ### Geometry
+
 ```
 Box body: BoxGeometry(1.0, 1.2, 0.15, 4, 4, 2)  // 4 segments for rounded corners
 Flap: BoxGeometry(1.0, 1.2, 0.08) positioned at top edge
@@ -83,10 +89,12 @@ Text: TextGeometry (extrudeDepth: 0.02)
 ```
 
 ### UV/UV2
+
 - Simple planar mapping for box faces
 - Text uses planar UV projection
 
 ### Materials (Three.js)
+
 ```typescript
 // Base material (body & flap)
 const baseMaterial = new THREE.MeshStandardMaterial({
@@ -123,6 +131,7 @@ src/components/canvas/NodeAtom/
 ```
 
 **Naming conventions**:
+
 - Component: `PackageJsonIcon` (PascalCase)
 - Blender file: `PackageJsonModel.blend` (PascalCase)
 - Export asset: `PackageJsonIcon.glb` (lowercase, kebab-case for assets)
@@ -133,7 +142,7 @@ src/components/canvas/NodeAtom/
 ## Blender Modeling Steps (Technical Spec)
 
 | Step | Action | Details |
-|------|--------|---------|
+| ------ | -------- | --------- |
 | 1 | Create base box | `Shift+A` → Mesh → Cube → Scale (1, 1.2, 0.15) |
 | 2 | Bevel edges | Ctrl+B, segments 4, amount 0.08 |
 | 3 | Create flap | Duplicate top face, separate (P), move up, rotate X 15-20° |
@@ -162,6 +171,7 @@ src/components/canvas/NodeAtom/
 ```
 
 **Naming conventions**:
+
 - Component: `PackageJsonIcon` (PascalCase)
 - Blender file: `PackageJsonModel.blend` (PascalCase)
 - Export asset: `PackageJsonIcon.glb` (lowercase, kebab-case for assets)
@@ -172,7 +182,7 @@ src/components/canvas/NodeAtom/
 ## Blender Modeling Steps (Technical Spec)
 
 | Step | Action | Details |
-|------|--------|---------|
+| ------ | -------- | --------- |
 | 1 | Create base box | `Shift+A` → Mesh → Cube → Scale (1, 1.2, 0.15) |
 | 2 | Bevel edges | Ctrl+B, segments 4, amount 0.08 |
 | 3 | Create flap | Duplicate top face, separate (P), move up, rotate X 15-20° |

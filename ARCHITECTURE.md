@@ -2,7 +2,7 @@
 
 ## System Overview
 
-Node Garden is a Next.js application that renders interactive 3D visualizations of Node.js package structures. The architecture follows a **dual-render pattern** where each page provides both DOM content and 3D Canvas content.
+Node Grove is a Next.js application that renders interactive 3D visualizations of Node.js package structures. The architecture follows a **dual-render pattern** where each page provides both DOM content and 3D Canvas content.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -128,7 +128,7 @@ export default function Scene({ children, ...props }) {
 ### What Persists vs Swaps
 
 | Persists (Scene.tsx) | Swaps (children) |
-|---------------------|------------------|
+| --------------------- | ------------------ |
 | Canvas/WebGL context | Tree / Blob |
 | Camera instance | Atom positions |
 | OrbitControls state | Materials/geometries per page |
@@ -179,6 +179,7 @@ Torus rings (all centered at origin):
 ### Page Structure
 
 Each page in `src/pages/` exports:
+
 1. **Default component** → DOM content (React)
 2. **`Page.canvas`** → Function returning R3F components
 
@@ -260,7 +261,7 @@ const Comp = Component as React.ComponentType<PageProps> & {
 ## Dependency Graph
 
 ```
-Node Garden
+Node Grove
 ├── next@13.1.6
 │   ├── react@18.2.0
 │   └── react-dom@18.2.0
@@ -279,7 +280,7 @@ Node Garden
 ### Pinning Rationale
 
 | Package | Version | Reason |
-|---------|---------|--------|
+| --------- | --------- | -------- |
 | `@react-three/drei` | 9.56.5 | v10+ requires React 19 + R3F v9 |
 | `three` | 0.149.0 | Compatible with drei@9, three-mesh-bvh@0.5 |
 | `three-mesh-bvh` | 0.5.22 | v0.8+ requires three@0.159+ |
