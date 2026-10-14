@@ -1,4 +1,4 @@
-// node-garden server: serves the static UI (out/) and a /api/scan endpoint
+// node-grove server: serves the static UI (out/) and a /api/scan endpoint
 // that scans the target project at runtime. Usable programmatically or via
 // bin/nodegarden.mjs.
 
@@ -42,7 +42,7 @@ function findPort(start = PORT_START, host = '0.0.0.0') {
 }
 
 /**
- * Creates the node-garden Express app + HTTP server for a project directory.
+ * Creates the node-grove Express app + HTTP server for a project directory.
  * Does not listen; call the returned server's listen() or use startGarden().
  *
  * @param {{ projectPath: string, outDir?: string }} options
