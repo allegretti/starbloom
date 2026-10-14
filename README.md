@@ -1,11 +1,11 @@
-# node-grove
+# Node Garden
 
 Interactive 3D visualization of Node.js project structures as atomic models.
 Each dependency, script, config file, and folder becomes an atom with a
 nucleus, orbital rings, and a billboard label.
 
 ```bash
-npm install -g node-grove
+npm install -g node-garden
 cd your-project
 nodegarden
 ```
@@ -48,7 +48,7 @@ devDependencies and scripts, plus the root file tree respecting
 ## Programmatic API
 
 ```js
-import { startGarden } from 'node-grove';
+import { startGarden } from 'node-garden';
 
 const garden = await startGarden({ projectPath: '/path/to/project' });
 console.log(garden.url); // http://localhost:3042

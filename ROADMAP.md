@@ -2,10 +2,10 @@
 
 ## MVP
 
-### Fase 0 — Validação (game loop primeiro) (MVP)
+### Fase 0 — Validação (game loop primeiro)
 
 Antes de construir o CLI, validar que a visualização funciona com projetos reais.
-O Tree nunca leu um projeto real — apenas um mock limitado do próprio node-grove.
+O Tree nunca leu um projeto real — apenas um mock limitado do próprio node-garden.
 
 - [x] Desacoplar `Tree` do `techIconMap` estático: prop `data?: Record<string, TechConfig>`
 - [x] `buildLinks()` recebe o mapa como parâmetro (remover import hardcoded)
@@ -13,16 +13,16 @@ O Tree nunca leu um projeto real — apenas um mock limitado do próprio node-gr
 - [x] Refatorar scanners para **retornar dados** (não escrever `.ts`)
 - [x] Criar `scanProject(rootDir)` que combina configs + root tree + `package.json`
 - [x] Injetar `projectData` no Tree em runtime (`/api/scan` + fetch no `HomeTree`)
-- [x] Testar em 3 projetos: node-grove (92 nós), test-jest real (37), fixture grande (103, 65 deps)
+- [x] Testar em 3 projetos: node-garden (92 nós), test-jest real (37), fixture grande (103, 65 deps)
 - [x] Medir FPS, tempo de load, memória, qualidade visual
 
-**Resultado**: scan <20ms, payload ≤12KB, 60fps estável nos 3 tamanhos (pior frame 10ms durante reveal no maior), heap ~257MB estável, render correto sem erros de console.
+**Resultado**: scan <20ms, payload ≤12KB, 60fps estável nos 3 tamanhos (pior frame 10ms
+durante reveal no maior), heap ~257MB estável, render correto sem erros de console.
 Fallback de styling validado: cores hash determinísticas para deps desconhecidas.
 Dev-only: `/?scan=/abs/path` pré-visualiza qualquer projeto.
 
-### Fase 1 — CLI mínimo (MVP)
+### Fase 1 — CLI mínimo
 
-- [ ] Adicionar visualizador de FPS e memória usado no canto inferior direito
 - [ ] Remover `private: true` do package.json
 - [ ] Adicionar campo `bin` com entry point `nodegarden` + alias `ndgdn`
 - [ ] Adicionar `main`/`exports`/`module` para API programática
@@ -31,10 +31,10 @@ Dev-only: `/?scan=/abs/path` pré-visualiza qualquer projeto.
 - [ ] Express server: escaneia projeto no startup, injeta dados no HTML, serve bundle React
 - [ ] Porta automática a partir de 3042 (encontra próxima livre)
 - [ ] Auto-open browser
-- [ ] Argumento opcional de subdiretório (`node-grove [dir]`)
+- [ ] Argumento opcional de subdiretório (`nodegarden node-garden`)
 - [ ] Publicar no npm + testar instalação global
 
-### Fase 2 — Git integration (MVP)
+### Fase 2 — Git integration
 
 - [ ] Escanear projeto via `simple-git` (respeita .gitignore nativamente)
 - [ ] Branch selector em tempo real (troca sem reload — checkout + rescan)
@@ -42,20 +42,18 @@ Dev-only: `/?scan=/abs/path` pré-visualiza qualquer projeto.
 - [ ] Timeline horizontal via histórico do git (clicar commit → estrutura naquele ponto)
 - [ ] Ler arquivos via git (blob/tree — `git show branch:path`)
 
-### Fase 3 — Cinema (MVP)
+### Fase 3 — Extras
 
+- [ ] Exportar vídeo via ffmpeg (headless browser + ffmpeg)
 - [ ] Exportar screenshot
 - [ ] Modo apresentação (auto-rotate + câmera cinematográfica)
-- [ ] Contribuições add/change/delete via commit animadas em 3D na timeline do projeto
-- [ ] Create cinematic auto-camera controller
-- [ ] Exportar vídeo via ffmpeg (headless browser + ffmpeg)
 
-### Fase 4 — Library (MVP)
+### Fase 4 — Library
 
 - [ ] `createGardenServer({ projectPath })` — API programática
 - [ ] `<Garden projectData={projectData} />` — componente React reutilizável
 - [ ] Extrair componentes 3D para pacote independente (`@nodegarden/core`)
 
-### Dogfooding (MVP)
+### Dogfooding
 
-- [ ] node-grove visualiza a si mesmo via CLI
+- [ ] node-garden visualiza a si mesmo via CLI

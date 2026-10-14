@@ -22,11 +22,11 @@ Welcome to Node Garden! This guide will get you productive in ~30 minutes.
 
 ### Clone & Install
 ```bash
-git clone https://github.com/allegretti/node-grove.git
-
-cd node-grove
+git clone https://github.com/allegretti/node-garden.git
+cd node-garden
 yarn install
 ```
+
 ### Start Dev Server
 ```bash
 yarn dev

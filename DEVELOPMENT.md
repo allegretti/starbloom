@@ -13,7 +13,7 @@
 ```bash
 # Clone repository
 git clone <repo-url>
-cd node-grove
+cd node-garden
 
 # Install dependencies
 yarn install

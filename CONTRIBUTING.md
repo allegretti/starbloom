@@ -16,11 +16,11 @@ By participating, you agree to maintain a respectful and inclusive environment. 
 
 ```bash
 # Fork on GitHub, then clone your fork
-git clone https://github.com/YOUR-USERNAME/node-grove.git
-cd node-grove
+git clone https://github.com/YOUR-USERNAME/node-garden.git
+cd node-garden
 
 # Add upstream remote
-git remote add upstream https://github.com/allegretti/node-grove.git
+git remote add upstream https://github.com/allegretti/node-garden.git
 ```
 
 ### 2. Create a Branch
