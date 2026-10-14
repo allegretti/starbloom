@@ -57,12 +57,12 @@ export const generatedRoot: Record<string, TechConfig> = {
     kind: 'folder',
     scale: 0.8,
   },
-  'bin/nodegrove.mjs': {
+  'bin/nodegarden.mjs': {
     icon: null,
     color: '#9AA7B8',
     textBgColor: '#6E7A8A',
     yTarget: 0,
-    label: 'nodegrove.mjs',
+    label: 'nodegarden.mjs',
     kind: 'file',
     scale: 0.45,
   },
