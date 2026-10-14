@@ -1,6 +1,6 @@
 import Head from 'next/head';
 
-const titleDefault = 'Node Garden';
+const titleDefault = 'Node Grove';
 const url = 'https://github.com/allegretti/node-grove/';
 const description = 'Interactive 3D structural visualization of Node projects.';
 const author = 'Daniel Allegretti';

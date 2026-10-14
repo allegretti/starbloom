@@ -5,7 +5,7 @@ type ScanResponse = Record<string, unknown> | { error: string };
 /**
  * Dev-only endpoint that scans the current project (or ?path= in dev)
  * and returns Tree-compatible node data.
- * Will be replaced by the nodegarden CLI server in Fase 1.
+ * Will be replaced by the nodegrove CLI server in Fase 1.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
   try {

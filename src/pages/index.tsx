@@ -92,5 +92,5 @@ export default function Page({ title }: PageProps) {
 Page.canvas = (props: PageProps) => <HomeTree />;
 
 export const getStaticProps: GetStaticProps<PageProps> = async () => {
-  return { props: { title: 'Node Garden' } };
+  return { props: { title: 'Node Grove' } };
 };
