@@ -1,15 +1,12 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 
-export function useCameraLocal(groupRef: React.RefObject<THREE.Group>): {
-  cameraLocalZ: number;
-  yawDeg: number;
-  isRotating: boolean;
-} {
-  const [cameraLocalZ, setCameraLocalZ] = useState(0);
-  const [yawDeg, setYawDeg] = useState(0);
-  const [isRotating, setIsRotating] = useState(false);
+export function useCameraLocal(groupRef: React.RefObject<THREE.Group>) {
+  const cameraLocalZRef = useRef(0);
+  const yawDegRef = useRef(0);
+  const isRotatingRef = useRef(false);
+
   const invMatrixRef = useRef(new THREE.Matrix4());
   const prevYawRef = useRef<number>(0);
   const initializedRef = useRef(false);
@@ -48,9 +45,10 @@ export function useCameraLocal(groupRef: React.RefObject<THREE.Group>): {
     invMatrixRef.current.copy(groupRef.current.matrixWorld).invert();
     const local = camera.position.clone().applyMatrix4(invMatrixRef.current);
 
-    setCameraLocalZ(local.z);
+    // Store values in refs - NO setState, NO re-renders
+    cameraLocalZRef.current = local.z;
     const yaw = (Math.atan2(local.x, -local.z) * 180) / Math.PI;
-    setYawDeg(yaw);
+    yawDegRef.current = yaw;
 
     frameCountRef.current += 1;
 
@@ -76,9 +74,9 @@ export function useCameraLocal(groupRef: React.RefObject<THREE.Group>): {
     }
 
     // Detect rotation start (velocity > threshold AND sustained)
-    if (velocity > 1.0 && !isRotating) {
-      setIsRotating(true);
-      console.log('🎥 Camera rotation STARTED');
+    if (velocity > 1.0 && !isRotatingRef.current) {
+      isRotatingRef.current = true;
+      // console.log('🎥 Camera rotation STARTED');
     }
 
     // Clear previous timeout
@@ -90,13 +88,18 @@ export function useCameraLocal(groupRef: React.RefObject<THREE.Group>): {
     // Use higher threshold (0.3) to account for OrbitControls damping
     if (velocity < 0.3) {
       rotationTimeoutRef.current = setTimeout(() => {
-        if (isRotating) {
-          setIsRotating(false);
-          console.log('🛑 Camera rotation STOPPED');
+        if (isRotatingRef.current) {
+          isRotatingRef.current = false;
+          // console.log('🛑 Camera rotation STOPPED');
         }
       }, 300);
     }
   });
+
+  // Return latest values via refs - no React re-renders
+  const cameraLocalZ = cameraLocalZRef.current;
+  const yawDeg = yawDegRef.current;
+  const isRotating = isRotatingRef.current;
 
   return { cameraLocalZ, yawDeg, isRotating };
 }

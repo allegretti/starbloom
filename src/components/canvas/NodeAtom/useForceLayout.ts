@@ -32,6 +32,7 @@ export interface ForceLayoutResult {
   reset: () => void;
   freeze: () => void;
   unfreeze: () => void;
+  isFrozen: () => boolean;
 }
 
 const DT = 0.5;
@@ -196,5 +197,6 @@ export function useForceLayout(
     reset,
     freeze,
     unfreeze,
+    isFrozen: () => isFrozenRef.current,
   };
 }
