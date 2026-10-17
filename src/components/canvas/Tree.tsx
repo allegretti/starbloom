@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { useMemo, useRef, useEffect, ReactNode } from 'react';
+import { useMemo, useRef, useEffect, useState, ReactNode } from 'react';
 import { useFrame, GroupProps } from '@react-three/fiber';
+import { motion } from 'framer-motion';
 
 import {
   NodeAtom,
@@ -28,15 +29,18 @@ function PhysicsNode({
   parentId,
   positions,
   children,
+  isFrozen,
 }: {
   nodeId: string;
   parentId?: string;
   positions: Map<string, THREE.Vector3>;
   children: ReactNode;
+  isFrozen: () => boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
+    if (isFrozen()) return;
     const pos = positions.get(nodeId);
     if (pos && groupRef.current) {
       groupRef.current.position.set(pos.x, pos.y, pos.z);
@@ -74,14 +78,17 @@ function DynamicConnectionLine({
   sourceId,
   targetId,
   positions,
+  isFrozen,
 }: {
   sourceId: string;
   targetId: string;
   positions: Map<string, THREE.Vector3>;
+  isFrozen: () => boolean;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
 
   useFrame(() => {
+    if (isFrozen()) return;
     const source = positions.get(sourceId);
     const target = positions.get(targetId);
     if (!source || !target || !meshRef.current) return;
@@ -258,6 +265,13 @@ function resolveEffectiveIcons(
 }
 
 export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, ...props }: TreeProps) {
+  const prevDataRef = useRef<Record<string, TechConfig> | null>(null);
+
+  // Update prevData ref when data changes
+  useEffect(() => {
+    prevDataRef.current = data;
+  }, [data]);
+
   const nodes = useMemo(() => {
     const map = new Map<string, ForceNodeData>();
     for (const [name, config] of Object.entries(data)) {
@@ -272,7 +286,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
 
   const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, data), [parentOf, data]);
 
-  const { positions, velocities, update, freeze, unfreeze } = useForceLayout(nodes, links, {
+  const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
     repulsionStrength: 40,
     springStrength: 0.5,
     springRestLength: 5,
@@ -287,6 +301,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
   // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
   const settleCounterRef = useRef(0);
   useFrame((_, delta) => {
+    if (isFrozen()) return;
     update(delta);
 
     let maxSpeed = 0;
@@ -315,6 +330,16 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
     [nodes],
   );
 
+  // Diff state: track which nodes are added/removed/unchanged between data updates
+  const diffState = useMemo(() => {
+    const prev = prevDataRef.current || {};
+    const next = data;
+    const added = new Set(Object.keys(next).filter((k) => !Object.keys(prev).includes(k)));
+    const removed = new Set(Object.keys(prev).filter((k) => !Object.keys(next).includes(k)));
+    const unchanged = new Set(Object.keys(next).filter((k) => Object.keys(prev).includes(k)));
+    return { added, removed, unchanged };
+  }, [data]);
+
   // Reveal nodes progressively in batches to spread the cost of mounting
   // Text/SVG-heavy atoms over time instead of all at once at startup.
   const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
@@ -334,6 +359,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
           sourceId={link.source}
           targetId={link.target}
           positions={positions}
+          isFrozen={isFrozen}
         />
       ))}
 
@@ -345,7 +371,13 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
         const BadgeIcon = config.badge ? iconRegistry[config.badge] : undefined;
 
         return (
-          <PhysicsNode key={node.id} nodeId={node.id} parentId={parentOf.get(node.id)} positions={positions}>
+          <PhysicsNode
+            key={node.id}
+            nodeId={node.id}
+            parentId={parentOf.get(node.id)}
+            positions={positions}
+            isFrozen={isFrozen}
+          >
             <NodeAtom
               label={config.label}
               scale={config.scale ?? 1}
@@ -354,6 +386,9 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
               BadgeIcon={BadgeIcon}
+              diffState={
+                diffState.added.has(node.id) ? 'added' : diffState.removed.has(node.id) ? 'removed' : 'unchanged'
+              }
             />
           </PhysicsNode>
         );

@@ -37,6 +37,7 @@ export interface NodeAtomProps {
   BadgeIcon?: React.FC<IconComponentProps>;
   badgePosition?: [number, number, number];
   badgeScale?: number;
+  diffState?: 'added' | 'removed' | 'unchanged';
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;
