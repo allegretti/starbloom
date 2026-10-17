@@ -8,6 +8,8 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
+import simpleGit from 'simple-git';
+import { fileURLToPath as fileURLToPath_ } from 'node:url';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -72,6 +74,114 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(rescan());
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'rescan failed' });
+    }
+  });
+
+  // GET /api/git/branches - list local and remote branches
+  app.get('/api/git/branches', async (_req, res) => {
+    try {
+      const git = simpleGit(absProjectPath);
+      const branches = await git.branch(['-a']);
+      const local = branches.branches ? branches.branches : [];
+      const remote = branches.remoteBranches ? branches.remoteBranches : [];
+      res.json({ local, remote });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to get branches' });
+    }
+  });
+
+  // GET /api/git/scan?ref=<ref> - scan project at a specific git ref
+  app.get('/api/git/scan', async (req, res) => {
+    try {
+      const ref = req.query.ref || 'HEAD';
+      const projectPath = req.query.projectPath || absProjectPath;
+      const data = await scanProject(projectPath, ref);
+      res.json({ scan: data, ref, projectPath });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
+    }
+  });
+
+  // GET /api/git/log - commit history
+  app.get('/api/git/log', async (_req, res) => {
+    try {
+      const git = simpleGit(absProjectPath);
+      const log = await git.raw(['log', '--oneline', '--format=%H|%an|%ad|%s', '-50']);
+      const entries = log.split('\n').filter(l => l.trim()).map(entry => {
+        const parts = entry.split('|');
+        return {
+          hash: parts[0],
+          shortHash: parts[0].substring(0, 7),
+          author: parts[1] || '',
+          date: parts[2] || '',
+          message: parts.slice(3).join('|') || '',
+        };
+      });
+      res.json({ entries });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to get log' });
+    }
+  });
+
+  // GET /api/git/show?path=<file>&ref=<ref> - file content from git
+  app.get('/api/git/show', async (req, res) => {
+    try {
+      const path = req.query.path || '';
+      const ref = req.query.ref || 'HEAD';
+      const git = simpleGit(absProjectPath);
+      const content = await git.raw(['show', `${ref}:${path}`]);
+      res.json({ content, path, ref });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to read file' });
+    }
+  });
+
+  // GET /api/git/diff?from=<ref>&to=<ref> - structural diff between two refs
+  app.get('/api/git/diff', async (req, res) => {
+    try {
+      const fromRef = req.query.from || 'HEAD';
+      const toRef = req.query.to || 'HEAD';
+      const git = simpleGit(absProjectPath);
+
+      // Get file listings at both refs
+      const fromFiles = await git.raw(['ls-tree', '-r', '--name-only', fromRef]);
+      const toFiles = await git.raw(['ls-tree', '-r', '--name-only', toRef]);
+      const fromSet = new Set(fromFiles.split('\n').filter(f => f.trim()));
+      const toSet = new Set(toFiles.split('\n').filter(f => f.trim()));
+
+      const added = [...toSet].filter(f => !fromSet.has(f));
+      const removed = [...fromSet].filter(f => !toSet.has(f));
+
+      // Read package.json from both refs to compare deps
+      let fromPkg, toPkg;
+      try { fromPkg = JSON.parse(await git.raw(['show', `${fromRef}:package.json`])); } catch (e) {}
+      try { toPkg = JSON.parse(await git.raw(['show', `${toRef}:package.json`])); } catch (e) {}
+
+      const depDiff = {};
+      if (fromPkg && toPkg) {
+        const fromDeps = new Set(Object.keys(fromPkg.dependencies || {}));
+        const toDeps = new Set(Object.keys(toPkg.dependencies || {}));
+        const common = [...fromDeps].filter(d => toDeps.has(d));
+        for (const dep of common) {
+          const fromVer = fromPkg.dependencies[dep] || 'unknown';
+          const toVer = toPkg.dependencies[dep] || 'unknown';
+          if (fromVer !== toVer) depDiff[dep] = { from: fromVer, to: toVer };
+        }
+        for (const dep of [...toDeps].filter(d => !fromDeps.has(d))) {
+          depDiff[dep] = { from: 'none', to: toPkg.dependencies[dep] || 'unknown' };
+        }
+        for (const dep of [...fromDeps].filter(d => !toDeps.has(d))) {
+          depDiff[dep] = { from: fromPkg.dependencies[dep] || 'unknown', to: 'none' };
+        }
+      }
+
+      res.json({ 
+        from: { ref: fromRef, files: fromSet.size, deps: fromPkg ? Object.keys(fromPkg.dependencies || {}).length : 0 },
+        to: { ref: toRef, files: toSet.size, deps: toPkg ? Object.keys(toPkg.dependencies || {}).length : 0 },
+        added, removed, depDiff 
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to compute diff' });
     }
   });
 

@@ -1,12 +1,19 @@
 // Combines package.json + root tree + config files into a single project data
 // map compatible with the Tree component (Record<nodeId, TechConfig>).
 // Usable as a library (returns data) or CLI (prints JSON to stdout).
+// Optional `ref` parameter: when provided, scans the project at that git ref
+// (branch, tag, or commit hash) using git commands instead of the current working directory.
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as simpleGit from 'simple-git';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
+import { CONFIG_FILE_PATTERNS, CONFIG_TECH_ICONS, colorsFor } from './configFilePatterns.mjs';
+
+// When ref is provided, we build the tree from git data.
+// The frontend will fetch config data via /api/git/scan?ref=<ref> server endpoint.
 
 const PACKAGE_JSON_GROUP = {
   icon: 'package.json',
@@ -133,41 +140,114 @@ function nodeForPackage(name, kind) {
 
 /**
  * Scans a project directory and returns the full node data map for the Tree.
- * Requires a package.json in rootDir.
+ * If `ref` is provided, scans at that git ref (branch/tag/commit) instead of cwd.
+ * Requires a package.json accessible at the ref (or rootDir if ref is not provided).
  */
-export function scanProject(rootDir) {
-  const pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
+export async function scanProject(rootDir, ref) {
+  let pkg;
 
-  const data = {
-    root: ROOT_GROUP,
-    'package.json': PACKAGE_JSON_GROUP,
-    deps: DEPS_GROUP,
-    devDeps: DEV_DEPS_GROUP,
-    'npm-scripts': SCRIPTS_GROUP,
-    configs: CONFIG_GROUP,
-  };
+  if (ref) {
+    // Git-aware mode: read project state at the given ref
+    const git = simpleGit.simpleGit(rootDir);
 
-  const addDeps = (deps, kind) => {
-    for (const name of Object.keys(deps ?? {})) {
-      data[name] = nodeForPackage(name, kind);
-    }
-  };
+    // Read package.json from the ref
+    const pkgContent = await git.raw(['show', `${ref}:package.json`]);
+    pkg = JSON.parse(pkgContent);
 
-  addDeps(pkg.dependencies, 'dep');
-  addDeps(pkg.devDependencies, 'devDep');
+    // Get all tracked files at this ref (respects .gitignore natively)
+    // Using git ls-tree -r --name-only which lists all tracked files
+    const trackedFilesResult = await git.raw(['ls-tree', '-r', '--name-only', ref]);
+    const trackedFiles = trackedFilesResult.split('\n').filter(f => f.trim());
 
-  for (const scriptName of Object.keys(pkg.scripts ?? {})) {
-    data[`script:${scriptName}`] = {
-      ...SCRIPT_STYLE,
-      label: scriptName,
-      kind: 'devDep',
+    // Build data map from git results
+    const data = {
+      root: ROOT_GROUP,
+      'package.json': PACKAGE_JSON_GROUP,
+      deps: DEPS_GROUP,
+      devDeps: DEV_DEPS_GROUP,
+      'npm-scripts': SCRIPTS_GROUP,
+      configs: CONFIG_GROUP,
     };
+
+    // Add dependencies from package.json at this ref
+    if (pkg.dependencies) {
+      for (const name of Object.keys(pkg.dependencies)) {
+        data[name] = nodeForPackage(name, 'dep');
+      }
+    }
+    if (pkg.devDependencies) {
+      for (const name of Object.keys(pkg.devDependencies)) {
+        data[name] = nodeForPackage(name, 'devDep');
+      }
+    }
+
+    // Add scripts
+    for (const scriptName of Object.keys(pkg.scripts ?? {})) {
+      data[`script:${scriptName}`] = {
+        ...SCRIPT_STYLE,
+        label: scriptName,
+        kind: 'devDep',
+      };
+    }
+
+    // Build root tree data from git-tracked files
+    const rootData = buildRootTreeFromGitFiles(trackedFiles);
+    Object.assign(data, rootData);
+
+    // Add config nodes as individual entries in data (for Tree compatibility)
+    for (const file of trackedFiles) {
+      if (CONFIG_FILE_PATTERNS.includes(file)) {
+        const { color, textBgColor } = colorsFor(file);
+        const techIcon = CONFIG_TECH_ICONS[file] ?? null;
+        data[file] = {
+          icon: techIcon ?? null,
+          label: file,
+          kind: 'config',
+          color,
+          textBgColor,
+        };
+        if (techIcon) {
+          data[file].badge = 'configs';
+        }
+      }
+    }
+
+    return data;
+  } else {
+    // Default mode: scan current working directory (existing behavior)
+    pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
+
+    const data = {
+      root: ROOT_GROUP,
+      'package.json': PACKAGE_JSON_GROUP,
+      deps: DEPS_GROUP,
+      devDeps: DEV_DEPS_GROUP,
+      'npm-scripts': SCRIPTS_GROUP,
+      configs: CONFIG_GROUP,
+    };
+
+    const addDeps = (deps, kind) => {
+      for (const name of Object.keys(deps ?? {})) {
+        data[name] = nodeForPackage(name, kind);
+      }
+    };
+
+    addDeps(pkg.dependencies, 'dep');
+    addDeps(pkg.devDependencies, 'devDep');
+
+    for (const scriptName of Object.keys(pkg.scripts ?? {})) {
+      data[`script:${scriptName}`] = {
+        ...SCRIPT_STYLE,
+        label: scriptName,
+        kind: 'devDep',
+      };
+    }
+
+    Object.assign(data, scanRootTree(rootDir));
+    Object.assign(data, scanConfigFiles(rootDir));
+
+    return data;
   }
-
-  Object.assign(data, scanRootTree(rootDir));
-  Object.assign(data, scanConfigFiles(rootDir));
-
-  return data;
 }
 
 // --- CLI mode: print JSON to stdout ---
@@ -176,6 +256,96 @@ const isMainModule =
 
 if (isMainModule) {
   const target = process.argv[2] ?? process.cwd();
-  const data = scanProject(target);
-  console.log(JSON.stringify(data, null, 2));
+  const ref = process.argv[3];
+  scanProject(target, ref)
+    .then((data) => {
+      console.log(JSON.stringify(data, null, 2));
+    })
+    .catch((err) => {
+      console.error('scan failed:', err instanceof Error ? err.message : err);
+      process.exit(1);
+    });
+}
+
+/**
+ * Builds root tree data from git-tracked files.
+ * Takes the flat list of file paths from git ls-tree and builds a hierarchical
+ * structure matching what scanRootTree produces (folders with children + loose files).
+ */
+function buildRootTreeFromGitFiles(trackedFiles) {
+  const FOLDER = {
+    icon: 'folder',
+    color: '#E3A857',
+    textBgColor: '#8A6420',
+    yTarget: 0,
+  };
+
+  const FILE = {
+    icon: null,
+    color: '#9AA7B8',
+    textBgColor: '#6E7A8A',
+    yTarget: 0,
+  };
+
+  const nodes = new Map();
+  const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
+
+  // Process each tracked file path
+  for (const relPath of trackedFiles) {
+    // Skip excluded files
+    if (EXCLUDED_FILES.has(relPath)) continue;
+
+    const segments = relPath.split('/');
+    const hasSubfolder = segments.length > 1;
+
+    if (hasSubfolder) {
+      // It's a file in a subfolder or a nested path
+      const folderName = segments[0];
+      if (!nodes.has(folderName)) {
+        nodes.set(folderName, {
+          ...FOLDER,
+          label: folderName,
+          kind: 'folder',
+          scale: 0.8,
+        });
+      }
+
+      // Add child folder (second segment) if present
+      if (segments.length > 2) {
+        const childName = segments[1];
+        if (!nodes.has(childName)) {
+          nodes.set(childName, {
+            ...FOLDER,
+            label: childName,
+            kind: 'folder',
+            scale: 0.6,
+          });
+        }
+      }
+
+      // Add the file itself as a leaf node using the full path
+      const fileKey = relPath;
+      if (!nodes.has(fileKey)) {
+        const fileName = segments[segments.length - 1];
+        nodes.set(fileKey, {
+          ...FILE,
+          label: fileName,
+          kind: 'file',
+          scale: 0.5,
+        });
+      }
+    } else {
+      // It's a loose file at root level
+      if (!nodes.has(relPath)) {
+        nodes.set(relPath, {
+          ...FILE,
+          label: relPath,
+          kind: 'file',
+          scale: 0.5,
+        });
+      }
+    }
+  }
+
+  return Object.fromEntries(nodes);
 }
