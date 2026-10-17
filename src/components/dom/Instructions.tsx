@@ -6,6 +6,7 @@ import {
 } from '@/components/dom/Instructions.style';
 import { ReactNode, Fragment } from 'react';
 import { useInteractions } from '@/context/InteractionContext';
+import { BranchSelector } from '@/components/dom/BranchSelector';
 
 interface InstructionsProps {
   children: ReactNode;
@@ -37,7 +38,7 @@ export default function Instructions({ children }: InstructionsProps) {
     );
   }
 
-  if (hints.length === 0) return null;
+  if (hints.length === 0 && !BranchSelector) return null;
 
   return (
     <InstructionsWrapper style={{ maxWidth: 'calc(100% - 28px)' }}>
@@ -49,6 +50,7 @@ export default function Instructions({ children }: InstructionsProps) {
             {hint}
           </Fragment>
         ))}
+        <BranchSelector />
       </InstructionsContentWrapper>
     </InstructionsWrapper>
   );
