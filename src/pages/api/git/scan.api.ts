@@ -1,0 +1,243 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { execSync } from 'node:child_process';
+
+export type ScanResponse = {
+  scan: Record<string, any>;
+  ref: string;
+  projectPath: string;
+  error?: string;
+};
+
+const KNOWN_TECH: Record<string, { icon: string; color: string; textBgColor: string; scale: number; label: string }> = {
+  react: { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3', scale: 1, label: 'React' },
+  'react-dom': { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3', scale: 0.6, label: 'React DOM' },
+  'react-is': { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3', scale: 0.6, label: 'React Is' },
+  next: { icon: 'next', color: '#FFFFFF', textBgColor: '#333333', scale: 0.8, label: 'Next.js' },
+  three: { icon: 'three', color: '#049EF4', textBgColor: '#1B6CA8', scale: 0.8, label: 'Three.js' },
+  typescript: { icon: 'typescript', color: '#3178C6', textBgColor: '#245A94', scale: 0.8, label: 'TypeScript' },
+  javascript: { icon: 'javascript', color: '#F7DF1E', textBgColor: '#B8A103', scale: 0.6, label: 'JavaScript' },
+  eslint: { icon: 'eslint', color: '#4B32C3', textBgColor: '#3A2699', scale: 0.8, label: 'ESLint' },
+  prettier: { icon: 'prettier', color: '#F7B93E', textBgColor: '#B8860B', scale: 0.6, label: 'Prettier' },
+  jest: { icon: 'jest', color: '#99425B', textBgColor: '#7A2F45', scale: 0.6, label: 'Jest' },
+  'styled-components': {
+    icon: 'styled',
+    color: '#DB7093',
+    textBgColor: '#B05070',
+    scale: 0.6,
+    label: 'Styled Components',
+  },
+};
+
+const CONFIG_TECH_ICONS: Record<string, string> = {
+  '.eslintrc': 'eslint',
+  '.eslintrc.json': 'eslint',
+  'eslint.config.js': 'eslint',
+  '.eslintignore': 'eslint',
+  '.prettierrc': 'prettier',
+  '.prettierrc.json': 'prettier',
+  'prettier.config.js': 'prettier',
+  '.prettierignore': 'prettier',
+  'next.config.js': 'next',
+  'next.config.mjs': 'next',
+  'tsconfig.json': 'typescript',
+  'jsconfig.json': 'typescript',
+};
+
+const CONFIG_FILE_COLORS: Record<string, [string, string]> = {
+  '.eslintrc': ['#4B32C3', '#3A2699'],
+  '.eslintrc.json': ['#4B32C3', '#3A2699'],
+  'eslint.config.js': ['#4B32C3', '#3A2699'],
+  '.eslintignore': ['#4B32C3', '#3A2699'],
+  '.prettierrc': ['#F7B93E', '#B8860B'],
+  '.prettierrc.json': ['#F7B93E', '#B8860B'],
+  'prettier.config.js': ['#F7B93E', '#B8860B'],
+  '.prettierignore': ['#F7B93E', '#B8860B'],
+  'next.config.js': ['#FFFFFF', '#333333'],
+  'next.config.mjs': ['#FFFFFF', '#333333'],
+  'tsconfig.json': ['#3178C6', '#245A94'],
+  'jsconfig.json': ['#3178C6', '#245A94'],
+  '.gitignore': ['#F05033', '#C4402A'],
+  '.gitattributes': ['#F05033', '#C4402A'],
+  'yarn.lock': ['#2C8EBB', '#1F6A8A'],
+  'package-lock.json': ['#CB3837', '#9E2A2A'],
+  'pnpm-lock.yaml': ['#F69220', '#B86D18'],
+  Dockerfile: ['#2496ED', '#1B73B8'],
+  'docker-compose.yml': ['#2496ED', '#1B73B8'],
+  'vercel.json': ['#FFFFFF', '#333333'],
+  'jest.config.js': ['#C21325', '#9C0F1E'],
+  'jest.config.ts': ['#C21325', '#9C0F1E'],
+};
+
+export default function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
+  try {
+    const ref = (req.query['ref'] as string) || 'HEAD';
+    const projectPath = process.cwd();
+
+    // Read package.json from the ref
+    let pkgContent: string;
+    try {
+      pkgContent = execSync('git -C ' + projectPath + ' show ' + ref + ':package.json', { encoding: 'utf8' });
+    } catch {
+      pkgContent = '{}';
+    }
+    const pkg = JSON.parse(pkgContent);
+
+    // Build the scan data map - Tree compatible format
+    const scan: Record<string, any> = {
+      root: {
+        icon: null,
+        color: '#1a1a1a',
+        textBgColor: '#1a1a1a',
+        label: 'root',
+        kind: 'folder',
+        scale: 1,
+      },
+      'package.json': {
+        icon: 'package.json',
+        color: '#cb3837',
+        textBgColor: '#e04848',
+        label: 'package.json',
+        kind: 'group',
+        scale: 1.5,
+      },
+      deps: {
+        icon: 'package.json',
+        color: '#8b7355',
+        textBgColor: '#a08060',
+        label: 'Deps',
+        kind: 'group',
+        scale: 1.2,
+      },
+      devDeps: {
+        icon: 'package.json',
+        color: '#5d4e37',
+        textBgColor: '#7a6a50',
+        label: 'Dev Deps',
+        kind: 'group',
+        scale: 1.2,
+      },
+      'npm-scripts': {
+        icon: 'scripts',
+        color: '#8b4513',
+        textBgColor: '#a0522d',
+        label: 'Scripts',
+        kind: 'group',
+        scale: 1.2,
+      },
+      configs: {
+        icon: 'configs',
+        color: '#6b7280',
+        textBgColor: '#9ca3af',
+        label: 'Configs',
+        kind: 'group',
+        scale: 1,
+      },
+    };
+
+    // Add dependencies from package.json at this ref
+    if (pkg.dependencies) {
+      for (const name of Object.keys(pkg.dependencies)) {
+        const tech = KNOWN_TECH[name];
+        if (tech) {
+          scan[name] = {
+            icon: tech.icon,
+            color: tech.color,
+            textBgColor: tech.textBgColor,
+            label: tech.label,
+            kind: 'dep',
+            scale: tech.scale,
+          };
+        } else {
+          scan[name] = {
+            icon: 'package.json',
+            color: '#8b7355',
+            textBgColor: '#a08060',
+            label: name,
+            kind: 'dep',
+            scale: 1,
+          };
+        }
+      }
+    }
+    if (pkg.devDependencies) {
+      for (const name of Object.keys(pkg.devDependencies)) {
+        const tech = KNOWN_TECH[name];
+        if (tech) {
+          scan[name] = {
+            icon: tech.icon,
+            color: tech.color,
+            textBgColor: tech.textBgColor,
+            label: tech.label,
+            kind: 'devDep',
+            scale: tech.scale,
+          };
+        } else {
+          scan[name] = {
+            icon: 'package.json',
+            color: '#5d4e37',
+            textBgColor: '#7a6a50',
+            label: name,
+            kind: 'devDep',
+            scale: 1,
+          };
+        }
+      }
+    }
+
+    // Add scripts
+    for (const scriptName of Object.keys(pkg.scripts ?? {})) {
+      scan[`script:${scriptName}`] = {
+        icon: 'script',
+        color: '#8b4513',
+        textBgColor: '#a0522d',
+        label: scriptName,
+        kind: 'devDep',
+        scale: 0.8,
+      };
+    }
+
+    // Add config files from git ls-tree
+    try {
+      const trackedFilesResult = execSync('git -C ' + projectPath + ' ls-tree -r --name-only ' + ref, {
+        encoding: 'utf8',
+      });
+      const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
+      const CONFIG_FILE_PATTERNS = [
+        '.editorconfig',
+        '.eslintignore',
+        '.eslintrc',
+        '.gitignore',
+        '.prettierignore',
+        '.prettierrc',
+        'next.config.js',
+        'sandbox.config.json',
+        'tsconfig.json',
+        'yarn.lock',
+      ];
+
+      for (const file of trackedFiles) {
+        if (CONFIG_FILE_PATTERNS.includes(file)) {
+          const techIcon = CONFIG_TECH_ICONS[file] ?? null;
+          const colors = CONFIG_FILE_COLORS[file] ?? ['#9AA7B8', '#6E7A8A'];
+
+          scan[file] = {
+            icon: techIcon,
+            color: colors[0],
+            textBgColor: colors[1],
+            label: file,
+            kind: 'config',
+            scale: 1,
+          };
+          if (techIcon) {
+            scan[file].badge = 'configs';
+          }
+        }
+      }
+    } catch {}
+
+    return res.status(200).json({ scan, ref, projectPath });
+  } catch (err) {
+    // @ts-ignore - error response type extends ScanResponse with optional fields
+    res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
+  }
+}
