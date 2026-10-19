@@ -3,7 +3,7 @@ import { extend, useFrame } from '@react-three/fiber';
 import { shaderMaterial } from '@react-three/drei';
 import vertex from './glsl/shader.vert';
 import fragment from './glsl/shader.frag';
-import { forwardRef, useImperativeHandle, useRef, ReactNode } from 'react';
+import { forwardRef, useImperativeHandle, ReactNode } from 'react';
 
 const ShaderImpl = shaderMaterial(
   {

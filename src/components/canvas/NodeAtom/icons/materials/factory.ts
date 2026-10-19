@@ -28,11 +28,7 @@ function getOrCreateMaterials(theme: ColorTheme) {
     const primary = theme.primary;
     const textBackground = theme.textBackground;
     const hoverPrimary = theme.hoverPrimary ?? theme.primary;
-    const hoverTextBackground = theme.hoverTextBackground ?? theme.textBackground;
     const connection = theme.connection ?? theme.primary;
-
-    const defaultPrimary = primary;
-    const defaultTextBackground = textBackground;
 
     const primaryMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: primary,
@@ -105,17 +101,6 @@ function getOrCreateMaterials(theme: ColorTheme) {
 
 export function createIconMaterials(theme: ColorTheme, config?: IconMaterialConfig) {
   const cached = getOrCreateMaterials(theme);
-
-  const {
-    primaryMaterial,
-    secondaryMaterial,
-    accentMaterial,
-    plateMaterial,
-    backPlateMaterial,
-    orbitalMaterial,
-    nucleusMaterial,
-    connectionMaterial,
-  } = cached;
 
   // Hover state colors (these are just values, not new materials)
   const hoverStates = {

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { useMemo, useRef, useEffect, useState, ReactNode } from 'react';
+import { useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useFrame, GroupProps } from '@react-three/fiber';
-import { motion } from 'framer-motion';
 
 import {
   NodeAtom,

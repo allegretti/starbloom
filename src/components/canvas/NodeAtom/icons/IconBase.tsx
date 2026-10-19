@@ -29,7 +29,7 @@ export default function IconBase({
 }: IconBaseProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
-  const [clicked, setClicked] = useState(false);
+  const [, setClicked] = useState(false);
 
   const hoverScaleRef = useRef(1);
   const targetHoverScaleRef = useRef(animation.hoverScale ?? 1.05);

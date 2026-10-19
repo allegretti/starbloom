@@ -91,11 +91,6 @@ export function SvgIcon({
             geos.push(geo);
           }
 
-          const combined = new THREE.BufferGeometry();
-          for (const g of geos) {
-            combined.computeBoundingBox();
-          }
-
           let minX = Infinity,
             minY = Infinity,
             maxX = -Infinity,

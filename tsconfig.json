@@ -21,6 +21,7 @@
     "noUncheckedIndexedAccess": true,                  // array[i] returns T | undefined (prevents runtime errors)
     "noImplicitOverride": true,                        // Require 'override' keyword for overriding methods
     "noPropertyAccessFromIndexSignature": true,        // obj['key'] vs obj.key distinction (catches typos)
+    "noUnusedLocals": true,                            // Report unused locals (dead-code guard)
 
     /* Module System */
     "module": "esnext",                                // Use ESNext module syntax

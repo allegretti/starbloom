@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useInteractions } from '@/context/InteractionContext';
 
@@ -77,8 +77,6 @@ export function BranchSelector({ defaultRef }: BranchSelectorProps = {}) {
       })
       .finally(() => setLoading(false));
   }, [ref, queryRef]);
-
-  const urlRef = queryRef;
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newRef = e.target.value;

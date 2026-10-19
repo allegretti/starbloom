@@ -16,7 +16,7 @@ function getFullscreenTriangle(): THREE.BufferGeometry {
 // Basic shader postprocess based on the template https://gist.github.com/RenaudRohlinger/bd5d15316a04d04380e93f10401c40e7
 // USAGE: Simply call usePostprocess hook in your r3f component to apply the shader to the canvas as a postprocess effect
 export const usePostProcess = () => {
-  const { viewport, size, gl } = useThree((s) => s);
+  const { viewport, size } = useThree((s) => s);
   const { dpr } = viewport;
 
   const [screenCamera, screenScene, screen, renderTarget] = useMemo(() => {
