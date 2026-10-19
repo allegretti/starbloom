@@ -25,24 +25,40 @@ interface ControlsSnapshot {
   target: THREE.Vector3;
 }
 
-function snapshotControls(controls: OrbitControlsRef): ControlsSnapshot {
-  return {
-    azimuth: controls.getAzimuthalAngle(),
-    polar: controls.getPolarAngle(),
-    distance: controls.object.position.distanceTo(controls.target),
-    target: controls.target.clone(),
-  };
+function makeSnapshot(): ControlsSnapshot {
+  return { azimuth: 0, polar: 0, distance: 0, target: new THREE.Vector3() };
+}
+
+/**
+ * Fill a preallocated snapshot in place.
+ *
+ * OrbitControls fires 'change' on every pointer move, so this path must not
+ * allocate — hence writing into a reused buffer instead of building a new one.
+ */
+function writeSnapshot(controls: OrbitControlsRef, out: ControlsSnapshot): void {
+  out.azimuth = controls.getAzimuthalAngle();
+  out.polar = controls.getPolarAngle();
+  out.distance = controls.object.position.distanceTo(controls.target);
+  out.target.copy(controls.target);
 }
 
 export default function Scene({ children, ...props }: SceneProps) {
   const controlsRef = useRef<OrbitControlsRef>(null);
+  // Two persistent buffers, swapped on every change, so comparing the current
+  // snapshot against the previous one never allocates.
+  const currentSnapshotRef = useRef<ControlsSnapshot | null>(null);
   const prevSnapshotRef = useRef<ControlsSnapshot | null>(null);
+  if (!currentSnapshotRef.current) currentSnapshotRef.current = makeSnapshot();
+  if (!prevSnapshotRef.current) prevSnapshotRef.current = makeSnapshot();
+  const hasPrevRef = useRef(false);
   const { markInteraction } = useInteractions();
 
   // Snapshot initial camera state once controls mount (child effects run first)
   useEffect(() => {
     const controls = controlsRef.current;
-    if (controls) prevSnapshotRef.current = snapshotControls(controls);
+    if (!controls) return;
+    writeSnapshot(controls, prevSnapshotRef.current!);
+    hasPrevRef.current = true;
   }, []);
 
   const handleOrbitChange = () => {
@@ -52,9 +68,11 @@ export default function Scene({ children, ...props }: SceneProps) {
     // Wake the force layout if it auto-froze while settled
     unfreezePhysics();
 
-    const current = snapshotControls(controls);
-    const prev = prevSnapshotRef.current;
-    if (prev) {
+    const prev = prevSnapshotRef.current!;
+    const current = currentSnapshotRef.current!;
+    writeSnapshot(controls, current);
+
+    if (hasPrevRef.current) {
       if (Math.abs(current.azimuth - prev.azimuth) > EPS_ANGLE || Math.abs(current.polar - prev.polar) > EPS_ANGLE) {
         markInteraction('rotate');
       }
@@ -65,7 +83,11 @@ export default function Scene({ children, ...props }: SceneProps) {
         markInteraction('move');
       }
     }
+
+    // Swap buffers: the freshly written one becomes "previous" for next time.
     prevSnapshotRef.current = current;
+    currentSnapshotRef.current = prev;
+    hasPrevRef.current = true;
   };
 
   return (
