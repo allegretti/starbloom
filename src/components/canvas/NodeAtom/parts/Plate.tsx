@@ -7,8 +7,15 @@ interface PlateProps {
   material: THREE.Material;
   label: string;
   position?: [number, number, number];
-  opacity?: number;
+  /**
+   * Target opacity (0-1), read every frame so the plate can fade in/out without
+   * triggering React re-renders. Omit to keep the plate fully opaque.
+   */
+  opacityRef?: React.MutableRefObject<number>;
 }
+
+/** troika's Text mesh exposes `fillOpacity`, applied from its material uniform. */
+type TroikaTextMesh = THREE.Mesh & { fillOpacity: number };
 
 /**
  * Shared quaternion for billboard calculations.
@@ -19,11 +26,12 @@ interface PlateProps {
  */
 const sharedParentQuat = new THREE.Quaternion();
 
-export default function Plate({ material, label, position = [0, 0, 0], opacity = 1 }: PlateProps) {
-  const textRef = useRef<THREE.Mesh | null>(null);
+export default function Plate({ material, label, position = [0, 0, 0], opacityRef }: PlateProps) {
+  const textRef = useRef<TroikaTextMesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
   const billboardRef = useRef<THREE.Group>(null);
-  const lastOpacityRef = useRef<number>(Number.NaN);
+  // Last opacity we actually pushed to the GPU; -1 forces a first-frame apply.
+  const appliedOpacityRef = useRef<number>(-1);
 
   // Use a stable memoized inverse quaternion to avoid per-frame allocations
   const invParentQuat = useMemo(() => new THREE.Quaternion(), []);
@@ -36,24 +44,33 @@ export default function Plate({ material, label, position = [0, 0, 0], opacity =
   }, []);
 
   useFrame(({ camera }) => {
-    // Sync material opacity — only update needsUpdate when opacity actually
-    // changes, and throttle to avoid forcing shader recompilation checks
-    // every frame during lerp transitions.
-    if (opacity !== lastOpacityRef.current) {
-      lastOpacityRef.current = opacity;
-      if (textRef.current && textRef.current.material instanceof THREE.Material) {
-        textRef.current.material.opacity = opacity;
-        // Only set needsUpdate if we actually changed the opacity value;
-        // this avoids forcing a shader recompilation check on every frame.
-        if (textRef.current.material.opacity !== lastOpacityRef.current) {
-          textRef.current.material.needsUpdate = true;
-        }
+    // Read the live opacity and push it to the GPU only when it changed.
+    const opacity = opacityRef ? opacityRef.current : 1;
+    if (opacity !== appliedOpacityRef.current) {
+      appliedOpacityRef.current = opacity;
+      const visible = opacity > 0.001;
+
+      const box = boxRef.current;
+      if (box) {
+        box.visible = visible;
+        const boxMaterial = box.material as THREE.Material;
+        boxMaterial.transparent = true;
+        // Transparent billboards must not write depth or they flicker as the
+        // camera moves (planes fight each other in the depth buffer).
+        boxMaterial.depthWrite = false;
+        boxMaterial.opacity = opacity;
       }
-      if (boxRef.current && boxRef.current.material instanceof THREE.Material) {
-        boxRef.current.material.opacity = opacity;
-        if (boxRef.current.material.opacity !== lastOpacityRef.current) {
-          boxRef.current.material.needsUpdate = true;
-        }
+
+      const text = textRef.current;
+      if (text) {
+        text.visible = visible;
+        // troika reads `fillOpacity` on every render (onBeforeRender) and feeds
+        // it to the fill alpha uniform, so no text.sync()/re-layout is needed.
+        text.fillOpacity = opacity;
+        const textMaterial = text.material as THREE.Material;
+        textMaterial.transparent = true;
+        textMaterial.depthWrite = false;
+        textMaterial.opacity = opacity;
       }
     }
 

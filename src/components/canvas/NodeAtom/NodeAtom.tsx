@@ -37,45 +37,50 @@ export default function NodeAtom({
   // Use the new icon materials hook
   const materials = useIconMaterials(mergedTheme);
 
-  // Use the new plate visibility hook for distance-based opacity
-  const { frontOpacity, backOpacity } = usePlateVisibility({ groupRef });
+  // Plate opacities are exposed as refs and read inside <Plate>.useFrame.
+  // Passing them as props would require a React re-render every frame.
+  const { frontOpacityRef, backOpacityRef } = usePlateVisibility({ groupRef });
 
-  // Create back plate material ONCE using useRef - stable reference
-  // Use the back plate material from the materials factory
+  // Each node owns its plate materials. They are mutated per frame (opacity)
+  // and on hover (color); the theme-cached factory material is shared across
+  // nodes, so mutating it directly would make nodes fight over the same values.
+  const frontPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  if (!frontPlateMaterialRef.current) {
+    const mat = materials.plateMaterial.clone();
+    mat.transparent = true;
+    mat.depthWrite = false;
+    frontPlateMaterialRef.current = mat;
+  }
+  const frontPlateMaterial = frontPlateMaterialRef.current!;
+
   const backPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
   if (!backPlateMaterialRef.current) {
     const mat = materials.backPlateMaterial.clone();
     mat.transparent = true;
     mat.opacity = 1;
-    mat.depthWrite = true;
+    mat.depthWrite = false;
     backPlateMaterialRef.current = mat;
   }
   const backPlateMaterial = backPlateMaterialRef.current!;
 
   useEffect(() => {
     updateMaterialsOnHover(
-      materials.plateMaterial,
+      frontPlateMaterial,
       backPlateMaterial,
       materials.hoverStates,
       materials.defaultStates,
       false,
     );
-  }, [materials, backPlateMaterial]);
+  }, [materials, frontPlateMaterial, backPlateMaterial]);
 
   const handlePointerOver = () => {
     setHovered(true);
-    updateMaterialsOnHover(
-      materials.plateMaterial,
-      backPlateMaterial,
-      materials.hoverStates,
-      materials.defaultStates,
-      true,
-    );
+    updateMaterialsOnHover(frontPlateMaterial, backPlateMaterial, materials.hoverStates, materials.defaultStates, true);
   };
   const handlePointerOut = () => {
     setHovered(false);
     updateMaterialsOnHover(
-      materials.plateMaterial,
+      frontPlateMaterial,
       backPlateMaterial,
       materials.hoverStates,
       materials.defaultStates,
@@ -110,9 +115,9 @@ export default function NodeAtom({
         <meshBasicMaterial />
       </mesh>
 
-      <Plate material={materials.plateMaterial} label={label} position={[2, -2, 1.75]} opacity={frontOpacity} />
+      <Plate material={frontPlateMaterial} label={label} position={[2, -2, 1.75]} opacityRef={frontOpacityRef} />
 
-      <Plate material={backPlateMaterial} label={label} position={[-1.75, -2, -1.75]} opacity={backOpacity} />
+      <Plate material={backPlateMaterial} label={label} position={[-1.75, -2, -1.75]} opacityRef={backOpacityRef} />
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
 
