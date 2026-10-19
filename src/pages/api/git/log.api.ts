@@ -12,7 +12,9 @@ export type Commit = {
 export default function handler(req: NextApiRequest, res: NextApiResponse<Commit[]>) {
   try {
     const { ref = 'HEAD' } = req.query;
-    const log = execSync(`git -C ${process.cwd()} log --oneline --format='%H|%an|%ad|%s' -50`, { encoding: 'utf8' });
+    const log = execSync(`git -C ${process.cwd()} log ${ref} --oneline --format='%H|%an|%ad|%s' -50`, {
+      encoding: 'utf8',
+    });
     const entries = log
       .split('\n')
       .filter((l: string) => l.trim())
