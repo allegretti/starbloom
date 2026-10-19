@@ -20,8 +20,8 @@
     "url": "https://github.com/allegretti/node-grove.git"
   },
   "bin": {
-    "node-grove": "./bin/node-grove.mjs",
-    "ngrove": "./bin/node-grove.mjs"
+    "node-grove": "./bin/nodegarden.mjs",
+    "ngrove": "./bin/nodegarden.mjs"
   },
   "main": "./server/index.mjs",
   "exports": {
