@@ -309,6 +309,15 @@ export const generatedRoot: Record<string, TechConfig> = {
     kind: 'file',
     scale: 0.5,
   },
+  'HANDOFF.md': {
+    icon: null,
+    color: '#9AA7B8',
+    textBgColor: '#6E7A8A',
+    yTarget: 0,
+    label: 'HANDOFF.md',
+    kind: 'file',
+    scale: 0.5,
+  },
   LICENSE: {
     icon: null,
     color: '#9AA7B8',

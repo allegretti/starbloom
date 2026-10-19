@@ -2,88 +2,58 @@
 
 ## MVP
 
-### Fase 0 — Validação (game loop primeiro)
+### Fase 0 — Validation (done)
 
-Antes de construir o CLI, validar que a visualização funciona com projetos reais.
-O Tree nunca leu um projeto real — apenas um mock limitado do próprio node-grove.
+Proved the visualization works on real projects (not just a mock).
 
-- [x] Desacoplar `Tree` do `techIconMap` estático: prop `data?: Record<string, TechConfig>`
-- [x] `buildLinks()` recebe o mapa como parâmetro (remover import hardcoded)
-- [x] `useRouter` → callback `onNodeClick?: (id: string) => void` (desacoplar do Next.js)
-- [x] Refatorar scanners para **retornar dados** (não escrever `.ts`)
-- [x] Criar `scanProject(rootDir)` que combina configs + root tree + `package.json`
-- [x] Injetar `projectData` no Tree em runtime (`/api/scan` + fetch no `HomeTree`)
-- [x] Testar em 3 projetos: node-grove (92 nós), test-jest real (37), fixture grande (103, 65 deps)
-- [x] Medir FPS, tempo de load, memória, qualidade visual
+- [x] Decouple `Tree` from the static map: prop `data: Record<string, TechConfig>`
+- [x] `buildLinks()` takes the map as a parameter
+- [x] `useRouter` → `onNodeClick?: (id) => void` callback
+- [x] Scanners **return** data instead of writing `.ts`
+- [x] `scanProject(rootDir)` combines configs + root tree + `package.json`
+- [x] Inject project data at runtime (`/api/scan` + fetch)
+- [x] Test on 3 real projects; measure FPS / load / memory
 
-**Resultado**: scan <20ms, payload ≤12KB, 60fps estável nos 3 tamanhos (pior frame 10ms durante reveal no maior), heap ~257MB estável, render correto sem erros de console.
-Fallback de styling validado: cores hash determinísticas para deps desconhecidas.
-Dev-only: `/?scan=/abs/path` pré-visualiza qualquer projeto.
+**Result**: scan < 20ms, payload ≤ 12KB, stable 60fps, ~257MB heap.
 
-### Fase 1 — CLI mínimo
+### Fase 1 — Minimal CLI (done)
 
-- [ ] Remover `private: true` do package.json
-- [ ] Adicionar campo `bin` com entry point `node-grove` + alias `ngrove`
-- [ ] Adicionar `main`/`exports`/`module` para API programática
-- [ ] Adicionar campo `files` controlando o que vai pro npm
-- [ ] Adicionar dependências: `simple-git`, `express`, `commander`, `open`
-- [ ] Express server: escaneia projeto no startup, injeta dados no HTML, serve bundle React
-- [ ] Porta automática a partir de 3042 (encontra próxima livre)
-- [ ] Auto-open browser
-- [ ] Argumento opcional de subdiretório (`node-grove [dir]`)
-- [ ] Publicar no npm + testar instalação global
-- [ ] Dogfooding (node-grove visualiza a si mesmo via CLI)
+- [x] Remove `private: true`
+- [x] `bin` entry points
+- [x] `main` / `exports` for the programmatic API
+- [x] `files` allow-list for npm
+- [x] Dependencies: `simple-git`, `express`, `commander`, `open`
+- [x] Express server scans the project on startup and serves the UI
+- [x] Auto port from 3042; auto-open browser; optional `[dir]`
+- [ ] Publish to npm + test global install
+- [ ] Dogfooding via the published CLI
 
-### Fase 2 — Git integration
+### Fase 2 — Git integration (in progress)
 
-- [ ] Escanear projeto via `simple-git` (respeita .gitignore nativamente)
-- [ ] Branch selector em tempo real (troca sem reload — checkout + rescan)
-- [ ] Diff visual entre branches (estrutura de arquivos + deps do package.json)
-- [ ] Timeline horizontal via histórico do git (clicar commit → estrutura naquele ponto)
-- [ ] Ler arquivos via git (blob/tree — `git show branch:path`)
+- [x] Scan a project via git
+- [x] Branch selector (switch without reload)
+- [x] Read files via git (`git show ref:path`)
+- [ ] Visual diff between branches (file tree + package.json deps)
+- [ ] Commit timeline (click a commit → structure at that point)
 
 ### Fase 3 — Extras
 
-- [ ] Exportar vídeo via ffmpeg (headless browser + ffmpeg)
-- [ ] Exportar screenshot
-- [ ] Modo apresentação (auto-rotate + câmera cinematográfica)
+- [ ] Export video (headless browser + ffmpeg)
+- [ ] Export screenshot
+- [ ] Presentation mode (auto-rotate + cinematic camera)
 
 ### Fase 4 — Library
 
-- [ ] `createGroveServer({ projectPath })` — API programática
-- [ ] `<Grove projectData={projectData} />` — componente React reutilizável
-- [ ] Extrair componentes 3D para pacote independente (`@nodegrove/core`)
-
-### Dogfooding
-
-- [ ] node-grove visualiza a si mesmo via CLI
+- [x] `createGroveServer({ projectPath })` programmatic API
+- [ ] `<Grove projectData={…} />` reusable React component
+- [ ] Extract 3D components into `@nodegrove/core`
 
 ---
 
-**Resultado**: scan <20ms, payload ≤12KB, 60fps estável nos 3 tamanhos (pior frame 10ms durante reveal no maior), heap ~257MB estável, render correto sem erros de console.
+## Known debt (see `AGENTS.md` → "Known issues")
 
----
-
-### Fase 2 — Git integration
-
-- [ ] Escanear projeto via `simple-git` (respeita .gitignore nativamente)
-- [ ] Branch selector em tempo real (troca sem reload — checkout + rescan)
-- [ ] Diff visual entre branches (estrutura de arquivos + deps do package.json)
-- [ ] Timeline horizontal via histórico do git (clicar commit → estrutura naquele ponto)
-- [ ] Ler arquivos via git (blob/tree — `git show branch:path`)
-
-### Fase 3 — Extras
-
-- [ ] Exportar vídeo via ffmpeg (headless browser + ffmpeg)
-- [ ] Exportar screenshot
-- [ ] Modo apresentação (auto-rotate + câmera cinematográfica)
-
-### Fase 4 — Library
-
-- [ ] `createGroveServer({ projectPath })` — API programática
-- [ ] `<Grove projectData={projectData} />` — componente React reutilizável
-- [ ] Extrair componentes 3D para pacote independente (`@nodegrove/core`)
-
-### Dogfooding
-
-- [ ] node-grove visualiza a si mesmo via CLI
+- `techIconMap` + `generatedConfigs`/`generatedRoot` are generated but unconsumed.
+- `components/canvas/Blob.tsx` has no route.
+- Naming drift: `bin/nodegarden.mjs` vs product `node-grove` vs README `nodegrove`.
+- Remaining perf items: `SvgIcon` material per instance, `Plate` `<Text>`,
+  `Scene` shadows.

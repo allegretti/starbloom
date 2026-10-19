@@ -1,198 +1,232 @@
-# Agent Instructions for Node Grove
+# Agent Instructions — Node Grove
 
-## Project Context
+## What this project is
 
-**Purpose**: Interactive 3D visualization of Node.js package structures as atomic models.
-Each package/module is rendered as an atom with nucleus, orbital rings, and billboard text labels.
+Node Grove renders a Node.js project as an interactive 3D "atomic" grove: every
+dependency, devDependency, npm script, config file and top-level folder becomes a
+node with an icon, orbital rings and billboard labels. It ships as:
 
-**Stack**:
+- a **CLI** (`node-grove` / `ngrove` → `bin/nodegarden.mjs` + `server/index.mjs`)
+- a **Next.js app** (the visualization UI, statically exported to `out/`)
 
-- Next.js 13 (Pages Router)
-- React Three Fiber (R3F) + Drei
-- TypeScript (strict mode)
-- Styled Components
-- Lenis for smooth scroll
+**Stack (pinned — see "Dependency pins" before bumping anything):**
+
+| Layer | Tech |
+|-------|------|
+| App | Next.js 13 (Pages Router), React 18, TypeScript 4.9 |
+| 3D | @react-three/fiber 8.10.1, @react-three/drei 9.56.5, three 0.149.0 |
+| Styling | styled-components 5.3.6 |
+| Server/CLI | Express, Commander, open, simple-git |
+
+Path alias: `@/*` → `src/*`. TypeScript is strict **plus** `noUncheckedIndexedAccess`,
+`noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noUnusedLocals`.
 
 ---
 
-## Type System
+## Repo layout (accurate as of this doc)
 
-```json
-{
-  "strict": true,
-  "noUncheckedIndexedAccess": true,
-  "noImplicitOverride": true,
-  "noPropertyAccessFromIndexSignature": true
+```
+src/
+├── components/
+│   ├── canvas/
+│   │   ├── Scene.tsx            # Persistent <Canvas>: lights, controls, stars
+│   │   ├── Camera.tsx
+│   │   ├── Tree.tsx            # Generic consumer of Record<nodeId, TechConfig>
+│   │   ├── Blob.tsx            # [DEAD] no route imports it
+│   │   ├── physicsControl.ts   # registerUnfreeze / unfreezePhysics bridge
+│   │   └── NodeAtom/
+│   │       ├── NodeAtom.tsx    # One atom: hitbox + plates + icon + badge
+│   │       ├── types.ts        # ColorTheme, IconComponentProps, NodeAtomProps
+│   │       ├── useForceLayout.ts
+│   │       ├── parts/          # Plate, Orbitals, Nucleus
+│   │       ├── hooks/          # usePlateVisibility, useIconMaterials,
+│   │       │                   #   useProgressiveCount, updateMaterialsOnHover
+│   │       ├── icons/          # registry + one file per icon + materials/
+│   │       └── index.ts        # barrel
+│   └── dom/
+│       ├── Layout.tsx          # forwardRef → Canvas eventSource
+│       ├── Instructions.tsx    # control hints + <BranchSelector/>
+│       ├── BranchSelector.tsx  # git branch dropdown
+│       └── FileSidebar.tsx     # file contents at a git ref
+├── pages/
+│   ├── _app.tsx                # DOM + persistent Canvas integration
+│   ├── index.tsx               # Home: DOM shell + HomeTree canvas
+│   └── api/git/                # branches | log | scan | show (.api.ts)
+├── config/
+│   ├── techIcons.ts            # TechConfig type + techIconMap
+│   ├── generatedConfigs.ts     # [generated] config-file nodes
+│   ├── generatedRoot.ts        # [generated] root folder tree nodes
+│   └── config.tsx              # <Header> SEO/meta
+├── context/InteractionContext.tsx
+└── templates/                  # copy-paste templates (Scroll, Shader, postprocess)
+
+scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs, ...
+server/    index.mjs (Express server + /api/git/* routes)
+bin/       nodegarden.mjs (CLI entry)
+```
+
+---
+
+## Core patterns
+
+### 1. Page + Canvas split (KEY)
+
+Each page exports DOM (default) and 3D (`Page.canvas`). `_app.tsx` renders both:
+the DOM into `<Layout>` and `Page.canvas(pageProps)` into the **persistent** `<Scene>`.
+
+```tsx
+export default function Page() { return <Instructions>…</Instructions>; } // DOM
+Page.canvas = () => <HomeTree />;                                         // 3D
+```
+
+`Scene` mounts once and persists across routes; only `children` swap.
+
+> ⚠️ `Page.canvas` renders **inside the R3F canvas** — it can only return 3D
+> elements. DOM belongs in the default export. (This trip-up is why `FileSidebar`
+> is rendered by the DOM `Page`, not by `HomeTree`.)
+
+### 2. Data contract
+
+The 3D content is driven by `Record<nodeId, TechConfig>`:
+
+```ts
+interface TechConfig {
+  icon: string | null;              // key into iconRegistry
+  color: string;                    // nucleus/orbital color
+  textBgColor?: string;             // plate color
+  label: string;
+  kind: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
+  scale?: number;
+  yTarget?: number;                 // layout hint
+  badge?: string;                   // secondary icon key (e.g. 'configs' gear)
 }
 ```
 
-- **Path aliases**: `@/*` → `src/*`
-- **Three.js types**: Import from `@react-three/fiber` (e.g., `GroupProps`, `MeshProps`, `PerspectiveCameraProps`)
-- **@ts-ignore** usage: Required for Drei JSX intrinsics (`<Text>`, `<Box>`, `<Line>`, `<Sparkles>`, `<Billboard>`) due to missing JSX namespace extensions
+Flow: `GET /api/git/scan?ref=<ref>` → `{ scan: Record<string, TechConfig> }` →
+`HomeTree` state → `<Tree data={…} onNodeClick={…} />`.
 
----
+`Tree` is domain-agnostic: it builds nodes/links, runs the force layout, and
+renders one `NodeAtom` per node. It never imports Next.js router or project data.
 
-## Critical Files to Understand
+### 3. Rendering pipeline (per frame)
 
-| File | Purpose |
-| ------ | --------- |
-| `src/pages/_app.tsx` | App wrapper, DOM + Canvas integration, Page.canvas pattern |
-| `src/components/canvas/Scene.tsx` | Persistent Canvas, lights, controls, stars |
-| `src/components/canvas/Tree.tsx` | Main atom tree with static positions |
-| `src/components/canvas/logos/ReactLogo.tsx` | Atom component (nucleus, orbitals, text) |
-| `src/components/canvas/Blob.tsx` | Interactive blob for /blob route |
-| `src/pages/index.tsx` | Home page with Tree canvas |
-| `src/pages/blob.tsx` | Blob page with interactive sphere |
-
----
-
-## Core Patterns
-
-### 1. Page + Canvas Pattern (KEY)
-
-Each page exports BOTH:
-
-- Default export: DOM content (React components)
-- `Page.canvas` static property: 3D content (R3F components)
-
-```tsx
-// pages/index.tsx
-export default function Page({ title }: PageProps) {
-  return <Instructions>...</Instructions>;  // DOM
-}
-
-Page.canvas = (props: PageProps) => <Tree {...props} />;  // 3D
+```
+Tree.useFrame ──update(delta)──► useForceLayout (O(N²) repulsion + springs)
+                              └─ auto-freeze when settled (isFrozen)
+PhysicsNode.useFrame ─────────► position + face-parent yaw
+DynamicConnectionLine.useFrame ► cylinder transform between nodes
+NodeAtom/Plate.useFrame ──────► billboard orientation + opacity lerp
 ```
 
-In `_app.tsx`, both are rendered:
+---
 
-```tsx
-<Comp {...pageProps} />                    // DOM
-<Scene>{Comp.canvas(pageProps)}</Scene>    // 3D (inside persistent Canvas)
-```
+## Performance rules (non-negotiable)
 
-### 2. Scene Persistence
+These come from a real profiling session; breaking them regresses FPS hard:
 
-`Scene.tsx` mounts ONCE and persists across route changes.
-Only `children` (page-specific 3D content) are swapped.
-Persistent: Camera, Lights, OrbitControls, Stars, Preload.
-
-### 3. Atom Visualization (ReactLogo)
-
-Each atom = nucleus + 3 orbitals + 2 text labels:
-
-- **Nucleus**: Central sphere (clickable, hoverable)
-- **Orbitals**: 3 torus rings in XY, YZ, XZ planes (scale [1, 0.4, 1])
-- **Labels**: Front/back text plates with Billboard (always face camera)
+1. **Never `setState` inside `useFrame`.** Store per-frame values in refs. A hook
+   that called `setState` per frame caused ~5,400 React renders/sec.
+2. **Reuse scratch objects** (module-level or `useRef`) instead of `.clone()` /
+   `new` per frame — vector, quaternion, matrix.
+3. **Share materials/geometries** by color/asset key. `icons/materials/factory.ts`
+   caches by color theme; `SvgIcon` caches extruded geometry by `svgPath|shapeGap`.
+4. **Skip work when frozen.** `useForceLayout().isFrozen()` gates the layout, the
+   node transforms and the connection-line updates once physics settles.
+5. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
+   `<Billboard>`, `<Line>`) where the JSX namespace is missing.
 
 ---
 
-## Known Issues & Workarounds
+## Icon system
 
-| Issue | Workaround |
-| ------- | ------------ |
-| `three-mesh-bvh@0.8+` requires three@0.159+ | Pinned `three-mesh-bvh@0.5.22` in resolutions |
-| `r3f-perf` incompatible with three@0.149 | Removed `r3f-perf` and `<Perf />` from Scene |
-| `@react-three/drei@10+` requires React 19 + R3F v9 | Pinned `@react-three/drei@9.56.5` |
-| Drei JSX intrinsics missing types | Use `@ts-ignore` on `<Text>`, `<Box>`, `<Line>`, `<Sparkles>`, `<Billboard>` |
-| Dynamic import + static `.canvas` type issues | Use `@ts-ignore` on `Page.canvas` assignments |
+- `icons/index.ts` exports `iconRegistry: Record<string, FC<IconComponentProps>>`.
+- Icons are keyed by the strings used in `TechConfig.icon` / `.badge`.
+- `SvgIcon` loads an SVG, extrudes it to geometry (cached) and renders it as a
+  `variant`: `default | sandwich | sandwichSquare | sandwichHex | sandwichRounded | cross`.
+- `tree.tsx` resolves effective icons with inheritance (`resolveEffectiveIcons`):
+  a node without its own icon inherits its parent's — except `file` nodes (always
+  generic) and inheritance breakers (`deps`, `devDeps`).
+
+### Add an icon
+
+1. Create `NodeAtom/icons/MyIcon.tsx` (props: `IconComponentProps`).
+2. Register it in `icons/index.ts` (`iconRegistry.myicon = MyIcon`).
+3. Map the tech → icon key in the scanner: `scripts/scanProject.mjs` (`KNOWN_TECH`)
+   **and** `src/pages/api/git/scan.api.ts` (the live endpoint used by the app).
+
+> There are (currently) **two** sources of icon assignment: the scanner used by
+> the CLI (`.mjs`) and the Next API route (`scan.api.ts`). Keep them in sync.
 
 ---
 
-## Common Tasks
+## Git integration
 
-### Add a New Atom to Tree
+The app reads project data from git via Next API routes:
 
-```tsx
-// src/components/canvas/Tree.tsx
-const logoPositions: LogoPosition[] = [
-  // ...existing
-  { label: 'my-package', position: [x, y, z], scale: 1 },
-];
-```
+| Route | Returns |
+|-------|---------|
+| `/api/git/scan?ref=` | `{ scan, ref, projectPath }` — node map at a ref |
+| `/api/git/branches` | `{ local, remote }` |
+| `/api/git/log?ref=` | commit list |
+| `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text) |
 
-### Add a New Route with 3D Content
-
-1. Create page in `src/pages/new-route.tsx`
-2. Export DOM component as default
-3. Export `Page.canvas = (props) => <Your3DComponent {...props} />`
-4. Add route to Next.js (automatic via Pages Router)
-
-### Create a New Atom Type
-
-1. Create component in `src/components/canvas/logos/YourAtom.tsx`
-2. Follow ReactLogo pattern: nucleus + orbitals + text + interactions
-3. Import and use in Tree or custom page canvas
+Cross-component communication uses `window` CustomEvents:
+`grove:branchchange` (branch switched → refetch scan) and
+`grove:fileopen` (node clicked → DOM opens `<FileSidebar>`).
 
 ---
 
 ## Commands
 
 ```bash
-yarn dev          # Development server
-yarn build        # Production build (type-checks first)
-yarn tsc --noEmit # Type checking only
-yarn lint         # ESLint + Prettier
-yarn export       # Static export (EXPORT=true)
+yarn dev            # dev server
+yarn build          # production build (type-checks first)
+yarn tsc --noEmit   # type check only
+yarn lint           # prettier + eslint
+yarn export         # static export into out/ (EXPORT=true)
+
+./bin/nodegarden.mjs .           # run the CLI against a project
+node server/index.mjs            # …or the Express server directly
 ```
+
+Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 
 ---
 
-## Agent Prompt Template
+## Dependency pins (do not bump casually)
 
-When working on this codebase, use this context:
-
-```
-You are working on Node Grove, a Next.js + Three.js 3D visualization project.
-
-Key patterns:
-- Pages export both DOM (default) and 3D (Page.canvas) content
-- Scene.tsx persists across routes; only children swap
-- Atoms (ReactLogo) = nucleus + 3 torus orbitals + billboard text
-- TypeScript strict mode with noUncheckedIndexedAccess
-- @react-three/drei@9.56.5, three@0.149.0 pinned
-
-Files to reference:
-- src/pages/_app.tsx (DOM + Canvas integration)
-- src/components/canvas/Scene.tsx (persistent scene)
-- src/components/canvas/Tree.tsx (atom arrangement)
-- src/components/canvas/logos/ReactLogo.tsx (atom component)
-
-Common issues:
-- Drei JSX needs @ts-ignore
-- Dynamic imports need @ts-ignore for .canvas static props
-- three-mesh-bvh pinned to 0.5.22
-```
+| Package | Pin | Why |
+|---------|-----|-----|
+| `@react-three/drei` | 9.56.5 | v10+ needs React 19 + R3F v9 |
+| `three` | 0.149.0 | Compatible with drei@9 + three-mesh-bvh@0.5 |
+| `three-mesh-bvh` | 0.5.22 (resolutions) | v0.8+ needs three@0.159+ |
+| `@react-three/fiber` | 8.10.1 | v9+ needs React 19 |
+| `r3f-perf` | removed | Incompatible with three@0.149 |
 
 ---
 
-## File Structure Quick Reference
+## Known issues / gotchas
 
-```
-src/
-├── components/
-│   ├── canvas/
-│   │   ├── Scene.tsx          # Persistent Canvas wrapper
-│   │   ├── Camera.tsx         # Default perspective camera
-│   │   ├── Tree.tsx           # Main atom tree
-│   │   ├── Blob.tsx           # Interactive blob
-│   │   └── logos/
-│   │       └── ReactLogo.tsx  # Atom (nucleus + orbitals + text)
-│   └── dom/
-│       ├── Layout.tsx         # Root layout (forwardRef for eventSource)
-│       ├── Instructions.tsx   # User controls overlay
-│       ├── Layout.style.tsx
-│       └── Instructions.style.tsx
-├── pages/
-│   ├── _app.tsx               # App wrapper with Canvas integration
-│   ├── index.tsx              # Home (Tree)
-│   ├── blob.tsx               # Blob page
-│   └── 404/500.tsx
-├── templates/                 # Reusable hooks/components
-│   ├── hooks/usePostprocess.tsx
-│   ├── Scroll.tsx             # Lenis smooth scroll
-│   └── Shader/                # Shader material template
-├── styles/index.css
-├── config.tsx                 # SEO/meta tags
-└── index.d.ts                 # Module declarations
-```
+- **`techIconMap` is dead** — the runtime data comes from `/api/git/scan`; the
+  static map (+ `generatedConfigs`/`generatedRoot`) has no consumers. Do not
+  treat it as source of truth.
+- **Naming drift** — the file is `bin/nodegarden.mjs` while the package/CLI is
+  `node-grove` (bin names `node-grove`/`ngrove`). README still says `nodegrove`/
+  `ndgdn`. Pick one spelling before publishing.
+- **Drei JSX intrinsics** need `@ts-ignore`.
+- **Page.canvas** cannot render DOM.
+
+---
+
+## Documentation map (source of truth)
+
+| Topic | File |
+|-------|------|
+| Agent rules + architecture summary | `AGENTS.md` (this file) |
+| System design / data flow | `ARCHITECTURE.md` |
+| Dev setup / workflow / debugging | `DEVELOPMENT.md` |
+| Human onboarding (first run) | `ONBOARDING.md` |
+| Contribution process | `CONTRIBUTING.md` |
+| Planned work | `ROADMAP.md` |
+
+When you change structure or contracts, update the file that owns that topic.

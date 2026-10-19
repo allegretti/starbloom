@@ -1,306 +1,215 @@
-# Architecture Documentation
+# Architecture
 
-## System Overview
+## System overview
 
-Node Grove is a Next.js application that renders interactive 3D visualizations of Node.js package structures. The architecture follows a **dual-render pattern** where each page provides both DOM content and 3D Canvas content.
+Node Grove has two runnable parts that share the same 3D UI:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        Browser                                │
-├─────────────────────────────────────────────────────────────┤
-│  DOM Layer (React)          │  3D Layer (R3F + Three.js)    │
-│  ─────────────────────      │  ────────────────────────────  │
-│  • Layout                   │  • Persistent Scene (Scene.tsx) │
-│  • Instructions             │    - Camera                     │
-│  • Page Content             │    - Lights                     │
-│                             │    - OrbitControls              │
-│                             │    - Stars                      │
-│  ┌─────────────────────┐    │  ┌──────────────────────────┐  │
-│  │ Page Component      │    │  │ Page.canvas() → children │  │
-│  │ (DOM only)          │    │  │ (swapped per route)      │  │
-│  └─────────────────────┘    │  └──────────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│  CLI  (bin/nodegarden.mjs)                                       │
+│    └─ startGrove() ──► Express server (server/index.mjs)         │
+│                          ├─ /api/git/*   (scan, branches, log…)  │
+│                          └─ serves static UI from out/           │
+└────────────────────────────────────────────────────────────────┘
+                               │  same UI bundle
+┌────────────────────────────────────────────────────────────────┐
+│  Next.js app (dev: yarn dev; export: yarn export → out/)         │
+│    └─ /api/git/* Next API routes — used in dev/static hosting    │
+└────────────────────────────────────────────────────────────────┘
+```
+
+The CLI scans a target project (via git) and serves the pre-built UI; the Next
+app exposes the same endpoints as API routes for development and static hosting.
+
+---
+
+## Component hierarchy
+
+```
+pages/_app.tsx (App)
+├── <Header>                     — SEO/meta (config.tsx)
+└── <InteractionProvider>
+    └── <Layout ref>             — forwardRef: Canvas eventSource
+        ├── <Comp {...pageProps}/>            — page DOM (default export)
+        └── <Scene>                            — persistent R3F <Canvas>
+            ├── <Camera>
+            ├── lights (directional, ambient, 2× point)
+            ├── <OrbitControls> (onChange → interactions + unfreeze)
+            ├── <Stars>
+            ├── <Preload all />
+            └── {Page.canvas(pageProps)}       — 3D content (swaps per route)
+                └── <Tree data onNodeClick>
+                    ├── <DynamicConnectionLine> × links
+                    └── <PhysicsNode> × nodes
+                        └── <NodeAtom>
+                            ├── invisible hitbox (sphere r=4)
+                            ├── <Plate> front + back (billboard labels)
+                            ├── Icon  (from iconRegistry | DefaultIcon)
+                            └── BadgeIcon (optional)
 ```
 
 ---
 
-## Component Hierarchy
+## Data flow
 
 ```
-_app.tsx (App)
-├── Header (SEO/meta)
-└── Layout (forwardRef for eventSource)
-    ├── Component (Page DOM content)
-    └── Scene (Canvas) ← conditional, only if Component.canvas exists
-        ├── Camera
-        ├── Lights (directional, ambient, point)
-        ├── OrbitControls
-        ├── Stars
-        └── children (swapped per route)
-            ├── Tree (home page)
-            │   └── ReactLogo[] (multiple atoms)
-            └── Blob (blob page)
+GET /api/git/scan?ref=<ref>
+        │  { scan: Record<nodeId, TechConfig> }
+        ▼
+HomeTree (pages/index.tsx)
+        │  holds `data` state, syncs ref from URL + grove:branchchange
+        ▼
+<Tree data={data} onNodeClick={…} />
+        │
+        ├─ buildLinks(data)          → ForceLink[]
+        ├─ buildParentMap(links)     → nodeId → parentId
+        ├─ resolveEffectiveIcons()   → nodeId → iconKey|null (inheritance)
+        ├─ useForceLayout(nodes, links)
+        │     positions / velocities / update / freeze / isFrozen
+        └─ render PhysicsNode + DynamicConnectionLine + NodeAtom
 ```
 
----
+`Tree` is decoupled from Next.js and from project specifics: it only knows
+`Record<nodeId, TechConfig>` and calls `onNodeClick(id)`.
 
-## Data Flow
+### TechConfig
 
-### Route → 3D Content Mapping
-
-```
-URL: /
-    │
-    ▼
-pages/index.tsx
-    ├── default export → DOM: <Instructions />
-    └── Page.canvas(props) → 3D: <Tree scale={0.5} route="/blob" positionY={-4} />
-                                    │
-                                    ▼
-                            Tree.tsx renders
-                            logoPositions.map() → <ReactLogo />
-
-URL: /blob
-    │
-    ▼
-pages/blob.tsx
-    ├── default export → DOM: <Instructions />
-    └── Page.canvas(props) → 3D: <Blob route="/" positionY={-0.75} />
-```
-
-### Event Flow (Mouse/Keyboard)
-
-```
-User Input
-    │
-    ▼
-Layout (ref) ──eventSource──► Scene (Canvas)
-    │                              │
-    │                              ▼
-    │                        OrbitControls
-    │                              │
-    │                              ▼
-    │                        Camera position/rotation
-    │                              │
-    ▼                              ▼
-DOM Events                    3D Raycasting
-    │                              │
-    │                              ▼
-    │                        onClick/onPointerOver
-    │                              │
-    ▼                              ▼
-Page Navigation              Atom hover/click
-```
-
----
-
-## Scene Persistence Mechanism
-
-### Why Persist Canvas?
-
-1. **Smooth transitions** - No 3D scene unmount/remount between routes
-2. **Performance** - Avoid reinitializing WebGL context, shaders, geometries
-3. **State preservation** - Camera position, controls state maintained
-
-### Implementation
-
-```tsx
-// _app.tsx
-<Scene className='pointer-events-none' eventSource={ref} eventPrefix='client'>
-  {Component.canvas(pageProps)}  // ← Only this swaps
-</Scene>
-
-// Scene.tsx
-export default function Scene({ children, ...props }) {
-  // Everything HERE persists (mounted once)
-  return (
-    <Canvas shadows {...props}>
-      <Camera {...props} />           // Persistent
-      <directionalLight />            // Persistent
-      <OrbitControls />                // Persistent
-      <Stars />                        // Persistent
-      {children}                      // ← SWAPPED per route
-    </Canvas>
-  );
+```ts
+interface TechConfig {
+  icon: string | null;
+  color: string;
+  textBgColor?: string;
+  label: string;
+  kind: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
+  scale?: number;
+  yTarget?: number;
+  badge?: string;
 }
 ```
 
-### What Persists vs Swaps
+### Icon inheritance
 
-| Persists (Scene.tsx) | Swaps (children) |
-| --------------------- | ------------------ |
-| Canvas/WebGL context | Tree / Blob |
-| Camera instance | Atom positions |
-| OrbitControls state | Materials/geometries per page |
-| Lights | Interactions |
-| Stars background | |
-| Preload cache | |
+`resolveEffectiveIcons` walks parents: a node without `icon` inherits its
+parent's icon, **except** `kind: 'file'` (always generic) and children of the
+`deps` / `devDeps` groups (`INHERITANCE_BREAKERS`).
 
 ---
 
-## 3D Coordinate System
+## Scene persistence
 
-### Conventions
+`Scene.tsx` mounts **once** and persists across route changes; only its
+`children` (page canvas content) swap. Persistent: Canvas/WebGL context, Camera,
+lights, OrbitControls state, Stars, Preload cache.
 
-- **Right-handed coordinate system** (Three.js default)
-- **Y-up** (standard for 3D)
-- **Units**: Arbitrary (1 unit ≈ 1 meter conceptually)
-
-### Atom Positioning
-
-```
-Tree center: [0, positionY, 0]  // positionY default -4
-
-logoPositions (relative to tree center):
-  react:           [0, 0, 0]      scale 1.0  (center)
-  react-query:     [8, -4, 0]     scale 0.6  (right branch)
-  react-virtualized: [-8, -4, 0]  scale 0.6  (left branch)
-  react-testing:   [0, -4, 8]     scale 0.6  (front branch)
-  react-is:        [0, -4, -8]    scale 0.6  (back branch)
-```
-
-### ReactLogo Internal Coordinates
-
-```
-Nucleus (sphere):     [0, 0, 0]           radius 0.55
-Front text plate:     [2, -2, 1.75]       Billboard
-Back text plate:      [-1.75, -2, -1.75]  Billboard
-
-Torus rings (all centered at origin):
-  XY plane:           rotation [0, 0, 0]      scale [1, 0.4, 1]
-  YZ plane:           rotation [π/2, 0, 0]    scale [1, 0.4, 1]
-  XZ plane:           rotation [0, 0, π/2]    scale [1, 0.4, 1]
-```
+Because the canvas lives behind the DOM and uses `eventSource` (the `Layout`
+ref) with `pointerEvents: none`, both layers receive the same mouse events.
 
 ---
 
-## Routing + 3D Sync
+## Simulation & rendering loop
 
-### Page Structure
+```
+Tree.useFrame
+  └─ if (!isFrozen()) update(delta)          // force layout
+       ├─ repulsion   O(N²)
+       ├─ springs     O(links)
+       ├─ center + y-target
+       └─ integrate + clamp
+  └─ auto-freeze when max speed < ε for 60 consecutive frames
 
-Each page in `src/pages/` exports:
-
-1. **Default component** → DOM content (React)
-2. **`Page.canvas`** → Function returning R3F components
-
-### _app.tsx Integration
-
-```tsx
-// Type-safe canvas access
-const Comp = Component as React.ComponentType<PageProps> & {
-  canvas?: (props: PageProps) => React.ReactElement;
-};
-
-// Render both
-<Comp {...pageProps} />                                    // DOM
-{Comp.canvas && (
-  <Scene>
-    {Comp.canvas(pageProps)}                               // 3D
-  </Scene>
-)}
+PhysicsNode.useFrame      → set position; lerp rotation.y to face parent
+DynamicConnectionLine     → position/scale a unit cylinder between two nodes
+NodeAtom / Plate.useFrame → billboard orientation + opacity lerp
 ```
 
-### Navigation
+All of these short-circuit when `isFrozen()` is true. OrbitControls
+(`onChange`) wakes the simulation via `physicsControl.unfreezePhysics()`.
 
-- **DOM links**: Standard `<a href>` or Next.js `<Link>`
-- **3D clicks**: `onClick={() => router.push(route)}` on mesh
-- **Sync**: Both trigger Next.js router, `_app.tsx` re-renders with new `Component`
+### Plate visibility
+
+Each `NodeAtom` has a front and back text plate at local `z = ±1.75`.
+`usePlateVisibility` transforms the camera into the group's local space (via the
+group's world matrix) and cross-fades the two plates with hysteresis
+(`PLANE_MARGIN = 0.5`) to avoid flicker at the node's plane. It never re-renders
+React — opacity lives in refs and is applied in the frame loop.
 
 ---
 
-## Styling Strategy
+## Icon system
 
-### Styled Components
+- `icons/index.ts` owns `iconRegistry: Record<string, FC<IconComponentProps>>`.
+- `SvgIcon` loads an SVG, extrudes it to geometry (cached per `svgPath|shapeGap`)
+  and renders a `variant` of it.
+- `icons/materials/factory.ts` caches materials per color theme (shared across
+  nodes; avoids one material set per atom).
 
-- **Component-scoped**: `Layout.style.tsx`, `Instructions.style.tsx`
-- **CSS Variables**: Used for theming (e.g., `--tw-bg-opacity`, `--tw-text-opacity`)
-- **Responsive**: Media queries for mobile (< 768px)
+### Adding an icon
 
-### Global Styles
+1. `NodeAtom/icons/MyIcon.tsx` implementing `IconComponentProps`.
+2. Register in `icons/index.ts`.
+3. Assign the key in **both** scanners (see below).
 
-- `src/styles/index.css` - Reset, base styles
-- Tailwind-like utility classes used in JSX (`text-green-200`, etc.)
+### Two scanners (keep in sync)
 
----
+| Scanner | Used by | File |
+|---------|---------|------|
+| `scanProject.mjs` (`KNOWN_TECH`) | CLI / Express server | `scripts/scanProject.mjs` |
+| `scan.api.ts` (`KNOWN_TECH`) | Next app (`/api/git/scan`) | `src/pages/api/git/scan.api.ts` |
 
-## Build Pipeline
-
-### Next.js Configuration (`next.config.js`)
-
-```javascript
-{
-  compiler: { styledComponents: true },  // SSR support for styled-components
-  webpack: (config) => {
-    // Audio: url-loader + file-loader
-    // Shaders: raw-loader + glslify-loader
-  },
-  i18n: { locales: ['en', 'jp'], defaultLocale: 'en' }  // Disabled when EXPORT=true
-}
-```
-
-### PWA (next-pwa)
-
-- Service worker auto-generated
-- Disabled in development (`NODE_ENV === 'development'`)
-- Output: `/public/sw.js`
-
-### TypeScript
-
-```json
-{
-  "strict": true,
-  "noUncheckedIndexedAccess": true,
-  "noImplicitOverride": true,
-  "noPropertyAccessFromIndexSignature": true,
-  "paths": { "@/*": ["src/*"] }
-}
-```
+Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
 ---
 
-## Dependency Graph
+## Git integration
 
-```
-Node Grove
-├── next@13.1.6
-│   ├── react@18.2.0
-│   └── react-dom@18.2.0
-├── @react-three/fiber@8.10.1
-│   ├── three@0.149.0
-│   └── react-reconciler
-├── @react-three/drei@9.56.5
-│   ├── three@0.149.0
-│   ├── @react-spring/three
-│   └── camera-controls
-├── @studio-freight/lenis@0.2.28  (smooth scroll)
-├── styled-components@5.3.6
-└── next-pwa@5.6.0
-```
+| Route | Response |
+|-------|----------|
+| `GET /api/git/scan?ref=` | `{ scan, ref, projectPath }` |
+| `GET /api/git/branches` | `{ local, remote }` |
+| `GET /api/git/log?ref=` | `Commit[]` |
+| `GET /api/git/show?path=&ref=` | `{ content }` (JSON) |
 
-### Pinning Rationale
-
-| Package | Version | Reason |
-| --------- | --------- | -------- |
-| `@react-three/drei` | 9.56.5 | v10+ requires React 19 + R3F v9 |
-| `three` | 0.149.0 | Compatible with drei@9, three-mesh-bvh@0.5 |
-| `three-mesh-bvh` | 0.5.22 | v0.8+ requires three@0.159+ |
-| `@react-three/fiber` | 8.10.1 | v9+ requires React 19 |
+Cross-cutting UI events are `window` CustomEvents:
+`grove:branchchange` (from `BranchSelector` → refetch scan) and
+`grove:fileopen` (from a node click → DOM shows `FileSidebar`).
 
 ---
 
-## Performance Considerations
+## Build pipeline
 
-### Current Optimizations
+`next.config.js` uses a plugin-composition pattern (PWA → bundle analyzer).
+`EXPORT=true` disables i18n and excludes API routes (`pageExtensions`) so
+`next export` produces `out/`, which the CLI ships and serves.
 
-- **Scene persistence** - Single Canvas mount
-- **Dynamic imports** - `next/dynamic` with `ssr: false` for 3D components
-- **Preload** - `<Preload all />` for asset loading
-- **Instancing** - Not currently used (each ReactLogo is separate)
+TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
+`noPropertyAccessFromIndexSignature`, `noUnusedLocals`.
 
-### Potential Improvements
+---
 
-1. **InstancedMesh** - For many similar atoms
-2. **Frustum culling** - Automatic in Three.js
-3. **LOD** - Level of detail for distant atoms
-4. **Texture atlas** - Reduce material switches
-5. **Compute shaders** - For particle effects (Sparkles)
+## Dependencies & pins
+
+```
+Next 13.1.6 → React 18.2.0
+@react-three/fiber 8.10.1 → three 0.149.0
+@react-three/drei 9.56.5 → three 0.149.0
+styled-components 5.3.6 · next-pwa · lenis
+server: express · commander · open · simple-git
+```
+
+| Pin | Reason |
+|-----|--------|
+| drei 9.56.5 | v10+ needs React 19 + R3F v9 |
+| three 0.149.0 | Compatible with drei@9, three-mesh-bvh@0.5 |
+| three-mesh-bvh 0.5.22 | v0.8+ needs three@0.159+ |
+| @react-three/fiber 8.10.1 | v9+ needs React 19 |
+
+---
+
+## Performance notes
+
+Current optimizations: scene persistence, dynamic 3D imports (`ssr:false` where
+applicable), progressive node reveal, materials/geometry caching, auto-freeze of
+settled physics, and ref-based per-frame values (no `setState` in `useFrame`).
+
+Known remaining opportunities: `SvgIcon` still allocates a material per instance;
+`Plate` uses drei `<Text>` (per-label texture); `Scene` keeps `shadows` on.

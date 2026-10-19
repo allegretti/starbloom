@@ -2,309 +2,169 @@
 
 ## Prerequisites
 
-- **Node.js**: >= 14 (tested with 18.x, 20.x)
-- **Yarn**: 1.x (Classic) or 3.x+
-- **Git**: For version control
+- **Node.js** >= 18 (`package.json` `engines`)
+- **Yarn** 1.x (Classic)
+- **Git** (the app reads project data through git)
 
 ---
 
-## Quick Start
+## Quick start
 
 ```bash
-# Clone repository
-git clone <repo-url>
-cd node-grove
-
-# Install dependencies
 yarn install
+yarn dev                 # http://localhost:3000
+```
 
-# Start development server
-yarn dev
-# → Open http://localhost:3000
+Run the CLI against any project (uses the pre-built `out/` bundle):
+
+```bash
+yarn export              # build the static UI into out/ first
+node bin/nodegarden.mjs /path/to/some/project
 ```
 
 ---
 
-## Available Commands
+## Commands
 
 | Command | Description |
 |---------|-------------|
-| `yarn dev` | Start dev server with hot reload |
-| `yarn build` | Production build (runs type-check + lint) |
-| `yarn start` | Start production server |
-| `yarn tsc --noEmit` | Type-check only (no emit) |
-| `yarn lint` | Run ESLint + Prettier |
-| `yarn export` | Static export (`EXPORT=true`) |
-| `yarn analyze` | Bundle analysis (`ANALYZE=true`) |
+| `yarn dev` | Dev server (runs `scanConfigFiles` + `scanRootTree` first) |
+| `yarn build` | Production build (type-checks; runs the scanners first) |
+| `yarn start` | Serve the production build |
+| `yarn export` | Static export into `out/` (`EXPORT=true`) — used by the CLI |
+| `yarn tsc --noEmit` | Type-check only |
+| `yarn lint` | Prettier (`--list-different`) + `next lint --fix` |
+| `yarn eslint` | `next lint --fix --dir src` |
+| `yarn prettier` | Prettier check only |
+| `yarn analyze` | Bundle analysis (`ANALYZE=true next build`) |
+
+> `predev` / `prebuild` / `preexport` run `scripts/scanConfigFiles.mjs` and
+> `scripts/scanRootTree.mjs`, which regenerate `src/config/generatedConfigs.ts`
+> and `generatedRoot.ts`. Do not hand-edit those files.
 
 ---
 
-## Development Workflow
-
-### 1. Type Checking
-
-```bash
-# Continuous type checking (recommended during dev)
-yarn tsc --noEmit --watch
-
-# Or single run
-yarn tsc --noEmit
-```
-
-### 2. Linting
-
-```bash
-# Auto-fix + check
-yarn lint
-
-# Manual Prettier
-yarn prettier
-# → prettier --list-different "./src/**/*.{ts,tsx,md}"
-```
-
-### 3. Building
-
-```bash
-# Full production build
-yarn build
-
-# With bundle analyzer
-ANALYZE=true yarn build
-# → Opens analyzer at http://localhost:8888
-```
-
-### 4. Static Export
-
-```bash
-# For static hosting (Vercel, Netlify, GitHub Pages)
-EXPORT=true yarn build
-EXPORT=true yarn export
-# → Output in /out directory
-```
-
----
-
-## Project Structure for Developers
+## Project structure
 
 ```
 src/
 ├── components/
-│   ├── canvas/           # 3D scene components (R3F)
-│   │   ├── Scene.tsx     # Persistent Canvas wrapper
-│   │   ├── Camera.tsx    # Camera setup
-│   │   ├── Tree.tsx      # Main atom tree
-│   │   ├── Blob.tsx      # Interactive blob
-│   │   └── logos/        # Atom types
-│   │       └── ReactLogo.tsx
-│   └── dom/              # DOM/UI components
-│       ├── Layout.tsx
+│   ├── canvas/
+│   │   ├── Scene.tsx           # Persistent <Canvas> (lights, controls, stars)
+│   │   ├── Camera.tsx
+│   │   ├── Tree.tsx            # Renders Record<nodeId, TechConfig>
+│   │   ├── physicsControl.ts   # freeze/unfreeze bridge
+│   │   └── NodeAtom/
+│   │       ├── NodeAtom.tsx    # hitbox + plates + icon + badge
+│   │       ├── types.ts
+│   │       ├── useForceLayout.ts
+│   │       ├── parts/          # Plate, Orbitals, Nucleus
+│   │       ├── hooks/          # usePlateVisibility, useIconMaterials, …
+│   │       ├── icons/          # iconRegistry + icons + materials/factory.ts
+│   │       └── index.ts
+│   └── dom/
+│       ├── Layout.tsx          # forwardRef → Canvas eventSource
 │       ├── Instructions.tsx
-│       ├── *.style.tsx
+│       ├── BranchSelector.tsx
+│       └── FileSidebar.tsx
 ├── pages/
-│   ├── _app.tsx          # App wrapper + Canvas integration
-│   ├── index.tsx         # Home page
-│   ├── blob.tsx          # Blob page
-│   └── 404/500.tsx
-├── templates/            # Reusable hooks/templates
-│   ├── hooks/usePostprocess.tsx
-│   ├── Scroll.tsx
-│   └── Shader/
-├── styles/index.css
-├── config.tsx            # SEO/meta
-└── index.d.ts            # Module declarations
+│   ├── _app.tsx                # DOM + persistent Canvas integration
+│   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
+│   └── api/git/*.api.ts        # branches | log | scan | show
+├── config/                     # techIcons.ts, generated*, config.tsx (Header)
+├── context/InteractionContext.tsx
+└── templates/                  # Scroll, Shader, usePostprocess templates
+
+scripts/   scanProject.mjs + scan* generators
+server/    index.mjs (Express, shares the /api/git/* handlers)
+bin/       nodegarden.mjs (CLI)
 ```
+
+See `ARCHITECTURE.md` for the data flow and `AGENTS.md` for the rules.
 
 ---
 
-## Adding New Features
+## Common tasks
 
-### Add a New Atom to Tree
+### Add an icon
 
-```tsx
-// src/components/canvas/Tree.tsx
-const logoPositions: LogoPosition[] = [
-  // ...existing
-  { label: 'my-package', position: [x, y, z], scale: 1 },
-];
-```
+1. Create `src/components/canvas/NodeAtom/icons/MyIcon.tsx` exporting a component
+   that accepts `IconComponentProps` (see an existing icon, e.g. `NextIcon.tsx`).
+2. Register it in `icons/index.ts` → `iconRegistry.myicon = MyIcon`.
+3. Map a package/config name to the key in **both** scanners:
+   - `scripts/scanProject.mjs` → `KNOWN_TECH`
+   - `src/pages/api/git/scan.api.ts` → `KNOWN_TECH`
 
-### Create a New Atom Type
+### Add a 3D route
 
-1. Create `src/components/canvas/logos/MyAtom.tsx`
-2. Follow ReactLogo pattern:
-   ```tsx
-   export default function MyAtom({ label, hovered, ... }) {
-     return (
-       <group>
-         {/* Text plates with Billboard */}
-         {/* Torus rings (3 orthogonal) */}
-         {/* Central sphere with interactions */}
-         {/* Hover effects (Sparkles) */}
-       </group>
-     );
-   }
-   ```
-3. Import and use in Tree or page canvas
+1. Create `src/pages/my-route.tsx` with a default DOM export.
+2. Attach `Page.canvas = () => <My3D />;` for the 3D content.
+3. The route is picked up automatically by the Pages Router.
 
-### Add a New Route with 3D Content
+> `Page.canvas` runs **inside** the R3F canvas — it can only return 3D elements.
+> Any DOM (panels, buttons) must live in the default export.
 
-1. Create `src/pages/new-route.tsx`
-2. Export DOM component as default
-3. Export `Page.canvas` static property:
+### Touch the simulation
 
-   ```tsx
-   export default function Page({ title }: PageProps) {
-     return <Instructions>New route content</Instructions>;
-   }
-
-   Page.canvas = (props: PageProps) => <My3DComponent {...props} />;
-   ```
+`useForceLayout` exposes `positions`, `velocities`, `update`, `reset`, `freeze`,
+`unfreeze`, `isFrozen`. Keep the hot loop allocation-free (reuse scratch vectors)
+and never call `setState` from `useFrame`.
 
 ---
 
-## Debugging 3D Components
+## Debugging 3D
 
-### React DevTools + R3F
-
-1. Install [React DevTools](https://react.dev/learn/react-developer-tools)
-2. In Components tab, inspect R3F components
-3. Use "Highlight updates" to see re-renders
-
-### Console Debugging
-
-```tsx
-// In any R3F component
-import { useFrame } from '@react-three/fiber';
-
-useFrame((state, delta) => {
-  console.log('Camera:', state.camera.position);
-  console.log('Delta:', delta);
-});
-```
-
-### R3F Performance (removed but available)
-
-```bash
-# Add back if needed
-yarn add r3f-perf
-```
-
-```tsx
-import { Perf } from 'r3f-perf';
-// In Scene.tsx
-<Perf />
-```
-
-### Three.js Inspector
-
-```bash
-# In browser console
-// Access three.js objects
-scene.traverse(obj => console.log(obj.name, obj.type));
-```
+- **React DevTools** → highlight re-renders. A node that re-renders every frame is
+  a bug (see "Performance rules" in `AGENTS.md`).
+- **`useFrame` logging** is fine locally, but never ship per-frame `console.log`.
+- **Perf overlay**: `r3f-perf` is incompatible with three@0.149 and was removed;
+  use the browser Performance panel instead.
+- **Three.js objects**: `scene.traverse((o) => console.log(o.name, o.type))`.
 
 ---
 
-## Common Issues & Fixes
+## Common issues & fixes
 
-### TypeScript Errors
-
-| Error | Fix |
-|-------|-----|
-| `Property 'canvas' does not exist` | Add `@ts-ignore` or cast Component type |
-| `Drei JSX elements missing types` | Add `@ts-ignore` on `<Text>`, `<Box>`, etc. |
-| `Dynamic import type issues` | Use `@ts-ignore` on `Page.canvas` assignment |
-| `noUncheckedIndexedAccess` errors | Add explicit checks: `array[i] ?? default` |
-
-### Build Failures
-
-| Issue | Fix |
-|-------|-----|
-| `three-mesh-bvh` import error | Pin to `0.5.22` in `resolutions` |
-| `r3f-perf` compile error | Remove `r3f-perf` (incompatible with three@0.149) |
-| `BatchedMesh` not exported | Downgrade three or upgrade three-mesh-bvh |
-
-### Runtime Issues
-
-| Issue | Fix |
-|-------|-----|
-| Canvas not rendering | Check `eventSource` ref on Layout |
-| Click events not working | Verify `pointer-events-none` on Scene |
-| Text not facing camera | Ensure `<Billboard>` wraps `<Text>` |
-| OrbitControls not responding | Check camera `makeDefault` prop |
+| Symptom | Fix |
+|---------|-----|
+| `Property 'canvas' does not exist` | Cast `Component` or `@ts-ignore` the `Page.canvas` assignment |
+| Drei JSX elements missing types | `@ts-ignore` on `<Text>`, `<Box>`, `<Sparkles>`, etc. |
+| `noUncheckedIndexedAccess` errors | Use `arr[i] ?? default` |
+| `three-mesh-bvh` import error | Keep it pinned to `0.5.22` in `resolutions` |
+| Canvas not receiving events | Check the `eventSource` ref on `Layout` and `pointer-events-none` on `Scene` |
+| Text not facing camera | Wrap `<Text>` in `<Billboard>` |
+| File sidebar shows JSON | `/api/git/show` returns `{ content }` JSON — parse with `res.json()` |
 
 ---
 
-## Testing Strategy
+## Testing
 
-### Current State
-
-**No automated tests configured.** Recommended additions:
-
-```bash
-# Unit tests
-yarn add -D jest @testing-library/react @testing-library/jest-dom
-
-# E2E tests
-yarn add -D playwright
-```
-
-### Suggested Test Structure
+No automated tests yet. Suggested structure if added:
 
 ```
 tests/
-├── unit/
-│   ├── components/
-│   │   ├── canvas/
-│   │   └── dom/
-│   └── hooks/
-├── e2e/
-│   ├── home.spec.ts
-│   ├── blob.spec.ts
-│   └── navigation.spec.ts
-└── visual/
-    └── storybook/ (optional)
+├── unit/        # hooks, Tree builders (buildLinks, resolveEffectiveIcons)
+├── e2e/         # navigation, branch switch, file sidebar
+└── visual/      # optional snapshots
 ```
 
 ---
 
-## Environment Variables
+## Environment variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `EXPORT` | Enable static export mode | `undefined` |
-| `ANALYZE` | Enable bundle analyzer | `undefined` |
-| `NODE_ENV` | Environment (development/production) | `development` |
+| Variable | Description |
+|----------|-------------|
+| `EXPORT` | Static-export mode (disables i18n, excludes API routes) |
+| `ANALYZE` | Enable the bundle analyzer |
+| `NODE_ENV` | `development` / `production` |
 
 ---
 
-## IDE Setup (VS Code Recommended)
+## Verification before committing
 
-### Extensions
-
-- TypeScript and JavaScript Language Features (built-in)
-- ESLint
-- Prettier
-- Styled Components (for syntax highlighting)
-- React DevTools (browser)
-
-### Settings (`.vscode/settings.json`)
-
-```json
-{
-  "editor.formatOnSave": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "typescript.tsdk": "node_modules/typescript/lib"
-}
+```bash
+yarn tsc --noEmit && yarn lint && yarn build
 ```
 
----
-
-## Useful Resources
-
-- [Next.js Docs](https://nextjs.org/docs)
-- [React Three Fiber Docs](https://docs.pmnd.rs/react-three-fiber)
-- [Drei Docs](https://github.com/pmndrs/drei)
-- [Three.js Docs](https://threejs.org/docs/)
-- [Styled Components Docs](https://styled-components.com/docs)
-- [Lenis Docs](https://lenis.studiofreight.com/)
+Also update the matching doc when you change architecture (`ARCHITECTURE.md`),
+rules (`AGENTS.md`) or process (`CONTRIBUTING.md`).

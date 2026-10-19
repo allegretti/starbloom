@@ -164,26 +164,28 @@ export default function MyComponent({ label, onClick }: { label: string; onClick
 
 ---
 
-## Adding New Atoms
+## Adding icons & nodes
 
-### Quick Checklist
+### Add an icon
 
-- [ ] Add to `logoPositions` in `Tree.tsx`
-- [ ] Or create new component in `logos/`
-- [ ] Follow `ReactLogoProps` pattern
-- [ ] Include front/back text with Billboard
-- [ ] Add 3 orthogonal torus rings
-- [ ] Central sphere with click/hover handlers
-- [ ] Test hover/click interactions
+- [ ] Create `src/components/canvas/NodeAtom/icons/MyIcon.tsx` (`IconComponentProps`)
+- [ ] Register it in `icons/index.ts` (`iconRegistry.myicon = MyIcon`)
+- [ ] Map the tech → key in **both** scanners:
+  - `scripts/scanProject.mjs` → `KNOWN_TECH`
+  - `src/pages/api/git/scan.api.ts` → `KNOWN_TECH`
 
-### Position Guidelines
+### Adjust the graph
 
-```ts
-// Tree center at [0, -4, 0]
-// Scale: 1.0 = center, 0.6 = branches
-// Branches: ±8 on X/Z, -4 on Y
-{ label: 'my-pkg', position: [8, -4, 0], scale: 0.6 }
-```
+- [ ] Edges live in `Tree.tsx` → `buildLinks()`; icon inheritance in
+      `resolveEffectiveIcons()`. Nodes come from the `Record<nodeId, TechConfig>`
+      data — there is **no** static `logoPositions` list anymore.
+- [ ] Layout tuning lives in `NodeAtom/useForceLayout.ts` (forces, damping, clamps).
+
+### 3D rules
+
+- [ ] `@ts-ignore` Drei JSX intrinsics where the types are missing.
+- [ ] Never call `setState` inside `useFrame` — use refs.
+- [ ] Reuse scratch objects and share materials/geometries.
 
 ---
 
