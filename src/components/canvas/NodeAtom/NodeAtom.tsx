@@ -1,20 +1,11 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Sparkles, useCursor } from '@react-three/drei';
+import { Sparkles } from '@react-three/drei';
 
 import { Plate } from './parts';
 import { DefaultIcon } from './icons';
-import { useCameraLocal, usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
+import { usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
-
-const REACT_DEFAULT_THEME: ColorTheme = {
-  primary: '#3da9db',
-  textBackground: '#4ec7ff',
-  hoverPrimary: '#4ec7ff',
-  hoverTextBackground: '#4ec7ff',
-  connection: '#3da9db',
-};
 
 export default function NodeAtom({
   label,
@@ -42,8 +33,6 @@ export default function NodeAtom({
     }),
     [theme, primaryColor, textBgColor],
   );
-
-  const { yawDeg, cameraLocalZ } = useCameraLocal(groupRef);
 
   // Use the new icon materials hook
   const materials = useIconMaterials(mergedTheme);
@@ -94,10 +83,6 @@ export default function NodeAtom({
     );
   };
   const handleClick = () => onClickHandler();
-
-  const HIT_BOX_RADIUS = 4;
-
-  const displayLabel = label ?? '';
 
   // Use typed position to avoid TypeScript error
   const iconPosition: [number, number, number] = [0, 0, 0];
