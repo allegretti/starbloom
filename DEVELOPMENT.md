@@ -53,6 +53,8 @@ src/
 │   │   ├── Scene.tsx           # Persistent <Canvas> (lights, controls, stars)
 │   │   ├── Camera.tsx
 │   │   ├── Tree.tsx            # Renders Record<nodeId, TechConfig>
+│   │   ├── DiffHalos.tsx       # instanced rings around diffed nodes
+│   │   ├── useDiffPlayback.ts  # diff pacing (enter/exit queues)
 │   │   ├── physicsControl.ts   # freeze/unfreeze bridge
 │   │   └── NodeAtom/
 │   │       ├── NodeAtom.tsx    # hitbox + plates + icon + badge
@@ -64,11 +66,15 @@ src/
 │   │       └── index.ts
 │   └── dom/
 │       ├── Layout.tsx          # forwardRef → Canvas eventSource
-│       ├── Instructions.tsx
+│       ├── AppHeader.tsx       # persistent header (brand, branch, diff)
+│       ├── DiffSelector.tsx
+│       ├── NodeGroveLogo.tsx
+│       ├── Instructions.tsx    # transient hints (dismisses when done)
 │       ├── BranchSelector.tsx
 │       └── FileSidebar.tsx
+├── lib/                        # gitDiff.ts, diffTiming.ts, motion.ts
 ├── pages/
-│   ├── _app.tsx                # DOM + persistent Canvas integration
+│   ├── _app.tsx                # DOM + persistent Canvas + AppHeader
 │   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
 │   └── api/git/*.api.ts        # branches | log | scan | show
 ├── config/                     # techIcons.ts, generated*, config.tsx (Header)
@@ -109,6 +115,27 @@ See `ARCHITECTURE.md` for the data flow and `AGENTS.md` for the rules.
 `useForceLayout` exposes `positions`, `velocities`, `update`, `reset`, `freeze`,
 `unfreeze`, `isFrozen`. Keep the hot loop allocation-free (reuse scratch vectors)
 and never call `setState` from `useFrame`.
+
+Seeding is incremental: when the node set changes, surviving nodes keep their
+positions and only new nodes are placed (next to their parent). A branch switch
+or a diff therefore re-settles instead of rebuilding the tree from scratch.
+
+### Try the visual diff
+
+1. `yarn dev` and open the app.
+2. Pick another ref in the header's **DIFF** select.
+3. The tree drops to the base view, then added nodes scale/fade in one by one and
+   removed nodes fade out towards the root.
+
+The dropdown lists branches. To compare against an arbitrary commit, dispatch the
+event the selector emits:
+
+```js
+window.dispatchEvent(new CustomEvent('grove:diffbasechange', { detail: { base: '<sha>' } }));
+```
+
+Timing lives in `src/lib/diffTiming.ts`; the diff itself is two `/api/git/scan`
+calls compared by `src/lib/gitDiff.ts`.
 
 ---
 

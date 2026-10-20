@@ -29,23 +29,25 @@ app exposes the same endpoints as API routes for development and static hosting.
 pages/_app.tsx (App)
 ├── <Header>                     — SEO/meta (config.tsx)
 └── <InteractionProvider>
-    └── <Layout ref>             — forwardRef: Canvas eventSource
-        ├── <Comp {...pageProps}/>            — page DOM (default export)
-        └── <Scene>                            — persistent R3F <Canvas>
-            ├── <Camera>
-            ├── lights (directional, ambient, 2× point)
-            ├── <OrbitControls> (onChange → interactions + unfreeze)
-            ├── <Stars>
-            ├── <Preload all />
-            └── {Page.canvas(pageProps)}       — 3D content (swaps per route)
-                └── <Tree data onNodeClick>
-                    ├── <DynamicConnectionLine> × links
-                    └── <PhysicsNode> × nodes
-                        └── <NodeAtom>
-                            ├── invisible hitbox (sphere r=4)
-                            ├── <Plate> front + back (billboard labels)
-                            ├── Icon  (from iconRegistry | DefaultIcon)
-                            └── BadgeIcon (optional)
+    ├── <Layout ref>             — forwardRef: Canvas eventSource
+    │   ├── <Comp {...pageProps}/>            — page DOM (default export)
+    │   └── <Scene>                            — persistent R3F <Canvas>
+    │       ├── <Camera>
+    │       ├── lights (directional, ambient, 2× point)
+    │       ├── <OrbitControls> (onChange → interactions + unfreeze)
+    │       ├── <Stars>
+    │       ├── <Preload all />
+    │       └── {Page.canvas(pageProps)}       — 3D content (swaps per route)
+    │           └── <Tree data diff onNodeClick>
+    │               ├── <DynamicConnectionLine> × links
+    │               ├── <PhysicsNode> × nodes
+    │               │   └── <NodeAtom>
+    │               │       ├── invisible hitbox (sphere r=4)
+    │               │       ├── <Plate> front + back (billboard labels)
+    │               │       ├── Icon  (from iconRegistry | DefaultIcon)
+    │               │       └── BadgeIcon (optional)
+    │               └── <DiffHalos> × added, removed
+    └── <AppHeader>             — persistent DOM chrome (brand, refs, diff)
 ```
 
 ---
@@ -71,6 +73,24 @@ HomeTree (pages/index.tsx)
 
 `Tree` is decoupled from Next.js and from project specifics: it only knows
 `Record<nodeId, TechConfig>` and calls `onNodeClick(id)`.
+
+### Visual diff (client-side)
+
+```
+DiffSelector ──grove:diffbasechange──► HomeTree
+                                       ├─ GET /api/git/scan?ref=<base>
+                                       └─ <Tree diff={{ baseRef, base }}>
+                                            ├─ diffScans(base, data) → added / removed
+                                            ├─ useDiffPlayback → entered / exiting / gone
+                                            └─ ghosts stay in the layout until their exit ends
+HomeTree ──grove:diffresult {baseRef, added, removed}──► DiffSelector (+N / −M)
+```
+
+The diff is computed from two scans in the browser; there is no diff API in the
+Next app. `Tree` merges base-only nodes into the layout (so the base structure is
+complete), hides added nodes until their turn, and removes each ghost after its
+exit animation. The layout is unfrozen on activation and frozen again only when
+the playback is over and the last node has settled.
 
 ### TechConfig
 
@@ -116,6 +136,7 @@ Tree.useFrame
        ├─ center + y-target
        └─ integrate + clamp
   └─ auto-freeze when max speed < ε for 60 consecutive frames
+     (suppressed while a diff playback is running)
 
 PhysicsNode.useFrame      → set position; lerp rotation.y to face parent
 DynamicConnectionLine     → position/scale a unit cylinder between two nodes
@@ -170,8 +191,13 @@ Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 | `GET /api/git/show?path=&ref=` | `{ content }` (JSON) |
 
 Cross-cutting UI events are `window` CustomEvents:
-`grove:branchchange` (from `BranchSelector` → refetch scan) and
-`grove:fileopen` (from a node click → DOM shows `FileSidebar`).
+
+| Event | Direction | Payload |
+|-------|-----------|---------|
+| `grove:branchchange` | `BranchSelector` → `HomeTree` | `{ ref }`, clears the diff |
+| `grove:diffbasechange` | `DiffSelector` → `HomeTree` | `{ base: string \| null }` |
+| `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
+| `grove:fileopen` | node click → DOM | `{ path, ref }` → `FileSidebar` |
 
 ---
 
@@ -209,7 +235,12 @@ server: express · commander · open · simple-git
 
 Current optimizations: scene persistence, dynamic 3D imports (`ssr:false` where
 applicable), progressive node reveal, materials/geometry caching, auto-freeze of
-settled physics, and ref-based per-frame values (no `setState` in `useFrame`).
+settled physics, instanced diff halos (two draw calls per diff side), and
+ref-based per-frame values (no `setState` in `useFrame`).
+
+Plate materials are shared per theme; a node taking part in a diff clones its
+plate material so its fade opacity stays private (the clone mirrors the shared
+colour for hover and is disposed when the node leaves the diff).
 
 Known remaining opportunities: `SvgIcon` still allocates a material per instance;
 `Plate` uses drei `<Text>` (per-label texture); `Scene` keeps `shadows` on.

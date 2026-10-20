@@ -32,6 +32,8 @@ src/
 │   │   ├── Scene.tsx            # Persistent <Canvas>: lights, controls, stars
 │   │   ├── Camera.tsx
 │   │   ├── Tree.tsx            # Generic consumer of Record<nodeId, TechConfig>
+│   │   ├── DiffHalos.tsx       # instanced ring/glow for added & removed nodes
+│   │   ├── useDiffPlayback.ts  # staggers the diff enter/exit sequence
 │   │   ├── Blob.tsx            # [DEAD] no route imports it
 │   │   ├── physicsControl.ts   # registerUnfreeze / unfreezePhysics bridge
 │   │   └── NodeAtom/
@@ -45,11 +47,18 @@ src/
 │   │       └── index.ts        # barrel
 │   └── dom/
 │       ├── Layout.tsx          # forwardRef → Canvas eventSource
-│       ├── Instructions.tsx    # control hints + <BranchSelector/>
+│       ├── AppHeader.tsx       # persistent chrome: brand + branch/diff selectors
 │       ├── BranchSelector.tsx  # git branch dropdown
+│       ├── DiffSelector.tsx    # base-ref dropdown + +/- counts
+│       ├── NodeGroveLogo.tsx   # brand mark (inline SVG)
+│       ├── Instructions.tsx    # transient control hints (dismisses)
 │       └── FileSidebar.tsx     # file contents at a git ref
+├── lib/
+│   ├── gitDiff.ts              # presence diff between two scans
+│   ├── diffTiming.ts           # playback timings shared by DOM/canvas
+│   └── motion.ts               # prefers-reduced-motion helper
 ├── pages/
-│   ├── _app.tsx                # DOM + persistent Canvas integration
+│   ├── _app.tsx                # DOM + persistent Canvas + <AppHeader>
 │   ├── index.tsx               # Home: DOM shell + HomeTree canvas
 │   └── api/git/                # branches | log | scan | show (.api.ts)
 ├── config/
@@ -118,6 +127,33 @@ DynamicConnectionLine.useFrame ► cylinder transform between nodes
 NodeAtom/Plate.useFrame ──────► billboard orientation + opacity lerp
 ```
 
+### 4. Ref-to-ref visual diff
+
+Two `GET /api/git/scan?ref=` calls (current + base) are diffed client-side; there
+is **no** diff route in the Next app (the Express server has an unused
+`/api/git/diff`).
+
+- `src/lib/gitDiff.ts` compares **presence only** (`added` / `removed` sets).
+  Version-based `changed` is deferred (see `ROADMAP.md`).
+- `HomeTree` owns both scans. `DiffSelector` emits `grove:diffbasechange` and
+  only renders the counts it gets back through `grove:diffresult`.
+- `Tree` receives `diff={{ baseRef, base }}` and:
+  - merges base-only nodes into the layout as **ghosts** until
+    `useDiffPlayback` marks them `gone`, then drops them so the tree closes the
+    gap;
+  - hides added nodes until their turn, then plays scale + fade in;
+  - renders `DiffHalos` (instanced: one ring + one outer ring per side);
+  - unfreezes the layout on activation and freezes it only after the playback
+    is over **and** the last node settled.
+- `NodeAtom` maps `diffState` to scale/fade + label colour; added nodes get one
+  time-boxed `Sparkles` burst. `prefers-reduced-motion` skips the choreography.
+- Timing lives in `src/lib/diffTiming.ts` (300 ms stagger, 450 ms transition,
+  600 ms pre-roll, ~4.2 s cap for large diffs).
+
+> `useForceLayout` is **incremental**: surviving nodes keep their positions and
+> new nodes are seeded next to their parent. Do not go back to clearing positions
+> on every node-set change — it reshuffles the whole tree on branch switches.
+
 ---
 
 ## Performance rules (non-negotiable)
@@ -130,9 +166,13 @@ These come from a real profiling session; breaking them regresses FPS hard:
    `new` per frame — vector, quaternion, matrix.
 3. **Share materials/geometries** by color/asset key. `icons/materials/factory.ts`
    caches by color theme; `SvgIcon` caches extruded geometry by `svgPath|shapeGap`.
+   Exception: a node taking part in a diff clones its plate material, because it
+   needs a private `opacity` (shared plates made unrelated atoms fade).
 4. **Skip work when frozen.** `useForceLayout().isFrozen()` gates the layout, the
-   node transforms and the connection-line updates once physics settles.
-5. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
+   node transforms, the connection-line updates and the diff halos.
+5. **Keep diff visuals instanced.** `DiffHalos` draws every highlighted node with
+   two `InstancedMesh`es; one mesh per node would add a draw call each.
+6. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
    `<Billboard>`, `<Line>`) where the JSX namespace is missing.
 
 ---
@@ -171,8 +211,13 @@ The app reads project data from git via Next API routes:
 | `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text) |
 
 Cross-component communication uses `window` CustomEvents:
-`grove:branchchange` (branch switched → refetch scan) and
-`grove:fileopen` (node clicked → DOM opens `<FileSidebar>`).
+
+| Event | From → to | Payload |
+|-------|-----------|---------|
+| `grove:branchchange` | `BranchSelector` → `HomeTree` | `{ ref }`; clears the diff |
+| `grove:diffbasechange` | `DiffSelector` → `HomeTree` | `{ base: string \| null }` |
+| `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
+| `grove:fileopen` | node click → DOM | `{ path, ref }` → opens `<FileSidebar>` |
 
 ---
 
