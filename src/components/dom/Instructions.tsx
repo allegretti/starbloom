@@ -80,7 +80,8 @@ export default function Instructions({ children }: InstructionsProps) {
 
   return (
     <InstructionsWrapper data-done={done} style={{ maxWidth: 'calc(100% - 28px)' }}>
-      {!done && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
+      {/* The intro stays for the whole life of the card, including the fade. */}
+      <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>
       <InstructionsContentWrapper>
         {hints.map((hint, index) => (
           <Fragment key={hint.key}>
