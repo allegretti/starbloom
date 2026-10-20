@@ -34,6 +34,8 @@ Proved the visualization works on real projects (not just a mock).
 - [x] Branch selector (switch without reload)
 - [x] Read files via git (`git show ref:path`)
 - [ ] Visual diff between branches (file tree + package.json deps)
+- [ ] Diff of content/version ("changed" state): add `version` to dep nodes in
+      both scanners (`.mjs` + `scan.api.ts`) and render the 4th diff state
 - [ ] Commit timeline (click a commit → structure at that point)
 
 ### Fase 3 — Extras
