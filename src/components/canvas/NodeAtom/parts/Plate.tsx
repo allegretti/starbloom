@@ -41,6 +41,19 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
   // Last opacity we actually pushed to the GPU; -1 forces a first-frame apply.
   const appliedOpacityRef = useRef<number>(-1);
 
+  // Plate materials are cached and shared by every node with the same theme, so
+  // writing `opacity` on the shared instance would fade unrelated atoms too. A
+  // diffing node gets its own clone (bounded: only nodes taking part in a diff)
+  // and copies the colour back each frame so hover keeps working.
+  const fading = fadeRef !== undefined;
+  const boxMaterial = useMemo(() => (fading ? material.clone() : material), [material, fading]);
+  useEffect(
+    () => () => {
+      if (fading) boxMaterial.dispose();
+    },
+    [boxMaterial, fading],
+  );
+
   // Use a stable memoized inverse quaternion to avoid per-frame allocations
   const invParentQuat = useMemo(() => new THREE.Quaternion(), []);
 
@@ -56,6 +69,12 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
     const visibility = opacityRef ? opacityRef.current : 1;
     const fade = fadeRef ? fadeRef.current : 1;
     const opacity = visibility * fade;
+
+    // The clone is private, so mirror the shared material's hover colour.
+    if (fading) {
+      (boxMaterial as THREE.MeshStandardMaterial).color.copy((material as THREE.MeshStandardMaterial).color);
+    }
+
     if (opacity !== appliedOpacityRef.current) {
       appliedOpacityRef.current = opacity;
       const visible = opacity > 0.001;
@@ -63,12 +82,12 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
       const box = boxRef.current;
       if (box) {
         box.visible = visible;
-        const boxMaterial = box.material as THREE.Material;
-        boxMaterial.transparent = true;
+        const boxMat = box.material as THREE.Material;
+        boxMat.transparent = true;
         // Transparent billboards must not write depth or they flicker as the
         // camera moves (planes fight each other in the depth buffer).
-        boxMaterial.depthWrite = false;
-        boxMaterial.opacity = opacity;
+        boxMat.depthWrite = false;
+        boxMat.opacity = opacity;
       }
 
       const text = textRef.current;
@@ -103,7 +122,12 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
         <Text ref={textRef} color={textColor ?? 'white'} anchorX='center' anchorY='middle'>
           {label}
         </Text>
-        <Box ref={boxRef} args={[0.5 * label.length + 0.5, 1.25, 0.25]} position={[0, 0, -0.25]} material={material} />
+        <Box
+          ref={boxRef}
+          args={[0.5 * label.length + 0.5, 1.25, 0.25]}
+          position={[0, 0, -0.25]}
+          material={boxMaterial}
+        />
       </group>
     </group>
   );

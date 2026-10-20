@@ -197,6 +197,10 @@ export default function NodeAtom({
   const labelColor =
     diffState === 'added' ? DIFF_TEXT_COLOR.added : diffState === 'removed' ? DIFF_TEXT_COLOR.removed : undefined;
 
+  // Only diffing nodes need a private plate material for the fade; everyone
+  // else keeps sharing the cached theme materials.
+  const plateFadeRef = diffState === 'added' || diffState === 'removed' ? fadeRef : undefined;
+
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
       <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
@@ -209,7 +213,7 @@ export default function NodeAtom({
         label={label}
         position={[2, -2, 1.75]}
         opacityRef={frontOpacityRef}
-        fadeRef={fadeRef}
+        fadeRef={plateFadeRef}
         textColor={labelColor}
       />
 
@@ -218,7 +222,7 @@ export default function NodeAtom({
         label={label}
         position={[-1.75, -2, -1.75]}
         opacityRef={backOpacityRef}
-        fadeRef={fadeRef}
+        fadeRef={plateFadeRef}
         textColor={labelColor}
       />
 
