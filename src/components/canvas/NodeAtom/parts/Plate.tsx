@@ -12,6 +12,14 @@ interface PlateProps {
    * triggering React re-renders. Omit to keep the plate fully opaque.
    */
   opacityRef?: React.MutableRefObject<number>;
+  /**
+   * Additional 0-1 multiplier used by the diff enter/exit animation. Kept
+   * separate from `opacityRef` so the camera-side visibility logic stays
+   * independent from the transition progress.
+   */
+  fadeRef?: React.MutableRefObject<number>;
+  /** Label colour, used to tint diffed nodes without repainting the plate. */
+  textColor?: string;
 }
 
 /** troika's Text mesh exposes `fillOpacity`, applied from its material uniform. */
@@ -26,7 +34,7 @@ type TroikaTextMesh = THREE.Mesh & { fillOpacity: number };
  */
 const sharedParentQuat = new THREE.Quaternion();
 
-export default function Plate({ material, label, position = [0, 0, 0], opacityRef }: PlateProps) {
+export default function Plate({ material, label, position = [0, 0, 0], opacityRef, fadeRef, textColor }: PlateProps) {
   const textRef = useRef<TroikaTextMesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
   const billboardRef = useRef<THREE.Group>(null);
@@ -45,7 +53,9 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
 
   useFrame(({ camera }) => {
     // Read the live opacity and push it to the GPU only when it changed.
-    const opacity = opacityRef ? opacityRef.current : 1;
+    const visibility = opacityRef ? opacityRef.current : 1;
+    const fade = fadeRef ? fadeRef.current : 1;
+    const opacity = visibility * fade;
     if (opacity !== appliedOpacityRef.current) {
       appliedOpacityRef.current = opacity;
       const visible = opacity > 0.001;
@@ -90,7 +100,7 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
   return (
     <group position={position}>
       <group ref={billboardRef}>
-        <Text ref={textRef} color='white' anchorX='center' anchorY='middle'>
+        <Text ref={textRef} color={textColor ?? 'white'} anchorX='center' anchorY='middle'>
           {label}
         </Text>
         <Box ref={boxRef} args={[0.5 * label.length + 0.5, 1.25, 0.25]} position={[0, 0, -0.25]} material={material} />

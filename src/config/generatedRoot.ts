@@ -246,6 +246,15 @@ export const generatedRoot: Record<string, TechConfig> = {
     kind: 'file',
     scale: 0.45,
   },
+  'src/lib': {
+    icon: 'folder',
+    color: '#E3A857',
+    textBgColor: '#8A6420',
+    yTarget: 0,
+    label: 'lib',
+    kind: 'folder',
+    scale: 0.6,
+  },
   'src/pages': {
     icon: 'folder',
     color: '#E3A857',

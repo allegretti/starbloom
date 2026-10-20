@@ -35,6 +35,10 @@ export interface NodeAtomProps {
   badgePosition?: [number, number, number];
   badgeScale?: number;
   diffState?: 'added' | 'removed' | 'unchanged';
+  /** Diff transition: play the mount (scale/fade in) animation. */
+  entering?: boolean;
+  /** Diff transition: play the unmount (scale/fade out) animation. */
+  exiting?: boolean;
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;

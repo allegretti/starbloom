@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { HeaderBar, Brand, BrandName, HeaderActions } from './AppHeader.style';
 import { NodeGroveLogo } from './NodeGroveLogo';
 import { BranchSelector } from './BranchSelector';
+import { DiffSelector } from './DiffSelector';
 
 /**
  * Persistent top bar: brand on the left, global controls on the right.
@@ -21,6 +22,7 @@ export function AppHeader() {
 
       <HeaderActions>
         <BranchSelector />
+        <DiffSelector />
       </HeaderActions>
     </HeaderBar>
   );

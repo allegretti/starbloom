@@ -7,6 +7,8 @@ export interface ForceNodeData {
   fixed?: boolean;
   kind?: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
   yTarget?: number;
+  /** Parent id, used only to seed new nodes near their parent instead of the ring. */
+  parentId?: string;
 }
 
 export interface ForceLink {
@@ -61,24 +63,50 @@ export function useForceLayout(
   const isFrozenRef = useRef<boolean>(false);
   const nodesKeyRef = useRef<string>('');
 
-  const nodesKey = useMemo(() => Array.from(nodes.keys()).join(','), [nodes]);
+  const nodesKey = useMemo(() => Array.from(nodes.keys()).sort().join(','), [nodes]);
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
-    positionsRef.current.clear();
-    velocitiesRef.current.clear();
-    forcesRef.current.clear();
 
+    // Drop nodes that no longer exist. Everything else keeps its settled
+    // position: a branch switch or a diff must not reshuffle the whole tree.
+    for (const id of Array.from(positionsRef.current.keys())) {
+      if (!nodes.has(id)) {
+        positionsRef.current.delete(id);
+        velocitiesRef.current.delete(id);
+        forcesRef.current.delete(id);
+      }
+    }
+
+    // Seed only the new nodes, next to their parent when it already exists.
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
-      const theta = (idx / nodesArray.length) * Math.PI * 2;
-      const y = node.yTarget ?? (node.kind === 'devDep' ? -5 : 5);
-      const radius = node.yTarget !== undefined ? 3 : 6;
+      if (positionsRef.current.has(node.id)) continue;
 
-      positionsRef.current.set(node.id, new THREE.Vector3(radius * Math.cos(theta), y, radius * Math.sin(theta)));
+      const parentPos = node.parentId ? positionsRef.current.get(node.parentId) : undefined;
+      let seed: THREE.Vector3;
+      if (parentPos) {
+        const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
+        seed = new THREE.Vector3(
+          parentPos.x + Math.cos(angle) * 2.5,
+          parentPos.y + Math.sin(angle) * 1.5,
+          parentPos.z + Math.sin(angle) * 2.5,
+        );
+      } else {
+        const theta = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
+        const y = node.yTarget ?? (node.kind === 'devDep' ? -5 : 5);
+        const radius = node.yTarget !== undefined ? 3 : 6;
+        seed = new THREE.Vector3(radius * Math.cos(theta), y, radius * Math.sin(theta));
+      }
+
+      positionsRef.current.set(node.id, seed);
       velocitiesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
       forcesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
     }
+
+    // New node set ⇒ new forces ⇒ wake the simulation; Tree's auto-freeze
+    // logic settles it again.
+    isFrozenRef.current = false;
   }
 
   const dir = new THREE.Vector3();

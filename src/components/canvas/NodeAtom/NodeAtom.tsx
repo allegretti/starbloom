@@ -1,11 +1,25 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Sparkles } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 
 import { Plate } from './parts';
 import { DefaultIcon } from './icons';
 import { usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
+import { prefersReducedMotion } from '@/lib/motion';
+import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
+
+/** Diff enter/exit duration (seconds). Matches the DOM card transition feel. */
+const ENTER_SECONDS = DIFF_TRANSITION_S;
+const EXIT_SECONDS = DIFF_TRANSITION_S;
+/** Time-boxed particle burst when a node is added by a diff. */
+const BURST_MS = 800;
+
+const DIFF_TEXT_COLOR = {
+  added: '#6ee7b7',
+  removed: '#fca5a5',
+} as const;
 
 export default function NodeAtom({
   label,
@@ -19,9 +33,81 @@ export default function NodeAtom({
   BadgeIcon,
   badgePosition = [1.3, 1.3, 0],
   badgeScale = 0.45,
+  diffState,
+  entering = false,
+  exiting = false,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
+
+  // Reduced motion: skip the scale/fade choreography entirely.
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
+  const animateIn = entering && !reducedMotion;
+
+  /** 0..1 transition progress; lives in a ref (never triggers a re-render). */
+  const progressRef = useRef(animateIn ? 0 : 1);
+  const fadeRef = useRef(animateIn ? 0 : 1);
+  const phaseRef = useRef<'enter' | 'exit' | 'idle'>(animateIn ? 'enter' : 'idle');
+  const activeRef = useRef(animateIn);
+
+  // Diff nodes get one short particle burst on entrance (pooled by time, not
+  // persistent: no per-frame work once the burst ends).
+  const [burst, setBurst] = useState(diffState === 'added');
+  useEffect(() => {
+    if (!burst) return;
+    if (reducedMotion) {
+      setBurst(false);
+      return;
+    }
+    const timer = setTimeout(() => setBurst(false), BURST_MS);
+    return () => clearTimeout(timer);
+  }, [burst, reducedMotion]);
+
+  // Start the exit animation when the node is flagged as leaving.
+  useEffect(() => {
+    if (!exiting) return;
+    if (reducedMotion) {
+      progressRef.current = 0;
+      fadeRef.current = 0;
+      phaseRef.current = 'idle';
+      activeRef.current = false;
+      return;
+    }
+    progressRef.current = 1;
+    fadeRef.current = 1;
+    phaseRef.current = 'exit';
+    activeRef.current = true;
+  }, [exiting, reducedMotion]);
+
+  // Replay the entrance if the diff is applied again to an already-mounted node.
+  useEffect(() => {
+    if (!entering || reducedMotion) return;
+    progressRef.current = 0;
+    fadeRef.current = 0;
+    phaseRef.current = 'enter';
+    activeRef.current = true;
+    groupRef.current?.scale.setScalar(0.0001);
+  }, [entering, reducedMotion]);
+
+  useFrame((_, delta) => {
+    if (!activeRef.current) return;
+
+    if (phaseRef.current === 'enter') {
+      progressRef.current = Math.min(1, progressRef.current + delta / ENTER_SECONDS);
+      if (progressRef.current >= 1) phaseRef.current = 'idle';
+    } else if (phaseRef.current === 'exit') {
+      progressRef.current = Math.max(0, progressRef.current - delta / EXIT_SECONDS);
+      if (progressRef.current <= 0) phaseRef.current = 'idle';
+    }
+
+    const p = progressRef.current;
+    // Enter: ease-out-cubic (fast, then settles). Exit: ease-in (slow, then out).
+    const eased = exiting ? p * p : 1 - (1 - p) * (1 - p) * (1 - p);
+    fadeRef.current = eased;
+    groupRef.current?.scale.setScalar(Math.max(scale * eased, 0.0001));
+
+    if (phaseRef.current === 'idle') activeRef.current = false;
+  });
 
   const mergedTheme = useMemo<ColorTheme>(
     () => ({
@@ -108,16 +194,33 @@ export default function NodeAtom({
     hovered,
   } as IconComponentProps;
 
+  const labelColor =
+    diffState === 'added' ? DIFF_TEXT_COLOR.added : diffState === 'removed' ? DIFF_TEXT_COLOR.removed : undefined;
+
   return (
-    <group ref={groupRef} key={'atom'} position={position} scale={scale}>
+    <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
       <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
         <sphereGeometry args={[4, 8, 8]} />
         <meshBasicMaterial />
       </mesh>
 
-      <Plate material={frontPlateMaterial} label={label} position={[2, -2, 1.75]} opacityRef={frontOpacityRef} />
+      <Plate
+        material={frontPlateMaterial}
+        label={label}
+        position={[2, -2, 1.75]}
+        opacityRef={frontOpacityRef}
+        fadeRef={fadeRef}
+        textColor={labelColor}
+      />
 
-      <Plate material={backPlateMaterial} label={label} position={[-1.75, -2, -1.75]} opacityRef={backOpacityRef} />
+      <Plate
+        material={backPlateMaterial}
+        label={label}
+        position={[-1.75, -2, -1.75]}
+        opacityRef={backOpacityRef}
+        fadeRef={fadeRef}
+        textColor={labelColor}
+      />
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
 
@@ -127,11 +230,7 @@ export default function NodeAtom({
         </group>
       )}
 
-      {hovered && (
-        <>
-          <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />
-        </>
-      )}
+      {(hovered || burst) && <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />}
     </group>
   );
 }

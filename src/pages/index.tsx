@@ -1,13 +1,20 @@
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
 import FileSidebar, { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import { TechConfig } from '@/config/techIcons';
-import Tree from '@/components/canvas/Tree';
+import Tree, { TreeDiff } from '@/components/canvas/Tree';
+import { diffScans } from '@/lib/gitDiff';
 
 interface PageProps {
   title: string;
+}
+
+interface DiffResultDetail {
+  baseRef: string;
+  added: number;
+  removed: number;
 }
 
 /**
@@ -15,7 +22,8 @@ interface PageProps {
  *
  * Lives inside the persistent R3F <Scene>, so it can only render 3D content.
  * It fetches the scan data, keeps the current git ref in sync with the URL and
- * the `grove:branchchange` event, and forwards node clicks to the DOM layer:
+ * the `grove:branchchange` event, owns the optional diff base scan, and forwards
+ * node clicks to the DOM layer:
  * - file/config atoms → `grove:fileopen` (handled by <FileSidebar> in the DOM)
  * - package.json atom → navigation back to `/`
  */
@@ -23,6 +31,8 @@ function HomeTree() {
   const router = useRouter();
   const [ref, setRef] = useState<string>('HEAD');
   const [data, setData] = useState<Record<string, TechConfig> | null>(null);
+  const [diffBase, setDiffBase] = useState<string | null>(null);
+  const [diffBaseData, setDiffBaseData] = useState<Record<string, TechConfig> | null>(null);
 
   useEffect(() => {
     const urlRef = router.query['ref'] as string | undefined;
@@ -47,14 +57,71 @@ function HomeTree() {
     };
   }, [ref]);
 
+  // The branch is the source of truth for the diff: switching it invalidates
+  // any comparison against the previous branch.
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ ref?: string }>).detail;
       if (detail?.ref) setRef(detail.ref);
+      setDiffBase(null);
+      setDiffBaseData(null);
     };
     window.addEventListener('grove:branchchange', handler);
     return () => window.removeEventListener('grove:branchchange', handler);
   }, []);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ base?: string | null }>).detail;
+      setDiffBase(detail?.base ?? null);
+      setDiffBaseData(null);
+    };
+    window.addEventListener('grove:diffbasechange', handler);
+    return () => window.removeEventListener('grove:diffbasechange', handler);
+  }, []);
+
+  // Fetch the base scan only once per selected ref.
+  useEffect(() => {
+    if (!diffBase) return;
+    let cancelled = false;
+    fetch('/api/git/scan?ref=' + encodeURIComponent(diffBase))
+      .then((res) => {
+        if (!res.ok) throw new Error('diff scan ' + res.status);
+        return res.json();
+      })
+      .then((result) => {
+        if (!cancelled) setDiffBaseData(result.scan);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed to fetch diff scan:', err);
+        setDiffBase(null);
+        setDiffBaseData(null);
+        window.dispatchEvent(new CustomEvent<null>('grove:diffresult', { detail: null }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [diffBase]);
+
+  const diff = useMemo<TreeDiff | null>(
+    () => (diffBase && diffBaseData ? { baseRef: diffBase, base: diffBaseData } : null),
+    [diffBase, diffBaseData],
+  );
+
+  // Publish the counts so the header legend does not have to scan again.
+  useEffect(() => {
+    if (!diff || !data) {
+      window.dispatchEvent(new CustomEvent<DiffResultDetail | null>('grove:diffresult', { detail: null }));
+      return;
+    }
+    const result = diffScans(diff.base, data, diff.baseRef);
+    window.dispatchEvent(
+      new CustomEvent<DiffResultDetail>('grove:diffresult', {
+        detail: { baseRef: diff.baseRef, added: result.added.size, removed: result.removed.size },
+      }),
+    );
+  }, [diff, data]);
 
   const handleNodeClick = (id: string) => {
     const config = data?.[id];
@@ -67,7 +134,7 @@ function HomeTree() {
 
   if (!data) return null;
 
-  return <Tree scale={0.5} positionY={-4} data={data} onNodeClick={handleNodeClick} />;
+  return <Tree scale={0.5} positionY={-4} data={data} onNodeClick={handleNodeClick} diff={diff} />;
 }
 
 /**

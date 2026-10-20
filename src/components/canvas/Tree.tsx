@@ -12,7 +12,17 @@ import {
   ForceLink,
 } from './NodeAtom';
 import { registerUnfreeze } from './physicsControl';
+import { DiffHalos } from './DiffHalos';
+import { useDiffPlayback } from './useDiffPlayback';
+import { diffScans } from '@/lib/gitDiff';
+import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import type { TechConfig } from '../../config/techIcons';
+
+export interface TreeDiff {
+  baseRef: string;
+  /** Scan of the base ref, used to render the removed nodes as ghosts. */
+  base: Record<string, TechConfig>;
+}
 
 interface TreeProps extends GroupProps {
   /** Project data: map of node id → TechConfig. Injected by the caller. */
@@ -21,40 +31,71 @@ interface TreeProps extends GroupProps {
   onNodeClick?: (nodeId: string) => void;
   positionY?: number;
   scale?: number;
+  /** When set, plays an added/removed diff against this base scan. */
+  diff?: TreeDiff | null;
 }
+
+const EMPTY_IDS: string[] = [];
 
 function PhysicsNode({
   nodeId,
   parentId,
   positions,
-  children,
   isFrozen,
+  exiting = false,
+  children,
 }: {
   nodeId: string;
   parentId?: string;
   positions: Map<string, THREE.Vector3>;
-  children: ReactNode;
   isFrozen: () => boolean;
+  exiting?: boolean;
+  children: ReactNode;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  // Position must be applied at least once even if physics is already frozen
+  // (nodes can mount after the layout settles, e.g. a late diff entrance).
+  const syncedRef = useRef(false);
+  const exitProgressRef = useRef(0);
+  const exitFromRef = useRef(new THREE.Vector3());
 
-  useFrame(() => {
-    if (isFrozen()) return;
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+
     const pos = positions.get(nodeId);
-    if (pos && groupRef.current) {
-      groupRef.current.position.set(pos.x, pos.y, pos.z);
+    if (!pos) return;
 
-      if (parentId) {
-        const parentPos = positions.get(parentId);
-        if (parentPos) {
-          const dx = pos.x - parentPos.x;
-          const dz = pos.z - parentPos.z;
-          const targetYaw = Math.atan2(dx, dz);
-          const current = groupRef.current.rotation.y;
-          let diff = targetYaw - current;
-          diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-          groupRef.current.rotation.y = current + diff * 0.08;
-        }
+    if (exiting) {
+      if (exitProgressRef.current === 0) exitFromRef.current.copy(group.position);
+      exitProgressRef.current = Math.min(1, exitProgressRef.current + delta / DIFF_TRANSITION_S);
+
+      // Fade out while drifting back to the root (ease-in).
+      const target = positions.get('root');
+      const t = exitProgressRef.current * exitProgressRef.current;
+      group.position.set(
+        exitFromRef.current.x + ((target?.x ?? 0) - exitFromRef.current.x) * t,
+        exitFromRef.current.y + ((target?.y ?? 0) - exitFromRef.current.y) * t,
+        exitFromRef.current.z + ((target?.z ?? 0) - exitFromRef.current.z) * t,
+      );
+      return;
+    }
+
+    if (isFrozen() && syncedRef.current) return;
+
+    group.position.set(pos.x, pos.y, pos.z);
+    syncedRef.current = true;
+
+    if (parentId) {
+      const parentPos = positions.get(parentId);
+      if (parentPos) {
+        const dx = pos.x - parentPos.x;
+        const dz = pos.z - parentPos.z;
+        const targetYaw = Math.atan2(dx, dz);
+        const current = group.rotation.y;
+        let diff = targetYaw - current;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        group.rotation.y = current + diff * 0.08;
       }
     }
   });
@@ -85,9 +126,10 @@ function DynamicConnectionLine({
   isFrozen: () => boolean;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
+  const syncedRef = useRef(false);
 
   useFrame(() => {
-    if (isFrozen()) return;
+    if (isFrozen() && syncedRef.current) return;
     const source = positions.get(sourceId);
     const target = positions.get(targetId);
     if (!source || !target || !meshRef.current) return;
@@ -102,6 +144,7 @@ function DynamicConnectionLine({
     meshRef.current.quaternion.copy(lineQuaternion);
 
     meshRef.current.scale.set(1, distance, 1);
+    syncedRef.current = true;
   });
 
   return (
@@ -195,7 +238,7 @@ function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
 const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
 
 // Progressive reveal tuning: first batch appears immediately, then a new
-// batch every 150ms until all nodes are mounted (~1.35s for ~90 nodes).
+// batch every 300ms until all nodes are mounted (~2.7s for ~90 nodes).
 // Kind reveal priority: structural nodes (groups, packages) appear first,
 // then filesystem folders/files, then config files (smallest/most numerous).
 const KIND_PRIORITY: Record<string, number> = {
@@ -209,7 +252,7 @@ const KIND_PRIORITY: Record<string, number> = {
 
 const REVEAL_INITIAL = 10;
 const REVEAL_BATCH_SIZE = 10;
-const REVEAL_DELAY_MS = 150;
+const REVEAL_DELAY_MS = 300;
 
 // Auto-freeze tuning: physics sleeps once max node velocity stays below
 // SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~1s at 60fps).
@@ -263,27 +306,52 @@ function resolveEffectiveIcons(
   return effective;
 }
 
-export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, ...props }: TreeProps) {
-  const prevDataRef = useRef<Record<string, TechConfig> | null>(null);
+export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, diff = null, ...props }: TreeProps) {
+  const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
+  const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
+  const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);
 
-  // Update prevData ref when data changes
-  useEffect(() => {
-    prevDataRef.current = data;
-  }, [data]);
+  const playback = useDiffPlayback({ active: diff !== null, addedIds, removedIds });
 
-  const nodes = useMemo(() => {
-    const map = new Map<string, ForceNodeData>();
-    for (const [name, config] of Object.entries(data)) {
-      map.set(name, { id: name, label: config.label, kind: config.kind, yTarget: config.yTarget });
+  const addedSet = useMemo(() => new Set(addedIds), [addedIds]);
+  const removedSet = useMemo(() => new Set(removedIds), [removedIds]);
+  const enteredSet = useMemo(() => new Set(playback.entered), [playback.entered]);
+  const exitingSet = useMemo(() => new Set(playback.exiting), [playback.exiting]);
+  const goneSet = useMemo(() => new Set(playback.gone), [playback.gone]);
+
+  // Current data + the base-only nodes that are still visible. Once a ghost
+  // finishes its exit it leaves the layout, so the rest of the tree closes the
+  // gap during the final re-settle.
+  const layoutData = useMemo(() => {
+    if (!diff || removedIds.length === 0) return data;
+    const merged: Record<string, TechConfig> = { ...data };
+    for (const id of removedIds) {
+      if (goneSet.has(id)) continue;
+      const config = diff.base[id];
+      if (config) merged[id] = config;
     }
-    return map;
-  }, [data]);
+    return merged;
+  }, [data, diff, removedIds, goneSet]);
 
-  const links = useMemo(() => buildLinks(data), [data]);
+  const links = useMemo(() => buildLinks(layoutData), [layoutData]);
 
   const parentOf = useMemo(() => buildParentMap(links), [links]);
 
-  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, data), [parentOf, data]);
+  const nodes = useMemo(() => {
+    const map = new Map<string, ForceNodeData>();
+    for (const [name, config] of Object.entries(layoutData)) {
+      map.set(name, {
+        id: name,
+        label: config.label,
+        kind: config.kind,
+        yTarget: config.yTarget,
+        parentId: parentOf.get(name),
+      });
+    }
+    return map;
+  }, [layoutData, parentOf]);
+
+  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, layoutData), [parentOf, layoutData]);
 
   const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
     repulsionStrength: 40,
@@ -296,12 +364,31 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
   // Register unfreeze so Scene's OrbitControls can wake physics on interaction
   useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
 
+  // A new diff must re-accommodate the whole tree: a diff can add or drop a lot
+  // of nodes, and we cannot know beforehand how much the layout changes. Wake
+  // the simulation; the auto-freeze below keeps it awake until the playback is
+  // over AND the last node has settled.
+  const diffKey = diff?.baseRef ?? '';
+  useEffect(() => {
+    if (diffKey) unfreeze();
+  }, [diffKey, unfreeze]);
+
+  const playbackActiveRef = useRef(playback.active);
+  playbackActiveRef.current = playback.active;
+
   // Auto-freeze physics once the layout settles (max velocity below epsilon
   // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
   const settleCounterRef = useRef(0);
   useFrame((_, delta) => {
     if (isFrozen()) return;
     update(delta);
+
+    // Never freeze mid-playback: wait for the last stagger to fire and the
+    // last node to find its place.
+    if (playbackActiveRef.current) {
+      settleCounterRef.current = 0;
+      return;
+    }
 
     let maxSpeed = 0;
     velocities.forEach((vel) => {
@@ -329,26 +416,70 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
     [nodes],
   );
 
-  // Diff state: track which nodes are added/removed/unchanged between data updates
-  const diffState = useMemo(() => {
-    const prev = prevDataRef.current || {};
-    const next = data;
-    const added = new Set(Object.keys(next).filter((k) => !Object.keys(prev).includes(k)));
-    const removed = new Set(Object.keys(prev).filter((k) => !Object.keys(next).includes(k)));
-    const unchanged = new Set(Object.keys(next).filter((k) => Object.keys(prev).includes(k)));
-    return { added, removed, unchanged };
-  }, [data]);
+  // Nodes that must not render yet: added ones waiting for their turn, and
+  // removed ones whose exit animation already finished.
+  const hidden = useMemo(() => {
+    const set = new Set<string>();
+    if (!diffResult) return set;
+    for (const id of addedIds) {
+      if (!enteredSet.has(id)) set.add(id);
+    }
+    for (const id of playback.gone) set.add(id);
+    return set;
+  }, [diffResult, addedIds, enteredSet, playback.gone]);
+
+  const renderNodes = useMemo(() => nodesArray.filter((node) => !hidden.has(node.id)), [nodesArray, hidden]);
+
+  // Exiting nodes detach from the tree before drifting to the root, so a link
+  // is never drawn to a position the node no longer occupies.
+  const renderLinks = useMemo(
+    () =>
+      links.filter(
+        (link) =>
+          !hidden.has(link.source) &&
+          !hidden.has(link.target) &&
+          !exitingSet.has(link.source) &&
+          !exitingSet.has(link.target),
+      ),
+    [links, hidden, exitingSet],
+  );
 
   // Reveal nodes progressively in batches to spread the cost of mounting
-  // Text/SVG-heavy atoms over time instead of all at once at startup.
+  // Text/SVG-heavy atoms over time instead of all at once at startup. During a
+  // diff the playback owns the choreography, so reveal everything.
+  const revealAll = diff !== null;
   const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
-  const visibleNodes = useMemo(() => nodesArray.slice(0, revealedCount), [nodesArray, revealedCount]);
-  // Only draw links once BOTH endpoints are revealed (no dangling lines)
-  const revealedSet = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
-  const visibleLinks = useMemo(
-    () => links.filter((l) => revealedSet.has(l.source) && revealedSet.has(l.target)),
-    [links, revealedSet],
+  const revealedIds = useMemo(() => {
+    if (revealAll) return null;
+    return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
+  }, [revealAll, nodesArray, revealedCount]);
+
+  const visibleNodes = useMemo(
+    () => (revealedIds ? renderNodes.filter((node) => revealedIds.has(node.id)) : renderNodes),
+    [renderNodes, revealedIds],
   );
+
+  const visibleLinks = useMemo(
+    () =>
+      revealedIds
+        ? renderLinks.filter((link) => revealedIds.has(link.source) && revealedIds.has(link.target))
+        : renderLinks,
+    [renderLinks, revealedIds],
+  );
+
+  const enteredAddedIds = useMemo(() => addedIds.filter((id) => enteredSet.has(id)), [addedIds, enteredSet]);
+
+  // Halos only while the ghost still exists in the layout.
+  const exitingVisibleIds = useMemo(
+    () => playback.exiting.filter((id) => !goneSet.has(id)),
+    [playback.exiting, goneSet],
+  );
+
+  const nodeScales = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const [id, config] of Object.entries(layoutData)) map.set(id, config.scale ?? 1);
+    return map;
+  }, [layoutData]);
 
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
@@ -363,11 +494,13 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
       ))}
 
       {visibleNodes.map((node) => {
-        const config = data[node.id];
+        const config = layoutData[node.id];
         if (!config) return null;
         const iconKey = effectiveIcons.get(node.id);
         const Icon = iconKey ? iconRegistry[iconKey] : undefined;
         const BadgeIcon = config.badge ? iconRegistry[config.badge] : undefined;
+        const isAdded = addedSet.has(node.id);
+        const isRemoved = removedSet.has(node.id);
 
         return (
           <PhysicsNode
@@ -376,6 +509,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
             parentId={parentOf.get(node.id)}
             positions={positions}
             isFrozen={isFrozen}
+            exiting={exitingSet.has(node.id)}
           >
             <NodeAtom
               label={config.label}
@@ -385,13 +519,33 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, .
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
               BadgeIcon={BadgeIcon}
-              diffState={
-                diffState.added.has(node.id) ? 'added' : diffState.removed.has(node.id) ? 'removed' : 'unchanged'
-              }
+              diffState={isAdded ? 'added' : isRemoved ? 'removed' : 'unchanged'}
+              entering={isAdded}
+              exiting={exitingSet.has(node.id)}
             />
           </PhysicsNode>
         );
       })}
+
+      {enteredAddedIds.length > 0 && (
+        <DiffHalos
+          ids={enteredAddedIds}
+          color='#34d399'
+          positions={positions}
+          scales={nodeScales}
+          isFrozen={isFrozen}
+        />
+      )}
+
+      {exitingVisibleIds.length > 0 && (
+        <DiffHalos
+          ids={exitingVisibleIds}
+          color='#f87171'
+          positions={positions}
+          scales={nodeScales}
+          isFrozen={isFrozen}
+        />
+      )}
     </group>
   );
 }
