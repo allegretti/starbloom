@@ -16,13 +16,23 @@ export const InstructionsWrapper = styled.div`
     font-size: 1rem;
     line-height: 1.5rem;
   }
-  top: 4rem;
+  /* Sits below the persistent <AppHeader> (56px tall). */
+  top: calc(56px + 1rem);
   left: 50%;
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
-    skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-  --tw-translate-x: -50%;
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x))
-    skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+  transform: translateX(-50%);
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+
+  &[data-done='true'] {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 export const InstructionsChildrenWrapper = styled.p`

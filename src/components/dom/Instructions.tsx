@@ -4,53 +4,90 @@ import {
   InstructionsContentWrapper,
   InstructionsHighlight,
 } from '@/components/dom/Instructions.style';
-import { ReactNode, Fragment } from 'react';
+import { ReactNode, Fragment, useEffect, useState } from 'react';
 import { useInteractions } from '@/context/InteractionContext';
-import { BranchSelector } from '@/components/dom/BranchSelector';
 
 interface InstructionsProps {
   children: ReactNode;
 }
 
+interface Hint {
+  key: string;
+  content: ReactNode;
+}
+
+/** Grace period that lets the fade-out transition run before unmounting. */
+const DISMISS_MS = 220;
+
+/**
+ * Transient onboarding card.
+ *
+ * Shows the intro copy plus one hint per interaction the user has not
+ * performed yet. Once every hint is done the whole card fades out and
+ * unmounts — an empty, click-blocking card must never be left behind.
+ *
+ * Persistent chrome (branch/diff selectors) does NOT live here; it belongs to
+ * <AppHeader>.
+ */
 export default function Instructions({ children }: InstructionsProps) {
   const { rotated, zoomed, moved } = useInteractions();
+  const [dismissed, setDismissed] = useState(false);
 
-  const hints: ReactNode[] = [];
+  const hints: Hint[] = [];
   if (!rotated) {
-    hints.push(
-      <Fragment key='rotate'>
-        To <InstructionsHighlight>rotate</InstructionsHighlight>, <strong>drag</strong> with mouse.
-      </Fragment>,
-    );
+    hints.push({
+      key: 'rotate',
+      content: (
+        <Fragment>
+          To <InstructionsHighlight>rotate</InstructionsHighlight>, <strong>drag</strong> with mouse.
+        </Fragment>
+      ),
+    });
   }
   if (!zoomed) {
-    hints.push(
-      <Fragment key='zoom'>
-        Use scroll to <InstructionsHighlight>zoom</InstructionsHighlight>.
-      </Fragment>,
-    );
+    hints.push({
+      key: 'zoom',
+      content: (
+        <Fragment>
+          Use scroll to <InstructionsHighlight>zoom</InstructionsHighlight>.
+        </Fragment>
+      ),
+    });
   }
   if (!moved) {
-    hints.push(
-      <Fragment key='move'>
-        Press <strong>Shift</strong> key <InstructionsHighlight>to move</InstructionsHighlight>.
-      </Fragment>,
-    );
+    hints.push({
+      key: 'move',
+      content: (
+        <Fragment>
+          Press <strong>Shift</strong> key <InstructionsHighlight>to move</InstructionsHighlight>.
+        </Fragment>
+      ),
+    });
   }
 
-  if (hints.length === 0 && !BranchSelector) return null;
+  const done = hints.length === 0;
+
+  useEffect(() => {
+    if (!done) {
+      setDismissed(false);
+      return;
+    }
+    const timer = setTimeout(() => setDismissed(true), DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [done]);
+
+  if (dismissed) return null;
 
   return (
-    <InstructionsWrapper style={{ maxWidth: 'calc(100% - 28px)' }}>
-      {!rotated && !zoomed && !moved && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
+    <InstructionsWrapper data-done={done} style={{ maxWidth: 'calc(100% - 28px)' }}>
+      {!done && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
       <InstructionsContentWrapper>
         {hints.map((hint, index) => (
-          <Fragment key={index}>
+          <Fragment key={hint.key}>
             {index > 0 && <br />}
-            {hint}
+            {hint.content}
           </Fragment>
         ))}
-        <BranchSelector />
       </InstructionsContentWrapper>
     </InstructionsWrapper>
   );
