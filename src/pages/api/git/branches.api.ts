@@ -1,27 +1,14 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { execSync } from 'node:child_process';
+import { listBranches } from '../../../../server/git.mjs';
+import { ApiError, toApiError } from '@/lib/apiError';
 
-export type BranchesResponse = {
-  local: string[];
-  remote: string[];
-};
+export type BranchesResponse = { local: string[]; remote: string[] } | ApiError;
 
-export default function handler(req: NextApiRequest, res: NextApiResponse<BranchesResponse>) {
+export default async function handler(_req: NextApiRequest, res: NextApiResponse<BranchesResponse>) {
   try {
-    const output = execSync('git -C ' + process.cwd() + ' branch -a', { encoding: 'utf8' });
-    const lines = output.split('\n').filter((l: string) => l.trim());
-    const local: string[] = [];
-    const remote: string[] = [];
-    for (const line of lines) {
-      if (line.startsWith('* ')) {
-        local.push(line.substring(2));
-      } else if (line.startsWith('remotes/')) {
-        remote.push(line.replace('remotes/', ''));
-      }
-    }
-    res.status(200).json({ local, remote });
+    res.status(200).json(await listBranches(process.cwd()));
   } catch (err) {
-    // @ts-ignore - error property not in BranchesResponse type
-    res.status(500).json({ error: err instanceof Error ? err.message : 'failed to get branches' });
+    const { status, body } = toApiError(err, 'failed to get branches');
+    res.status(status).json(body);
   }
 }

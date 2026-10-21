@@ -12,6 +12,11 @@ export interface RunGitOptions {
   env?: Record<string, string>;
 }
 
+export interface BranchLists {
+  local: string[];
+  remote: string[];
+}
+
 export declare const DEFAULT_TIMEOUT_MS: number;
 
 export declare function isSafeRef(ref: unknown): boolean;
@@ -23,3 +28,4 @@ export declare function gitOrNull(
   args: string[],
   options?: RunGitOptions,
 ): Promise<string | null>;
+export declare function listBranches(repoPath: string): Promise<BranchLists>;

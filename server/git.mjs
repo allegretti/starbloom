@@ -102,3 +102,36 @@ export async function gitOrNull(repoPath, args, options) {
     return null;
   }
 }
+
+const HEADS = 'refs/heads/';
+const REMOTES = 'refs/remotes/';
+
+/**
+ * Lists local and remote-tracking branches.
+ *
+ * `git branch -a` indents its output by two spaces, which is why the old parser
+ * matched only the current branch. for-each-ref also reports the object name, so
+ * a symref (refs/remotes/origin/HEAD) can be dropped instead of leaking an
+ * `origin` entry into the list.
+ *
+ * @returns {Promise<{ local: string[], remote: string[] }>}
+ */
+export async function listBranches(repoPath) {
+  const output = await runGit(repoPath, [
+    'for-each-ref',
+    '--format=%(refname) %(symref)',
+    'refs/heads',
+    'refs/remotes',
+  ]);
+
+  const local = [];
+  const remote = [];
+  for (const line of output.split('\n')) {
+    if (!line) continue;
+    const [full = '', symref = ''] = line.split(' ');
+    if (!full || symref) continue;
+    if (full.startsWith(HEADS)) local.push(full.slice(HEADS.length));
+    else if (full.startsWith(REMOTES)) remote.push(full.slice(REMOTES.length));
+  }
+  return { local, remote };
+}

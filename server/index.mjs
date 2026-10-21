@@ -8,7 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
-import { GitError, isSafePath, isSafeRef, runGit } from './git.mjs';
+import { GitError, isSafePath, isSafeRef, listBranches, runGit } from './git.mjs';
 import simpleGit from 'simple-git';
 import { fileURLToPath as fileURLToPath_ } from 'node:url';
 
@@ -78,16 +78,13 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
-  // GET /api/git/branches - list local and remote branches
+  // GET /api/git/branches - list local and remote-tracking branches
   app.get('/api/git/branches', async (_req, res) => {
     try {
-      const git = simpleGit(absProjectPath);
-      const branches = await git.branch(['-a']);
-      const local = branches.branches ? branches.branches : [];
-      const remote = branches.remoteBranches ? branches.remoteBranches : [];
-      res.json({ local, remote });
+      res.json(await listBranches(absProjectPath));
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to get branches' });
+      const code = err instanceof GitError ? err.code : 'GIT';
+      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to get branches', code });
     }
   });
 
