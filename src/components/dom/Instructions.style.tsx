@@ -16,9 +16,9 @@ export const InstructionsWrapper = styled.div`
     font-size: 1rem;
     line-height: 1.5rem;
   }
-  /* Vertically centred in the area below the persistent <AppHeader> (56px
-     tall) and above the canvas, so it never sits under the 3D scene. */
-  top: calc(50% + 28px);
+  /* Vertically centred in the area below the persistent <AppHeader> + <GitToolbar>
+     (100px tall) and above the canvas, so it never sits under the 3D scene. */
+  top: calc(50% + 50px);
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 20;

@@ -12,7 +12,14 @@ interface InteractionContextValue extends InteractionState {
   markInteraction: (type: InteractionType) => void;
 }
 
-const InteractionContext = createContext<InteractionContextValue | null>(null);
+const defaultState: InteractionContextValue = {
+  rotated: false,
+  zoomed: false,
+  moved: false,
+  markInteraction: () => {},
+};
+
+const InteractionContext = createContext<InteractionContextValue>(defaultState);
 
 export function InteractionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<InteractionState>({ rotated: false, zoomed: false, moved: false });
@@ -28,7 +35,5 @@ export function InteractionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useInteractions(): InteractionContextValue {
-  const ctx = useContext(InteractionContext);
-  if (!ctx) throw new Error('useInteractions must be used within an InteractionProvider');
-  return ctx;
+  return useContext(InteractionContext) ?? defaultState;
 }
