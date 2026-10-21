@@ -143,6 +143,12 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **FEAT-10. Radar / Minimap 2D de Navegação Espacial**:
   - Minimap no canto da tela com a visão ortográfica de topo do grafo e a pirâmide de visão da câmera atual.
 
+- [ ] **FEAT-11. Settings Page & Configuration Suite**:
+  - Central de configurações com subpáginas: *Theme* (paleta e cosmos), *Icons/Logos* (estilos 3D), *Animation - Physics* (molas e repulsão), *Animation - Visual/Timing* (delays e transições de diff), *Visualization* (qualidade, labels, sombras, materiais premium e rotações) e *Presets/Reset* (perfis rápidos e localStorage).
+
+- [ ] **FEAT-12. Timeline Page (Evolução Temporal do Repositório)**:
+  - Navegação e visualização da evolução cronológica dos commits do repositório em 3D. (TODO: detalhar tasks).
+
 ---
 
 ### Fase 2 — Git integration (in progress)
