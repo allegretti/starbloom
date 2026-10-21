@@ -6,16 +6,16 @@ export interface GroveDiff {
   added: Set<string>;
   /** Node ids that exist only in the base ref (rendered as ghosts). */
   removed: Set<string>;
+  /** Node ids that exist in both refs but have changed content (hash) or version. */
+  modified: Set<string>;
 }
 
 const hasOwn = (map: Record<string, TechConfig>, id: string) => Object.prototype.hasOwnProperty.call(map, id);
 
 /**
- * Presence diff between two scans.
+ * Visual diff between two scans.
  *
- * Only presence is compared for now: the scan does not carry dependency
- * versions yet, so a "changed" state (same id, different version) is tracked in
- * ROADMAP and intentionally out of scope.
+ * Compares presence (added/removed) as well as content and version modifications.
  */
 export function diffScans(
   base: Record<string, TechConfig>,
@@ -24,13 +24,25 @@ export function diffScans(
 ): GroveDiff {
   const added = new Set<string>();
   const removed = new Set<string>();
+  const modified = new Set<string>();
 
   for (const id of Object.keys(current)) {
-    if (!hasOwn(base, id)) added.add(id);
+    if (!hasOwn(base, id)) {
+      added.add(id);
+    } else {
+      const curItem = current[id];
+      const baseItem = base[id];
+      if (
+        (curItem?.hash && baseItem?.hash && curItem.hash !== baseItem.hash) ||
+        (curItem?.version && baseItem?.version && curItem.version !== baseItem.version)
+      ) {
+        modified.add(id);
+      }
+    }
   }
   for (const id of Object.keys(base)) {
     if (!hasOwn(current, id)) removed.add(id);
   }
 
-  return { baseRef, added, removed };
+  return { baseRef, added, removed, modified };
 }

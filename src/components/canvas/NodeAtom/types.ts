@@ -33,7 +33,7 @@ export interface NodeAtomProps {
   /** Small secondary icon rendered at the top-right of each label plate */
   BadgeIcon?: React.FC<IconComponentProps>;
   badgeScale?: number;
-  diffState?: 'added' | 'removed' | 'unchanged';
+  diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
   /** Diff transition: play the mount (scale/fade in) animation. */
   entering?: boolean;
   /** Diff transition: play the unmount (scale/fade out) animation. */

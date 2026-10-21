@@ -8,4 +8,8 @@ export interface TechConfig {
   yTarget?: number;
   /** Icon key rendered as a small badge over the main icon (e.g. gear on config nodes) */
   badge?: string;
+  /** Dependency version string from package.json (used for diffing) */
+  version?: string;
+  /** Content blob SHA or dirty token (used for diffing) */
+  hash?: string;
 }

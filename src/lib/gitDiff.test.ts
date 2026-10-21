@@ -31,4 +31,21 @@ describe('diffScans', () => {
     const diff = diffScans({}, { toString: n('t') }, 'x');
     expect(Array.from(diff.added)).toEqual(['toString']);
   });
+
+  it('reports modified nodes when hash or version differs', () => {
+    const base: Record<string, TechConfig> = {
+      pkg: { ...n('pkg'), version: '1.0.0' },
+      file: { ...n('file'), hash: 'sha1' },
+      same: { ...n('same'), version: '2.0.0', hash: 'shaX' },
+    };
+    const current: Record<string, TechConfig> = {
+      pkg: { ...n('pkg'), version: '1.1.0' },
+      file: { ...n('file'), hash: 'sha2' },
+      same: { ...n('same'), version: '2.0.0', hash: 'shaX' },
+    };
+    const diff = diffScans(base, current, 'main');
+    expect(Array.from(diff.modified).sort()).toEqual(['file', 'pkg']);
+    expect(diff.added.size).toBe(0);
+    expect(diff.removed.size).toBe(0);
+  });
 });

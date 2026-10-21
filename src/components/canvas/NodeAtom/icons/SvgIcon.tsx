@@ -79,11 +79,7 @@ export const sandwichCircleGeometry = new THREE.CylinderGeometry(
   64,
 );
 
-export const sandwichBoxGeometry = new THREE.BoxGeometry(
-  SANDWICH_BOX_SIZE,
-  SANDWICH_BOX_SIZE,
-  SANDWICH_BOX_HEIGHT,
-);
+export const sandwichBoxGeometry = new THREE.BoxGeometry(SANDWICH_BOX_SIZE, SANDWICH_BOX_SIZE, SANDWICH_BOX_HEIGHT);
 
 export const sandwichHexGeometry = new THREE.CylinderGeometry(
   SANDWICH_HEX_RADIUS,
@@ -227,11 +223,7 @@ export function SvgIcon({
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         {layers}
-        <mesh
-          rotation={[Math.PI / 2, 0, 0]}
-          geometry={sandwichCircleGeometry}
-          material={sandwichBlackMaterial}
-        />
+        <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichCircleGeometry} material={sandwichBlackMaterial} />
         {backLayers}
       </group>
     );
@@ -252,11 +244,7 @@ export function SvgIcon({
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
         <group rotation={[0, 0, Math.PI / 3]}>
-          <mesh
-            rotation={[Math.PI / 2, 0, 0]}
-            geometry={sandwichHexGeometry}
-            material={sandwichBlackMaterial}
-          />
+          <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichHexGeometry} material={sandwichBlackMaterial} />
         </group>
         <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
       </group>

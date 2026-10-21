@@ -19,6 +19,7 @@ const BURST_MS = 800;
 const DIFF_TEXT_COLOR = {
   added: '#6ee7b7',
   removed: '#fca5a5',
+  modified: '#fcd34d',
 } as const;
 
 export default function NodeAtom({
