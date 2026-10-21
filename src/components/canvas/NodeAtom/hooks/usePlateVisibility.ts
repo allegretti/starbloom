@@ -10,6 +10,22 @@ export interface PlateVisibility {
 }
 
 /**
+ * Switch plate only when the camera clearly crosses the node's local z-plane.
+ * Plates sit at |z| = 1.75, so 0.5 keeps us away from the flicker edge.
+ */
+export const PLANE_MARGIN = 0.5;
+
+/** Hysteresis: keep the current plate until the camera crosses past `margin`. */
+export function selectCloserPlate(
+  current: 'front' | 'back',
+  cameraLocalZ: number,
+  margin: number = PLANE_MARGIN,
+): 'front' | 'back' {
+  if (current === 'front') return cameraLocalZ < -margin ? 'back' : 'front';
+  return cameraLocalZ > margin ? 'front' : 'back';
+}
+
+/**
  * Decide which plate (front/back) is on the camera's side of the node and
  * expose the smoothed opacities as REFS.
  *
@@ -40,10 +56,6 @@ export function usePlateVisibility({ groupRef }: { groupRef: React.RefObject<THR
   const invMatrix = useMemo(() => new THREE.Matrix4(), []);
   const cameraLocal = useMemo(() => new THREE.Vector3(), []);
 
-  // Switch plate only when the camera clearly crosses the node's local z-plane.
-  // Plates sit at |z| = 1.75, so 0.5 keeps us away from the flicker edge.
-  const PLANE_MARGIN = 0.5;
-
   useFrame(({ camera }, delta) => {
     const group = groupRef.current;
     if (!group) return;
@@ -52,13 +64,7 @@ export function usePlateVisibility({ groupRef }: { groupRef: React.RefObject<THR
     invMatrix.copy(group.matrixWorld).invert();
     cameraLocal.copy(camera.position).applyMatrix4(invMatrix);
 
-    if (closerPlateRef.current === 'front') {
-      if (cameraLocal.z < -PLANE_MARGIN) {
-        closerPlateRef.current = 'back';
-      }
-    } else if (cameraLocal.z > PLANE_MARGIN) {
-      closerPlateRef.current = 'front';
-    }
+    closerPlateRef.current = selectCloserPlate(closerPlateRef.current, cameraLocal.z);
 
     targetFrontOpacityRef.current = closerPlateRef.current === 'front' ? 1 : 0;
     targetBackOpacityRef.current = closerPlateRef.current === 'back' ? 1 : 0;
