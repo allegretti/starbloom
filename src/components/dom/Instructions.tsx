@@ -19,6 +19,8 @@ interface Hint {
 
 /** Grace period that lets the fade-out transition run before unmounting. */
 const DISMISS_MS = 220;
+/** Auto-dismiss timeout: card fades out after 10 seconds if not already dismissed. */
+const AUTO_DISMISS_MS = 10000;
 
 /**
  * Transient onboarding card.
@@ -32,7 +34,13 @@ const DISMISS_MS = 220;
  */
 export default function Instructions({ children }: InstructionsProps) {
   const { rotated, zoomed, moved } = useInteractions();
+  const [timedOut, setTimedOut] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTimedOut(true), AUTO_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const hints: Hint[] = [];
   if (!rotated) {
@@ -67,7 +75,7 @@ export default function Instructions({ children }: InstructionsProps) {
   }
 
   const hasInteracted = rotated || zoomed || moved;
-  const done = hints.length === 0;
+  const done = hints.length === 0 || timedOut;
 
   useEffect(() => {
     if (!done) {
@@ -81,11 +89,7 @@ export default function Instructions({ children }: InstructionsProps) {
   if (dismissed) return null;
 
   return (
-    <InstructionsWrapper
-      data-testid='instructions-card'
-      data-done={done}
-      style={{ maxWidth: 'calc(100% - 28px)' }}
-    >
+    <InstructionsWrapper data-testid='instructions-card' data-done={done} style={{ maxWidth: 'calc(100% - 28px)' }}>
       {/* Intro copy stays until the user performs their first interaction. */}
       {!hasInteracted && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
       <InstructionsContentWrapper>

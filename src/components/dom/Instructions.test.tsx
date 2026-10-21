@@ -76,4 +76,24 @@ describe('Instructions', () => {
     });
     expect(screen.queryByTestId('instructions-card')).toBeNull();
   });
+
+  it('auto-dismisses after 10 seconds timeout even without user interactions', () => {
+    setup();
+    expect(card().getAttribute('data-done')).toBe('false');
+
+    act(() => {
+      vi.advanceTimersByTime(9999);
+    });
+    expect(card().getAttribute('data-done')).toBe('false');
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(card().getAttribute('data-done')).toBe('true');
+
+    act(() => {
+      vi.advanceTimersByTime(220);
+    });
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+  });
 });
