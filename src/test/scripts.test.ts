@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { isSameOriginRequest, isJsonRequest } from '../../server/requestGuard.mjs';
+import { isIgnoredPath, parseGitignore, toRegex } from '../../scripts/gitignore.mjs';
+import { CONFIG_FILE_PATTERNS, CONFIG_TECH_ICONS, colorsFor, techIconFor } from '../../scripts/configFilePatterns.mjs';
+import { buildRootTreeFromGitFiles } from '../../scripts/scanProject.mjs';
+
+describe('requestGuard', () => {
+  it('accepts JSON content types only', () => {
+    expect(isJsonRequest({ 'content-type': 'application/json' })).toBe(true);
+    expect(isJsonRequest({ 'content-type': 'Application/JSON; charset=utf-8' })).toBe(true);
+    expect(isJsonRequest({ 'content-type': 'text/plain' })).toBe(false);
+    expect(isJsonRequest({ 'content-type': 'application/x-www-form-urlencoded' })).toBe(false);
+    expect(isJsonRequest({})).toBe(false);
+  });
+
+  it('rejects cross-site fetch metadata', () => {
+    expect(isSameOriginRequest({ 'sec-fetch-site': 'cross-site' })).toBe(false);
+    expect(isSameOriginRequest({ 'sec-fetch-site': 'same-site' })).toBe(false);
+    expect(isSameOriginRequest({ 'sec-fetch-site': 'same-origin' })).toBe(true);
+    expect(isSameOriginRequest({ 'sec-fetch-site': 'none' })).toBe(true);
+  });
+
+  it('checks Origin against Host when present', () => {
+    expect(isSameOriginRequest({})).toBe(true);
+    expect(isSameOriginRequest({ origin: 'http://localhost:3000', host: 'localhost:3000' })).toBe(true);
+    expect(isSameOriginRequest({ origin: 'https://evil.example', host: 'localhost:3000' })).toBe(false);
+    expect(isSameOriginRequest({ origin: 'not a url', host: 'localhost:3000' })).toBe(false);
+  });
+});
+
+describe('gitignore', () => {
+  it('parseGitignore drops comments and blanks', () => {
+    expect(parseGitignore('# c\n\nnode_modules\n  .next  \n')).toEqual(['node_modules', '.next']);
+  });
+
+  it('toRegex escapes dots and expands *', () => {
+    expect(toRegex('*.log').test('a.log')).toBe(true);
+    expect(toRegex('*.log').test('a-log')).toBe(false);
+  });
+
+  it('matches basenames and ancestor segments', () => {
+    const p = ['node_modules', '*.log'];
+    expect(isIgnoredPath('node_modules', p)).toBe(true);
+    expect(isIgnoredPath('src/node_modules/x.js', p)).toBe(true);
+    expect(isIgnoredPath('logs/app.log', p)).toBe(true);
+    expect(isIgnoredPath('src/index.ts', p)).toBe(false);
+  });
+
+  it('matches patterns with a slash against the root-relative path', () => {
+    expect(isIgnoredPath('docs/build', ['/docs/build/'])).toBe(true);
+    expect(isIgnoredPath('other/docs/build', ['docs/build'])).toBe(false);
+  });
+
+  it('ignores negations', () => {
+    expect(isIgnoredPath('keep.log', ['!keep.log'])).toBe(false);
+  });
+});
+
+describe('configFilePatterns', () => {
+  it('has unique patterns', () => {
+    expect(new Set(CONFIG_FILE_PATTERNS).size).toBe(CONFIG_FILE_PATTERNS.length);
+  });
+
+  it('every dedicated tech icon belongs to a known pattern', () => {
+    for (const pattern of Object.keys(CONFIG_TECH_ICONS)) {
+      expect(CONFIG_FILE_PATTERNS).toContain(pattern);
+    }
+  });
+
+  it('techIconFor returns the icon or null', () => {
+    expect(techIconFor('jest.config.js')).toBe('jest');
+    expect(techIconFor('.npmrc')).toBeNull();
+  });
+
+  it('colorsFor returns a pair, with a fallback', () => {
+    expect(colorsFor('tsconfig.json')).toEqual({ color: '#3178C6', textBgColor: '#245A94' });
+    expect(colorsFor('unknown.cfg')).toEqual({ color: '#9AA7B8', textBgColor: '#6E7A8A' });
+  });
+});
+
+describe('buildRootTreeFromGitFiles', () => {
+  it('builds folders, nested folders and files', () => {
+    const tree = buildRootTreeFromGitFiles(['README.md', 'src/index.ts', 'src/lib/a.ts']);
+    expect(tree['README.md']).toMatchObject({ kind: 'file', label: 'README.md' });
+    expect(tree['src']).toMatchObject({ kind: 'folder', scale: 0.8 });
+    expect(tree['lib']).toMatchObject({ kind: 'folder', scale: 0.6 });
+    expect(tree['src/lib/a.ts']).toMatchObject({ kind: 'file', label: 'a.ts' });
+  });
+
+  it('excludes package.json by basename at any depth', () => {
+    const tree = buildRootTreeFromGitFiles([
+      'package.json',
+      'packages/a/package.json',
+      'docs/PACKAGE_JSON_ICON_DESIGN.md',
+      'docs/keep.md',
+    ]);
+    expect(Object.keys(tree)).not.toContain('package.json');
+    expect(Object.keys(tree)).not.toContain('packages/a/package.json');
+    expect(Object.keys(tree)).not.toContain('docs/PACKAGE_JSON_ICON_DESIGN.md');
+    expect(Object.keys(tree)).toContain('docs/keep.md');
+  });
+});

@@ -272,7 +272,7 @@ if (isMainModule) {
  * Takes the flat list of file paths from git ls-tree and builds a hierarchical
  * structure matching what scanRootTree produces (folders with children + loose files).
  */
-function buildRootTreeFromGitFiles(trackedFiles) {
+export function buildRootTreeFromGitFiles(trackedFiles) {
   const FOLDER = {
     icon: 'folder',
     color: '#E3A857',
