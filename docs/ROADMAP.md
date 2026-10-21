@@ -101,6 +101,7 @@ Proved the visualization works on real projects (not just a mock).
     - **Nós Adicionados (`added`)**: Halos verdes esmeralda intensos com pulso suave, entrada em cascata escalonada e micro-partículas luminosas (`Sparkles`).
     - **Nós Removidos (`removed`)**: Renderização de nós "fantasma" com textura aramada/translúcida em tom carmesim e desintegração gradual.
     - **Nós Modificados (`modified`)**: Halo dourado/âmbar pulsante com anéis orbitais acelerados e badge visual de alteração (`~`).
+    - **Diff Isolation (Task 3.3.1)**: Desaparecimento de nós inalterados com animação de deslizamento até o nó pai e fade-out, reorganizando o grafo fisicamente apenas com arquivos modificados, criados ou removidos.
     - **Conexões Dinâmicas**: Linhas de conexão que unem nós alterados recebem pulso ou gradiente de destaque.
 
 - [x] **FEAT-4. Status Bar & Controle Interativo de Zoom (Footer Fixo)**:
