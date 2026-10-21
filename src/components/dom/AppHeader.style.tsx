@@ -57,6 +57,85 @@ export const HeaderActions = styled.div`
   pointer-events: auto;
 `;
 
+export const NavContainer = styled.nav`
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
+
+  @media (max-width: 520px) {
+    gap: 2px;
+    padding: 2px;
+  }
+`;
+
+export const NavItem = styled.a<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  color: ${({ $active }) => ($active ? '#ffffff' : 'rgba(255, 255, 255, 0.62)')};
+  background-color: ${({ $active }) => ($active ? 'rgba(255, 255, 255, 0.12)' : 'transparent')};
+  box-shadow: ${({ $active }) =>
+    $active ? '0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16)' : 'none'};
+
+  &:hover {
+    color: #ffffff;
+    background-color: ${({ $active }) => ($active ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.06)')};
+  }
+
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 520px) {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    gap: 4px;
+  }
+`;
+
+export const ActivePip = styled.span`
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #34d399;
+  box-shadow: 0 0 6px #34d399;
+  flex-shrink: 0;
+`;
+
+export const HeaderRight = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: auto;
+`;
+
+export const VersionBadge = styled.span`
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.4);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+
+  @media (max-width: 680px) {
+    display: none;
+  }
+`;
+
 export const ControlGroup = styled.div`
   display: flex;
   align-items: center;
@@ -170,8 +249,8 @@ export const FetchButton = styled.button`
   }
 `;
 
-export const DiffBadge = styled.span<{ $tone: 'added' | 'removed' }>`
+export const DiffBadge = styled.span<{ $tone: 'added' | 'removed' | 'modified' }>`
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
-  color: ${({ $tone }) => ($tone === 'added' ? '#34d399' : '#f87171')};
+  color: ${({ $tone }) => ($tone === 'added' ? '#34d399' : $tone === 'removed' ? '#f87171' : '#fbbf24')};
 `;

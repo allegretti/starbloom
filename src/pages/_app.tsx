@@ -4,6 +4,7 @@ import { AppProps } from 'next/app';
 import Header from '@/config';
 import Layout from '@/components/dom/Layout';
 import { AppHeader } from '@/components/dom/AppHeader';
+import { GitToolbar } from '@/components/dom/GitToolbar';
 import { InteractionProvider } from '@/context/InteractionContext';
 import '@/styles/index.css';
 
@@ -83,6 +84,7 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
           )}
         </Layout>
         <AppHeader />
+        <GitToolbar />
       </InteractionProvider>
     </>
   );
