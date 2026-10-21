@@ -22,7 +22,7 @@ const setup = () =>
     </InteractionProvider>,
   );
 
-const card = () => screen.getByText('intro copy').parentElement as HTMLElement;
+const card = () => screen.getByTestId('instructions-card');
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -32,19 +32,24 @@ afterEach(() => {
 });
 
 describe('Instructions', () => {
-  it('shows one hint per pending interaction', () => {
+  it('shows intro copy and one hint per pending interaction initially', () => {
     setup();
+    expect(screen.getByText('intro copy')).toBeTruthy();
     expect(screen.getByText('rotate', { selector: 'span' })).toBeTruthy();
     expect(screen.getByText('zoom', { selector: 'span' })).toBeTruthy();
     expect(screen.getByText('to move', { selector: 'span' })).toBeTruthy();
     expect(card().getAttribute('data-done')).toBe('false');
   });
 
-  it('removes a hint once that interaction happened', () => {
+  it('removes the intro copy and that specific hint once an interaction happened', () => {
     setup();
+    expect(screen.getByText('intro copy')).toBeTruthy();
+
     fireEvent.click(screen.getByText('zoom', { selector: 'button' }));
     expect(screen.queryByText('zoom', { selector: 'span' })).toBeNull();
     expect(screen.getByText('rotate', { selector: 'span' })).toBeTruthy();
+    // Intro copy should now be removed upon interaction
+    expect(screen.queryByText('intro copy')).toBeNull();
   });
 
   it('marks done, then unmounts after the 220ms fade', () => {
@@ -57,11 +62,11 @@ describe('Instructions', () => {
     act(() => {
       vi.advanceTimersByTime(219);
     });
-    expect(screen.queryByText('intro copy')).not.toBeNull();
+    expect(screen.queryByTestId('instructions-card')).not.toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(screen.queryByText('intro copy')).toBeNull();
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
   });
 });

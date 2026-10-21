@@ -65,6 +65,7 @@ export default function Instructions({ children }: InstructionsProps) {
     });
   }
 
+  const hasInteracted = rotated || zoomed || moved;
   const done = hints.length === 0;
 
   useEffect(() => {
@@ -79,15 +80,16 @@ export default function Instructions({ children }: InstructionsProps) {
   if (dismissed) return null;
 
   return (
-    <InstructionsWrapper data-done={done} style={{ maxWidth: 'calc(100% - 28px)' }}>
-      {/* The intro stays for the whole life of the card, including the fade. */}
-      <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>
+    <InstructionsWrapper
+      data-testid='instructions-card'
+      data-done={done}
+      style={{ maxWidth: 'calc(100% - 28px)' }}
+    >
+      {/* Intro copy stays until the user performs their first interaction. */}
+      {!hasInteracted && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
       <InstructionsContentWrapper>
-        {hints.map((hint, index) => (
-          <Fragment key={hint.key}>
-            {index > 0 && <br />}
-            {hint.content}
-          </Fragment>
+        {hints.map((hint) => (
+          <Fragment key={hint.key}>{hint.content}</Fragment>
         ))}
       </InstructionsContentWrapper>
     </InstructionsWrapper>

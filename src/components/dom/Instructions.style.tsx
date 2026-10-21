@@ -39,14 +39,28 @@ export const InstructionsWrapper = styled.div`
 
 export const InstructionsChildrenWrapper = styled.p`
   display: none;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
   @media (min-width: 768px) {
     display: block;
+  }
+
+  a {
+    color: #60a5fa;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color 150ms ease;
+
+    &:hover {
+      color: #93c5fd;
+    }
   }
 `;
 
 export const InstructionsContentWrapper = styled.div`
   letter-spacing: 0.05em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 `;
 
 export const InstructionsHighlight = styled.span`
