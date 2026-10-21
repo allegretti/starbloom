@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Sparkles, Text, Box } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, ThreeEvent } from '@react-three/fiber';
 
 import { Plate } from './parts';
 import { DefaultIcon } from './icons';
@@ -200,7 +200,27 @@ export default function NodeAtom({
       false,
     );
   };
-  const handleClick = () => onClickHandler();
+  const handleClick = (e?: ThreeEvent<MouseEvent>) => {
+    // 1. Ignora cliques com coordenadas dentro da largura do painel de settings
+    if (typeof window !== 'undefined') {
+      const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
+      const settingsWidth = parseFloat(settingsWidthStr) || 0;
+      const clientX = e?.clientX ?? (e?.nativeEvent as MouseEvent)?.clientX;
+      if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
+        return;
+      }
+    }
+    // 2. Ignora cliques originados em elementos interativos HTML do DOM
+    const nativeTarget = (e?.nativeEvent as MouseEvent)?.target as HTMLElement | null;
+    if (
+      nativeTarget?.closest?.(
+        'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
+      )
+    ) {
+      return;
+    }
+    onClickHandler(e);
+  };
 
   // Use typed position to avoid TypeScript error
   const iconPosition: [number, number, number] = [0, 0, 0];

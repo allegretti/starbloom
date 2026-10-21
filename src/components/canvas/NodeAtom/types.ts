@@ -12,11 +12,13 @@ export interface IconAnimationConfig {
   duration?: number;
 }
 
+import { ThreeEvent } from '@react-three/fiber';
+
 export interface IconComponentProps {
   theme: ColorTheme;
   position?: [number, number, number];
   scale?: number;
-  onClick: () => void;
+  onClick: (event?: ThreeEvent<MouseEvent>) => void;
   animation?: IconAnimationConfig;
   hovered?: boolean;
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
@@ -29,7 +31,7 @@ export interface NodeAtomProps {
   theme?: ColorTheme;
   position?: [number, number, number];
   scale?: number;
-  onClickHandler: () => void;
+  onClickHandler: (event?: ThreeEvent<MouseEvent>) => void;
   primaryColor?: string;
   textBgColor?: string;
   Icon?: React.FC<IconComponentProps>;

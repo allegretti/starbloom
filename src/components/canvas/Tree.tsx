@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 'react';
-import { useFrame, useThree, GroupProps } from '@react-three/fiber';
+import { useFrame, useThree, GroupProps, ThreeEvent } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
 import { registerUnfreeze, setProgrammaticCamera } from './physicsControl';
@@ -214,7 +214,25 @@ export default function Tree({
     [selectedNodeId, onNodeSelect],
   );
 
-  const handleAtomClick = (nodeId: string) => {
+  const handleAtomClick = (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
+    // 1. Ignora cliques com coordenadas na faixa do painel de settings à direita
+    if (typeof window !== 'undefined') {
+      const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
+      const settingsWidth = parseFloat(settingsWidthStr) || 0;
+      const clientX = event?.clientX ?? (event?.nativeEvent as MouseEvent)?.clientX;
+      if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
+        return;
+      }
+    }
+    // 2. Ignora cliques com target sobreposto em botões, links, abas ou painéis DOM
+    const nativeTarget = (event?.nativeEvent as MouseEvent)?.target as HTMLElement | null;
+    if (
+      nativeTarget?.closest?.(
+        'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
+      )
+    ) {
+      return;
+    }
     const nextId = selectedId === nodeId ? null : nodeId;
     handleSelect(nextId);
     onNodeClick?.(nodeId);
@@ -896,7 +914,7 @@ export default function Tree({
             <NodeAtom
               label={config.label}
               scale={config.scale ?? 1}
-              onClickHandler={() => handleAtomClick(node.id)}
+              onClickHandler={(event) => handleAtomClick(node.id, event)}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
