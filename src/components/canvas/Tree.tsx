@@ -111,16 +111,27 @@ const lineMidPoint = new THREE.Vector3();
 const lineUp = new THREE.Vector3(0, 1, 0);
 const lineQuaternion = new THREE.Quaternion();
 
-function DynamicConnectionLine({
+// Shared module-level geometries and materials for connection lines to avoid
+// redundant allocations and keep draw calls minimal across ~90 links.
+export const defaultCylinderGeometry = new THREE.CylinderGeometry(0.04, 0.04, 1, 8, 1, true);
+export const highlightedCylinderGeometry = new THREE.CylinderGeometry(0.055, 0.055, 1, 8, 1, true);
+
+export const defaultLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
+export const addedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.75 });
+export const modifiedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.75 });
+
+export function DynamicConnectionLine({
   sourceId,
   targetId,
   positions,
   isFrozen,
+  diffState = 'default',
 }: {
   sourceId: string;
   targetId: string;
   positions: Map<string, THREE.Vector3>;
   isFrozen: () => boolean;
+  diffState?: 'added' | 'modified' | 'default';
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const syncedRef = useRef(false);
@@ -144,12 +155,11 @@ function DynamicConnectionLine({
     syncedRef.current = true;
   });
 
-  return (
-    <mesh ref={meshRef}>
-      <cylinderGeometry args={[0.04, 0.04, 1, 8, 1, true]} />
-      <meshBasicMaterial color='white' transparent opacity={0.4} />
-    </mesh>
-  );
+  const geometry = diffState !== 'default' ? highlightedCylinderGeometry : defaultCylinderGeometry;
+  const material =
+    diffState === 'added' ? addedLinkMaterial : diffState === 'modified' ? modifiedLinkMaterial : defaultLinkMaterial;
+
+  return <mesh ref={meshRef} geometry={geometry} material={material} />;
 }
 
 // Progressive reveal tuning: first batch appears immediately, then a new
@@ -624,15 +634,22 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
 
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>
-      {visibleLinks.map((link) => (
-        <DynamicConnectionLine
-          key={`link-${link.source}-${link.target}`}
-          sourceId={link.source}
-          targetId={link.target}
-          positions={positions}
-          isFrozen={isFrozen}
-        />
-      ))}
+      {visibleLinks.map((link) => {
+        const isAddedLink = addedSet.has(link.target);
+        const isModifiedLink = modifiedSet.has(link.target);
+        const diffState = isAddedLink ? 'added' : isModifiedLink ? 'modified' : 'default';
+
+        return (
+          <DynamicConnectionLine
+            key={`link-${link.source}-${link.target}`}
+            sourceId={link.source}
+            targetId={link.target}
+            positions={positions}
+            isFrozen={isFrozen}
+            diffState={diffState}
+          />
+        );
+      })}
 
       {visibleNodes.map((node) => {
         const config = rawLayoutData[node.id];
