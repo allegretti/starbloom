@@ -328,7 +328,16 @@ export default function Tree({
     return map;
   }, [rawLayoutData, parentOf]);
 
-  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, rawLayoutData), [parentOf, rawLayoutData]);
+  const effectiveIcons = useMemo(() => {
+    if (settings.iconInheritance === false) {
+      const directMap = new Map<string, string | null>();
+      for (const [id, cfg] of Object.entries(rawLayoutData)) {
+        directMap.set(id, cfg.icon ?? null);
+      }
+      return directMap;
+    }
+    return resolveEffectiveIcons(parentOf, rawLayoutData);
+  }, [parentOf, rawLayoutData, settings.iconInheritance]);
 
   const nodesArray = useMemo(
     () =>

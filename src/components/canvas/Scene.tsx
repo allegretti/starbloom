@@ -6,9 +6,68 @@ import * as THREE from 'three';
 
 import Camera from './Camera';
 import { useInteractions } from '@/context/InteractionContext';
-import { useSettings } from '@/context/SettingsContext';
+import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
 import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
+
+export interface ThemeVisualConfig {
+  bg: string;
+  ambient: string;
+  ambientIntensity: number;
+  dirLight: string;
+  dirLightIntensity: number;
+  point1: string;
+  point1Intensity: number;
+  point2: string;
+  point2Intensity: number;
+}
+
+export const THEME_CONFIGS: Record<ThemePreset, ThemeVisualConfig> = {
+  'deep-space': {
+    bg: '#070a18',
+    ambient: '#7dd3fc',
+    ambientIntensity: 0.16,
+    dirLight: '#ffffff',
+    dirLightIntensity: 0.5,
+    point1: '#38bdf8',
+    point1Intensity: 0.45,
+    point2: '#1e40af',
+    point2Intensity: 0.3,
+  },
+  obsidian: {
+    bg: '#000000',
+    ambient: '#ffffff',
+    ambientIntensity: 0.08,
+    dirLight: '#f8fafc',
+    dirLightIntensity: 0.65,
+    point1: '#ffffff',
+    point1Intensity: 0.45,
+    point2: '#475569',
+    point2Intensity: 0.2,
+  },
+  'midnight-emerald': {
+    bg: '#021a12',
+    ambient: '#34d399',
+    ambientIntensity: 0.24,
+    dirLight: '#6ee7b7',
+    dirLightIntensity: 0.55,
+    point1: '#10b981',
+    point1Intensity: 0.55,
+    point2: '#047857',
+    point2Intensity: 0.35,
+  },
+  'minimal-slate': {
+    bg: '#0f172a',
+    ambient: '#cbd5e1',
+    ambientIntensity: 0.32,
+    dirLight: '#f1f5f9',
+    dirLightIntensity: 0.7,
+    point1: '#94a3b8',
+    point1Intensity: 0.4,
+    point2: '#475569',
+    point2Intensity: 0.25,
+  },
+};
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 
@@ -46,7 +105,8 @@ function writeSnapshot(controls: OrbitControlsRef, out: ControlsSnapshot): void 
 }
 
 export default function Scene({ children, ...props }: SceneProps) {
-  const { settings } = useSettings();
+  const settingsCtx = useSettings();
+  const { settings } = settingsCtx;
   const controlsRef = useRef<OrbitControlsRef>(null);
   // Two persistent buffers, swapped on every change, so comparing the current
   // snapshot against the previous one never allocates.
@@ -169,6 +229,15 @@ export default function Scene({ children, ...props }: SceneProps) {
     hasPrevRef.current = true;
   };
 
+  const currentTheme = THEME_CONFIGS[settings.themePreset] ?? THEME_CONFIGS['deep-space'];
+
+  // Sincroniza variável CSS global com a cor de fundo do tema
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--grove-theme-bg', currentTheme.bg);
+    }
+  }, [currentTheme.bg]);
+
   return (
     // Shadow maps are intentionally disabled: no lights cast shadows in the grove,
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
@@ -184,11 +253,16 @@ export default function Scene({ children, ...props }: SceneProps) {
         ...((props['style'] as React.CSSProperties) || {}),
       }}
     >
+      <color attach='background' args={[currentTheme.bg]} />
       <Camera {...props} fov={settings.cameraFov} />
-      <directionalLight intensity={0.5} position={[5, 10, 5]} />
-      <ambientLight intensity={0.1} />
-      <pointLight position={[10, 10, 10]} intensity={0.3} />
-      <pointLight position={[-10, 10, -10]} intensity={0.2} />
+      <directionalLight
+        color={currentTheme.dirLight}
+        intensity={currentTheme.dirLightIntensity}
+        position={[5, 10, 5]}
+      />
+      <ambientLight color={currentTheme.ambient} intensity={currentTheme.ambientIntensity} />
+      <pointLight position={[10, 10, 10]} color={currentTheme.point1} intensity={currentTheme.point1Intensity} />
+      <pointLight position={[-10, 10, -10]} color={currentTheme.point2} intensity={currentTheme.point2Intensity} />
       <Preload all />
       <OrbitControls makeDefault ref={controlsRef} onChange={handleOrbitChange} />
       {settings.starCount > 0 && (
@@ -202,7 +276,7 @@ export default function Scene({ children, ...props }: SceneProps) {
           speed={settings.starSpeed}
         />
       )}
-      {children}
+      <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>
     </Canvas>
   );
 }

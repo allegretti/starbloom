@@ -9,7 +9,8 @@ export const LayoutStyle = styled.div`
   height: 100vh;
   overflow: hidden;
   --tw-bg-opacity: 1;
-  background-color: rgb(24 24 27 / var(--tw-bg-opacity));
+  background-color: var(--grove-theme-bg, rgb(24 24 27 / var(--tw-bg-opacity)));
+  transition: background-color 0.3s ease;
   --tw-text-opacity: 1;
   color: rgb(249 250 251 / var(--tw-text-opacity));
 `;

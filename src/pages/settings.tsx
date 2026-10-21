@@ -127,6 +127,25 @@ export default function SettingsPage() {
   const [panelWidth, setPanelWidth] = useState<number>(DEFAULT_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: DEFAULT_WIDTH });
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  // Isolamento estrito do evento nativo de wheel dentro do drawer de configurações:
+  // permite a rolagem suave do formulário de settings sem que o evento atinja o Layout
+  // e cause zoom indesejado da câmera 3D no OrbitControls
+  useEffect(() => {
+    const el = drawerRef.current;
+    if (!el) return;
+
+    const stopWheel = (e: Event) => {
+      e.stopPropagation();
+    };
+
+    el.addEventListener('wheel', stopWheel, { passive: true });
+
+    return () => {
+      el.removeEventListener('wheel', stopWheel);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -231,6 +250,7 @@ export default function SettingsPage() {
       </LivePreviewBadge>
 
       <ResizableDrawer
+        ref={drawerRef}
         $width={panelWidth}
         data-settings-panel
         onPointerDown={(e) => e.stopPropagation()}

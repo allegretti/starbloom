@@ -229,16 +229,16 @@ export const HeaderActions = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.85rem;
 `;
 
 export const ActionButton = styled.button<{ $variant?: 'primary' | 'danger' | 'ghost' }>`
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 4px 10px;
+  gap: 0.4rem;
+  padding: 5px 12px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -289,10 +289,10 @@ export const ActionButton = styled.button<{ $variant?: 'primary' | 'danger' | 'g
 export const ActionLink = styled.a`
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 4px 10px;
+  gap: 0.4rem;
+  padding: 5px 12px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;

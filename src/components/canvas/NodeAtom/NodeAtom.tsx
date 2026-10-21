@@ -9,6 +9,7 @@ import { usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 import { prefersReducedMotion } from '@/lib/motion';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
+import { useSettings } from '@/context/SettingsContext';
 
 /** Diff enter/exit duration (seconds). Matches the DOM card transition feel. */
 const ENTER_SECONDS = DIFF_TRANSITION_S;
@@ -37,6 +38,7 @@ export default function NodeAtom({
   entering = false,
   exiting = false,
   selected = false,
+  iconStyle,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -202,15 +204,19 @@ export default function NodeAtom({
 
   // Use typed position to avoid TypeScript error
   const iconPosition: [number, number, number] = [0, 0, 0];
+  const { settings } = useSettings();
+  const effectiveIconStyle = iconStyle ?? settings?.iconStyle ?? 'sandwich';
+  const effectiveScale = settings?.iconScale ?? 1;
 
   const iconProps = {
     theme: mergedTheme,
     position: iconPosition,
-    scale: 1,
+    scale: effectiveScale,
     onClick: handleClick,
     hovered,
     diffState,
     selected,
+    iconStyle: effectiveIconStyle,
   } as IconComponentProps;
 
   const badgeProps = {
@@ -221,6 +227,7 @@ export default function NodeAtom({
     hovered,
     diffState,
     selected,
+    iconStyle: effectiveIconStyle,
   } as IconComponentProps;
 
   const isModified = diffState === 'modified';

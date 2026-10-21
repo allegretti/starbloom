@@ -137,7 +137,7 @@ interface SettingsContextValue {
   importJson: (jsonString: string) => boolean;
 }
 
-const SettingsContext = createContext<SettingsContextValue>({
+export const SettingsContext = createContext<SettingsContextValue>({
   settings: DEFAULT_SETTINGS,
   updateSetting: () => {},
   updateMultiple: () => {},

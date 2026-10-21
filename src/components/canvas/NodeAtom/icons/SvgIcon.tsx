@@ -88,6 +88,21 @@ export const sandwichHexGeometry = new THREE.CylinderGeometry(
   6,
 );
 
+export const wireframeMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
+
+export function getWireframeMaterial(colorHex: string): THREE.MeshStandardMaterial {
+  let mat = wireframeMaterialCache.get(colorHex);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(colorHex),
+      wireframe: true,
+      roughness: 0.4,
+    });
+    wireframeMaterialCache.set(colorHex, mat);
+  }
+  return mat;
+}
+
 export const sandwichRoundedGeometry = new THREE.ExtrudeGeometry(
   [createRoundedRectShape(SANDWICH_ROUNDED_SIZE, SANDWICH_ROUNDED_RADIUS)],
   { depth: SANDWICH_ROUNDED_HEIGHT, bevelEnabled: false },
@@ -103,6 +118,7 @@ export function SvgIcon({
   shapeGap = 0,
   diffState,
   hovered = false,
+  iconStyle,
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [geometries, setGeometries] = useState<THREE.BufferGeometry[]>([]);
@@ -209,6 +225,42 @@ export function SvgIcon({
   if (!geometries.length) return null;
 
   const geometry = geometries[0]!;
+
+  if (iconStyle === 'wireframe') {
+    const wfMat = getWireframeMaterial(theme.primary);
+    return (
+      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+        {geometries.map((g, i) => (
+          <mesh key={`wf${i}`} geometry={g} material={wfMat} position={[0, 0, i * shapeGap]} />
+        ))}
+      </group>
+    );
+  }
+
+  if (iconStyle === 'extrude') {
+    return (
+      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+        {geometries.map((g, i) => (
+          <mesh key={`ex${i}`} geometry={g} material={material} position={[0, 0, i * shapeGap]} />
+        ))}
+      </group>
+    );
+  }
+
+  if (iconStyle === 'flat') {
+    const flatScale: [number, number, number] = [
+      typeof scale === 'number' ? scale : 1,
+      typeof scale === 'number' ? scale : 1,
+      typeof scale === 'number' ? scale * 0.08 : 0.08,
+    ];
+    return (
+      <group ref={groupRef} position={position} scale={flatScale} onClick={onClick}>
+        {geometries.map((g, i) => (
+          <mesh key={`fl${i}`} geometry={g} material={material} position={[0, 0, i * shapeGap]} />
+        ))}
+      </group>
+    );
+  }
 
   if (variant === 'sandwich') {
     const layers =

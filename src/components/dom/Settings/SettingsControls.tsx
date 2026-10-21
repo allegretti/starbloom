@@ -138,20 +138,20 @@ export function ToggleSwitch({ checked, onChange, ariaLabel }: ToggleSwitchProps
 }
 
 const SegmentedGroup = styled.div`
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   width: 100%;
-  flex-wrap: wrap;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   padding: 3px;
-  gap: 3px;
+  gap: 4px;
 `;
 
 const SegmentButton = styled.button<{ $active: boolean }>`
-  flex: 1;
-  min-width: 68px;
-  padding: 5px 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 500;
@@ -159,9 +159,12 @@ const SegmentButton = styled.button<{ $active: boolean }>`
   cursor: pointer;
   text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
   background: ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.2)' : 'transparent')};
   color: ${({ $active }) => ($active ? '#38bdf8' : 'rgba(255, 255, 255, 0.65)')};
-  border: 1px solid ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.4)' : 'transparent')};
+  border: 1px solid ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.5)' : 'transparent')};
   transition: all 0.15s ease;
 
   &:hover {
@@ -190,7 +193,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   return (
     <SegmentedGroup>
       {options.map((opt) => (
-        <SegmentButton key={opt.value} type='button' $active={opt.value === value} onClick={() => onChange(opt.value)}>
+        <SegmentButton
+          key={opt.value}
+          type='button'
+          $active={opt.value === value}
+          onClick={() => onChange(opt.value)}
+          title={opt.label}
+        >
           {opt.label}
         </SegmentButton>
       ))}
