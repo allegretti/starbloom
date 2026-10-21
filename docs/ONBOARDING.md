@@ -28,7 +28,7 @@ node bin/nodegarden.mjs .         # visualize this repo itself
 |-----------------|------|
 | Understand how it works | `ARCHITECTURE.md` |
 | Set up tooling / workflow | `DEVELOPMENT.md` |
-| Know the rules that must not be broken | `AGENTS.md` |
+| Know the rules that must not be broken | `../AGENTS.md` |
 | Contribute | `CONTRIBUTING.md` |
 
 The one mental model to internalize: **a page exports both DOM (default) and 3D

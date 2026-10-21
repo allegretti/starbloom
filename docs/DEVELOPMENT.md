@@ -88,7 +88,7 @@ server/    git.mjs (shared runner), requestGuard.mjs, index.mjs (Express)
 bin/       nodegarden.mjs (CLI)
 ```
 
-See `ARCHITECTURE.md` for the data flow and `AGENTS.md` for the rules.
+See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.
 
 ---
 
@@ -144,7 +144,7 @@ calls compared by `src/lib/gitDiff.ts`.
 ## Debugging 3D
 
 - **React DevTools** → highlight re-renders. A node that re-renders every frame is
-  a bug (see "Performance rules" in `AGENTS.md`).
+  a bug (see "Performance rules" in `../AGENTS.md`).
 - **`useFrame` logging** is fine locally, but never ship per-frame `console.log`.
 - **Perf overlay**: `r3f-perf` is incompatible with three@0.149 and was removed;
   use the browser Performance panel instead.
@@ -227,4 +227,4 @@ A network or auth failure returns 200 with `{ ok: false, code }`; that is the
 contract, not a bug.
 
 Also update the matching doc when you change architecture (`ARCHITECTURE.md`),
-rules (`AGENTS.md`) or process (`CONTRIBUTING.md`).
+rules (`../AGENTS.md`) or process (`CONTRIBUTING.md`).

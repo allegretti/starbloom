@@ -77,6 +77,8 @@ export function scanRootTree(rootDir) {
       const rel = `${folder.name}/${child.name}`;
       if (isIgnoredPath(rel, ignorePatterns)) continue;
       const isDir = child.isDirectory();
+      // EXCLUDED_FILES names apply at any depth, not only at the root.
+      if (!isDir && EXCLUDED_FILES.has(child.name)) continue;
       nodes.set(
         rel,
         isDir

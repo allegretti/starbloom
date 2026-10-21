@@ -77,6 +77,7 @@ server/    git.mjs (+ .d.mts)   shared git runner, branch/status/fetch helpers
            requestGuard.mjs     same-origin + JSON checks for POST
            index.mjs            Express server + /api/git/* routes
 bin/       nodegarden.mjs (CLI entry)
+docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, HANDOFF
 ```
 
 ---
@@ -139,7 +140,7 @@ is **no** diff route in either backend — the old Express `/api/git/diff` had n
 caller and was removed.
 
 - `src/lib/gitDiff.ts` compares **presence only** (`added` / `removed` sets).
-  Version-based `changed` is deferred (see `ROADMAP.md`).
+  Version-based `changed` is deferred (see `docs/ROADMAP.md`).
 - `HomeTree` owns both scans. `DiffSelector` emits `grove:diffbasechange` and
   only renders the counts it gets back through `grove:diffresult`.
 - `Tree` receives `diff={{ baseRef, base }}` and:
@@ -314,10 +315,10 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 | Topic | File |
 |-------|------|
 | Agent rules + architecture summary | `AGENTS.md` (this file) |
-| System design / data flow | `ARCHITECTURE.md` |
-| Dev setup / workflow / debugging | `DEVELOPMENT.md` |
-| Human onboarding (first run) | `ONBOARDING.md` |
-| Contribution process | `CONTRIBUTING.md` |
-| Planned work | `ROADMAP.md` |
+| System design / data flow | `docs/ARCHITECTURE.md` |
+| Dev setup / workflow / debugging | `docs/DEVELOPMENT.md` |
+| Human onboarding (first run) | `docs/ONBOARDING.md` |
+| Contribution process | `docs/CONTRIBUTING.md` |
+| Planned work | `docs/ROADMAP.md` |
 
 When you change structure or contracts, update the file that owns that topic.

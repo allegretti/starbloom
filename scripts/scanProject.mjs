@@ -292,8 +292,8 @@ function buildRootTreeFromGitFiles(trackedFiles) {
 
   // Process each tracked file path
   for (const relPath of trackedFiles) {
-    // Skip excluded files
-    if (EXCLUDED_FILES.has(relPath)) continue;
+    // Skip excluded files anywhere: the name, not the path, is what matters.
+    if (EXCLUDED_FILES.has(relPath.split('/').pop())) continue;
 
     const segments = relPath.split('/');
     const hasSubfolder = segments.length > 1;

@@ -99,6 +99,16 @@ open, simple-git)
 I18n
 Supported locales: en (default), jp. Disabled when EXPORT=true.
 
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, data flow, rendering pipeline
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, workflow, debugging, verification
+- [docs/ONBOARDING.md](docs/ONBOARDING.md) — first run, where to start
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — how to contribute
+- [docs/ROADMAP.md](docs/ROADMAP.md) — planned work and known debt
+
+Rules for AI agents live in [AGENTS.md](AGENTS.md).
+
 License
 
 MIT

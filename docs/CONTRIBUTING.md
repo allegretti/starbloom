@@ -91,7 +91,7 @@ git push origin feature/atom-viz
 - [ ] `yarn build` passes (production build works)
 - [ ] Changes are focused and minimal
 - [ ] Tests added/updated (when applicable)
-- [ ] Documentation updated (README, JSDoc, ARCHITECTURE.md)
+- [ ] Documentation updated (README, JSDoc, docs/ARCHITECTURE.md)
 
 ### PR Template
 
@@ -210,7 +210,7 @@ export default function MyComponent({ label, onClick }: { label: string; onClick
 
 Contributors will be added to:
 
-- README.md contributors section
+- `../README.md` contributors section
 - Release notes
 - GitHub contributors graph
 
