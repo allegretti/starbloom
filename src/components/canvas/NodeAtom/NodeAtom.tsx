@@ -112,15 +112,17 @@ export default function NodeAtom({
     if (phaseRef.current === 'idle') activeRef.current = false;
   });
 
+  const isRemoved = diffState === 'removed';
+
   const mergedTheme = useMemo<ColorTheme>(
     () => ({
-      primary: theme?.primary ?? primaryColor ?? '#3da9db',
-      textBackground: theme?.textBackground ?? textBgColor ?? '#4ec7ff',
-      hoverPrimary: theme?.hoverPrimary ?? theme?.primary,
-      hoverTextBackground: theme?.hoverTextBackground ?? theme?.textBackground,
-      connection: theme?.connection,
+      primary: isRemoved ? '#ef4444' : (theme?.primary ?? primaryColor ?? '#3da9db'),
+      textBackground: isRemoved ? '#450a0a' : (theme?.textBackground ?? textBgColor ?? '#4ec7ff'),
+      hoverPrimary: isRemoved ? '#f87171' : (theme?.hoverPrimary ?? theme?.primary),
+      hoverTextBackground: isRemoved ? '#7f1d1d' : (theme?.hoverTextBackground ?? theme?.textBackground),
+      connection: isRemoved ? '#ef4444' : theme?.connection,
     }),
-    [theme, primaryColor, textBgColor],
+    [theme, primaryColor, textBgColor, isRemoved],
   );
 
   // Use the new icon materials hook
@@ -138,6 +140,10 @@ export default function NodeAtom({
     const mat = materials.plateMaterial.clone();
     mat.transparent = true;
     mat.depthWrite = false;
+    if (isRemoved) {
+      mat.wireframe = true;
+      mat.opacity = 0.55;
+    }
     frontPlateMaterialRef.current = mat;
   }
   const frontPlateMaterial = frontPlateMaterialRef.current!;
@@ -146,11 +152,26 @@ export default function NodeAtom({
   if (!backPlateMaterialRef.current) {
     const mat = materials.backPlateMaterial.clone();
     mat.transparent = true;
-    mat.opacity = 1;
+    mat.opacity = isRemoved ? 0.55 : 1;
     mat.depthWrite = false;
+    if (isRemoved) {
+      mat.wireframe = true;
+    }
     backPlateMaterialRef.current = mat;
   }
   const backPlateMaterial = backPlateMaterialRef.current!;
+
+  useEffect(() => {
+    if (isRemoved) {
+      frontPlateMaterial.wireframe = true;
+      backPlateMaterial.wireframe = true;
+      frontPlateMaterial.opacity = 0.55;
+      backPlateMaterial.opacity = 0.55;
+    } else {
+      frontPlateMaterial.wireframe = false;
+      backPlateMaterial.wireframe = false;
+    }
+  }, [isRemoved, frontPlateMaterial, backPlateMaterial]);
 
   useEffect(() => {
     updateMaterialsOnHover(

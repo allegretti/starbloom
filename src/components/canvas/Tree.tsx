@@ -65,14 +65,16 @@ function PhysicsNode({
       if (exitProgressRef.current === 0) exitFromRef.current.copy(group.position);
       exitProgressRef.current = Math.min(1, exitProgressRef.current + delta / DIFF_TRANSITION_S);
 
-      // Fade out while drifting back to the root (ease-in).
-      const target = positions.get('root');
+      // Fade out and shrink while drifting back to parent (or root fallback).
+      const target = (parentId ? positions.get(parentId) : undefined) ?? positions.get('root');
       const t = exitProgressRef.current * exitProgressRef.current;
       group.position.set(
         exitFromRef.current.x + ((target?.x ?? 0) - exitFromRef.current.x) * t,
         exitFromRef.current.y + ((target?.y ?? 0) - exitFromRef.current.y) * t,
         exitFromRef.current.z + ((target?.z ?? 0) - exitFromRef.current.z) * t,
       );
+      const s = Math.max(0.0001, 1 - t);
+      group.scale.set(s, s, s);
       return;
     }
 
@@ -626,6 +628,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
           positions={positions}
           scales={nodeScales}
           isFrozen={isFrozen}
+          pulse
         />
       )}
 

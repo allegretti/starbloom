@@ -74,4 +74,18 @@ describe('NodeAtom', () => {
     expect(sparkles[0]?.userData['color']).toBe('#34d399');
     await renderer.unmount();
   });
+
+  it('applies ghost wireframe styling when diffState is removed', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='old-pkg' onClickHandler={() => undefined} Icon={Icon} diffState='removed' />,
+    );
+    await renderer.advanceFrames(2, 0.016);
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material) meshes.push(o as THREE.Mesh);
+    });
+    const wireframeMesh = meshes.find((m) => (m.material as THREE.MeshStandardMaterial).wireframe);
+    expect(wireframeMesh).toBeDefined();
+    await renderer.unmount();
+  });
 });
