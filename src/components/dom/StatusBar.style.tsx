@@ -167,7 +167,7 @@ export const ZoomScrubber = styled.div`
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   transition: background-color 0.12s ease;
-  min-width: 46px;
+  min-width: 54px;
 
   &:hover {
     background-color: rgba(255, 255, 255, 0.08);

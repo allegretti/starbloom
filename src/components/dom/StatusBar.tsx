@@ -94,7 +94,7 @@ export function StatusBar() {
 
   const fitDist = metrics.fitDistance > 0 ? metrics.fitDistance : 25;
   const rawPercent = Math.round((fitDist / (currentDistance > 0 ? currentDistance : 25)) * 100);
-  const zoomPercent = Math.max(10, Math.min(500, rawPercent));
+  const zoomPercent = Math.max(12, Math.min(1000, rawPercent));
 
   const handleZoomStep = (direction: number) => {
     window.dispatchEvent(
@@ -248,13 +248,16 @@ export function StatusBar() {
               ▾
             </option>
             <option value='fit'>Fit Screen (F)</option>
+            <option value='12'>12%</option>
+            <option value='25'>25%</option>
             <option value='50'>50%</option>
             <option value='75'>75%</option>
             <option value='100'>100%</option>
-            <option value='125'>125%</option>
             <option value='150'>150%</option>
-            <option value='175'>175%</option>
             <option value='200'>200%</option>
+            <option value='300'>300%</option>
+            <option value='500'>500%</option>
+            <option value='1000'>1000%</option>
           </PresetSelect>
 
           <ZoomButton type='button' onClick={() => handleZoomStep(1)} title='Zoom In (+)' aria-label='Zoom In'>

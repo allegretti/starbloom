@@ -75,6 +75,45 @@ describe('StatusBar', () => {
     expect(scrubber.textContent).toBe('200%');
   });
 
+  it('clamps zoom percentage to minimum 12% and maximum 1000%', () => {
+    render(<StatusBar />);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent<GraphMetricsDetail>('grove:graphmetrics', {
+          detail: {
+            nodesCount: 10,
+            linksCount: 9,
+            isPhysicsFrozen: false,
+            fitDistance: 50,
+          },
+        }),
+      );
+    });
+
+    const scrubber = screen.getByLabelText('Zoom percentage scrubber');
+
+    // Test minimum clamping (12%)
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent<CameraDistanceDetail>('grove:cameradistance', {
+          detail: { distance: 1000 }, // 50 / 1000 = 5% -> clamped to 12%
+        }),
+      );
+    });
+    expect(scrubber.textContent).toBe('12%');
+
+    // Test maximum clamping (1000%)
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent<CameraDistanceDetail>('grove:cameradistance', {
+          detail: { distance: 2 }, // 50 / 2 = 2500% -> clamped to 1000%
+        }),
+      );
+    });
+    expect(scrubber.textContent).toBe('1000%');
+  });
+
   it('dispatches grove:fitcamera and grove:camerazoom on Fit Screen click', () => {
     const fitCameraSpy = vi.fn();
     const cameraZoomSpy = vi.fn();

@@ -80,21 +80,23 @@ export default function Scene({ children, ...props }: SceneProps) {
       scratchDir.subVectors(controls.object.position, controls.target).normalize();
       if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
       const currentDist = controls.object.position.distanceTo(controls.target);
+      const baseDist = lastFitDistRef.current > 0 ? lastFitDistRef.current : 25;
+      const minAllowedDist = Math.max(0.5, baseDist / 10); // 1000% zoom
+      const maxAllowedDist = Math.min(2000, baseDist / 0.12); // 12% zoom
 
       if (detail.type === 'step') {
         const step = detail.value ?? 0;
         const factor = step > 0 ? 0.82 : 1.22;
-        const newDist = Math.max(5, Math.min(380, currentDist * factor));
+        const newDist = Math.max(minAllowedDist, Math.min(maxAllowedDist, currentDist * factor));
         controls.object.position.copy(controls.target).addScaledVector(scratchDir, newDist);
       } else if (detail.type === 'scrub') {
         const dx = detail.value ?? 0;
         const factor = 1 - dx * 0.008;
-        const newDist = Math.max(5, Math.min(380, currentDist * factor));
+        const newDist = Math.max(minAllowedDist, Math.min(maxAllowedDist, currentDist * factor));
         controls.object.position.copy(controls.target).addScaledVector(scratchDir, newDist);
       } else if (detail.type === 'preset' && detail.value) {
         const targetPercent = detail.value;
-        const baseDist = lastFitDistRef.current > 0 ? lastFitDistRef.current : 25;
-        const newDist = Math.max(5, Math.min(380, baseDist / (targetPercent / 100)));
+        const newDist = Math.max(minAllowedDist, Math.min(maxAllowedDist, baseDist / (targetPercent / 100)));
         controls.object.position.copy(controls.target).addScaledVector(scratchDir, newDist);
       }
 
