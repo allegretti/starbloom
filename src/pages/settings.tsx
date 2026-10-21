@@ -263,27 +263,57 @@ export default function SettingsPage() {
 
           <BodyLayout>
             <TabsSidebar>
-              <TabButton type='button' $active={activeTab === 'theme'} onClick={() => setActiveTab('theme')}>
+              <TabButton
+                type='button'
+                $active={activeTab === 'theme'}
+                onClick={() => setActiveTab('theme')}
+                title='Theme & Cosmos'
+              >
                 <span className='tab-icon'>🎨</span>
                 <span>Theme & Cosmos</span>
               </TabButton>
-              <TabButton type='button' $active={activeTab === 'icons'} onClick={() => setActiveTab('icons')}>
+              <TabButton
+                type='button'
+                $active={activeTab === 'icons'}
+                onClick={() => setActiveTab('icons')}
+                title='Icons & 3D Models'
+              >
                 <span className='tab-icon'>💎</span>
                 <span>Icons & 3D Models</span>
               </TabButton>
-              <TabButton type='button' $active={activeTab === 'physics'} onClick={() => setActiveTab('physics')}>
+              <TabButton
+                type='button'
+                $active={activeTab === 'physics'}
+                onClick={() => setActiveTab('physics')}
+                title='Physics Engine'
+              >
                 <span className='tab-icon'>⚛️</span>
                 <span>Physics Engine</span>
               </TabButton>
-              <TabButton type='button' $active={activeTab === 'timing'} onClick={() => setActiveTab('timing')}>
+              <TabButton
+                type='button'
+                $active={activeTab === 'timing'}
+                onClick={() => setActiveTab('timing')}
+                title='Timing & Delays'
+              >
                 <span className='tab-icon'>⏱️</span>
                 <span>Timing & Delays</span>
               </TabButton>
-              <TabButton type='button' $active={activeTab === 'quality'} onClick={() => setActiveTab('quality')}>
+              <TabButton
+                type='button'
+                $active={activeTab === 'quality'}
+                onClick={() => setActiveTab('quality')}
+                title='Visualization & Render Quality'
+              >
                 <span className='tab-icon'>👁️</span>
                 <span>Visualization</span>
               </TabButton>
-              <TabButton type='button' $active={activeTab === 'presets'} onClick={() => setActiveTab('presets')}>
+              <TabButton
+                type='button'
+                $active={activeTab === 'presets'}
+                onClick={() => setActiveTab('presets')}
+                title='Presets & Backup'
+              >
                 <span className='tab-icon'>⚡</span>
                 <span>Presets & Backup</span>
               </TabButton>

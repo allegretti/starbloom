@@ -323,7 +323,7 @@ export const BodyLayout = styled.div`
 `;
 
 export const TabsSidebar = styled.nav`
-  width: 142px;
+  width: 170px;
   flex-shrink: 0;
   padding: 0.5rem 0.35rem;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
