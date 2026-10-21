@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { useMemo, useRef, useEffect, ReactNode } from 'react';
+import { useMemo, useRef, useEffect, useState, ReactNode } from 'react';
 import { useFrame, useThree, GroupProps } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
@@ -9,7 +9,7 @@ import { DiffHalos } from './DiffHalos';
 import { useDiffPlayback } from './useDiffPlayback';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
-import { buildLinks, buildParentMap, resolveEffectiveIcons } from '../../lib/treeGraph';
+import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 
 export interface TreeDiff {
@@ -180,7 +180,46 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);
   const modifiedIds = useMemo(() => (diffResult ? Array.from(diffResult.modified) : EMPTY_IDS), [diffResult]);
 
-  const playback = useDiffPlayback({ active: diff !== null, addedIds, removedIds });
+  // Current data + the base-only nodes that are still visible during diff.
+  const rawLayoutData = useMemo(() => {
+    if (!diff || removedIds.length === 0) return data;
+    const merged: Record<string, TechConfig> = { ...data };
+    for (let i = 0; i < removedIds.length; i++) {
+      const id = removedIds[i]!;
+      const config = diff.base[id];
+      if (config) merged[id] = config;
+    }
+    return merged;
+  }, [data, diff, removedIds]);
+
+  const links = useMemo(() => buildLinks(rawLayoutData), [rawLayoutData]);
+  const parentOf = useMemo(() => buildParentMap(links), [links]);
+
+  const hasDiffChanges = addedIds.length > 0 || removedIds.length > 0 || modifiedIds.length > 0;
+
+  const keptIds = useMemo(() => {
+    if (!diff || !hasDiffChanges) return null;
+    const allChanged = [...addedIds, ...removedIds, ...modifiedIds];
+    return getDiffKeptIds(allChanged, parentOf);
+  }, [diff, hasDiffChanges, addedIds, removedIds, modifiedIds, parentOf]);
+
+  const unchangedIds = useMemo(() => {
+    if (!keptIds) return EMPTY_IDS;
+    const list: string[] = [];
+    const keys = Object.keys(rawLayoutData);
+    for (let i = 0; i < keys.length; i++) {
+      const id = keys[i]!;
+      if (!keptIds.has(id)) list.push(id);
+    }
+    return list;
+  }, [keptIds, rawLayoutData]);
+
+  const playback = useDiffPlayback({
+    active: diff !== null,
+    addedIds,
+    removedIds,
+    collapsedIds: unchangedIds,
+  });
 
   const addedSet = useMemo(() => new Set(addedIds), [addedIds]);
   const removedSet = useMemo(() => new Set(removedIds), [removedIds]);
@@ -188,28 +227,11 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   const enteredSet = useMemo(() => new Set(playback.entered), [playback.entered]);
   const exitingSet = useMemo(() => new Set(playback.exiting), [playback.exiting]);
   const goneSet = useMemo(() => new Set(playback.gone), [playback.gone]);
-
-  // Current data + the base-only nodes that are still visible. Once a ghost
-  // finishes its exit it leaves the layout, so the rest of the tree closes the
-  // gap during the final re-settle.
-  const layoutData = useMemo(() => {
-    if (!diff || removedIds.length === 0) return data;
-    const merged: Record<string, TechConfig> = { ...data };
-    for (const id of removedIds) {
-      if (goneSet.has(id)) continue;
-      const config = diff.base[id];
-      if (config) merged[id] = config;
-    }
-    return merged;
-  }, [data, diff, removedIds, goneSet]);
-
-  const links = useMemo(() => buildLinks(layoutData), [layoutData]);
-
-  const parentOf = useMemo(() => buildParentMap(links), [links]);
+  const collapsingSet = useMemo(() => new Set(playback.collapsing), [playback.collapsing]);
 
   const nodes = useMemo(() => {
     const map = new Map<string, ForceNodeData>();
-    for (const [name, config] of Object.entries(layoutData)) {
+    for (const [name, config] of Object.entries(rawLayoutData)) {
       map.set(name, {
         id: name,
         label: config.label,
@@ -219,9 +241,9 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
       });
     }
     return map;
-  }, [layoutData, parentOf]);
+  }, [rawLayoutData, parentOf]);
 
-  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, layoutData), [parentOf, layoutData]);
+  const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, rawLayoutData), [parentOf, rawLayoutData]);
 
   const nodesArray = useMemo(
     () =>
@@ -233,17 +255,23 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     [nodes],
   );
 
-  // Nodes that must not render yet: added ones waiting for their turn, and
-  // removed ones whose exit animation already finished.
+  // Nodes that must not render yet: added ones waiting for their turn,
+  // removed ones whose exit animation finished, and unchanged ones that collapsed.
   const hidden = useMemo(() => {
     const set = new Set<string>();
     if (!diffResult) return set;
-    for (const id of addedIds) {
+    for (let i = 0; i < addedIds.length; i++) {
+      const id = addedIds[i]!;
       if (!enteredSet.has(id)) set.add(id);
     }
-    for (const id of playback.gone) set.add(id);
+    for (let i = 0; i < playback.gone.length; i++) {
+      set.add(playback.gone[i]!);
+    }
+    for (let i = 0; i < playback.collapsed.length; i++) {
+      set.add(playback.collapsed[i]!);
+    }
     return set;
-  }, [diffResult, addedIds, enteredSet, playback.gone]);
+  }, [diffResult, addedIds, enteredSet, playback.gone, playback.collapsed]);
 
   const renderNodes = useMemo(() => nodesArray.filter((node) => !hidden.has(node.id)), [nodesArray, hidden]);
 
@@ -282,14 +310,43 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     unfreeze();
   }, [revealedCount, unfreeze]);
 
-  // A new diff must re-accommodate the whole tree: a diff can add or drop a lot
-  // of nodes, and we cannot know beforehand how much the layout changes. Wake
-  // the simulation; the auto-freeze below keeps it awake until the playback is
-  // over AND the last node has settled.
-  const diffKey = diff?.baseRef ?? '';
+  // Re-accommodate layout when entering or exiting diff mode, or when collapsed node count changes
+  const prevDiffRef = useRef<TreeDiff | null>(diff);
+  const lastCollapsedRef = useRef<string[]>([]);
+  const sproutedIdsRef = useRef<Set<string>>(new Set());
+  const [, setSproutCount] = useState(0);
+
+  if (playback.collapsed.length > 0) {
+    lastCollapsedRef.current = playback.collapsed;
+  }
+
   useEffect(() => {
-    if (diffKey) unfreeze();
-  }, [diffKey, unfreeze]);
+    if (prevDiffRef.current !== diff) {
+      if (prevDiffRef.current !== null && diff === null && lastCollapsedRef.current.length > 0) {
+        // Nodes that were collapsed in diff mode sprout back from their parents
+        sproutedIdsRef.current = new Set(lastCollapsedRef.current);
+        setSproutCount((c: number) => c + 1);
+        const timer = setTimeout(() => {
+          sproutedIdsRef.current.clear();
+          lastCollapsedRef.current = [];
+          setSproutCount((c: number) => c + 1);
+        }, DIFF_TRANSITION_S * 1000);
+        prevDiffRef.current = diff;
+        unfreeze();
+        return () => clearTimeout(timer);
+      }
+      prevDiffRef.current = diff;
+      unfreeze();
+    }
+  }, [diff, unfreeze]);
+
+  const prevCollapsedCountRef = useRef(0);
+  useEffect(() => {
+    if (playback.collapsed.length !== prevCollapsedCountRef.current) {
+      prevCollapsedCountRef.current = playback.collapsed.length;
+      unfreeze();
+    }
+  }, [playback.collapsed.length, unfreeze]);
 
   const playbackActiveRef = useRef(playback.active);
   playbackActiveRef.current = playback.active;
@@ -324,8 +381,8 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     }
   });
 
-  // Exiting nodes detach from the tree before drifting to the root, so a link
-  // is never drawn to a position the node no longer occupies.
+  // Exiting and collapsing nodes detach from the tree before drifting to their parent/root,
+  // so a link is never drawn to a position the node no longer occupies.
   const renderLinks = useMemo(
     () =>
       links.filter(
@@ -333,9 +390,11 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
           !hidden.has(link.source) &&
           !hidden.has(link.target) &&
           !exitingSet.has(link.source) &&
-          !exitingSet.has(link.target),
+          !exitingSet.has(link.target) &&
+          !collapsingSet.has(link.source) &&
+          !collapsingSet.has(link.target),
       ),
-    [links, hidden, exitingSet],
+    [links, hidden, exitingSet, collapsingSet],
   );
 
   const visibleNodes = useMemo(
@@ -361,9 +420,9 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
 
   const nodeScales = useMemo(() => {
     const map = new Map<string, number>();
-    for (const [id, config] of Object.entries(layoutData)) map.set(id, config.scale ?? 1);
+    for (const [id, config] of Object.entries(rawLayoutData)) map.set(id, config.scale ?? 1);
     return map;
-  }, [layoutData]);
+  }, [rawLayoutData]);
 
   const { camera, size } = useThree();
   const controls = useThree((state) => (state as { controls?: any }).controls);
@@ -576,7 +635,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
       ))}
 
       {visibleNodes.map((node) => {
-        const config = layoutData[node.id];
+        const config = rawLayoutData[node.id];
         if (!config) return null;
         const iconKey = effectiveIcons.get(node.id);
         const Icon = iconKey ? iconRegistry[iconKey] : undefined;
@@ -584,6 +643,8 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
         const isAdded = addedSet.has(node.id);
         const isRemoved = removedSet.has(node.id);
         const isModified = modifiedSet.has(node.id);
+        const isExiting = exitingSet.has(node.id) || collapsingSet.has(node.id);
+        const isSprouting = sproutedIdsRef.current.has(node.id);
 
         return (
           <PhysicsNode
@@ -592,7 +653,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
             parentId={parentOf.get(node.id)}
             positions={positions}
             isFrozen={isFrozen}
-            exiting={exitingSet.has(node.id)}
+            exiting={isExiting}
           >
             <NodeAtom
               label={config.label}
@@ -603,8 +664,8 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
               Icon={Icon ?? DefaultIcon}
               BadgeIcon={BadgeIcon}
               diffState={isAdded ? 'added' : isRemoved ? 'removed' : isModified ? 'modified' : 'unchanged'}
-              entering={isAdded || !revealAll}
-              exiting={exitingSet.has(node.id)}
+              entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
+              exiting={isExiting}
             />
           </PhysicsNode>
         );

@@ -15,6 +15,10 @@ export interface DiffPlayback {
   exiting: string[];
   /** Removed nodes whose exit animation finished (must be unmounted). */
   gone: string[];
+  /** Unchanged nodes currently animating collapse towards their parent. */
+  collapsing: string[];
+  /** Unchanged nodes whose collapse animation finished (must be unmounted). */
+  collapsed: string[];
   /** True while the sequence (including the pre-roll) is still running. */
   active: boolean;
 }
@@ -23,7 +27,10 @@ interface DiffPlaybackParams {
   active: boolean;
   addedIds: string[];
   removedIds: string[];
+  collapsedIds?: string[];
 }
+
+const EMPTY_ARRAY: string[] = [];
 
 /**
  * Schedules the diff playback: one node at a time, with a fixed stagger.
@@ -31,33 +38,48 @@ interface DiffPlaybackParams {
  * Only step boundaries update React state (a handful of renders per diff);
  * the per-node animation itself lives in refs inside <NodeAtom>.
  */
-export function useDiffPlayback({ active, addedIds, removedIds }: DiffPlaybackParams): DiffPlayback {
+export function useDiffPlayback({
+  active,
+  addedIds,
+  removedIds,
+  collapsedIds = EMPTY_ARRAY,
+}: DiffPlaybackParams): DiffPlayback {
   const [entered, setEntered] = useState<string[]>([]);
   const [exiting, setExiting] = useState<string[]>([]);
   const [gone, setGone] = useState<string[]>([]);
+  const [collapsing, setCollapsing] = useState<string[]>([]);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
 
   // Read the latest lists without re-running the effect on every array identity.
   const addedRef = useRef(addedIds);
   const removedRef = useRef(removedIds);
+  const collapsedRef = useRef(collapsedIds);
   addedRef.current = addedIds;
   removedRef.current = removedIds;
+  collapsedRef.current = collapsedIds;
 
   const addedKey = [...addedIds].sort().join('|');
   const removedKey = [...removedIds].sort().join('|');
+  const collapsedKey = [...collapsedIds].sort().join('|');
 
   useEffect(() => {
     setEntered([]);
     setExiting([]);
     setGone([]);
+    setCollapsing([]);
+    setCollapsed([]);
 
     const added = addedRef.current;
     const removed = removedRef.current;
-    if (!active || (added.length === 0 && removed.length === 0)) return;
+    const toCollapse = collapsedRef.current;
+    if (!active || (added.length === 0 && removed.length === 0 && toCollapse.length === 0)) return;
 
     if (prefersReducedMotion()) {
       setEntered(added);
       setExiting(removed);
       setGone(removed);
+      setCollapsing(toCollapse);
+      setCollapsed(toCollapse);
       return;
     }
 
@@ -65,6 +87,15 @@ export function useDiffPlayback({ active, addedIds, removedIds }: DiffPlaybackPa
     const stagger = Math.max(DIFF_MIN_STAGGER_MS, Math.min(DIFF_STAGGER_MS, Math.floor(DIFF_MAX_PLAYBACK_MS / total)));
     const transitionMs = DIFF_TRANSITION_S * 1000;
     const timers: ReturnType<typeof setTimeout>[] = [];
+
+    if (toCollapse.length > 0) {
+      setCollapsing(toCollapse);
+      timers.push(
+        setTimeout(() => {
+          setCollapsed(toCollapse);
+        }, transitionMs),
+      );
+    }
 
     added.forEach((id, index) => {
       timers.push(
@@ -84,12 +115,18 @@ export function useDiffPlayback({ active, addedIds, removedIds }: DiffPlaybackPa
     });
 
     return () => timers.forEach((timer) => clearTimeout(timer));
-  }, [active, addedKey, removedKey]);
+  }, [active, addedKey, removedKey, collapsedKey]);
 
   return {
     entered,
     exiting,
     gone,
-    active: active && (entered.length < addedIds.length || exiting.length < removedIds.length),
+    collapsing,
+    collapsed,
+    active:
+      active &&
+      (entered.length < addedIds.length ||
+        exiting.length < removedIds.length ||
+        collapsed.length < (collapsedIds?.length ?? 0)),
   };
 }

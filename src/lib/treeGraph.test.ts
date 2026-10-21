@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLinks, buildParentMap, resolveEffectiveIcons } from './treeGraph';
+import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from './treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 
 const node = (kind: TechConfig['kind'], icon: string | null = null, scale?: number): TechConfig => ({
@@ -205,5 +205,56 @@ describe('resolveEffectiveIcons', () => {
 
     // Sibling under devDeps without parent cluster falls back to default atom (null)
     expect(effective.get('raw-loader')).toBeNull();
+  });
+});
+
+describe('getDiffKeptIds', () => {
+  it('preserves target node and all structural ancestors up to root', () => {
+    const parentOf = new Map<string, string>([
+      ['src/components/canvas/Tree.tsx', 'src/components/canvas'],
+      ['src/components/canvas', 'src/components'],
+      ['src/components', 'src'],
+      ['src', 'root'],
+      ['src/lib/treeGraph.ts', 'src/lib'],
+      ['src/lib', 'src'],
+    ]);
+
+    const kept = getDiffKeptIds(['src/components/canvas/Tree.tsx'], parentOf);
+    expect(Array.from(kept)).toEqual([
+      'src/components/canvas/Tree.tsx',
+      'src/components/canvas',
+      'src/components',
+      'src',
+      'root',
+    ]);
+  });
+
+  it('preserves multiple changed branches and their common ancestors', () => {
+    const parentOf = new Map<string, string>([
+      ['src/components/canvas/Tree.tsx', 'src/components/canvas'],
+      ['src/components/canvas', 'src/components'],
+      ['src/components', 'src'],
+      ['src', 'root'],
+      ['react', 'deps'],
+      ['deps', 'package.json'],
+      ['package.json', 'root'],
+    ]);
+
+    const kept = getDiffKeptIds(['src/components/canvas/Tree.tsx', 'react'], parentOf);
+    expect(kept.has('src/components/canvas/Tree.tsx')).toBe(true);
+    expect(kept.has('src/components/canvas')).toBe(true);
+    expect(kept.has('src/components')).toBe(true);
+    expect(kept.has('src')).toBe(true);
+    expect(kept.has('react')).toBe(true);
+    expect(kept.has('deps')).toBe(true);
+    expect(kept.has('package.json')).toBe(true);
+    expect(kept.has('root')).toBe(true);
+    expect(kept.size).toBe(8);
+  });
+
+  it('returns empty set when no changed IDs are provided', () => {
+    const parentOf = new Map<string, string>([['src', 'root']]);
+    const kept = getDiffKeptIds([], parentOf);
+    expect(kept.size).toBe(0);
   });
 });

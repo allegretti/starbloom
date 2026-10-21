@@ -206,3 +206,20 @@ export function resolveEffectiveIcons(
   for (const id of Object.keys(techMap)) icons.set(id, resolve(id).icon);
   return icons;
 }
+
+/**
+ * Resolves the set of node IDs that must be kept during diff isolation:
+ * all modified, added and removed nodes, plus all their structural ancestors up to root.
+ */
+export function getDiffKeptIds(changedIds: string[] | Set<string>, parentOf: Map<string, string>): Set<string> {
+  const kept = new Set<string>();
+  const list = Array.isArray(changedIds) ? changedIds : Array.from(changedIds);
+  for (let i = 0; i < list.length; i++) {
+    let curr: string | undefined = list[i];
+    while (curr) {
+      kept.add(curr);
+      curr = parentOf.get(curr);
+    }
+  }
+  return kept;
+}
