@@ -15,6 +15,7 @@ interface DiffResultDetail {
   baseRef: string;
   added: number;
   removed: number;
+  modified: number;
 }
 
 /**
@@ -29,7 +30,7 @@ interface DiffResultDetail {
  */
 function HomeTree() {
   const router = useRouter();
-  const [ref, setRef] = useState<string>('HEAD');
+  const [ref, setRef] = useState<string>('WORKTREE');
   const [data, setData] = useState<Record<string, TechConfig> | null>(null);
   const [diffBase, setDiffBase] = useState<string | null>(null);
   const [diffBaseData, setDiffBaseData] = useState<Record<string, TechConfig> | null>(null);
@@ -37,12 +38,13 @@ function HomeTree() {
 
   useEffect(() => {
     const urlRef = router.query['ref'] as string | undefined;
-    setRef(urlRef || 'HEAD');
+    setRef(urlRef || 'WORKTREE');
   }, [router.query]);
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/git/scan?ref=' + encodeURIComponent(ref))
+    const controller = new AbortController();
+    fetch('/api/git/scan?ref=' + encodeURIComponent(ref), { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error('scan ' + res.status);
         return res.json();
@@ -51,10 +53,12 @@ function HomeTree() {
         if (!cancelled) setData(result.scan);
       })
       .catch((err) => {
-        if (!cancelled) console.error('Failed to fetch scan for history:', err);
+        if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
+        console.error('Failed to fetch scan for history:', err);
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [ref, revision]);
 
@@ -93,7 +97,8 @@ function HomeTree() {
   useEffect(() => {
     if (!diffBase) return;
     let cancelled = false;
-    fetch('/api/git/scan?ref=' + encodeURIComponent(diffBase))
+    const controller = new AbortController();
+    fetch('/api/git/scan?ref=' + encodeURIComponent(diffBase), { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error('diff scan ' + res.status);
         return res.json();
@@ -102,7 +107,7 @@ function HomeTree() {
         if (!cancelled) setDiffBaseData(result.scan);
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
         // Keep the previous base scan: a failed refetch (a remote that went
         // away, a ref deleted upstream) must not tear down a working diff.
         // With no previous scan the diff stays null and the badge stays hidden.
@@ -110,6 +115,7 @@ function HomeTree() {
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [diffBase, revision]);
 
@@ -127,7 +133,12 @@ function HomeTree() {
     const result = diffScans(diff.base, data, diff.baseRef);
     window.dispatchEvent(
       new CustomEvent<DiffResultDetail>('grove:diffresult', {
-        detail: { baseRef: diff.baseRef, added: result.added.size, removed: result.removed.size },
+        detail: {
+          baseRef: diff.baseRef,
+          added: result.added.size,
+          removed: result.removed.size,
+          modified: result.modified.size,
+        },
       }),
     );
   }, [diff, data]);
