@@ -1,12 +1,14 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { execSync } from 'node:child_process';
+import { gitOrNull, isSafeRef, runGit } from '../../../../server/git.mjs';
+import { ApiError, queryString, toApiError } from '@/lib/apiError';
 
-export type ScanResponse = {
-  scan: Record<string, any>;
-  ref: string;
-  projectPath: string;
-  error?: string;
-};
+export type ScanResponse =
+  | {
+      scan: Record<string, any>;
+      ref: string;
+      projectPath: string;
+    }
+  | ApiError;
 
 const KNOWN_TECH: Record<string, { icon: string; color: string; textBgColor: string; scale: number; label: string }> = {
   react: { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3', scale: 1, label: 'React' },
@@ -68,18 +70,17 @@ const CONFIG_FILE_COLORS: Record<string, [string, string]> = {
   'jest.config.ts': ['#C21325', '#9C0F1E'],
 };
 
-export default function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
+  const ref = queryString(req.query['ref'], 'HEAD');
+  if (!isSafeRef(ref)) {
+    return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
+  }
+
   try {
-    const ref = (req.query['ref'] as string) || 'HEAD';
     const projectPath = process.cwd();
 
-    // Read package.json from the ref
-    let pkgContent: string;
-    try {
-      pkgContent = execSync('git -C ' + projectPath + ' show ' + ref + ':package.json', { encoding: 'utf8' });
-    } catch {
-      pkgContent = '{}';
-    }
+    // Read package.json from the ref; a ref without package.json is not fatal.
+    const pkgContent = (await gitOrNull(projectPath, ['show', `${ref}:package.json`])) || '{}';
     const pkg = JSON.parse(pkgContent);
 
     // Build the scan data map - Tree compatible format
@@ -198,9 +199,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse<ScanRe
 
     // Add config files from git ls-tree
     try {
-      const trackedFilesResult = execSync('git -C ' + projectPath + ' ls-tree -r --name-only ' + ref, {
-        encoding: 'utf8',
-      });
+      const trackedFilesResult = await runGit(projectPath, ['ls-tree', '-r', '--name-only', ref, '--']);
       const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
       const CONFIG_FILE_PATTERNS = [
         '.editorconfig',
@@ -237,7 +236,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse<ScanRe
 
     return res.status(200).json({ scan, ref, projectPath });
   } catch (err) {
-    // @ts-ignore - error response type extends ScanResponse with optional fields
-    res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
+    const { status, body } = toApiError(err, 'scan failed');
+    res.status(status).json(body);
   }
 }

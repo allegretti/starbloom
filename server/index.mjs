@@ -8,6 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
+import { GitError, isSafePath, isSafeRef, runGit } from './git.mjs';
 import simpleGit from 'simple-git';
 import { fileURLToPath as fileURLToPath_ } from 'node:url';
 
@@ -125,14 +126,19 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
 
   // GET /api/git/show?path=<file>&ref=<ref> - file content from git
   app.get('/api/git/show', async (req, res) => {
+    const path = typeof req.query.path === 'string' ? req.query.path : '';
+    const ref = typeof req.query.ref === 'string' && req.query.ref ? req.query.ref : 'HEAD';
+
+    if (!isSafeRef(ref) || !isSafePath(path)) {
+      return res.status(400).json({ error: 'invalid ref or path', code: 'INVALID_INPUT' });
+    }
+
     try {
-      const path = req.query.path || '';
-      const ref = req.query.ref || 'HEAD';
-      const git = simpleGit(absProjectPath);
-      const content = await git.raw(['show', `${ref}:${path}`]);
+      const content = await runGit(absProjectPath, ['show', `${ref}:${path}`]);
       res.json({ content, path, ref });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to read file' });
+      const code = err instanceof GitError ? err.code : 'GIT';
+      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read file', code });
     }
   });
 

@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { execSync } from 'node:child_process';
+import { isSafeRef, runGit } from '../../../../server/git.mjs';
+import { ApiError, queryString, toApiError } from '@/lib/apiError';
 
 export type Commit = {
   hash: string;
@@ -9,28 +10,27 @@ export type Commit = {
   message: string;
 };
 
-export default function handler(req: NextApiRequest, res: NextApiResponse<Commit[]>) {
+export type LogResponse = Commit[] | ApiError;
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse<LogResponse>) {
+  const ref = queryString(req.query['ref'], 'HEAD');
+
+  if (!isSafeRef(ref)) {
+    return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
+  }
+
   try {
-    const { ref = 'HEAD' } = req.query;
-    const log = execSync(`git -C ${process.cwd()} log ${ref} --oneline --format='%H|%an|%ad|%s' -50`, {
-      encoding: 'utf8',
-    });
+    const log = await runGit(process.cwd(), ['log', ref, '--oneline', '--format=%H|%an|%ad|%s', '-50']);
     const entries = log
       .split('\n')
-      .filter((l: string) => l.trim())
-      .map((entry: string) => {
-        const parts = entry.split('|');
-        return {
-          hash: parts[0] || '',
-          shortHash: (parts[0] || '').substring(0, 7),
-          author: parts[1] || '',
-          date: parts[2] || '',
-          message: parts.slice(3).join('|') || '',
-        };
+      .filter((line) => line.trim())
+      .map((entry) => {
+        const [hash = '', author = '', date = '', ...rest] = entry.split('|');
+        return { hash, shortHash: hash.substring(0, 7), author, date, message: rest.join('|') };
       });
     res.status(200).json(entries);
   } catch (err) {
-    // @ts-ignore - error response type doesn't match Commit[] but is intentional
-    res.status(500).json({ error: err instanceof Error ? err.message : 'failed to get log' });
+    const { status, body } = toApiError(err, 'failed to get log');
+    res.status(status).json(body);
   }
 }

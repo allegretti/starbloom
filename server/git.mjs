@@ -21,6 +21,18 @@ export function assertSafeRef(ref) {
   if (!isSafeRef(ref)) throw new GitError('INVALID_REF');
 }
 
+/** Rejects paths that could shift the `rev:path` split or look like an option. */
+export function isSafePath(path) {
+  return (
+    typeof path === 'string' &&
+    path.length > 0 &&
+    path.length <= 512 &&
+    !path.startsWith('-') &&
+    !path.includes(':') &&
+    !/[\u0000-\u001f]/.test(path)
+  );
+}
+
 export class GitError extends Error {
   /**
    * @param {'INVALID_REF'|'NO_GIT'|'TIMEOUT'|'NOT_A_REPO'|'GIT'} code

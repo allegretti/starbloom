@@ -1,17 +1,22 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { execSync } from 'node:child_process';
+import { isSafeRef, runGit } from '../../../../server/git.mjs';
+import { ApiError, isSafePath, queryString, toApiError } from '@/lib/apiError';
 
-export type ShowResponse = {
-  content: string;
-};
+export type ShowResponse = { content: string } | ApiError;
 
-export default function handler(req: NextApiRequest, res: NextApiResponse<ShowResponse>) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse<ShowResponse>) {
+  const ref = queryString(req.query['ref'], 'HEAD');
+  const path = queryString(req.query['path'], '');
+
+  if (!isSafeRef(ref) || !isSafePath(path)) {
+    return res.status(400).json({ error: 'invalid ref or path', code: 'INVALID_INPUT' });
+  }
+
   try {
-    const { path = '', ref = 'HEAD' } = req.query;
-    const content = execSync(`git -C ${process.cwd()} show ${ref}:${path}`, { encoding: 'utf8' });
+    const content = await runGit(process.cwd(), ['show', `${ref}:${path}`]);
     res.status(200).json({ content });
   } catch (err) {
-    // @ts-ignore - error response type doesn't match ShowResponse but is intentional
-    res.status(500).json({ error: err instanceof Error ? err.message : 'failed to read file' });
+    const { status, body } = toApiError(err, 'failed to read file');
+    res.status(status).json(body);
   }
 }
