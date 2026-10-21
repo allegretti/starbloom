@@ -173,7 +173,17 @@ export default function Scene({ children, ...props }: SceneProps) {
     // Shadow maps are intentionally disabled: no lights cast shadows in the grove,
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
-    <Canvas {...props}>
+    <Canvas
+      {...props}
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: 'calc(100vw - var(--grove-settings-width, 0px))',
+        height: '100vh',
+        ...((props['style'] as React.CSSProperties) || {}),
+      }}
+    >
       <Camera {...props} fov={settings.cameraFov} />
       <directionalLight intensity={0.5} position={[5, 10, 5]} />
       <ambientLight intensity={0.1} />

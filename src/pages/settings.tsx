@@ -145,6 +145,25 @@ export default function SettingsPage() {
     } catch {}
   }, []);
 
+  // On mount and unmount, re-frame camera to center the grove in the preview area
+  useEffect(() => {
+    const t = setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+    }, 60);
+    return () => {
+      clearTimeout(t);
+      document.documentElement.style.setProperty('--grove-settings-width', '0px');
+      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+    };
+  }, []);
+
+  // Synchronize CSS variable --grove-settings-width with panelWidth so 3D canvas viewport matches the preview pane
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const effectiveWidth = window.innerWidth > 640 ? panelWidth : 0;
+    document.documentElement.style.setProperty('--grove-settings-width', `${effectiveWidth}px`);
+  }, [panelWidth]);
+
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -158,6 +177,7 @@ export default function SettingsPage() {
       const delta = dragStartRef.current.startX - e.clientX;
       const nextWidth = Math.max(340, Math.min(window.innerWidth - 300, dragStartRef.current.startWidth + delta));
       setPanelWidth(nextWidth);
+      document.documentElement.style.setProperty('--grove-settings-width', `${nextWidth}px`);
     };
 
     const handlePointerUp = () => {
