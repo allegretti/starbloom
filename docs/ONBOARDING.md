@@ -19,7 +19,7 @@ is a node. **Drag** to rotate, **scroll** to zoom, **Shift+drag** to pan, and
 
 ```bash
 yarn export                       # build the static UI into out/
-node bin/nodegarden.mjs .         # visualize this repo itself
+node bin/node-grove.mjs .         # visualize this repo itself
 ```
 
 ## 3. Learn the shape of the code

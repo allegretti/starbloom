@@ -6,7 +6,7 @@ Node Grove has two runnable parts that share the same 3D UI:
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│  CLI  (bin/nodegarden.mjs)                                       │
+│  CLI  (bin/node-grove.mjs)                                        │
 │    └─ startGrove() ──► Express server (server/index.mjs)         │
 │                          ├─ /api/git/*   (scan, branches, log…)  │
 │                          └─ serves static UI from out/           │

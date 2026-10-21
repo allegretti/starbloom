@@ -60,7 +60,7 @@ Proved the visualization works on real projects (not just a mock).
 
 ## Known debt (see `../AGENTS.md` → "Known issues")
 
-- Naming drift: `bin/nodegarden.mjs` vs product `node-grove` vs README `nodegrove`.
+- [x] Naming standardization: `bin/node-grove.mjs` aligned with package `node-grove`, aliases `ngrove`/`nodegrove`, and updated README/docs.
 - 3D performance items:
   - [x] `SvgIcon` material cache per color (`theme.primary`) and shared sandwich backings
   - [x] Disabled unused `Scene` shadows on `<Canvas>`

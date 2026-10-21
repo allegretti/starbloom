@@ -25,6 +25,7 @@
   - `SvgIcon`: Module-level material cache keyed by `theme.primary` (`getSvgMaterial`), preallocated and shared sandwich backing geometries (`sandwichCircleGeometry`, `sandwichBoxGeometry`, `sandwichHexGeometry`, `sandwichRoundedGeometry`) and `sandwichBlackMaterial`. Unit tested in `src/components/canvas/NodeAtom/icons/SvgIcon.test.tsx`.
   - `Scene`: Removed unused `shadows` prop from `<Canvas>`, turning off shadow map render passes and shader overhead.
   - `PackageJsonIcon` & `CrateStackIcon`: Hoisted all geometries and materials to module-level singletons; removed redundant `castShadow` and `receiveShadow` attributes.
+- **Naming Standardization**: `bin/node-grove.mjs` aligned with package `node-grove`, aliases `ngrove` and `nodegrove` added to `bin`, `prepack` script updated to `yarn export`, and obsolete references (`nodegarden`, `ndgdn`) removed across docs and README.
 
 ## Verification Status
 
@@ -41,6 +42,5 @@ yarn build          # production Next.js build succeeds
 
 All remaining work is documented in `ROADMAP.md` and `AGENTS.md`:
 
-- Naming consistency across CLI and README.
 - `Plate` troika text evaluation.
 - Phase 2/3/4 roadmap milestones (version diff, commit timeline, video export, library packaging).

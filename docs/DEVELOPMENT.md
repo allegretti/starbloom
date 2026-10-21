@@ -19,7 +19,7 @@ Run the CLI against any project (uses the pre-built `out/` bundle):
 
 ```bash
 yarn export              # build the static UI into out/ first
-node bin/nodegarden.mjs /path/to/some/project
+node bin/node-grove.mjs /path/to/some/project
 ```
 
 ---
@@ -83,7 +83,7 @@ src/
 scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs, verifyGitRemote.mjs
 server/    git.mjs (shared runner), requestGuard.mjs, index.mjs (Express)
            The Express server binds 127.0.0.1 on purpose.
-bin/       nodegarden.mjs (CLI)
+bin/       node-grove.mjs (CLI)
 ```
 
 See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.

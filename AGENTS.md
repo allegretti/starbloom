@@ -6,7 +6,7 @@ Node Grove renders a Node.js project as an interactive 3D "atomic" grove: every
 dependency, devDependency, npm script, config file and top-level folder becomes a
 node with an icon, orbital rings and billboard labels. It ships as:
 
-- a **CLI** (`node-grove` / `ngrove` → `bin/nodegarden.mjs` + `server/index.mjs`)
+- a **CLI** (`node-grove` / `ngrove` → `bin/node-grove.mjs` + `server/index.mjs`)
 - a **Next.js app** (the visualization UI, statically exported to `out/`)
 
 **Stack (pinned — see "Dependency pins" before bumping anything):**
@@ -74,7 +74,7 @@ scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
 server/    git.mjs (+ .d.mts)   shared git runner, branch/status/fetch helpers
            requestGuard.mjs     same-origin + JSON checks for POST
            index.mjs            Express server + /api/git/* routes
-bin/       nodegarden.mjs (CLI entry)
+bin/       node-grove.mjs (CLI entry)
 docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, HANDOFF
 ```
 
@@ -288,7 +288,7 @@ yarn test           # vitest run (src/**/*.test.{ts,tsx}; jsdom + RTL + @react-t
 yarn verify:git     # assert-based check of the git plumbing (~1s)
 yarn export         # static export into out/ (EXPORT=true)
 
-./bin/nodegarden.mjs .           # run the CLI against a project
+./bin/node-grove.mjs .           # run the CLI against a project
 ```
 
 Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
@@ -309,9 +309,6 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 
 ## Known issues / gotchas
 
-- **Naming drift** — the file is `bin/nodegarden.mjs` while the package/CLI is
-  `node-grove` (bin names `node-grove`/`ngrove`). README still says `nodegrove`/
-  `ndgdn`. Pick one spelling before publishing.
 - **Drei JSX intrinsics** need `@ts-ignore`.
 - **Page.canvas** cannot render DOM.
 
