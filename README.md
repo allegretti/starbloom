@@ -10,13 +10,13 @@ cd your-project
 nodegrove
 
 Then open the printed URL (auto-opened by default). Drag to rotate, scroll
-to zoom, Shift+drag to pan. Click the package.json atom to go back, any
-other atom to open the Blob scene.
+to zoom, Shift+drag to pan. Click any file or config atom to inspect its
+contents in the sidebar.
 ```
 
 ## CLI
 
-```
+````
 Usage: nodegrove [dir] [options]
 
 Arguments:
@@ -36,7 +36,7 @@ nodegrove ./                   # visualize the current directory
 nodegrove ./some-other-app     # visualize another project
 nodegrove --port 4000          # pin the port
 nodegrove --json > scan.json   # dump the raw scan data and exit
-```
+````
 
 The server scans the project on startup (package.json dependencies,
 devDependencies and scripts, plus the root file tree respecting
