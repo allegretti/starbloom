@@ -36,6 +36,7 @@ export default function NodeAtom({
   diffState,
   entering = false,
   exiting = false,
+  selected = false,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -209,6 +210,7 @@ export default function NodeAtom({
     onClick: handleClick,
     hovered,
     diffState,
+    selected,
   } as IconComponentProps;
 
   const badgeProps = {
@@ -218,6 +220,7 @@ export default function NodeAtom({
     onClick: handleClick,
     hovered,
     diffState,
+    selected,
   } as IconComponentProps;
 
   const isModified = diffState === 'modified';
@@ -293,6 +296,11 @@ export default function NodeAtom({
       {burst && diffState === 'added' && (
         // @ts-ignore
         <Sparkles count={45} speed={1.2} opacity={0.9} color='#34d399' size={2.5} scale={8} noise={1.2} />
+      )}
+
+      {selected && (
+        // @ts-ignore
+        <Sparkles count={45} speed={1.3} opacity={0.9} color='#38bdf8' size={2.5} scale={9} noise={1.2} />
       )}
 
       {hovered && (

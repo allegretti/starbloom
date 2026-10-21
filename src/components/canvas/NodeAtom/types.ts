@@ -20,6 +20,7 @@ export interface IconComponentProps {
   animation?: IconAnimationConfig;
   hovered?: boolean;
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
+  selected?: boolean;
 }
 
 export interface NodeAtomProps {
@@ -39,6 +40,8 @@ export interface NodeAtomProps {
   entering?: boolean;
   /** Diff transition: play the unmount (scale/fade out) animation. */
   exiting?: boolean;
+  /** Selected node in 3D scene (focused by camera). */
+  selected?: boolean;
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;

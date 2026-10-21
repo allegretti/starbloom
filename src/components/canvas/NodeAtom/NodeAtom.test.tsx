@@ -106,4 +106,28 @@ describe('NodeAtom', () => {
     expect(badgeMesh?.userData['color']).toBe('#fbbf24');
     await renderer.unmount();
   });
+
+  it('renders cyan sparkles when selected is true', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='selected-pkg' onClickHandler={() => undefined} Icon={Icon} selected />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+    const sparkles = all(renderer.scene.instance, 'sparkles');
+    expect(sparkles.length).toBeGreaterThanOrEqual(1);
+    expect(sparkles[0]?.userData['color']).toBe('#38bdf8');
+    await renderer.unmount();
+  });
+
+  it('passes selected prop to Icon component', async () => {
+    let passedSelected = false;
+    const TrackingIcon = (props: IconComponentProps) => {
+      passedSelected = !!props.selected;
+      return <group name='tracking-icon' />;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='icon-pkg' onClickHandler={() => undefined} Icon={TrackingIcon} selected />,
+    );
+    expect(passedSelected).toBe(true);
+    await renderer.unmount();
+  });
 });

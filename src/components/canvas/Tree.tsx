@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { useMemo, useRef, useEffect, useState, ReactNode } from 'react';
+import { useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 'react';
 import { useFrame, useThree, GroupProps } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
@@ -27,6 +27,10 @@ interface TreeProps extends GroupProps {
   scale?: number;
   /** When set, plays an added/removed diff against this base scan. */
   diff?: TreeDiff | null;
+  /** Currently selected node ID (optional controlled state). */
+  selectedNodeId?: string | null;
+  /** Callback when node selection changes. */
+  onNodeSelect?: (nodeId: string | null) => void;
 }
 
 const EMPTY_IDS: string[] = [];
@@ -184,7 +188,46 @@ const REVEAL_DELAY_MS = 300;
 const SETTLE_EPSILON = 0.01;
 const SETTLE_FRAMES = 60;
 
-export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, diff = null, ...props }: TreeProps) {
+export default function Tree({
+  data,
+  onNodeClick,
+  positionY = -4,
+  scale = 0.5,
+  diff = null,
+  selectedNodeId,
+  onNodeSelect,
+  ...props
+}: TreeProps) {
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
+  const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
+
+  const handleSelect = useCallback(
+    (id: string | null) => {
+      if (selectedNodeId === undefined) {
+        setInternalSelectedId(id);
+      }
+      onNodeSelect?.(id);
+      window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: id } }));
+    },
+    [selectedNodeId, onNodeSelect],
+  );
+
+  const handleAtomClick = (nodeId: string) => {
+    const nextId = selectedId === nodeId ? null : nodeId;
+    handleSelect(nextId);
+    onNodeClick?.(nodeId);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleSelect(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleSelect]);
+
   const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
   const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
   const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);
@@ -442,7 +485,49 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   const fitDistanceRef = useRef(25);
   const wasFrozenRef = useRef<boolean | null>(null);
 
-  if ((rotated || zoomed || moved) && !isFittingRef.current) {
+  // Cinematic camera flight tuning: 2s ease-in-out flight to focused node
+  const FOCUS_FLIGHT_DURATION = 2.0;
+  const focusPhaseRef = useRef<'idle' | 'flying-to-node' | 'flying-to-overview'>('idle');
+  const focusProgressRef = useRef(0);
+  const flightStartTarget = useRef(new THREE.Vector3());
+  const flightStartCamPos = useRef(new THREE.Vector3());
+  const flightDesiredCamDir = useRef(new THREE.Vector3());
+  const flightEndTarget = useRef(new THREE.Vector3());
+  const flightEndCamPos = useRef(new THREE.Vector3());
+  const prevSelectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (prevSelectedIdRef.current === selectedId) return;
+    const prev = prevSelectedIdRef.current;
+    prevSelectedIdRef.current = selectedId;
+
+    if (!controls || !('target' in controls) || !camera) return;
+
+    if (selectedId) {
+      flightStartTarget.current.copy(controls.target as THREE.Vector3);
+      flightStartCamPos.current.copy(camera.position);
+
+      scratchDir.subVectors(camera.position, controls.target as THREE.Vector3).normalize();
+      if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.35, 1).normalize();
+      scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
+      scratchDir.normalize();
+      flightDesiredCamDir.current.copy(scratchDir);
+
+      focusProgressRef.current = 0;
+      focusPhaseRef.current = 'flying-to-node';
+      userInteractedRef.current = false;
+      isFittingRef.current = false;
+    } else if (prev !== null) {
+      flightStartTarget.current.copy(controls.target as THREE.Vector3);
+      flightStartCamPos.current.copy(camera.position);
+      focusProgressRef.current = 0;
+      focusPhaseRef.current = 'flying-to-overview';
+      userInteractedRef.current = false;
+      isFittingRef.current = false;
+    }
+  }, [selectedId, controls, camera]);
+
+  if ((rotated || zoomed || moved) && !isFittingRef.current && focusPhaseRef.current === 'idle') {
     userInteractedRef.current = true;
   }
 
@@ -538,24 +623,6 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
 
     const target = controls.target as THREE.Vector3;
 
-    // Pan camera: move target and camera eye position together to prevent camera tilt/rotation
-    const lerpSpeed = Math.min(1, delta * 2.5);
-    const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
-    const nextTargetY = THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
-    const nextTargetZ = THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
-
-    const deltaX = nextTargetX - target.x;
-    const deltaY = nextTargetY - target.y;
-    const deltaZ = nextTargetZ - target.z;
-
-    target.x = nextTargetX;
-    target.y = nextTargetY;
-    target.z = nextTargetZ;
-
-    camera.position.x += deltaX;
-    camera.position.y += deltaY;
-    camera.position.z += deltaZ;
-
     // Calculate distance required from the center to comfortably fit all nodes,
     // accounting for orbital rings, text label plates, and depth variations.
     const atomPadding = 4.5;
@@ -584,6 +651,118 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
 
     // Add 30% safety margin for comfortable framing and UI breathing room
     const desiredDistance = Math.min(280, Math.max(25, maxDistNeeded * 1.3));
+
+    // 1. Cinematic flight directly to selected node (2s duration)
+    if (focusPhaseRef.current === 'flying-to-node' && selectedId) {
+      if (userInteractedRef.current) {
+        focusPhaseRef.current = 'idle';
+        return;
+      }
+
+      focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / FOCUS_FLIGHT_DURATION);
+      const t = focusProgressRef.current;
+      const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+
+      const pos = positions.get(selectedId);
+      if (pos) {
+        const wx = pos.x * s;
+        const wy = py + pos.y * s;
+        const wz = (pos.z ?? 0) * s;
+
+        flightEndTarget.current.set(wx, wy, wz);
+
+        const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
+        const focalDist = Math.max(5.0, nodeScale * 7.5);
+        flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(flightDesiredCamDir.current, focalDist);
+
+        target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
+        camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
+
+        if (typeof controls.update === 'function') {
+          setProgrammaticCamera(true);
+          try {
+            controls.update();
+          } finally {
+            setProgrammaticCamera(false);
+          }
+        }
+
+        const curDist = camera.position.distanceTo(target);
+        window.dispatchEvent(
+          new CustomEvent('grove:cameradistance', {
+            detail: { distance: curDist },
+          }),
+        );
+
+        if (t >= 1) {
+          focusPhaseRef.current = 'idle';
+        }
+      }
+      return;
+    }
+
+    // 2. Cinematic return flight to overview (~1.8s duration)
+    if (focusPhaseRef.current === 'flying-to-overview') {
+      if (userInteractedRef.current) {
+        focusPhaseRef.current = 'idle';
+        return;
+      }
+
+      focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / 1.8);
+      const t = focusProgressRef.current;
+      const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+
+      flightEndTarget.current.set(centerWorldX, centerWorldY, centerWorldZ);
+      scratchDir.subVectors(camera.position, flightEndTarget.current).normalize();
+      if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.2, 1).normalize();
+      flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(scratchDir, desiredDistance);
+
+      target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
+      camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
+
+      if (typeof controls.update === 'function') {
+        setProgrammaticCamera(true);
+        try {
+          controls.update();
+        } finally {
+          setProgrammaticCamera(false);
+        }
+      }
+
+      const curDist = camera.position.distanceTo(target);
+      window.dispatchEvent(
+        new CustomEvent('grove:cameradistance', {
+          detail: { distance: curDist },
+        }),
+      );
+
+      if (t >= 1) {
+        focusPhaseRef.current = 'idle';
+      }
+      return;
+    }
+
+    // While a node is selected and flight is idle, preserve camera view without auto-framing away
+    if (selectedId !== null) return;
+
+    // Pan camera: move target and camera eye position together to prevent camera tilt/rotation
+    const lerpSpeed = Math.min(1, delta * 2.5);
+    const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
+    const nextTargetY = THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
+    const nextTargetZ = THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
+
+    const deltaX = nextTargetX - target.x;
+    const deltaY = nextTargetY - target.y;
+    const deltaZ = nextTargetZ - target.z;
+
+    target.x = nextTargetX;
+    target.y = nextTargetY;
+    target.z = nextTargetZ;
+
+    camera.position.x += deltaX;
+    camera.position.y += deltaY;
+    camera.position.z += deltaZ;
+
     const currentDistance = camera.position.distanceTo(target);
 
     if (Math.abs(desiredDistance - fitDistanceRef.current) > 1.5) {
@@ -633,7 +812,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   });
 
   return (
-    <group position={[0, positionY, 0]} scale={scale} {...props}>
+    <group position={[0, positionY, 0]} scale={scale} onPointerMissed={() => handleSelect(null)} {...props}>
       {visibleLinks.map((link) => {
         const isAddedLink = addedSet.has(link.target);
         const isModifiedLink = modifiedSet.has(link.target);
@@ -675,7 +854,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
             <NodeAtom
               label={config.label}
               scale={config.scale ?? 1}
-              onClickHandler={() => onNodeClick?.(node.id)}
+              onClickHandler={() => handleAtomClick(node.id)}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
@@ -683,6 +862,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
               diffState={isAdded ? 'added' : isRemoved ? 'removed' : isModified ? 'modified' : 'unchanged'}
               entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
+              selected={node.id === selectedId}
             />
           </PhysicsNode>
         );
@@ -714,6 +894,17 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
         <DiffHalos
           ids={modifiedIds}
           color='#fbbf24'
+          positions={positions}
+          scales={nodeScales}
+          isFrozen={isFrozen}
+          pulse
+        />
+      )}
+
+      {selectedId && positions.has(selectedId) && (
+        <DiffHalos
+          ids={[selectedId]}
+          color='#38bdf8'
           positions={positions}
           scales={nodeScales}
           isFrozen={isFrozen}
