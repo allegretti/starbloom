@@ -39,6 +39,13 @@ describe('Instructions', () => {
     expect(screen.getByText('zoom', { selector: 'span' })).toBeTruthy();
     expect(screen.getByText('to move', { selector: 'span' })).toBeTruthy();
     expect(card().getAttribute('data-done')).toBe('false');
+
+    const paragraphs = card().querySelectorAll('p');
+    // Intro copy is first paragraph, followed by 3 distinct hint paragraphs
+    expect(paragraphs.length).toBe(4);
+    expect(paragraphs[1]?.textContent).toBe('To rotate, drag with mouse.');
+    expect(paragraphs[2]?.textContent).toBe('Use scroll to zoom.');
+    expect(paragraphs[3]?.textContent).toBe('Press Shift key to move.');
   });
 
   it('removes the intro copy and that specific hint once an interaction happened', () => {

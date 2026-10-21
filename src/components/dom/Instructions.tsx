@@ -2,6 +2,7 @@ import {
   InstructionsWrapper,
   InstructionsChildrenWrapper,
   InstructionsContentWrapper,
+  InstructionsHintItem,
   InstructionsHighlight,
 } from '@/components/dom/Instructions.style';
 import { ReactNode, Fragment, useEffect, useState } from 'react';
@@ -89,7 +90,7 @@ export default function Instructions({ children }: InstructionsProps) {
       {!hasInteracted && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
       <InstructionsContentWrapper>
         {hints.map((hint) => (
-          <Fragment key={hint.key}>{hint.content}</Fragment>
+          <InstructionsHintItem key={hint.key}>{hint.content}</InstructionsHintItem>
         ))}
       </InstructionsContentWrapper>
     </InstructionsWrapper>

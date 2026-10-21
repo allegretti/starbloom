@@ -60,7 +60,12 @@ export const InstructionsContentWrapper = styled.div`
   letter-spacing: 0.05em;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.5rem;
+`;
+
+export const InstructionsHintItem = styled.p`
+  margin: 0;
+  line-height: 1.5rem;
 `;
 
 export const InstructionsHighlight = styled.span`
