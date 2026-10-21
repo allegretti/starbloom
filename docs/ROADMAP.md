@@ -28,6 +28,112 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] Publish to npm + test global install
 - [ ] Dogfooding via the published CLI
 
+### 🚨 Prioridade Máxima — Bug Fixes & Working Tree Visual Diff
+
+- [ ] **BF-1. Resiliência de Fetch & AbortController no Diff Scan**:
+  - **Sintoma**: Ao alternar opções no `DiffSelector`, o console dispara:
+    `Failed to fetch diff scan: TypeError: Failed to fetch at eval (index.tsx:96:5)`.
+  - **Causa Raiz**:
+    - Disparos simultâneos de `fetch('/api/git/scan?ref=...')` em `src/pages/index.tsx` sem cancelamento via `AbortController`.
+    - Quando o usuário altera o select rapidamente, a promise anterior é interrompida pelo ciclo de re-renderização, gerando `TypeError: Failed to fetch`.
+  - **Plano de Implementação**:
+    - Implementar `AbortController` nativo nos hooks de busca de scan (`ref` e `diffBase`) em `index.tsx`, abortando a requisição anterior antes de iniciar uma nova e ignorando silenciosamente `AbortError`.
+    - Tratar códigos de erro HTTP (ex: 400 ref inválido, 500 erro de git) com estado de fallback seguro, impedindo exceções não capturadas no console.
+
+- [ ] **BF-2. Suporte a "Working Tree" (Arquivos Locais Não Comitados / Staged)**:
+  - **Sintoma**: O usuário edita arquivos no editor (modificações unstaged, staged com `git add`, ou novos arquivos), mas o diff e a árvore não mostram nenhuma diferença, acusando `+0 -0`.
+  - **Causa Raiz**:
+    - O endpoint `/api/git/scan?ref=HEAD` lê estritamente commits do Git via `git ls-tree -r --name-only HEAD`.
+    - Modificações no disco de trabalho (Working Tree) e na área de preparação (Index) não alteram o commit `HEAD`, tornando o visualizador cego a alterações locais em andamento.
+  - **Plano de Implementação**:
+    - Suporte a `ref=WORKTREE` no endpoint `/api/git/scan` e nos scanners CLI:
+      - Escaneia os arquivos físicos do disco (respeitando `.gitignore`).
+      - Consulta `git status --porcelain` para mapear arquivos modificados (`M`), adicionados (`A`/`??`) e excluídos (`D`).
+    - No `BranchSelector`:
+      - Adicionar opção `Working Tree (Local changes)` para inspecionar a pasta de trabalho atual em tempo real.
+    - No `DiffSelector`:
+      - Habilitar comparação direta entre `Working Tree` vs `HEAD` (visualizar tudo que foi alterado no código antes de comitar).
+      - Habilitar comparação entre `Working Tree` vs `origin/main` (visualizar alterações locais em relação ao repositório remoto).
+
+- [ ] **BF-3. Detecção e Efeito Visual de Nós Modificados (`modified` State)**:
+  - **Sintoma**: Atualmente `gitDiff.ts` compara apenas presença de chaves (`added` e `removed`). Se o conteúdo de um arquivo muda, ou a versão de uma dependência no `package.json` é alterada, o diff ignora a alteração.
+  - **Plano de Implementação**:
+    - No scanner, enriquecer os nós com metadata de versão/conteúdo (hash SHA do arquivo ou campo `version` nas dependências).
+    - Expandir `diffScans()` em `src/lib/gitDiff.ts` para retornar o conjunto `modified: Set<string>`.
+    - No `DiffSelector`, adicionar badge de contagem de modificações (`~N` em tom âmbar/laranja).
+    - Em `Tree.tsx`, `DiffHalos.tsx` e `NodeAtom.tsx`, renderizar halo 3D pulsante específico para nós modificados.
+
+---
+
+### 🌟 Prioridade Alta — Features de UI/UX, Navegação & Experiência Visual
+
+- [ ] **FEAT-1. Toolbar Dedicada de Git & Perfil do GitHub**:
+  - **Objetivo**: Desacoplar e despoluir o cabeçalho principal (`AppHeader`), criando uma barra de ferramentas contextual (`GitToolbar`) logo abaixo dele, alinhada à esquerda.
+  - **Conteúdo à Esquerda**:
+    - Seletor de Branch (`BranchSelector` com suporte a `Working Tree`).
+    - Seletor de Base de Diff (`DiffSelector` com contadores `+`, `-`, `~`).
+    - Indicador de status de sincronização (Ahead/Behind) e botão de manual `Fetch`.
+    - Ícone sutil do GitHub como âncora visual da toolbar.
+  - **Conteúdo à Direita**:
+    - Informações do usuário do GitHub logado/detectado (Avatar circular + Nome de usuário).
+    - Link direto para a página do repositório remoto no GitHub.
+  - **Design & UX**:
+    - Estética refinada com glassmorphism sutil (`backdrop-filter: blur(12px)`), bordas semitransparentes elegantes e tipografia nítida.
+    - Espaçamento ergonômico com hierarquia clara entre contexto do repositório e navegação.
+
+- [ ] **FEAT-2. Menu de Navegação Global no Header com Motion Design**:
+  - **Objetivo**: Com o `AppHeader` limpo de controles Git, introduzir navegação global de primeira classe com transição de páginas real.
+  - **Itens do Menu**:
+    1. **Explore** (`/`): A visualização interativa do grafo 3D do projeto atual (ícone 2D elegante).
+    2. **Timeline** (`/timeline`): Nova página dedicada à evolução temporal do repositório e exportação de vídeo (no momento, exibe um card centralizado moderno "Coming Soon" com microanimações).
+    3. **Settings** (`/settings`): Nova página de preferências de câmera, performance, tema e física (no momento, exibe card moderno "Coming Soon" com ícone 2D de engrenagem).
+  - **Motion Design & Estética**:
+    - Indicador de página ativa com motion dinâmico (pill animada ou sublinhado iluminado deslizante).
+    - Transições suaves de hover, contraste refinado e tipografia moderna sem poluição visual.
+
+- [ ] **FEAT-3. Aprimoramento Visual e Estético do Diff no Grafo 3D**:
+  - **Objetivo**: Tornar a percepção de mudanças no grafo 3D impressionante e imediata ao alternar bases ou comparar com a Working Tree.
+  - **Aprimoramentos Visuais**:
+    - **Nós Adicionados (`added`)**: Halos verdes esmeralda intensos com pulso suave, entrada em cascata escalonada e micro-partículas luminosas (`Sparkles`).
+    - **Nós Removidos (`removed`)**: Renderização de nós "fantasma" com textura aramada/translúcida em tom carmesim e desintegração gradual.
+    - **Nós Modificados (`modified`)**: Halo dourado/âmbar pulsante com anéis orbitais acelerados e badge visual de alteração (`~`).
+    - **Conexões Dinâmicas**: Linhas de conexão que unem nós alterados recebem pulso ou gradiente de destaque.
+
+- [ ] **FEAT-4. Status Bar & Controle Interativo de Zoom (Footer Fixo)**:
+  - **Objetivo**: Fixar uma barra de status no rodapé da página (`fixed bottom`), fornecendo dados essenciais e controle granular de escala.
+  - **Lado Esquerdo (Métricas do Grafo)**:
+    - Contagem dinâmica de nós renderizados (`X nós`, `Y conexões`).
+    - Status do motor de layout (Física Ativa / Congelada) e indicação de estabilização.
+  - **Lado Direito (Controle Híbrido de Zoom)**:
+    - Combo box com presets de escala: `Fit Screen`, `100%`, `125%`, `150%`, `175%`, `200%`.
+    - Interatividade de Scrubbing via Mouse: clicar e arrastar horizontalmente sobre o mostrador de zoom aumenta ou reduz o zoom suavemente com feedback visual contínuo.
+    - Alinhamento de câmera acoplado ao `Camera.tsx` e `OrbitControls`.
+
+---
+
+### 🚀 Próximas Fases — Exploração Profunda & Escala do Grafo
+
+- [ ] **FEAT-5. Pastas Expansíveis & Colapsáveis em 3D (Collapse / Expand)**:
+  - Permitir recolher e expandir pastas clicando no átomo 3D do diretório, facilitando a navegação em repositórios massivos.
+  - Badge numérico no nó fechado indicando quantidade de arquivos recolhidos (`📁 src (+24)`).
+
+- [ ] **FEAT-6. Live Watcher do Working Tree (Auto-Sync em Tempo Real)**:
+  - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página.
+
+- [ ] **FEAT-7. Busca com Spotlight 3D & Filtros de Camadas (`⌘K`)**:
+  - Command palette para buscar arquivos, dependências e scripts; câmera faz voo orbital suave até o nó selecionado com spotlight nos vizinhos.
+
+- [ ] **FEAT-8. Grafo de Imports & Dependências Internas (Architecture Mesh)**:
+  - Análise estática de `import ... from ...` revelando conexões arquiteturais reais entre arquivos de código além da árvore de pastas.
+
+- [ ] **FEAT-9. Time Machine / Slider de Commits Git**:
+  - Slider temporal interativo no rodapé para passear pelos commits históricos da branch e ver a evolução visual da árvore.
+
+- [ ] **FEAT-10. Radar / Minimap 2D de Navegação Espacial**:
+  - Minimap no canto da tela com a visão ortográfica de topo do grafo e a pirâmide de visão da câmera atual.
+
+---
+
 ### Fase 2 — Git integration (in progress)
 
 - [x] Scan a project via git
@@ -37,8 +143,6 @@ Proved the visualization works on real projects (not just a mock).
 - [x] Git online: remote label + ahead/behind in the header
 - [x] Manual fetch with the user's credentials (`POST /api/git/fetch`)
 - [ ] Visual diff between branches (file tree + package.json deps)
-- [ ] Diff of content/version ("changed" state): add `version` to dep nodes in
-      both scanners (`.mjs` + `scan.api.ts`) and render the 4th diff state
 - [ ] Commit timeline (click a commit → structure at that point)
 - [ ] Fetch: opt-in `--prune` toggle and a "fetch all remotes" action
 - [ ] Ahead/behind when the branch has no upstream: compare with the remote's
