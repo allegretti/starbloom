@@ -16,11 +16,13 @@ const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
 const PORT_START = 3042;
 const PORT_MAX_TRIES = 20;
+// Local dev tool that can trigger git commands: keep it off the network.
+const HOST = '127.0.0.1';
 
 /**
  * Finds the first free port starting at `start`.
  */
-function findPort(start = PORT_START, host = '0.0.0.0') {
+function findPort(start = PORT_START, host = HOST) {
   return new Promise((resolvePort, reject) => {
     let port = start;
     const tries = () => {
@@ -234,7 +236,7 @@ export async function startGrove({ projectPath, port, outDir }) {
 
   return new Promise((resolvePromise, reject) => {
     grove.server.once('error', reject);
-    grove.server.listen(foundPort, () => {
+    grove.server.listen(foundPort, HOST, () => {
       resolvePromise({
         url: `http://localhost:${foundPort}`,
         port: foundPort,
