@@ -1,6 +1,6 @@
 // node-grove server: serves the static UI (out/) and a /api/scan endpoint
 // that scans the target project at runtime. Usable programmatically or via
-// bin/nodegrove.mjs.
+// bin/node-grove.mjs.
 
 import express from 'express';
 import { existsSync } from 'node:fs';

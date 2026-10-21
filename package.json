@@ -20,8 +20,9 @@
     "url": "https://github.com/allegretti/node-grove.git"
   },
   "bin": {
-    "node-grove": "./bin/nodegarden.mjs",
-    "ngrove": "./bin/nodegarden.mjs"
+    "node-grove": "./bin/node-grove.mjs",
+    "ngrove": "./bin/node-grove.mjs",
+    "nodegrove": "./bin/node-grove.mjs"
   },
   "main": "./server/index.mjs",
   "exports": {
@@ -89,7 +90,7 @@
     "dev": "next dev",
     "build": "next build",
     "export": "EXPORT=true next build && EXPORT=true next export",
-    "prepack": "npm run export",
+    "prepack": "yarn export",
     "analyze": "ANALYZE=true next build",
     "start": "next start",
     "test": "vitest run",

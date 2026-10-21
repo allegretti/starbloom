@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// nodegrove — visualize any Node.js project as a 3D atomic grove.
-// Usage: nodegrove [dir] [--port 3042] [--no-open] [--json]
+// node-grove — visualize any Node.js project as a 3D atomic grove.
+// Usage: node-grove [dir] [--port 3042] [--no-open] [--json]
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +11,8 @@ import { startGrove } from '../server/index.mjs';
 const program = new Command();
 
 program
-  .name('nodegrove')
+  .name('node-grove')
+  .alias('ngrove')
   .description('Interactive 3D visualization of a Node.js project structure')
   .version('0.1.0')
   .argument('[dir]', 'project directory to visualize', '.')
@@ -28,14 +29,14 @@ program
 
     if (opts.json) {
       const { scanProject } = await import('../scripts/scanProject.mjs');
-      console.log(JSON.stringify(scanProject(projectPath), null, 2));
+      console.log(JSON.stringify(await scanProject(projectPath), null, 2));
       return;
     }
 
     try {
       const port = opts.port ? Number(opts.port) : undefined;
       const grove = await startGrove({ projectPath, port });
-      console.log(`nodegrove serving ${grove.projectPath}`);
+      console.log(`node-grove serving ${grove.projectPath}`);
       console.log(`  → ${grove.url}`);
       console.log('  press Ctrl+C to stop');
 
