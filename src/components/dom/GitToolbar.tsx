@@ -118,7 +118,12 @@ export function GitToolbar({
   const avatarUrl = username ? `https://github.com/${username}.png` : null;
 
   return (
-    <ToolbarBar role='toolbar' aria-label='Git repository toolbar'>
+    <ToolbarBar
+      role='toolbar'
+      aria-label='Git repository toolbar'
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
       <ToolbarLeft>
         <GitLogoAnchor
           href={repoUrl ?? 'https://github.com'}

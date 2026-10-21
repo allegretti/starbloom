@@ -35,7 +35,7 @@ export function AppHeader() {
   const currentPath = router.pathname;
 
   return (
-    <HeaderBar role='banner'>
+    <HeaderBar role='banner' onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <Link href='/' passHref legacyBehavior>
         <Brand aria-label='Node Grove home'>
           <NodeGroveLogo size={22} />

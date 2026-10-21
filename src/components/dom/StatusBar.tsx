@@ -159,7 +159,11 @@ export function StatusBar() {
   };
 
   return (
-    <StatusBarWrapper data-testid='status-bar'>
+    <StatusBarWrapper
+      data-testid='status-bar'
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
       <StatusLeft>
         <MetricBadge title='Active visible nodes in the grove'>
           <svg

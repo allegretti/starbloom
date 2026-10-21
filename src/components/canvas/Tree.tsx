@@ -220,6 +220,36 @@ export default function Tree({
     onNodeClick?.(nodeId);
   };
 
+  const handlePointerMissed = useCallback(
+    (event?: MouseEvent | PointerEvent) => {
+      if (event) {
+        const target = event.target as HTMLElement | null;
+        if (target) {
+          // Ignore clicks on buttons, inputs, links, sliders, sidebars, headers, toolbars, etc.
+          if (
+            target.closest(
+              'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
+            )
+          ) {
+            return;
+          }
+        }
+        // On /settings page, any click on the right half / settings panel should never deselect
+        if (typeof window !== 'undefined') {
+          const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue(
+            '--grove-settings-width',
+          );
+          const settingsWidth = parseFloat(settingsWidthStr) || 0;
+          if (settingsWidth > 0 && event.clientX >= window.innerWidth - settingsWidth) {
+            return;
+          }
+        }
+      }
+      handleSelect(null);
+    },
+    [handleSelect],
+  );
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -814,7 +844,7 @@ export default function Tree({
   });
 
   return (
-    <group position={[0, positionY, 0]} scale={scale} onPointerMissed={() => handleSelect(null)} {...props}>
+    <group position={[0, positionY, 0]} scale={scale} onPointerMissed={handlePointerMissed} {...props}>
       {settings.showLines &&
         visibleLinks.map((link) => {
           const isAddedLink = addedSet.has(link.target);

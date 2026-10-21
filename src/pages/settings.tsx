@@ -224,16 +224,25 @@ export default function SettingsPage() {
 
   return (
     <SettingsContainer>
-      <LivePreviewBadge>
+      <LivePreviewBadge onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <span className='dot' />
         <span>Live 3D Preview (Interactive)</span>
         <span className='hint'>— Drag border to resize (double-click to reset)</span>
       </LivePreviewBadge>
 
-      <ResizableDrawer $width={panelWidth}>
+      <ResizableDrawer
+        $width={panelWidth}
+        data-settings-panel
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
         <SplitResizer
           $isDragging={isDragging}
-          onPointerDown={handlePointerDown}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            handlePointerDown(e);
+          }}
+          onClick={(e) => e.stopPropagation()}
           onDoubleClick={handleResetWidth}
           aria-label='Resize settings drawer width'
           title='Drag to resize (double-click to reset)'

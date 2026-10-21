@@ -46,6 +46,8 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
 
   return (
     <div
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
         right: 0,
