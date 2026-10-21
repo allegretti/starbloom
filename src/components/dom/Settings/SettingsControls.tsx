@@ -5,7 +5,7 @@ const SliderContainer = styled.div`
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  width: 220px;
+  width: 100%;
 
   input[type='range'] {
     flex: 1;
@@ -138,21 +138,27 @@ export function ToggleSwitch({ checked, onChange, ariaLabel }: ToggleSwitchProps
 }
 
 const SegmentedGroup = styled.div`
-  display: inline-flex;
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
+  padding: 3px;
+  gap: 3px;
 `;
 
 const SegmentButton = styled.button<{ $active: boolean }>`
-  padding: 4px 10px;
+  flex: 1;
+  min-width: 68px;
+  padding: 5px 8px;
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 500;
   border: none;
   cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
   background: ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.2)' : 'transparent')};
   color: ${({ $active }) => ($active ? '#38bdf8' : 'rgba(255, 255, 255, 0.65)')};
   border: 1px solid ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.4)' : 'transparent')};
@@ -195,7 +201,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
 const SwatchesContainer = styled.div`
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  width: 100%;
 `;
 
 const SwatchButton = styled.button<{ $color: string; $active: boolean }>`

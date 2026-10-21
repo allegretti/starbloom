@@ -5,7 +5,7 @@ export const SettingsContainer = styled.div`
   top: 98px;
   bottom: 42px;
   left: 0;
-  right: 0;
+  right: 12px;
   display: flex;
   justify-content: flex-end;
   z-index: 15;
@@ -14,6 +14,7 @@ export const SettingsContainer = styled.div`
   @media (max-width: 640px) {
     top: 90px;
     bottom: 40px;
+    right: 0;
   }
 `;
 
@@ -140,12 +141,11 @@ export const SettingsShell = styled.div<{ $glassBlur?: number }>`
   height: 100%;
   display: flex;
   flex-direction: column;
-  background-color: rgba(13, 17, 23, 0.85);
+  background-color: rgba(13, 17, 23, 0.88);
   -webkit-backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 16}px);
   backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 16}px);
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
-  border-top-left-radius: 1rem;
-  border-bottom-left-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
   box-shadow:
     0 24px 64px -12px rgba(0, 0, 0, 0.75),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -167,6 +167,7 @@ export const SettingsShell = styled.div<{ $glassBlur?: number }>`
   @media (max-width: 640px) {
     border-radius: 0;
     border-left: none;
+    border-right: none;
   }
 `;
 
@@ -174,39 +175,44 @@ export const SettingsHeader = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   background-color: rgba(255, 255, 255, 0.02);
 
   @media (max-width: 640px) {
-    padding: 0.75rem 1rem;
+    padding: 0.6rem 0.75rem;
   }
 `;
 
 export const TitleGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 
   h1 {
-    font-size: 1.125rem;
+    font-size: 0.9375rem;
     font-weight: 700;
     color: #ffffff;
     margin: 0;
     letter-spacing: -0.01em;
+    white-space: nowrap;
   }
 
   span.status-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 2px 8px;
+    padding: 2px 7px;
     border-radius: 9999px;
     font-size: 0.6875rem;
     font-weight: 600;
     color: #34d399;
     background-color: rgba(52, 211, 153, 0.12);
     border: 1px solid rgba(52, 211, 153, 0.25);
+    white-space: nowrap;
 
     &::before {
       content: '';
@@ -222,18 +228,20 @@ export const TitleGroup = styled.div`
 export const HeaderActions = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 `;
 
 export const ActionButton = styled.button<{ $variant?: 'primary' | 'danger' | 'ghost' }>`
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 5px 12px;
+  gap: 0.35rem;
+  padding: 4px 10px;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
   border: 1px solid transparent;
 
@@ -281,13 +289,14 @@ export const ActionButton = styled.button<{ $variant?: 'primary' | 'danger' | 'g
 export const ActionLink = styled.a`
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 5px 12px;
+  gap: 0.35rem;
+  padding: 4px 10px;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
   border: 1px solid #38bdf8;
   color: #ffffff;
@@ -314,14 +323,14 @@ export const BodyLayout = styled.div`
 `;
 
 export const TabsSidebar = styled.nav`
-  width: 210px;
+  width: 142px;
   flex-shrink: 0;
-  padding: 0.75rem;
+  padding: 0.5rem 0.35rem;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   background-color: rgba(255, 255, 255, 0.015);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
   overflow-y: auto;
 
   @media (max-width: 768px) {
@@ -330,21 +339,22 @@ export const TabsSidebar = styled.nav`
     overflow-x: auto;
     border-right: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 0.5rem;
+    padding: 0.4rem;
   }
 `;
 
 export const TabButton = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.45rem;
   width: 100%;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.8125rem;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  white-space: nowrap;
   border: 1px solid ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.35)' : 'transparent')};
   background-color: ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.12)' : 'transparent')};
   color: ${({ $active }) => ($active ? '#38bdf8' : 'rgba(255, 255, 255, 0.7)')};
@@ -354,9 +364,16 @@ export const TabButton = styled.button<{ $active: boolean }>`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1rem;
+    font-size: 0.875rem;
     line-height: 1;
+    flex-shrink: 0;
     color: ${({ $active }) => ($active ? '#38bdf8' : 'rgba(255, 255, 255, 0.5)')};
+  }
+
+  span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &:hover {
@@ -371,30 +388,41 @@ export const TabButton = styled.button<{ $active: boolean }>`
 
   @media (max-width: 768px) {
     width: auto;
-    white-space: nowrap;
-    padding: 6px 10px;
+    padding: 5px 8px;
   }
 `;
 
 export const ContentArea = styled.main`
   flex: 1;
-  padding: 1.5rem;
+  padding: 1rem 1rem 1.25rem 1.125rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 1.25rem;
+
+  scrollbar-gutter: stable;
 
   &::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 9999px;
   }
   &::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.22);
     border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: background-color 0.2s ease;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: #38bdf8;
   }
 
   @media (max-width: 640px) {
-    padding: 1rem;
-    gap: 1.25rem;
+    padding: 0.75rem;
+    gap: 1rem;
   }
 `;
 
@@ -402,17 +430,17 @@ export const SectionHeader = styled.div`
   margin-bottom: 0.25rem;
 
   h2 {
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     color: #ffffff;
-    margin: 0 0 0.25rem 0;
+    margin: 0 0 0.2rem 0;
   }
 
   p {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: rgba(255, 255, 255, 0.55);
     margin: 0;
-    line-height: 1.4;
+    line-height: 1.35;
   }
 `;
 
@@ -420,37 +448,39 @@ export const SectionCard = styled.div`
   background-color: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 0.75rem;
-  padding: 1.125rem;
+  padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.75rem;
 `;
 
 export const SettingRow = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.6rem;
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
   }
 `;
 
 export const SettingLabelGroup = styled.div`
-  flex: 1;
+  display: contents;
 
   label {
+    order: 1;
     display: block;
     font-size: 0.8125rem;
     font-weight: 600;
     color: #ffffff;
-    margin-bottom: 0.15rem;
+    letter-spacing: -0.01em;
   }
 
   span.desc {
+    order: 3;
     display: block;
     font-size: 0.7rem;
     color: rgba(255, 255, 255, 0.5);
@@ -459,8 +489,9 @@ export const SettingLabelGroup = styled.div`
 `;
 
 export const ControlWrapper = styled.div`
+  order: 2;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
+  width: 100%;
+  margin: 0.15rem 0;
 `;

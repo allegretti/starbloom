@@ -160,7 +160,7 @@ export default function SettingsPage() {
   // Synchronize CSS variable --grove-settings-width with panelWidth so 3D canvas viewport matches the preview pane
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const effectiveWidth = window.innerWidth > 640 ? panelWidth : 0;
+    const effectiveWidth = window.innerWidth > 640 ? panelWidth + 12 : 0;
     document.documentElement.style.setProperty('--grove-settings-width', `${effectiveWidth}px`);
   }, [panelWidth]);
 
@@ -177,7 +177,7 @@ export default function SettingsPage() {
       const delta = dragStartRef.current.startX - e.clientX;
       const nextWidth = Math.max(340, Math.min(window.innerWidth - 300, dragStartRef.current.startWidth + delta));
       setPanelWidth(nextWidth);
-      document.documentElement.style.setProperty('--grove-settings-width', `${nextWidth}px`);
+      document.documentElement.style.setProperty('--grove-settings-width', `${nextWidth + 12}px`);
     };
 
     const handlePointerUp = () => {
