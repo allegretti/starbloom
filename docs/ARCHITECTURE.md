@@ -109,9 +109,21 @@ interface TechConfig {
 
 ### Icon inheritance
 
+`buildLinks`, `buildParentMap` and `resolveEffectiveIcons` live in
+`src/lib/treeGraph.ts` (pure, unit-tested). `Root` → `package.json` and
+`Root` → `Configs` are siblings; `deps`, `devDeps` and `npm-scripts` hang off
+`package.json`.
+
 `resolveEffectiveIcons` walks parents: a node without `icon` inherits its
-parent's icon, **except** `kind: 'file'` (always generic) and children of the
-`deps` / `devDeps` groups (`INHERITANCE_BREAKERS`).
+parent's icon for **at most one generation** (the owner and its direct child);
+later generations get the default icon. `kind: 'file'` never inherits and
+children of the `deps` / `devDeps` groups (`INHERITANCE_BREAKERS`) don't either.
+
+### Badge
+
+A node's `badge` icon is rendered by each `Plate` inside its billboard group, at
+the label's top-right corner. It is toggled with the plate's visibility
+(shared materials are not faded), so only the camera-facing side shows it.
 
 ---
 

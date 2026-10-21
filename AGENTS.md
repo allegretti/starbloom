@@ -55,6 +55,7 @@ src/
 │       ├── Instructions.tsx    # transient control hints (dismisses)
 │       └── FileSidebar.tsx     # file contents at a git ref
 ├── lib/
+│   ├── treeGraph.ts            # buildLinks / buildParentMap / resolveEffectiveIcons (pure)
 │   ├── gitDiff.ts              # presence diff between two scans
 │   ├── diffTiming.ts           # playback timings shared by DOM/canvas
 │   ├── apiError.ts             # error → HTTP status (never leaks stderr)
@@ -189,9 +190,13 @@ These come from a real profiling session; breaking them regresses FPS hard:
 - Icons are keyed by the strings used in `TechConfig.icon` / `.badge`.
 - `SvgIcon` loads an SVG, extrudes it to geometry (cached) and renders it as a
   `variant`: `default | sandwich | sandwichSquare | sandwichHex | sandwichRounded | cross`.
-- `tree.tsx` resolves effective icons with inheritance (`resolveEffectiveIcons`):
-  a node without its own icon inherits its parent's — except `file` nodes (always
-  generic) and inheritance breakers (`deps`, `devDeps`).
+- `src/lib/treeGraph.ts` resolves effective icons (`resolveEffectiveIcons`): a node
+  without its own icon inherits its parent's for **at most one generation**
+  (owner + 1 child); deeper nodes render the default icon. `file` nodes never
+  inherit and inheritance breakers (`deps`, `devDeps`) cut the chain.
+- The `badge` icon is rendered inside **each `Plate`** (top-right of its label),
+  so only the camera-facing plate shows it. `Configs` hangs off `Root` and is a
+  sibling of `package.json`.
 
 ### Add an icon
 
@@ -275,6 +280,7 @@ yarn dev            # dev server
 yarn build          # production build (type-checks first)
 yarn tsc --noEmit   # type check only
 yarn lint           # prettier + eslint
+yarn test           # vitest run (src/**/*.test.{ts,tsx}; jsdom + RTL + @react-three/test-renderer@8.2.4)
 yarn verify:git     # assert-based check of the git plumbing (~1s)
 yarn export         # static export into out/ (EXPORT=true)
 

@@ -86,6 +86,7 @@ git push origin feature/atom-viz
 
 ### Before Submitting
 
+- [ ] `yarn test` passes (unit tests)
 - [ ] `yarn tsc --noEmit` passes (no type errors)
 - [ ] `yarn lint` passes (no lint errors)
 - [ ] `yarn build` passes (production build works)
@@ -176,8 +177,8 @@ export default function MyComponent({ label, onClick }: { label: string; onClick
 
 ### Adjust the graph
 
-- [ ] Edges live in `Tree.tsx` → `buildLinks()`; icon inheritance in
-      `resolveEffectiveIcons()`. Nodes come from the `Record<nodeId, TechConfig>`
+- [ ] Edges live in `src/lib/treeGraph.ts` → `buildLinks()`; icon inheritance in
+      `resolveEffectiveIcons()` (add a test in `treeGraph.test.ts`). Nodes come from the `Record<nodeId, TechConfig>`
       data — there is **no** static `logoPositions` list anymore.
 - [ ] Layout tuning lives in `NodeAtom/useForceLayout.ts` (forces, damping, clamps).
 

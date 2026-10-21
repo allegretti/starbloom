@@ -33,6 +33,7 @@ node bin/nodegarden.mjs /path/to/some/project
 | `yarn start` | Serve the production build |
 | `yarn export` | Static export into `out/` (`EXPORT=true`) — used by the CLI |
 | `yarn tsc --noEmit` | Type-check only |
+| `yarn test` | Unit tests (Vitest); `yarn test:watch` for watch mode |
 | `yarn lint` | Prettier (`--list-different`) + `next lint --fix` |
 | `yarn eslint` | `next lint --fix --dir src` |
 | `yarn prettier` | Prettier check only |
@@ -73,7 +74,8 @@ src/
 │       ├── Instructions.tsx    # transient hints (dismisses when done)
 │       ├── BranchSelector.tsx
 │       └── FileSidebar.tsx
-├── lib/                        # gitDiff.ts, diffTiming.ts, apiError.ts, motion.ts
+├── lib/                        # treeGraph.ts, gitDiff.ts, diffTiming.ts, apiError.ts, motion.ts
+├── test/                       # setup.ts + smoke tests + tests for scripts/ and server/
 ├── pages/
 │   ├── _app.tsx                # DOM + persistent Canvas + AppHeader
 │   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
@@ -169,8 +171,26 @@ calls compared by `src/lib/gitDiff.ts`.
 
 ## Testing
 
-There is no test runner yet. The one exception is the git plumbing, which has an
-assert-based script (no dependencies, ~1 s, uses a throwaway bare repo):
+Unit tests run on Vitest (jsdom + React Testing Library +
+`@react-three/test-renderer`):
+
+```bash
+yarn test            # vitest run
+yarn test:watch
+```
+
+- Tests live next to the code as `src/**/*.test.{ts,tsx}`; those for `scripts/`
+  and `server/` modules are in `src/test/` so tsc/eslint/prettier cover them.
+- Pure logic (`treeGraph`, `gitDiff`, `apiError`, `motion`, gitignore, request
+  guard, config patterns, `selectCloserPlate`) is tested directly.
+- DOM components use RTL with `fireEvent` and a mocked `fetch` / `next/router`.
+- R3F components (`Plate`, `NodeAtom`, `DiffHalos`) use the test renderer;
+  drei's `<Text>` is mocked because troika needs fonts/workers.
+- Out of scope: Canvas/Scene/Camera/OrbitControls (WebGL), `Tree` integration,
+  `useForceLayout`, timer-driven hooks and the individual SVG icons.
+
+The git plumbing keeps its own assert-based script (no dependencies, ~1 s, uses
+a throwaway bare repo):
 
 ```bash
 yarn verify:git
@@ -180,15 +200,6 @@ It covers remote-URL parsing (credentials dropped, self-hosted paths kept), ref
 and path validation, branch listing (a clone must report `origin/main`, never a
 bare `origin`) and a fetch flow with ahead/behind, `NO_REMOTE`,
 `INVALID_REMOTE`, `NETWORK` and `BUSY`.
-
-A fuller structure, if a runner is added:
-
-```
-tests/
-├── unit/        # hooks, Tree builders (buildLinks, resolveEffectiveIcons)
-├── e2e/         # navigation, branch switch, file sidebar
-└── visual/      # optional snapshots
-```
 
 ---
 
@@ -205,7 +216,7 @@ tests/
 ## Verification before committing
 
 ```bash
-yarn tsc --noEmit && yarn lint && yarn build
+yarn test && yarn tsc --noEmit && yarn lint && yarn build
 ```
 
 Touch anything under `server/` or `src/pages/api/git/`? Also run:
