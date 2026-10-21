@@ -27,14 +27,38 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
 
   const isGroup = (n: string) => GROUPS.includes(n);
 
+  const totalNodes = names.length;
+  const graphScale = Math.max(1, Math.sqrt(totalNodes / 22));
+
+  // Count children for major cluster hubs to expand cluster boundaries
+  let devDepsCount = 0;
+  let depsCount = 0;
+  let scriptsCount = 0;
+  let configsCount = 0;
+
+  for (const name of names) {
+    const config = techMap[name];
+    if (!config || isGroup(name)) continue;
+    if (config.kind === 'devDep') devDepsCount++;
+    else if (config.kind === 'dep') depsCount++;
+    else if (name.startsWith('script:') || SCRIPT_NAMES.has(name)) scriptsCount++;
+    else if (config.kind === 'config') configsCount++;
+  }
+
+  const pkgToRootLen = Math.max(8, 8 * Math.pow(graphScale, 0.7));
+  const configsToRootLen = Math.max(8, (8 + Math.sqrt(configsCount) * 1.5) * Math.pow(graphScale, 0.4));
+  const devDepsLen = Math.max(8, (8 + Math.sqrt(devDepsCount) * 1.8) * Math.pow(graphScale, 0.4));
+  const depsLen = Math.max(8, (8 + Math.sqrt(depsCount) * 1.8) * Math.pow(graphScale, 0.4));
+  const scriptsLen = Math.max(8, (7 + Math.sqrt(scriptsCount) * 1.5) * Math.pow(graphScale, 0.4));
+
   // Root → package.json and Root → Configs (package.json and Configs are siblings)
-  links.push({ source: 'root', target: 'package.json', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'root', target: 'configs', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'root', target: 'package.json', stiffness: 0.3, restLength: pkgToRootLen });
+  links.push({ source: 'root', target: 'configs', stiffness: 0.3, restLength: configsToRootLen });
 
   // Radial from package.json: → Dev Deps, Deps, Scripts
-  links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'package.json', target: 'npm-scripts', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: devDepsLen });
+  links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: depsLen });
+  links.push({ source: 'package.json', target: 'npm-scripts', stiffness: 0.3, restLength: scriptsLen });
 
   // Group @types/* under typescript
   for (const name of names) {
@@ -115,7 +139,13 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     }
 
     const parentConfig = techMap[parent];
-    const restLen = ((config.scale ?? 1) + (parentConfig?.scale ?? 1)) * 2 + 2;
+    let restLen = ((config.scale ?? 1) + (parentConfig?.scale ?? 1)) * 2 + 2;
+    if (parent === 'root' && config.kind === 'folder') {
+      // Top-level folders pushed outward so their subtrees don't collide with root & package.json
+      restLen = Math.max(restLen, (restLen + 4) * Math.pow(graphScale, 0.5));
+    } else if (config.kind === 'folder') {
+      restLen = Math.max(restLen, restLen * 1.25);
+    }
     links.push({ source: parent, target: name, stiffness: 0.2, restLength: restLen });
   }
 

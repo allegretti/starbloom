@@ -65,6 +65,17 @@ export function useForceLayout(
 
   const nodesKey = useMemo(() => Array.from(nodes.keys()).sort().join(','), [nodes]);
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
+
+  // Dynamic layout scaling: expand physical bounding box and forces as the node count grows
+  const nodeCount = Math.max(1, nodesArray.length);
+  const scaleFactor = Math.max(1, Math.sqrt(nodeCount / 18));
+  const maxXZ = MAX_XZ * scaleFactor;
+  const maxY = MAX_Y * scaleFactor;
+  const effectiveMinDist = Math.max(MIN_DIST, 3.2 * Math.pow(scaleFactor, 0.25));
+  const effectiveRepulsion = repulsionStrength * Math.max(1, Math.pow(scaleFactor, 0.75));
+  const effectiveCenterForce = centerForce / Math.max(1, scaleFactor * 0.7);
+  const effectiveYCenterForce = yCenterForce / Math.max(1, scaleFactor * 0.7);
+
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
 
@@ -88,14 +99,14 @@ export function useForceLayout(
       if (parentPos) {
         const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
         seed = new THREE.Vector3(
-          parentPos.x + Math.cos(angle) * 2.5,
-          parentPos.y + Math.sin(angle) * 1.5,
-          parentPos.z + Math.sin(angle) * 2.5,
+          parentPos.x + Math.cos(angle) * (2.5 * Math.min(scaleFactor, 2.2)),
+          parentPos.y + Math.sin(angle) * (1.5 * Math.min(scaleFactor, 2.2)),
+          parentPos.z + Math.sin(angle) * (2.5 * Math.min(scaleFactor, 2.2)),
         );
       } else {
         const theta = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
-        const y = node.yTarget ?? (node.kind === 'devDep' ? -5 : 5);
-        const radius = node.yTarget !== undefined ? 3 : 6;
+        const y = (node.yTarget ?? (node.kind === 'devDep' ? -5 : 5)) * Math.pow(scaleFactor, 0.6);
+        const radius = (node.yTarget !== undefined ? 3 : 6) * scaleFactor;
         seed = new THREE.Vector3(radius * Math.cos(theta), y, radius * Math.sin(theta));
       }
 
@@ -132,8 +143,8 @@ export function useForceLayout(
         if (!posJ || !fJ) continue;
 
         dir.subVectors(posI, posJ);
-        const dist = Math.max(dir.length(), MIN_DIST);
-        dir.normalize().multiplyScalar(repulsionStrength / (dist * dist));
+        const dist = Math.max(dir.length(), effectiveMinDist);
+        dir.normalize().multiplyScalar(effectiveRepulsion / (dist * dist));
 
         fI.add(dir);
         fJ.sub(dir);
@@ -168,12 +179,12 @@ export function useForceLayout(
       const f = forcesRef.current.get(node.id);
       if (!pos || !f) continue;
 
-      f.x -= centerForce * pos.x;
-      f.z -= centerForce * pos.z;
+      f.x -= effectiveCenterForce * pos.x;
+      f.z -= effectiveCenterForce * pos.z;
 
-      // Y target: per-node yTarget or kind-based fallback
-      const yTarget = node.yTarget ?? (node.kind === 'devDep' ? -8 : 8);
-      f.y -= yCenterForce * (pos.y - yTarget);
+      // Y target: per-node yTarget or kind-based fallback, scaled with scaleFactor
+      const yTarget = (node.yTarget ?? (node.kind === 'devDep' ? -8 : 8)) * Math.pow(scaleFactor, 0.6);
+      f.y -= effectiveYCenterForce * (pos.y - yTarget);
     }
 
     // 4. Integrate + clamp
@@ -192,13 +203,13 @@ export function useForceLayout(
 
       pos.addScaledVector(vel, DT);
 
-      pos.x = THREE.MathUtils.clamp(pos.x, -MAX_XZ, MAX_XZ);
-      pos.z = THREE.MathUtils.clamp(pos.z, -MAX_XZ, MAX_XZ);
-      pos.y = THREE.MathUtils.clamp(pos.y, -MAX_Y, MAX_Y);
+      pos.x = THREE.MathUtils.clamp(pos.x, -maxXZ, maxXZ);
+      pos.z = THREE.MathUtils.clamp(pos.z, -maxXZ, maxXZ);
+      pos.y = THREE.MathUtils.clamp(pos.y, -maxY, maxY);
 
-      if (Math.abs(pos.x) >= MAX_XZ) vel.x = 0;
-      if (Math.abs(pos.z) >= MAX_XZ) vel.z = 0;
-      if (Math.abs(pos.y) >= MAX_Y) vel.y = 0;
+      if (Math.abs(pos.x) >= maxXZ) vel.x = 0;
+      if (Math.abs(pos.z) >= maxXZ) vel.z = 0;
+      if (Math.abs(pos.y) >= maxY) vel.y = 0;
 
       if (node.fixed) vel.set(0, 0, 0);
     }

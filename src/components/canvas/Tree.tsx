@@ -452,8 +452,8 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
       if (distY > maxDistNeeded) maxDistNeeded = distY;
     }
 
-    // Add 25% safety margin for comfortable framing and UI breathing room
-    const desiredDistance = Math.min(110, Math.max(25, maxDistNeeded * 1.25));
+    // Add 30% safety margin for comfortable framing and UI breathing room
+    const desiredDistance = Math.min(280, Math.max(25, maxDistNeeded * 1.3));
     const currentDistance = camera.position.distanceTo(target);
 
     // Smoothly dolly distance backwards if needed
