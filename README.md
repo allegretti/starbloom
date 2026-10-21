@@ -7,7 +7,7 @@ nucleus, orbital rings, and a billboard label.
 ```bash
 npm install -g node-grove
 cd your-project
-nodegrove
+node-grove
 
 Then open the printed URL (auto-opened by default). Drag to rotate, scroll
 to zoom, Shift+drag to pan. Click any file or config atom to inspect its
@@ -17,7 +17,7 @@ contents in the sidebar.
 ## CLI
 
 ````
-Usage: nodegrove [dir] [options]
+Usage: node-grove [dir] [options]
 
 Arguments:
   dir                   project directory to visualize (default: current)
@@ -27,15 +27,15 @@ Options:
   --no-open             do not open the browser automatically
   -V, --version         output the version number
   -h, --help            display help for command
-Alias: ndgdn (same binary).
+Aliases: ngrove, nodegrove (same binary).
 
 Examples
 
 ```bash
-nodegrove ./                   # visualize the current directory
-nodegrove ./some-other-app     # visualize another project
-nodegrove --port 4000          # pin the port
-nodegrove --json > scan.json   # dump the raw scan data and exit
+node-grove ./                   # visualize the current directory
+node-grove ./some-other-app     # visualize another project
+node-grove --port 4000          # pin the port
+node-grove --json > scan.json   # dump the raw scan data and exit
 ````
 
 The server scans the project on startup (package.json dependencies,
