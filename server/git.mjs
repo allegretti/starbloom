@@ -214,10 +214,24 @@ export async function readAheadBehind(repoPath) {
   return { ahead: Number(ahead) || 0, behind: Number(behind) || 0, available: counts !== null };
 }
 
+/**
+ * User information configured in git (name, email, github username).
+ */
+export async function readUser(repoPath) {
+  const name = (await gitOrNull(repoPath, ['config', '--get', 'user.name']))?.trim() || null;
+  const email = (await gitOrNull(repoPath, ['config', '--get', 'user.email']))?.trim() || null;
+  const username =
+    (await gitOrNull(repoPath, ['config', '--get', 'github.user']))?.trim() ||
+    name ||
+    null;
+  return { name, email, username };
+}
+
 export async function readStatus(repoPath) {
   const remote = await readRemote(repoPath);
   const { ahead, behind, available } = await readAheadBehind(repoPath);
-  return { remote, ahead, behind, available };
+  const user = await readUser(repoPath);
+  return { remote, ahead, behind, available, user };
 }
 
 // git writes normal progress to stderr, so only the exit status decides success.

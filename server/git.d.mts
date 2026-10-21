@@ -40,8 +40,15 @@ export interface AheadBehind {
   available: boolean;
 }
 
+export interface GitUser {
+  name: string | null;
+  email: string | null;
+  username: string | null;
+}
+
 export interface GitStatus extends AheadBehind {
   remote: RemoteInfo | null;
+  user?: GitUser | null;
 }
 
 export declare const DEFAULT_TIMEOUT_MS: number;
