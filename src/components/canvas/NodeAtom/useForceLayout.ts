@@ -25,6 +25,7 @@ interface ForceLayoutConfig {
   damping?: number;
   centerForce?: number;
   yCenterForce?: number;
+  activeIds?: Set<string> | null;
 }
 
 export interface ForceLayoutResult {
@@ -55,6 +56,7 @@ export function useForceLayout(
     damping = 0.92,
     centerForce = 0.02,
     yCenterForce = 0.15,
+    activeIds: activeIdsProp = null,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -62,6 +64,9 @@ export function useForceLayout(
   const forcesRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const isFrozenRef = useRef<boolean>(false);
   const nodesKeyRef = useRef<string>('');
+  const activeIdsRef = useRef<Set<string> | null>(activeIdsProp);
+  activeIdsRef.current = activeIdsProp;
+  const prevActiveIdsRef = useRef<Set<string>>(new Set());
 
   const nodesKey = useMemo(() => Array.from(nodes.keys()).sort().join(','), [nodes]);
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
@@ -89,7 +94,7 @@ export function useForceLayout(
       }
     }
 
-    // Seed only the new nodes, next to their parent when it already exists.
+    // Seed only the new nodes, sprouting right at their parent when it exists.
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       if (positionsRef.current.has(node.id)) continue;
@@ -97,11 +102,15 @@ export function useForceLayout(
       const parentPos = node.parentId ? positionsRef.current.get(node.parentId) : undefined;
       let seed: THREE.Vector3;
       if (parentPos) {
+        // Child nodes spawn right at their parent's position, with a small jitter
+        // so repulsion force directs them outward in all 3D directions.
         const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
+        const elevation = Math.sin(angle * 3);
+        const jitter = 0.05;
         seed = new THREE.Vector3(
-          parentPos.x + Math.cos(angle) * (2.5 * Math.min(scaleFactor, 2.2)),
-          parentPos.y + Math.sin(angle) * (1.5 * Math.min(scaleFactor, 2.2)),
-          parentPos.z + Math.sin(angle) * (2.5 * Math.min(scaleFactor, 2.2)),
+          parentPos.x + Math.cos(angle) * jitter,
+          parentPos.y + elevation * jitter,
+          parentPos.z + Math.sin(angle) * jitter,
         );
       } else {
         const theta = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
@@ -126,6 +135,50 @@ export function useForceLayout(
   const update = (_delta: number) => {
     if (isFrozenRef.current) return;
 
+    const activeIds = activeIdsRef.current;
+
+    // Pin unrevealed child nodes at their parent's current position so they
+    // don't drift away before being revealed.
+    if (activeIds) {
+      for (let idx = 0; idx < nodesArray.length; idx++) {
+        const node = nodesArray[idx]!;
+        if (!activeIds.has(node.id)) {
+          if (node.parentId) {
+            const pPos = positionsRef.current.get(node.parentId);
+            const myPos = positionsRef.current.get(node.id);
+            if (pPos && myPos) {
+              const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
+              const elevation = Math.sin(angle * 3);
+              const jitter = 0.05;
+              myPos.set(
+                pPos.x + Math.cos(angle) * jitter,
+                pPos.y + elevation * jitter,
+                pPos.z + Math.sin(angle) * jitter,
+              );
+            }
+          }
+          velocitiesRef.current.get(node.id)?.set(0, 0, 0);
+        } else if (!prevActiveIdsRef.current.has(node.id)) {
+          // Newly activated / sprouted node: give it an initial outward push away from its parent
+          if (node.parentId) {
+            const pPos = positionsRef.current.get(node.parentId);
+            const myPos = positionsRef.current.get(node.id);
+            const vel = velocitiesRef.current.get(node.id);
+            if (pPos && myPos && vel) {
+              dir.subVectors(myPos, pPos);
+              if (dir.lengthSq() < 0.0001) {
+                const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
+                dir.set(Math.cos(angle), Math.sin(angle * 3), Math.sin(angle));
+              }
+              dir.normalize().multiplyScalar(1.5);
+              vel.copy(dir);
+            }
+          }
+        }
+      }
+      prevActiveIdsRef.current = new Set(activeIds);
+    }
+
     for (let idx = 0; idx < nodesArray.length; idx++) {
       // Zero the existing force vector in place (no per-frame allocation)
       forcesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
@@ -133,13 +186,17 @@ export function useForceLayout(
 
     // 1. Repulsion — push apart
     for (let i = 0; i < nodesArray.length; i++) {
-      const posI = positionsRef.current.get(nodesArray[i]!.id);
-      const fI = forcesRef.current.get(nodesArray[i]!.id);
+      const idI = nodesArray[i]!.id;
+      if (activeIds && !activeIds.has(idI)) continue;
+      const posI = positionsRef.current.get(idI);
+      const fI = forcesRef.current.get(idI);
       if (!posI || !fI) continue;
 
       for (let j = i + 1; j < nodesArray.length; j++) {
-        const posJ = positionsRef.current.get(nodesArray[j]!.id);
-        const fJ = forcesRef.current.get(nodesArray[j]!.id);
+        const idJ = nodesArray[j]!.id;
+        if (activeIds && !activeIds.has(idJ)) continue;
+        const posJ = positionsRef.current.get(idJ);
+        const fJ = forcesRef.current.get(idJ);
         if (!posJ || !fJ) continue;
 
         dir.subVectors(posI, posJ);
@@ -154,6 +211,7 @@ export function useForceLayout(
     // 2. Springs — pull together
     for (let idx = 0; idx < links.length; idx++) {
       const link = links[idx]!;
+      if (activeIds && (!activeIds.has(link.source) || !activeIds.has(link.target))) continue;
       const posS = positionsRef.current.get(link.source);
       const posT = positionsRef.current.get(link.target);
       const fS = forcesRef.current.get(link.source);
@@ -175,6 +233,7 @@ export function useForceLayout(
     // 3. Center + Y target
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
+      if (activeIds && !activeIds.has(node.id)) continue;
       const pos = positionsRef.current.get(node.id);
       const f = forcesRef.current.get(node.id);
       if (!pos || !f) continue;
@@ -190,6 +249,7 @@ export function useForceLayout(
     // 4. Integrate + clamp
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
+      if (activeIds && !activeIds.has(node.id)) continue;
       const vel = velocitiesRef.current.get(node.id);
       const f = forcesRef.current.get(node.id);
       const pos = positionsRef.current.get(node.id);

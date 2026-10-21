@@ -176,11 +176,13 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
   const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
   const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);
+  const modifiedIds = useMemo(() => (diffResult ? Array.from(diffResult.modified) : EMPTY_IDS), [diffResult]);
 
   const playback = useDiffPlayback({ active: diff !== null, addedIds, removedIds });
 
   const addedSet = useMemo(() => new Set(addedIds), [addedIds]);
   const removedSet = useMemo(() => new Set(removedIds), [removedIds]);
+  const modifiedSet = useMemo(() => new Set(modifiedIds), [modifiedIds]);
   const enteredSet = useMemo(() => new Set(playback.entered), [playback.entered]);
   const exitingSet = useMemo(() => new Set(playback.exiting), [playback.exiting]);
   const goneSet = useMemo(() => new Set(playback.gone), [playback.gone]);
@@ -219,59 +221,6 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
 
   const effectiveIcons = useMemo(() => resolveEffectiveIcons(parentOf, layoutData), [parentOf, layoutData]);
 
-  const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
-    repulsionStrength: 40,
-    springStrength: 0.5,
-    springRestLength: 5,
-    damping: 0.92,
-    centerForce: 0.02,
-  });
-
-  // Register unfreeze so Scene's OrbitControls can wake physics on interaction
-  useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
-
-  // A new diff must re-accommodate the whole tree: a diff can add or drop a lot
-  // of nodes, and we cannot know beforehand how much the layout changes. Wake
-  // the simulation; the auto-freeze below keeps it awake until the playback is
-  // over AND the last node has settled.
-  const diffKey = diff?.baseRef ?? '';
-  useEffect(() => {
-    if (diffKey) unfreeze();
-  }, [diffKey, unfreeze]);
-
-  const playbackActiveRef = useRef(playback.active);
-  playbackActiveRef.current = playback.active;
-
-  // Auto-freeze physics once the layout settles (max velocity below epsilon
-  // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
-  const settleCounterRef = useRef(0);
-  useFrame((_, delta) => {
-    if (isFrozen()) return;
-    update(delta);
-
-    // Never freeze mid-playback: wait for the last stagger to fire and the
-    // last node to find its place.
-    if (playbackActiveRef.current) {
-      settleCounterRef.current = 0;
-      return;
-    }
-
-    let maxSpeed = 0;
-    velocities.forEach((vel) => {
-      const speed = vel.length();
-      if (speed > maxSpeed) maxSpeed = speed;
-    });
-
-    if (maxSpeed < SETTLE_EPSILON) {
-      settleCounterRef.current += 1;
-      if (settleCounterRef.current >= SETTLE_FRAMES) {
-        freeze();
-      }
-    } else {
-      settleCounterRef.current = 0;
-    }
-  });
-
   const nodesArray = useMemo(
     () =>
       Array.from(nodes.values()).sort((a, b) => {
@@ -296,6 +245,83 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
 
   const renderNodes = useMemo(() => nodesArray.filter((node) => !hidden.has(node.id)), [nodesArray, hidden]);
 
+  // Reveal nodes progressively in batches to spread the cost of mounting
+  // Text/SVG-heavy atoms over time instead of all at once at startup. During a
+  // diff the playback owns the choreography, so reveal everything.
+  const revealAll = diff !== null;
+  const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
+  const revealedIds = useMemo(() => {
+    if (revealAll) return null;
+    return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
+  }, [revealAll, nodesArray, revealedCount]);
+
+  // Active nodes currently visible and taking part in force layout
+  const activeIds = useMemo(() => {
+    if (revealedIds) return revealedIds;
+    const set = new Set<string>();
+    for (let i = 0; i < renderNodes.length; i++) set.add(renderNodes[i]!.id);
+    return set;
+  }, [revealedIds, renderNodes]);
+
+  const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
+    repulsionStrength: 40,
+    springStrength: 0.5,
+    springRestLength: 5,
+    damping: 0.92,
+    centerForce: 0.02,
+    activeIds,
+  });
+
+  // Register unfreeze so Scene's OrbitControls can wake physics on interaction
+  useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
+
+  // Wake layout whenever a new progressive batch of child nodes sprouts
+  useEffect(() => {
+    unfreeze();
+  }, [revealedCount, unfreeze]);
+
+  // A new diff must re-accommodate the whole tree: a diff can add or drop a lot
+  // of nodes, and we cannot know beforehand how much the layout changes. Wake
+  // the simulation; the auto-freeze below keeps it awake until the playback is
+  // over AND the last node has settled.
+  const diffKey = diff?.baseRef ?? '';
+  useEffect(() => {
+    if (diffKey) unfreeze();
+  }, [diffKey, unfreeze]);
+
+  const playbackActiveRef = useRef(playback.active);
+  playbackActiveRef.current = playback.active;
+
+  // Auto-freeze physics once the layout settles (max velocity below epsilon
+  // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
+  const settleCounterRef = useRef(0);
+  useFrame((_, delta) => {
+    if (isFrozen()) return;
+    update(delta);
+
+    // Never freeze mid-playback or while progressive reveal is ongoing: wait
+    // for all nodes to sprout and find their place.
+    if (playbackActiveRef.current || (revealedIds && revealedIds.size < nodesArray.length)) {
+      settleCounterRef.current = 0;
+      return;
+    }
+
+    let maxSpeed = 0;
+    velocities.forEach((vel) => {
+      const speed = vel.length();
+      if (speed > maxSpeed) maxSpeed = speed;
+    });
+
+    if (maxSpeed < SETTLE_EPSILON) {
+      settleCounterRef.current += 1;
+      if (settleCounterRef.current >= SETTLE_FRAMES) {
+        freeze();
+      }
+    } else {
+      settleCounterRef.current = 0;
+    }
+  });
+
   // Exiting nodes detach from the tree before drifting to the root, so a link
   // is never drawn to a position the node no longer occupies.
   const renderLinks = useMemo(
@@ -309,16 +335,6 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
       ),
     [links, hidden, exitingSet],
   );
-
-  // Reveal nodes progressively in batches to spread the cost of mounting
-  // Text/SVG-heavy atoms over time instead of all at once at startup. During a
-  // diff the playback owns the choreography, so reveal everything.
-  const revealAll = diff !== null;
-  const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
-  const revealedIds = useMemo(() => {
-    if (revealAll) return null;
-    return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
-  }, [revealAll, nodesArray, revealedCount]);
 
   const visibleNodes = useMemo(
     () => (revealedIds ? renderNodes.filter((node) => revealedIds.has(node.id)) : renderNodes),
@@ -496,6 +512,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
         const BadgeIcon = config.badge ? iconRegistry[config.badge] : undefined;
         const isAdded = addedSet.has(node.id);
         const isRemoved = removedSet.has(node.id);
+        const isModified = modifiedSet.has(node.id);
 
         return (
           <PhysicsNode
@@ -514,8 +531,8 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
               BadgeIcon={BadgeIcon}
-              diffState={isAdded ? 'added' : isRemoved ? 'removed' : 'unchanged'}
-              entering={isAdded}
+              diffState={isAdded ? 'added' : isRemoved ? 'removed' : isModified ? 'modified' : 'unchanged'}
+              entering={isAdded || !revealAll}
               exiting={exitingSet.has(node.id)}
             />
           </PhysicsNode>
@@ -540,6 +557,10 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
           scales={nodeScales}
           isFrozen={isFrozen}
         />
+      )}
+
+      {modifiedIds.length > 0 && (
+        <DiffHalos ids={modifiedIds} color='#fbbf24' positions={positions} scales={nodeScales} isFrozen={isFrozen} />
       )}
     </group>
   );
