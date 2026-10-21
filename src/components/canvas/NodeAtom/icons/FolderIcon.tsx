@@ -59,7 +59,14 @@ function getFolderMaterials(primaryColor?: string) {
   return cached;
 }
 
-export function FolderIcon({ theme, position = [0, 0, 0], scale = 1, onClick, hovered = false }: IconComponentProps) {
+export function FolderIcon({
+  theme,
+  position = [0, 0, 0],
+  scale = 1,
+  onClick,
+  hovered = false,
+  collapsed = false,
+}: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const sheetsGroupRef = useRef<THREE.Group>(null);
   const flapRef = useRef<THREE.Mesh>(null);
@@ -67,8 +74,8 @@ export function FolderIcon({ theme, position = [0, 0, 0], scale = 1, onClick, ho
   const isPointerOverRef = useRef(false);
   const hoverScaleRef = useRef(1);
   const targetScaleRef = useRef(1);
-  const sheetsYRef = useRef(0);
-  const flapRotRef = useRef(-0.1);
+  const sheetsYRef = useRef(collapsed ? -0.2 : 0);
+  const flapRotRef = useRef(collapsed ? 0 : -0.1);
 
   const materials = useMemo(() => getFolderMaterials(theme?.primary), [theme?.primary]);
 
@@ -79,12 +86,12 @@ export function FolderIcon({ theme, position = [0, 0, 0], scale = 1, onClick, ho
     // Smooth hover scale
     hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, Math.min(delta * 8, 1));
 
-    // Sheets peek out smoothly when hovered
-    const targetSheetsY = isHovered ? 0.22 : 0;
+    // Sheets peek out smoothly when hovered, tuck inside when collapsed
+    const targetSheetsY = collapsed ? (isHovered ? -0.05 : -0.22) : isHovered ? 0.22 : 0;
     sheetsYRef.current = THREE.MathUtils.lerp(sheetsYRef.current, targetSheetsY, Math.min(delta * 10, 1));
 
-    // Flap tilts forward slightly when hovered
-    const targetFlapRot = isHovered ? -0.2 : -0.1;
+    // Flap tilts forward slightly when open / hovered, seals shut when collapsed
+    const targetFlapRot = collapsed ? (isHovered ? -0.08 : 0) : isHovered ? -0.2 : -0.1;
     flapRotRef.current = THREE.MathUtils.lerp(flapRotRef.current, targetFlapRot, Math.min(delta * 8, 1));
 
     if (groupRef.current) {

@@ -223,3 +223,62 @@ export function getDiffKeptIds(changedIds: string[] | Set<string>, parentOf: Map
   }
   return kept;
 }
+
+/**
+ * Returns all node IDs that are descendants of the given folder ID.
+ */
+export function getFolderDescendantIds(folderId: string, parentOf: Map<string, string>): Set<string> {
+  const descendants = new Set<string>();
+  parentOf.forEach((directParent, childId) => {
+    let curr: string | undefined = directParent;
+    let depth = 0;
+    while (curr && depth++ < 100) {
+      if (curr === folderId) {
+        descendants.add(childId);
+        break;
+      }
+      curr = parentOf.get(curr);
+    }
+  });
+  return descendants;
+}
+
+/**
+ * Calculates which nodes are hidden by collapsed folders and the count of hidden
+ * descendants owned by each top-level collapsed folder.
+ */
+export function getCollapsedFolderState(
+  collapsedFolders: Set<string>,
+  allNodeIds: string[],
+  parentOf: Map<string, string>,
+): { hiddenIds: Set<string>; folderCounts: Map<string, number> } {
+  const hiddenIds = new Set<string>();
+  const folderCounts = new Map<string, number>();
+
+  if (collapsedFolders.size === 0) {
+    return { hiddenIds, folderCounts };
+  }
+
+  for (let i = 0; i < allNodeIds.length; i++) {
+    const id = allNodeIds[i]!;
+    if (id === 'root') continue;
+
+    let topCollapsedAncestor: string | null = null;
+    let curr: string | undefined = parentOf.get(id);
+    let depth = 0;
+
+    while (curr && depth++ < 100) {
+      if (collapsedFolders.has(curr)) {
+        topCollapsedAncestor = curr;
+      }
+      curr = parentOf.get(curr);
+    }
+
+    if (topCollapsedAncestor) {
+      hiddenIds.add(id);
+      folderCounts.set(topCollapsedAncestor, (folderCounts.get(topCollapsedAncestor) ?? 0) + 1);
+    }
+  }
+
+  return { hiddenIds, folderCounts };
+}

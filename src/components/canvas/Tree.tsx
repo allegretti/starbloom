@@ -10,7 +10,13 @@ import { DiffHalos } from './DiffHalos';
 import { useDiffPlayback } from './useDiffPlayback';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
-import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
+import {
+  buildLinks,
+  buildParentMap,
+  resolveEffectiveIcons,
+  getDiffKeptIds,
+  getCollapsedFolderState,
+} from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 
 export interface TreeDiff {
@@ -32,6 +38,10 @@ interface TreeProps extends GroupProps {
   selectedNodeId?: string | null;
   /** Callback when node selection changes. */
   onNodeSelect?: (nodeId: string | null) => void;
+  /** Collapsed folder IDs (optional controlled state). */
+  collapsedFolderIds?: Set<string>;
+  /** Callback when a folder's collapsed state is toggled. */
+  onToggleCollapse?: (folderId: string, collapsed: boolean) => void;
 }
 
 const EMPTY_IDS: string[] = [];
@@ -197,11 +207,16 @@ export default function Tree({
   diff = null,
   selectedNodeId,
   onNodeSelect,
+  collapsedFolderIds: collapsedFolderIdsProp,
+  onToggleCollapse,
   ...props
 }: TreeProps) {
   const { settings } = useSettings();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
+
+  const [internalCollapsedFolders, setInternalCollapsedFolders] = useState<Set<string>>(() => new Set());
+  const collapsedFolders = collapsedFolderIdsProp !== undefined ? collapsedFolderIdsProp : internalCollapsedFolders;
 
   const handleSelect = useCallback(
     (id: string | null) => {
@@ -233,6 +248,35 @@ export default function Tree({
     ) {
       return;
     }
+
+    const config = rawLayoutData[nodeId];
+    if (config?.kind === 'folder' && nodeId !== 'root') {
+      const isCurrentlyCollapsed = collapsedFolders.has(nodeId);
+      const nextCollapsed = !isCurrentlyCollapsed;
+      const nextSet = new Set(collapsedFolders);
+      if (nextCollapsed) {
+        nextSet.add(nodeId);
+      } else {
+        nextSet.delete(nodeId);
+      }
+
+      if (collapsedFolderIdsProp === undefined) {
+        setInternalCollapsedFolders(nextSet);
+      }
+      onToggleCollapse?.(nodeId, nextCollapsed);
+      unfreeze();
+
+      window.dispatchEvent(
+        new CustomEvent('grove:foldertoggle', {
+          detail: {
+            folderId: nodeId,
+            collapsed: nextCollapsed,
+            count: folderCounts.get(nodeId) ?? 0,
+          },
+        }),
+      );
+    }
+
     const nextId = selectedId === nodeId ? null : nodeId;
     handleSelect(nextId);
     onNodeClick?.(nodeId);
@@ -297,6 +341,18 @@ export default function Tree({
 
   const links = useMemo(() => buildLinks(rawLayoutData), [rawLayoutData]);
   const parentOf = useMemo(() => buildParentMap(links), [links]);
+
+  const allNodeIds = useMemo(() => Object.keys(rawLayoutData), [rawLayoutData]);
+  const { hiddenIds: folderHiddenIds, folderCounts } = useMemo(
+    () => getCollapsedFolderState(collapsedFolders, allNodeIds, parentOf),
+    [collapsedFolders, allNodeIds, parentOf],
+  );
+
+  const [folderCollapsingIds, setFolderCollapsingIds] = useState<Set<string>>(() => new Set());
+  const [folderSproutingIds, setFolderSproutingIds] = useState<Set<string>>(() => new Set());
+  const prevFolderHiddenIdsRef = useRef<Set<string>>(folderHiddenIds);
+  const collapseTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const sproutTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const hasDiffChanges = addedIds.length > 0 || removedIds.length > 0 || modifiedIds.length > 0;
 
@@ -368,22 +424,29 @@ export default function Tree({
   );
 
   // Nodes that must not render yet: added ones waiting for their turn,
-  // removed ones whose exit animation finished, and unchanged ones that collapsed.
+  // removed ones whose exit animation finished, unchanged ones that collapsed during diff,
+  // and folder descendants that are collapsed (and finished their exit drift).
   const hidden = useMemo(() => {
     const set = new Set<string>();
-    if (!diffResult) return set;
-    for (let i = 0; i < addedIds.length; i++) {
-      const id = addedIds[i]!;
-      if (!enteredSet.has(id)) set.add(id);
+    if (diffResult) {
+      for (let i = 0; i < addedIds.length; i++) {
+        const id = addedIds[i]!;
+        if (!enteredSet.has(id)) set.add(id);
+      }
+      for (let i = 0; i < playback.gone.length; i++) {
+        set.add(playback.gone[i]!);
+      }
+      for (let i = 0; i < playback.collapsed.length; i++) {
+        set.add(playback.collapsed[i]!);
+      }
     }
-    for (let i = 0; i < playback.gone.length; i++) {
-      set.add(playback.gone[i]!);
-    }
-    for (let i = 0; i < playback.collapsed.length; i++) {
-      set.add(playback.collapsed[i]!);
-    }
+    folderHiddenIds.forEach((id) => {
+      if (!folderCollapsingIds.has(id)) {
+        set.add(id);
+      }
+    });
     return set;
-  }, [diffResult, addedIds, enteredSet, playback.gone, playback.collapsed]);
+  }, [diffResult, addedIds, enteredSet, playback.gone, playback.collapsed, folderHiddenIds, folderCollapsingIds]);
 
   const renderNodes = useMemo(() => nodesArray.filter((node) => !hidden.has(node.id)), [nodesArray, hidden]);
 
@@ -399,11 +462,17 @@ export default function Tree({
 
   // Active nodes currently visible and taking part in force layout
   const activeIds = useMemo(() => {
-    if (revealedIds) return revealedIds;
     const set = new Set<string>();
-    for (let i = 0; i < renderNodes.length; i++) set.add(renderNodes[i]!.id);
+    for (let i = 0; i < renderNodes.length; i++) {
+      const id = renderNodes[i]!.id;
+      if (!folderHiddenIds.has(id) || folderCollapsingIds.has(id)) {
+        if (!revealedIds || revealedIds.has(id)) {
+          set.add(id);
+        }
+      }
+    }
     return set;
-  }, [revealedIds, renderNodes]);
+  }, [revealedIds, renderNodes, folderHiddenIds, folderCollapsingIds]);
 
   const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
     repulsionStrength: settings.repulsionStrength,
@@ -421,6 +490,96 @@ export default function Tree({
   useEffect(() => {
     unfreeze();
   }, [revealedCount, unfreeze]);
+
+  // Folder collapse and expansion animations
+  useEffect(() => {
+    const prev = prevFolderHiddenIdsRef.current;
+    if (prev === folderHiddenIds) return;
+
+    const newlyCollapsed = new Set<string>();
+    folderHiddenIds.forEach((id) => {
+      if (!prev.has(id)) newlyCollapsed.add(id);
+    });
+
+    const newlyExpanded = new Set<string>();
+    prev.forEach((id) => {
+      if (!folderHiddenIds.has(id)) newlyExpanded.add(id);
+    });
+
+    prevFolderHiddenIdsRef.current = folderHiddenIds;
+
+    if (newlyCollapsed.size > 0) {
+      setFolderCollapsingIds(newlyCollapsed);
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = setTimeout(() => {
+        setFolderCollapsingIds(new Set());
+      }, 350);
+      unfreeze();
+    }
+
+    if (newlyExpanded.size > 0) {
+      setFolderSproutingIds(newlyExpanded);
+      if (sproutTimerRef.current) clearTimeout(sproutTimerRef.current);
+      sproutTimerRef.current = setTimeout(() => {
+        setFolderSproutingIds(new Set());
+      }, 350);
+      unfreeze();
+    }
+  }, [folderHiddenIds, unfreeze]);
+
+  useEffect(() => {
+    return () => {
+      if (collapseTimerRef.current) clearTimeout(collapseTimerRef.current);
+      if (sproutTimerRef.current) clearTimeout(sproutTimerRef.current);
+    };
+  }, []);
+
+  // If the selected node becomes hidden due to folder collapse, deselect it
+  useEffect(() => {
+    if (selectedId && folderHiddenIds.has(selectedId)) {
+      handleSelect(null);
+    }
+  }, [selectedId, folderHiddenIds, handleSelect]);
+
+  // Global custom event listeners for folder toggling and collapse/expand all
+  useEffect(() => {
+    const handleToggle = (e: Event) => {
+      const customEvent = e as CustomEvent<{ folderId: string }>;
+      const fId = customEvent.detail?.folderId;
+      if (fId && fId !== 'root' && rawLayoutData[fId]?.kind === 'folder') {
+        setInternalCollapsedFolders((prev) => {
+          const next = new Set(prev);
+          if (next.has(fId)) next.delete(fId);
+          else next.add(fId);
+          return next;
+        });
+        unfreeze();
+      }
+    };
+    const handleCollapseAll = () => {
+      const allFolders = new Set<string>();
+      Object.entries(rawLayoutData).forEach(([id, cfg]) => {
+        if (cfg.kind === 'folder' && id !== 'root') allFolders.add(id);
+      });
+      setInternalCollapsedFolders(allFolders);
+      unfreeze();
+    };
+    const handleExpandAll = () => {
+      setInternalCollapsedFolders(new Set());
+      unfreeze();
+    };
+
+    window.addEventListener('grove:togglefolder', handleToggle);
+    window.addEventListener('grove:foldertoggle', handleToggle);
+    window.addEventListener('grove:collapseall', handleCollapseAll);
+    window.addEventListener('grove:expandall', handleExpandAll);
+    return () => {
+      window.removeEventListener('grove:togglefolder', handleToggle);
+      window.removeEventListener('grove:foldertoggle', handleToggle);
+      window.removeEventListener('grove:collapseall', handleCollapseAll);
+      window.removeEventListener('grove:expandall', handleExpandAll);
+    };
+  }, [rawLayoutData, unfreeze]);
 
   // Re-accommodate layout when entering or exiting diff mode, or when collapsed node count changes
   const prevDiffRef = useRef<TreeDiff | null>(diff);
@@ -504,9 +663,11 @@ export default function Tree({
           !exitingSet.has(link.source) &&
           !exitingSet.has(link.target) &&
           !collapsingSet.has(link.source) &&
-          !collapsingSet.has(link.target),
+          !collapsingSet.has(link.target) &&
+          !folderCollapsingIds.has(link.source) &&
+          !folderCollapsingIds.has(link.target),
       ),
-    [links, hidden, exitingSet, collapsingSet],
+    [links, hidden, exitingSet, collapsingSet, folderCollapsingIds],
   );
 
   const visibleNodes = useMemo(
@@ -899,8 +1060,10 @@ export default function Tree({
         const isAdded = addedSet.has(node.id);
         const isRemoved = removedSet.has(node.id);
         const isModified = modifiedSet.has(node.id);
-        const isExiting = exitingSet.has(node.id) || collapsingSet.has(node.id);
-        const isSprouting = sproutedIdsRef.current.has(node.id);
+        const isExiting = exitingSet.has(node.id) || collapsingSet.has(node.id) || folderCollapsingIds.has(node.id);
+        const isSprouting = sproutedIdsRef.current.has(node.id) || folderSproutingIds.has(node.id);
+        const isFolderCollapsed = collapsedFolders.has(node.id);
+        const count = folderCounts.get(node.id);
 
         return (
           <PhysicsNode
@@ -923,6 +1086,8 @@ export default function Tree({
               entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
               selected={node.id === selectedId}
+              collapsed={isFolderCollapsed}
+              collapsedCount={count}
             />
           </PhysicsNode>
         );

@@ -39,6 +39,8 @@ export default function NodeAtom({
   exiting = false,
   selected = false,
   iconStyle,
+  collapsed = false,
+  collapsedCount,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -237,6 +239,8 @@ export default function NodeAtom({
     diffState,
     selected,
     iconStyle: effectiveIconStyle,
+    collapsed,
+    collapsedCount,
   } as IconComponentProps;
 
   const badgeProps = {
@@ -248,6 +252,8 @@ export default function NodeAtom({
     diffState,
     selected,
     iconStyle: effectiveIconStyle,
+    collapsed,
+    collapsedCount,
   } as IconComponentProps;
 
   const isModified = diffState === 'modified';
@@ -308,6 +314,8 @@ export default function NodeAtom({
   const isLabelVisible =
     settings?.labelMode === 'always' ? true : settings?.labelMode === 'hover' ? hovered || selected : false;
 
+  const effectiveLabel = collapsed && collapsedCount && collapsedCount > 0 ? `${label} (+${collapsedCount})` : label;
+
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
       <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
@@ -319,7 +327,7 @@ export default function NodeAtom({
         <>
           <Plate
             material={frontPlateMaterial}
-            label={label}
+            label={effectiveLabel}
             position={[2, -2, 1.75]}
             opacityRef={frontOpacityRef}
             fadeRef={plateFadeRef}
@@ -329,7 +337,7 @@ export default function NodeAtom({
 
           <Plate
             material={backPlateMaterial}
-            label={label}
+            label={effectiveLabel}
             position={[-1.75, -2, -1.75]}
             opacityRef={backOpacityRef}
             fadeRef={plateFadeRef}

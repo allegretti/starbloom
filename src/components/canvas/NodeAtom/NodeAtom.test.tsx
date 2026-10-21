@@ -130,4 +130,31 @@ describe('NodeAtom', () => {
     expect(passedSelected).toBe(true);
     await renderer.unmount();
   });
+
+  it('renders collapsed count badge in label when collapsed is true and count > 0', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='src' onClickHandler={() => undefined} Icon={Icon} collapsed collapsedCount={24} />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+    const textMeshes = all(renderer.scene.instance, 'text-mesh');
+    const labelMesh = textMeshes.find((m) => m.userData['children'] === 'src (+24)');
+    expect(labelMesh).toBeDefined();
+    await renderer.unmount();
+  });
+
+  it('passes collapsed prop to Icon component', async () => {
+    let passedCollapsed = false;
+    let passedCount = 0;
+    const TrackingIcon = (props: IconComponentProps) => {
+      passedCollapsed = !!props.collapsed;
+      passedCount = props.collapsedCount ?? 0;
+      return <group name='tracking-icon' />;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='src' onClickHandler={() => undefined} Icon={TrackingIcon} collapsed collapsedCount={15} />,
+    );
+    expect(passedCollapsed).toBe(true);
+    expect(passedCount).toBe(15);
+    await renderer.unmount();
+  });
 });
