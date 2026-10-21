@@ -1,0 +1,114 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import DiffSelector from './DiffSelector';
+import BranchSelector from './BranchSelector';
+
+const push = vi.fn();
+let query: Record<string, string> = {};
+
+vi.mock('next/router', () => ({
+  useRouter: () => ({ query, push }),
+}));
+
+const branches = { local: ['main', 'dev'], remote: ['origin/main'] };
+
+function listen<T>(name: string) {
+  const calls: T[] = [];
+  const handler = (event: Event) => calls.push((event as CustomEvent<T>).detail);
+  window.addEventListener(name, handler);
+  return { calls, stop: () => window.removeEventListener(name, handler) };
+}
+
+beforeEach(() => {
+  query = {};
+  push.mockClear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('DiffSelector', () => {
+  it('emits grove:diffbasechange with the chosen base (and null for off)', () => {
+    const spy = listen<{ base: string | null }>('grove:diffbasechange');
+    render(<DiffSelector branches={branches} />);
+    const select = screen.getByLabelText('Diff') as HTMLSelectElement;
+
+    fireEvent.change(select, { target: { value: 'dev' } });
+    fireEvent.change(select, { target: { value: '' } });
+    spy.stop();
+
+    expect(spy.calls).toEqual([{ base: 'dev' }, { base: null }]);
+  });
+
+  it('renders the +/- counts it receives through grove:diffresult', () => {
+    render(<DiffSelector branches={branches} />);
+    expect(screen.queryByText('+2')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1 } }));
+    });
+    expect(screen.getByText('+2')).toBeTruthy();
+    expect(screen.getByText('−1')).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:diffresult', { detail: null }));
+    });
+    expect(screen.queryByText('+2')).toBeNull();
+  });
+
+  it('resets on grove:branchchange', () => {
+    render(<DiffSelector branches={branches} />);
+    const select = screen.getByLabelText('Diff') as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: 'dev' } });
+    expect(select.value).toBe('dev');
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:branchchange', { detail: { ref: 'main' } }));
+    });
+    expect(select.value).toBe('');
+  });
+
+  it('leaves the current ref out of the options', () => {
+    query = { ref: 'main' };
+    render(<DiffSelector branches={branches} />);
+    const values = Array.from(screen.getByLabelText('Diff').querySelectorAll('option')).map((o) => o.value);
+    expect(values).not.toContain('main');
+    expect(values).toContain('HEAD');
+    expect(values).toContain('dev');
+  });
+
+  it('is disabled when there is nothing to compare with', () => {
+    render(<DiffSelector branches={null} />);
+    expect((screen.getByLabelText('Diff') as HTMLSelectElement).disabled).toBe(true);
+  });
+});
+
+describe('BranchSelector', () => {
+  it('lists HEAD, local and remote branches', () => {
+    render(<BranchSelector branches={branches} />);
+    const values = Array.from(screen.getByLabelText('Branch').querySelectorAll('option')).map((o) => o.value);
+    expect(values).toEqual(['HEAD', 'main', 'dev', 'origin/main']);
+  });
+
+  it('emits grove:branchchange and pushes the ref to the URL', () => {
+    const spy = listen<{ ref: string }>('grove:branchchange');
+    render(<BranchSelector branches={branches} />);
+
+    fireEvent.change(screen.getByLabelText('Branch'), { target: { value: 'origin/main' } });
+    spy.stop();
+
+    expect(spy.calls).toEqual([{ ref: 'origin/main' }]);
+    expect(push).toHaveBeenCalledWith('/?ref=origin%2Fmain');
+  });
+
+  it('follows ?ref= deep links', () => {
+    query = { ref: 'dev' };
+    render(<BranchSelector branches={branches} />);
+    expect((screen.getByLabelText('Branch') as HTMLSelectElement).value).toBe('dev');
+  });
+
+  it('shows the offline status', () => {
+    render(<BranchSelector branches={null} offline />);
+    expect(screen.getByText('offline')).toBeTruthy();
+  });
+});
