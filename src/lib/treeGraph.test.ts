@@ -123,4 +123,33 @@ describe('resolveEffectiveIcons', () => {
     const map = { ...base, src: node('folder', 'folder'), 'src/components': node('folder') };
     expect(icons(map).get('src/components')).toBe('folder');
   });
+
+  it('inherits custom icon for grouped child packages (three-stdlib, next-pwa) but not for grandchildren or raw-loader', () => {
+    const map = {
+      ...base,
+      three: node('devDep', 'three'),
+      'three-stdlib': node('devDep', null),
+      'three-stdlib-addon': node('devDep', null),
+      next: node('devDep', 'next'),
+      'next-pwa': node('devDep', null),
+      'raw-loader': node('devDep', null),
+    };
+    const p = parents(map);
+    // Prefix grouping verification
+    expect(p.get('three-stdlib')).toBe('three');
+    expect(p.get('three-stdlib-addon')).toBe('three-stdlib');
+    expect(p.get('next-pwa')).toBe('next');
+    expect(p.get('raw-loader')).toBe('devDeps');
+
+    const effective = resolveEffectiveIcons(p, map);
+    // Direct child inherits custom icon
+    expect(effective.get('three-stdlib')).toBe('three');
+    expect(effective.get('next-pwa')).toBe('next');
+
+    // Grandchild (>= 2 generations away) falls back to default atom (null)
+    expect(effective.get('three-stdlib-addon')).toBeNull();
+
+    // Sibling under devDeps without parent cluster falls back to default atom (null)
+    expect(effective.get('raw-loader')).toBeNull();
+  });
 });

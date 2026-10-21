@@ -150,7 +150,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           };
         } else {
           scan[name] = {
-            icon: 'package.json',
+            icon: null,
             color: '#8b7355',
             textBgColor: '#a08060',
             label: name,
@@ -174,7 +174,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           };
         } else {
           scan[name] = {
-            icon: 'package.json',
+            icon: null,
             color: '#5d4e37',
             textBgColor: '#7a6a50',
             label: name,

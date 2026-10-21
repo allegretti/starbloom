@@ -36,21 +36,36 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     }
   }
 
-  // Group children: link child → parent (prefix matching, same kind only, skip groups)
-  for (const a of names) {
-    for (const b of names) {
-      if (a === b || isGroup(a) || isGroup(b)) continue;
-      if (b.startsWith('@types/')) continue;
+  // Group children: link child → best parent (longest prefix matching with boundary delimiter, same kind only, skip groups)
+  for (const b of names) {
+    if (isGroup(b) || b.startsWith('@types/')) continue;
+    const configB = techMap[b];
+    if (!configB || configB.kind === 'config') continue;
+
+    let bestParent: string | null = null;
+    let maxLen = 0;
+
+    for (const a of names) {
+      if (a === b || isGroup(a)) continue;
       const configA = techMap[a];
-      const configB = techMap[b];
-      if (!configA || !configB) continue;
-      if (configA.kind !== configB.kind) continue;
-      if (configA.kind === 'config' || configB.kind === 'config') continue;
+      if (!configA || configA.kind !== configB.kind) continue;
+
       if (a.length >= 3 && b.length > a.length && b.startsWith(a)) {
-        children.add(b);
-        const restLen = Math.max(configA.scale ?? 1, configB.scale ?? 1) * 4 + 2;
-        links.push({ source: a, target: b, stiffness: 0.3, restLength: restLen });
+        const nextChar = b.charAt(a.length);
+        if (nextChar === '-' || nextChar === '/' || nextChar === '.' || nextChar === '_') {
+          if (a.length > maxLen) {
+            maxLen = a.length;
+            bestParent = a;
+          }
+        }
       }
+    }
+
+    if (bestParent) {
+      const configA = techMap[bestParent];
+      children.add(b);
+      const restLen = Math.max(configA?.scale ?? 1, configB.scale ?? 1) * 4 + 2;
+      links.push({ source: bestParent, target: b, stiffness: 0.3, restLength: restLen });
     }
   }
 
