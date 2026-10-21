@@ -194,7 +194,7 @@ URL with credentials.
 | `GET /api/git/scan?ref=` | `{ scan, ref, projectPath }` |
 | `GET /api/git/branches` | `{ local, remote }` |
 | `GET /api/git/status` | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
-| `POST /api/git/fetch?remote=&prune=1` | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }` |
+| `POST /api/git/fetch?remote=` | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }` |
 | `GET /api/git/log?ref=` | `Commit[]` |
 | `GET /api/git/show?path=&ref=` | `{ content }` (JSON) |
 

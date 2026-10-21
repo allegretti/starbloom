@@ -135,8 +135,8 @@ NodeAtom/Plate.useFrame ──────► billboard orientation + opacity le
 ### 4. Ref-to-ref visual diff
 
 Two `GET /api/git/scan?ref=` calls (current + base) are diffed client-side; there
-is **no** diff route in the Next app (the Express server has an unused
-`/api/git/diff`).
+is **no** diff route in either backend — the old Express `/api/git/diff` had no
+caller and was removed.
 
 - `src/lib/gitDiff.ts` compares **presence only** (`added` / `removed` sets).
   Version-based `changed` is deferred (see `ROADMAP.md`).
@@ -278,7 +278,6 @@ yarn verify:git     # assert-based check of the git plumbing (~1s)
 yarn export         # static export into out/ (EXPORT=true)
 
 ./bin/nodegarden.mjs .           # run the CLI against a project
-node server/index.mjs            # …or the Express server directly
 ```
 
 Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
