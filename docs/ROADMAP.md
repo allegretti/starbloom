@@ -56,6 +56,25 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] `<Grove projectData={…} />` reusable React component
 - [ ] Extract 3D components into `@nodegrove/core`
 
+### Fase 5 — Tree Topology, File Discovery & Rich Inspection (Planned)
+
+- [ ] **2.1. Root Orphan Files & Lockfile Parenting (High Priority)**:
+  - Connect all root-level orphan files (files not categorized as configs, package manifests, or lockfiles) as direct children of the 3D `Root` node.
+  - Reparent lockfiles (`yarn.lock`, `package-lock.json`, `pnpm-lock.yaml`, `bun.lockb`) as children of the `package.json` node.
+  - Categorize runtime/version managers (e.g. `.nvmrc`, `.node-version`) as `config` nodes under `Configs`.
+- [ ] **2.2. Folder Clusters & Context-Aware 3D Atoms**:
+  - Represent project directories as cluster nodes that group their nested files.
+  - Custom OS-style folder 3D atom icon for directory nodes.
+  - Specialized folder icons based on contents (e.g. React atom icon for folders containing `.tsx` components, falling back to default wireframe sphere atom when no specific tech applies).
+- [ ] **2.3. Package Inspection Sidebar**:
+  - Clicking any package atom opens the right sidebar showing package metadata: kind (`dep` vs `devDep`), version, package size, resolved path, and license.
+- [ ] **2.4. Interactive Scripts Inspector & Terminal Runner**:
+  - Clicking the `Scripts` group node displays the raw `scripts` block from `package.json`.
+  - Clicking a specific script leaf node displays script details (name, executable command) and an interactive "Play" action to execute the script with terminal feedback.
+- [ ] **2.5. Dynamic Auto-Framing Camera**:
+  - Smooth camera dolly that backs up gradually as 3D nodes spawn and force layout settles, keeping the whole graph framed inside the viewport.
+  - Halts auto-adjustment immediately upon user interaction (scroll zoom, drag rotation, shift pan) to preserve user control.
+
 ---
 
 ## Known debt (see `../AGENTS.md` → "Known issues")
