@@ -1,19 +1,27 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ToolbarBar,
   ToolbarLeft,
   ToolbarRight,
   ToolbarDivider,
   GitLogoAnchor,
-  UserChip,
+  UserMenuWrapper,
+  UserChipButton,
+  UserChevron,
   UserAvatar,
   UserFallbackAvatar,
-  RepoLink,
+  UserDropdown,
+  UserDropdownItem,
+  UserDropdownItemLeft,
+  UserDropdownLabel,
+  UserDropdownTitle,
+  UserDropdownSubtitle,
+  UserDropdownDivider,
 } from './GitToolbar.style';
 import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
-import { GithubIcon, ExternalLinkIcon } from './NavIcons';
+import { GithubIcon, ExternalLinkIcon, RepoBookIcon, UserIcon, ChevronDownIcon } from './NavIcons';
 import type { BranchLists, GitStatus } from '../../../server/git.mjs';
 
 async function readJson<T>(url: string): Promise<T | null> {
@@ -38,6 +46,8 @@ export function GitToolbar({
   const [offline, setOffline] = useState(initialOffline);
   const [revision, setRevision] = useState(0);
   const [avatarError, setAvatarError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
@@ -73,6 +83,30 @@ export function GitToolbar({
     return () => window.removeEventListener('grove:gitrefresh', reload);
   }, [reload]);
 
+  // Close dropdown on click outside or Escape key
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent | PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
   // Extract GitHub user handle from status.user or from remote webUrl
   const username =
     status?.user?.username ||
@@ -103,27 +137,71 @@ export function GitToolbar({
       </ToolbarLeft>
 
       <ToolbarRight>
-        {repoUrl && repoLabel && (
-          <RepoLink href={repoUrl} target='_blank' rel='noopener noreferrer' title='Open repository in GitHub'>
-            <span>{repoLabel}</span>
-            <ExternalLinkIcon size={12} />
-          </RepoLink>
-        )}
-
         {username && (
-          <UserChip
-            href={`https://github.com/${username}`}
-            target='_blank'
-            rel='noopener noreferrer'
-            title={`GitHub profile: @${username}`}
-          >
-            {avatarUrl && !avatarError ? (
-              <UserAvatar src={avatarUrl} alt={username} onError={() => setAvatarError(true)} />
-            ) : (
-              <UserFallbackAvatar>{username[0]?.toUpperCase() ?? 'G'}</UserFallbackAvatar>
+          <UserMenuWrapper ref={menuRef}>
+            <UserChipButton
+              type='button'
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-haspopup='menu'
+              aria-expanded={menuOpen}
+              aria-label={`User menu for @${username}`}
+              title={`@${username} (click for repository & profile links)`}
+            >
+              {avatarUrl && !avatarError ? (
+                <UserAvatar src={avatarUrl} alt={username} onError={() => setAvatarError(true)} />
+              ) : (
+                <UserFallbackAvatar>{username[0]?.toUpperCase() ?? 'G'}</UserFallbackAvatar>
+              )}
+              <span>{username}</span>
+              <UserChevron $open={menuOpen}>
+                <ChevronDownIcon size={11} />
+              </UserChevron>
+            </UserChipButton>
+
+            {menuOpen && (
+              <UserDropdown role='menu' aria-label='User and repository links'>
+                {repoUrl && (
+                  <UserDropdownItem
+                    href={repoUrl}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    role='menuitem'
+                    onClick={() => setMenuOpen(false)}
+                    title={`Open repository ${repoLabel ?? ''} on GitHub`}
+                  >
+                    <UserDropdownItemLeft>
+                      <RepoBookIcon size={14} />
+                      <UserDropdownLabel>
+                        <UserDropdownTitle>Repository</UserDropdownTitle>
+                        {repoLabel && <UserDropdownSubtitle>{repoLabel}</UserDropdownSubtitle>}
+                      </UserDropdownLabel>
+                    </UserDropdownItemLeft>
+                    <ExternalLinkIcon size={12} />
+                  </UserDropdownItem>
+                )}
+
+                {repoUrl && <UserDropdownDivider />}
+
+                <UserDropdownItem
+                  href={`https://github.com/${username}`}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  role='menuitem'
+                  onClick={() => setMenuOpen(false)}
+                  title={`Open @${username} profile on GitHub`}
+                >
+                  <UserDropdownItemLeft>
+                    <UserIcon size={14} />
+                    <UserDropdownLabel>
+                      <UserDropdownTitle>GitHub Profile</UserDropdownTitle>
+                      <UserDropdownSubtitle>@{username}</UserDropdownSubtitle>
+                    </UserDropdownLabel>
+                  </UserDropdownItemLeft>
+                  <ExternalLinkIcon size={12} />
+                </UserDropdownItem>
+              </UserDropdown>
             )}
-            <span>{username}</span>
-          </UserChip>
+          </UserMenuWrapper>
         )}
       </ToolbarRight>
     </ToolbarBar>
