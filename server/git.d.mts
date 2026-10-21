@@ -68,11 +68,11 @@ export interface FetchResult {
 
 export declare function fetchRemote(
   repoPath: string,
-  options?: { remote?: string; prune?: boolean },
+  options?: { remote?: string },
 ): Promise<FetchResult>;
 export declare function fetchRemoteOnce(
   repoPath: string,
-  options?: { remote?: string; prune?: boolean },
+  options?: { remote?: string },
 ): Promise<FetchResult>;
 
 export declare const FETCH_MESSAGES: Record<string, string>;

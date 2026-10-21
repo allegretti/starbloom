@@ -10,8 +10,6 @@ import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
 import { FETCH_MESSAGES, GitError, fetchRemoteOnce, isSafePath, isSafeRef, listBranches, readStatus, runGit } from './git.mjs';
 import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
-import simpleGit from 'simple-git';
-import { fileURLToPath as fileURLToPath_ } from 'node:url';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -102,7 +100,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
-  // POST /api/git/fetch?remote=<name>[&prune=1] - fetch one remote
+  // POST /api/git/fetch?remote=<name> - fetch one remote
   app.post('/api/git/fetch', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
 
@@ -112,7 +110,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
 
     const remote = typeof req.query.remote === 'string' ? req.query.remote : '';
     try {
-      const result = await fetchRemoteOnce(absProjectPath, { remote: remote || undefined, prune: req.query.prune === '1' });
+      const result = await fetchRemoteOnce(absProjectPath, { remote: remote || undefined });
       res.json({ ok: true, ...result });
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
@@ -135,27 +133,6 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json({ scan: data, ref, projectPath: absProjectPath });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
-    }
-  });
-
-  // GET /api/git/log - commit history
-  app.get('/api/git/log', async (_req, res) => {
-    try {
-      const git = simpleGit(absProjectPath);
-      const log = await git.raw(['log', '--oneline', '--format=%H|%an|%ad|%s', '-50']);
-      const entries = log.split('\n').filter(l => l.trim()).map(entry => {
-        const parts = entry.split('|');
-        return {
-          hash: parts[0],
-          shortHash: parts[0].substring(0, 7),
-          author: parts[1] || '',
-          date: parts[2] || '',
-          message: parts.slice(3).join('|') || '',
-        };
-      });
-      res.json({ entries });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to get log' });
     }
   });
 

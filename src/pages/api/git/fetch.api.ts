@@ -30,10 +30,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   const remote = queryString(req.query['remote'], '');
-  const prune = req.query['prune'] === '1';
 
   try {
-    const result = await fetchRemoteOnce(process.cwd(), { remote: remote || undefined, prune });
+    const result = await fetchRemoteOnce(process.cwd(), { remote: remote || undefined });
     res.status(200).json({ ok: true, ...result });
   } catch (err) {
     const code = err instanceof GitError ? err.code : 'GIT';

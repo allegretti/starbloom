@@ -253,7 +253,7 @@ function fetchEnv() {
   return env;
 }
 
-export async function fetchRemote(repoPath, { remote, prune = false } = {}) {
+export async function fetchRemote(repoPath, { remote } = {}) {
   const names = (await gitOrNull(repoPath, ['remote']))?.split('\n').filter(Boolean) ?? [];
   if (names.length === 0) throw new GitError('NO_REMOTE');
 
@@ -264,7 +264,7 @@ export async function fetchRemote(repoPath, { remote, prune = false } = {}) {
   try {
     await runGit(
       repoPath,
-      ['-c', 'gc.auto=0', '-c', 'credential.interactive=false', 'fetch', ...(prune ? ['--prune'] : []), target],
+      ['-c', 'gc.auto=0', '-c', 'credential.interactive=false', 'fetch', target],
       { timeout: 15000, env: fetchEnv() },
     );
   } catch (err) {
