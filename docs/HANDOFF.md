@@ -26,6 +26,7 @@
 ## Verification Status
 
 All checks passing:
+
 ```bash
 yarn eslint         # next lint --fix --dir src -> 0 errors, 0 warnings
 yarn tsc --noEmit   # TypeScript strict check passes
@@ -36,8 +37,7 @@ yarn build          # production Next.js build succeeds
 ## Known Debt & Future Work
 
 All remaining work is documented in `ROADMAP.md` and `AGENTS.md`:
-- Unconsumed generated config maps (`techIconMap`, `generatedConfigs`, `generatedRoot`).
-- Unused `Blob.tsx`.
+
 - Naming consistency across CLI and README.
 - 3D performance enhancements (`SvgIcon` per-instance materials, `Plate` troika text, `Scene` shadows).
 - Phase 2/3/4 roadmap milestones (version diff, commit timeline, video export, library packaging).

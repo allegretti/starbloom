@@ -11,12 +11,12 @@ node with an icon, orbital rings and billboard labels. It ships as:
 
 **Stack (pinned — see "Dependency pins" before bumping anything):**
 
-| Layer | Tech |
-|-------|------|
-| App | Next.js 13 (Pages Router), React 18, TypeScript 4.9 |
-| 3D | @react-three/fiber 8.10.1, @react-three/drei 9.56.5, three 0.149.0 |
-| Styling | styled-components 5.3.6 |
-| Server/CLI | Express, Commander, open, simple-git |
+| Layer      | Tech                                                               |
+| ---------- | ------------------------------------------------------------------ |
+| App        | Next.js 13 (Pages Router), React 18, TypeScript 4.9                |
+| 3D         | @react-three/fiber 8.10.1, @react-three/drei 9.56.5, three 0.149.0 |
+| Styling    | styled-components 5.3.6                                            |
+| Server/CLI | Express, Commander, open, simple-git                               |
 
 Path alias: `@/*` → `src/*`. TypeScript is strict **plus** `noUncheckedIndexedAccess`,
 `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noUnusedLocals`.
@@ -34,7 +34,6 @@ src/
 │   │   ├── Tree.tsx            # Generic consumer of Record<nodeId, TechConfig>
 │   │   ├── DiffHalos.tsx       # instanced ring/glow for added & removed nodes
 │   │   ├── useDiffPlayback.ts  # staggers the diff enter/exit sequence
-│   │   ├── Blob.tsx            # [DEAD] no route imports it
 │   │   ├── physicsControl.ts   # registerUnfreeze / unfreezePhysics bridge
 │   │   └── NodeAtom/
 │   │       ├── NodeAtom.tsx    # One atom: hitbox + plates + icon + badge
@@ -65,9 +64,7 @@ src/
 │   ├── index.tsx               # Home: DOM shell + HomeTree canvas
 │   └── api/git/                # branches | fetch | log | scan | show | status
 ├── config/
-│   ├── techIcons.ts            # TechConfig type + techIconMap
-│   ├── generatedConfigs.ts     # [generated] config-file nodes
-│   ├── generatedRoot.ts        # [generated] root folder tree nodes
+│   ├── techIcons.ts            # TechConfig type
 │   └── config.tsx              # <Header> SEO/meta
 ├── context/InteractionContext.tsx
 └── templates/                  # copy-paste templates (Scroll, Shader, postprocess)
@@ -91,8 +88,10 @@ Each page exports DOM (default) and 3D (`Page.canvas`). `_app.tsx` renders both:
 the DOM into `<Layout>` and `Page.canvas(pageProps)` into the **persistent** `<Scene>`.
 
 ```tsx
-export default function Page() { return <Instructions>…</Instructions>; } // DOM
-Page.canvas = () => <HomeTree />;                                         // 3D
+export default function Page() {
+  return <Instructions>…</Instructions>;
+} // DOM
+Page.canvas = () => <HomeTree />; // 3D
 ```
 
 `Scene` mounts once and persists across routes; only `children` swap.
@@ -107,14 +106,14 @@ The 3D content is driven by `Record<nodeId, TechConfig>`:
 
 ```ts
 interface TechConfig {
-  icon: string | null;              // key into iconRegistry
-  color: string;                    // nucleus/orbital color
-  textBgColor?: string;             // plate color
+  icon: string | null; // key into iconRegistry
+  color: string; // nucleus/orbital color
+  textBgColor?: string; // plate color
   label: string;
   kind: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
   scale?: number;
-  yTarget?: number;                 // layout hint
-  badge?: string;                   // secondary icon key (e.g. 'configs' gear)
+  yTarget?: number; // layout hint
+  badge?: string; // secondary icon key (e.g. 'configs' gear)
 }
 ```
 
@@ -217,27 +216,27 @@ Express) call the same helpers in `server/git.mjs`; never build a git command
 string by hand — `runGit` spawns `execFile` with an argument array and validates
 refs, so a ref starting with `-` cannot become an option.
 
-| Route | Returns |
-|-------|---------|
-| `/api/git/scan?ref=` | `{ scan, ref, projectPath }` — node map at a ref |
-| `/api/git/branches` | `{ local, remote }` — from `for-each-ref`, no bare `origin` |
-| `/api/git/status` | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
-| `/api/git/fetch` (POST) | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }` |
-| `/api/git/log?ref=` | commit list |
-| `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text) |
+| Route                      | Returns                                                                 |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `/api/git/scan?ref=`       | `{ scan, ref, projectPath }` — node map at a ref                        |
+| `/api/git/branches`        | `{ local, remote }` — from `for-each-ref`, no bare `origin`             |
+| `/api/git/status`          | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
+| `/api/git/fetch` (POST)    | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |
+| `/api/git/log?ref=`        | commit list                                                             |
+| `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text)                  |
 
 Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
 client because it can contain a remote URL with a token.
 
 Cross-component communication uses `window` CustomEvents:
 
-| Event | From → to | Payload |
-|-------|-----------|---------|
-| `grove:branchchange` | `BranchSelector` → `HomeTree` | `{ ref }`; clears the diff |
-| `grove:diffbasechange` | `DiffSelector` → `HomeTree` | `{ base: string \| null }` |
-| `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
-| `grove:fileopen` | node click → DOM | `{ path, ref }` → opens `<FileSidebar>` |
-| `grove:gitrefresh` | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans |
+| Event                  | From → to                          | Payload                                      |
+| ---------------------- | ---------------------------------- | -------------------------------------------- |
+| `grove:branchchange`   | `BranchSelector` → `HomeTree`      | `{ ref }`; clears the diff                   |
+| `grove:diffbasechange` | `DiffSelector` → `HomeTree`        | `{ base: string \| null }`                   |
+| `grove:diffresult`     | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed } \| null`        |
+| `grove:fileopen`       | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`      |
+| `grove:gitrefresh`     | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans |
 
 ### Git online (remote + manual fetch)
 
@@ -293,21 +292,18 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 
 ## Dependency pins (do not bump casually)
 
-| Package | Pin | Why |
-|---------|-----|-----|
-| `@react-three/drei` | 9.56.5 | v10+ needs React 19 + R3F v9 |
-| `three` | 0.149.0 | Compatible with drei@9 + three-mesh-bvh@0.5 |
-| `three-mesh-bvh` | 0.5.22 (resolutions) | v0.8+ needs three@0.159+ |
-| `@react-three/fiber` | 8.10.1 | v9+ needs React 19 |
-| `r3f-perf` | removed | Incompatible with three@0.149 |
+| Package              | Pin                  | Why                                         |
+| -------------------- | -------------------- | ------------------------------------------- |
+| `@react-three/drei`  | 9.56.5               | v10+ needs React 19 + R3F v9                |
+| `three`              | 0.149.0              | Compatible with drei@9 + three-mesh-bvh@0.5 |
+| `three-mesh-bvh`     | 0.5.22 (resolutions) | v0.8+ needs three@0.159+                    |
+| `@react-three/fiber` | 8.10.1               | v9+ needs React 19                          |
+| `r3f-perf`           | removed              | Incompatible with three@0.149               |
 
 ---
 
 ## Known issues / gotchas
 
-- **`techIconMap` is dead** — the runtime data comes from `/api/git/scan`; the
-  static map (+ `generatedConfigs`/`generatedRoot`) has no consumers. Do not
-  treat it as source of truth.
 - **Naming drift** — the file is `bin/nodegarden.mjs` while the package/CLI is
   `node-grove` (bin names `node-grove`/`ngrove`). README still says `nodegrove`/
   `ndgdn`. Pick one spelling before publishing.
@@ -318,13 +314,13 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 
 ## Documentation map (source of truth)
 
-| Topic | File |
-|-------|------|
+| Topic                              | File                    |
+| ---------------------------------- | ----------------------- |
 | Agent rules + architecture summary | `AGENTS.md` (this file) |
-| System design / data flow | `docs/ARCHITECTURE.md` |
-| Dev setup / workflow / debugging | `docs/DEVELOPMENT.md` |
-| Human onboarding (first run) | `docs/ONBOARDING.md` |
-| Contribution process | `docs/CONTRIBUTING.md` |
-| Planned work | `docs/ROADMAP.md` |
+| System design / data flow          | `docs/ARCHITECTURE.md`  |
+| Dev setup / workflow / debugging   | `docs/DEVELOPMENT.md`   |
+| Human onboarding (first run)       | `docs/ONBOARDING.md`    |
+| Contribution process               | `docs/CONTRIBUTING.md`  |
+| Planned work                       | `docs/ROADMAP.md`       |
 
 When you change structure or contracts, update the file that owns that topic.

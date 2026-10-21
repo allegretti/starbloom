@@ -26,22 +26,18 @@ node bin/nodegarden.mjs /path/to/some/project
 
 ## Commands
 
-| Command | Description |
-|---------|-------------|
-| `yarn dev` | Dev server (runs `scanConfigFiles` + `scanRootTree` first) |
-| `yarn build` | Production build (type-checks; runs the scanners first) |
-| `yarn start` | Serve the production build |
-| `yarn export` | Static export into `out/` (`EXPORT=true`) — used by the CLI |
-| `yarn tsc --noEmit` | Type-check only |
-| `yarn test` | Unit tests (Vitest); `yarn test:watch` for watch mode |
-| `yarn lint` | Prettier (`--list-different`) + `next lint --fix` |
-| `yarn eslint` | `next lint --fix --dir src` |
-| `yarn prettier` | Prettier check only |
-| `yarn analyze` | Bundle analysis (`ANALYZE=true next build`) |
-
-> `predev` / `prebuild` / `preexport` run `scripts/scanConfigFiles.mjs` and
-> `scripts/scanRootTree.mjs`, which regenerate `src/config/generatedConfigs.ts`
-> and `generatedRoot.ts`. Do not hand-edit those files.
+| Command             | Description                                                 |
+| ------------------- | ----------------------------------------------------------- |
+| `yarn dev`          | Dev server                                                  |
+| `yarn build`        | Production build (type-checks)                              |
+| `yarn start`        | Serve the production build                                  |
+| `yarn export`       | Static export into `out/` (`EXPORT=true`) — used by the CLI |
+| `yarn tsc --noEmit` | Type-check only                                             |
+| `yarn test`         | Unit tests (Vitest); `yarn test:watch` for watch mode       |
+| `yarn lint`         | Prettier (`--list-different`) + `next lint --fix`           |
+| `yarn eslint`       | `next lint --fix --dir src`                                 |
+| `yarn prettier`     | Prettier check only                                         |
+| `yarn analyze`      | Bundle analysis (`ANALYZE=true next build`)                 |
 
 ---
 
@@ -80,11 +76,11 @@ src/
 │   ├── _app.tsx                # DOM + persistent Canvas + AppHeader
 │   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
 │   └── api/git/*.api.ts        # branches | fetch | log | scan | show | status
-├── config/                     # techIcons.ts, generated*, config.tsx (Header)
+├── config/                     # techIcons.ts, config.tsx (Header)
 ├── context/InteractionContext.tsx
 └── templates/                  # Scroll, Shader, usePostprocess templates
 
-scripts/   scanProject.mjs + scan* generators, verifyGitRemote.mjs
+scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs, verifyGitRemote.mjs
 server/    git.mjs (shared runner), requestGuard.mjs, index.mjs (Express)
            The Express server binds 127.0.0.1 on purpose.
 bin/       nodegarden.mjs (CLI)
@@ -156,15 +152,15 @@ calls compared by `src/lib/gitDiff.ts`.
 
 ## Common issues & fixes
 
-| Symptom | Fix |
-|---------|-----|
-| `Property 'canvas' does not exist` | Cast `Component` or `@ts-ignore` the `Page.canvas` assignment |
-| Drei JSX elements missing types | `@ts-ignore` on `<Text>`, `<Box>`, `<Sparkles>`, etc. |
-| `noUncheckedIndexedAccess` errors | Use `arr[i] ?? default` |
-| `three-mesh-bvh` import error | Keep it pinned to `0.5.22` in `resolutions` |
-| Canvas not receiving events | Check the `eventSource` ref on `Layout` and `pointer-events-none` on `Scene` |
-| Text not facing camera | Wrap `<Text>` in `<Billboard>` |
-| File sidebar shows JSON | `/api/git/show` returns `{ content }` JSON — parse with `res.json()` |
+| Symptom                                                                                                                                         | Fix                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Property 'canvas' does not exist`                                                                                                              | Cast `Component` or `@ts-ignore` the `Page.canvas` assignment                                                                          |
+| Drei JSX elements missing types                                                                                                                 | `@ts-ignore` on `<Text>`, `<Box>`, `<Sparkles>`, etc.                                                                                  |
+| `noUncheckedIndexedAccess` errors                                                                                                               | Use `arr[i] ?? default`                                                                                                                |
+| `three-mesh-bvh` import error                                                                                                                   | Keep it pinned to `0.5.22` in `resolutions`                                                                                            |
+| Canvas not receiving events                                                                                                                     | Check the `eventSource` ref on `Layout` and `pointer-events-none` on `Scene`                                                           |
+| Text not facing camera                                                                                                                          | Wrap `<Text>` in `<Billboard>`                                                                                                         |
+| File sidebar shows JSON                                                                                                                         | `/api/git/show` returns `{ content }` JSON — parse with `res.json()`                                                                   |
 | API route 500s with `__webpack_modules__[moduleId] is not a function` or `Cannot find module './undefined'` after adding a file under `server/` | Stale dev server: stop it and run `yarn dev` again (the `/api/git/*` routes `import` those `.mjs` files, and HMR does not rewire them) |
 
 ---
@@ -205,11 +201,11 @@ bare `origin`) and a fetch flow with ahead/behind, `NO_REMOTE`,
 
 ## Environment variables
 
-| Variable | Description |
-|----------|-------------|
-| `EXPORT` | Static-export mode (disables i18n, excludes API routes) |
-| `ANALYZE` | Enable the bundle analyzer |
-| `NODE_ENV` | `development` / `production` |
+| Variable   | Description                                             |
+| ---------- | ------------------------------------------------------- |
+| `EXPORT`   | Static-export mode (disables i18n, excludes API routes) |
+| `ANALYZE`  | Enable the bundle analyzer                              |
+| `NODE_ENV` | `development` / `production`                            |
 
 ---
 

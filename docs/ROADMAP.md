@@ -60,8 +60,6 @@ Proved the visualization works on real projects (not just a mock).
 
 ## Known debt (see `../AGENTS.md` → "Known issues")
 
-- `techIconMap` + `generatedConfigs`/`generatedRoot` are generated but unconsumed.
-- `components/canvas/Blob.tsx` has no route.
 - Naming drift: `bin/nodegarden.mjs` vs product `node-grove` vs README `nodegrove`.
 - Remaining perf items: `SvgIcon` material per instance, `Plate` `<Text>`,
   `Scene` shadows.
