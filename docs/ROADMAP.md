@@ -131,8 +131,8 @@ Proved the visualization works on real projects (not just a mock).
   - Command palette para buscar arquivos, dependências e scripts; câmera faz voo orbital suave até o nó selecionado com spotlight nos vizinhos.
 
 - [ ] **FEAT-7.1. Seleção de Node 3D & Foco Cinemático de Câmera**:
-  - Clique em um nó 3D seleciona o átomo; a câmera translada e rotaciona suavemente para enquadrar o nó perfeitamente de frente com zoom ideal.
-  - Clicar novamente no nó selecionado (ou no fundo da cena/Escape) desfaz a seleção e retorna a câmera para a visão geral.
+  - Clique em um nó 3D seleciona o átomo; a câmera executa um voo orbital cinematográfico de ~2 segundos (girando suavemente em 3D, ajustando zoom e posição) até alinhar-se perfeitamente de frente para a face do átomo selecionado.
+  - Clicar novamente no nó selecionado (ou no fundo da cena/Escape) desfaz a seleção e retorna a câmera suavemente para a visão geral da árvore.
 
 - [ ] **FEAT-8. Grafo de Imports & Dependências Internas (Architecture Mesh)**:
   - Análise estática de `import ... from ...` revelando conexões arquiteturais reais entre arquivos de código além da árvore de pastas.
