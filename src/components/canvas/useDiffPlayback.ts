@@ -42,8 +42,8 @@ export function useDiffPlayback({ active, addedIds, removedIds }: DiffPlaybackPa
   addedRef.current = addedIds;
   removedRef.current = removedIds;
 
-  const addedKey = addedIds.join('|');
-  const removedKey = removedIds.join('|');
+  const addedKey = [...addedIds].sort().join('|');
+  const removedKey = [...removedIds].sort().join('|');
 
   useEffect(() => {
     setEntered([]);

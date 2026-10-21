@@ -33,6 +33,7 @@ function HomeTree() {
   const [data, setData] = useState<Record<string, TechConfig> | null>(null);
   const [diffBase, setDiffBase] = useState<string | null>(null);
   const [diffBaseData, setDiffBaseData] = useState<Record<string, TechConfig> | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     const urlRef = router.query['ref'] as string | undefined;
@@ -55,7 +56,15 @@ function HomeTree() {
     return () => {
       cancelled = true;
     };
-  }, [ref]);
+  }, [ref, revision]);
+
+  // A finished fetch moves the remote-tracking refs, so a scan of e.g.
+  // `origin/main` (or a diff against it) is out of date.
+  useEffect(() => {
+    const handler = () => setRevision((value) => value + 1);
+    window.addEventListener('grove:gitrefresh', handler);
+    return () => window.removeEventListener('grove:gitrefresh', handler);
+  }, []);
 
   // The branch is the source of truth for the diff: switching it invalidates
   // any comparison against the previous branch.
@@ -94,15 +103,15 @@ function HomeTree() {
       })
       .catch((err) => {
         if (cancelled) return;
+        // Keep the previous base scan: a failed refetch (a remote that went
+        // away, a ref deleted upstream) must not tear down a working diff.
+        // With no previous scan the diff stays null and the badge stays hidden.
         console.error('Failed to fetch diff scan:', err);
-        setDiffBase(null);
-        setDiffBaseData(null);
-        window.dispatchEvent(new CustomEvent<null>('grove:diffresult', { detail: null }));
       });
     return () => {
       cancelled = true;
     };
-  }, [diffBase]);
+  }, [diffBase, revision]);
 
   const diff = useMemo<TreeDiff | null>(
     () => (diffBase && diffBaseData ? { baseRef: diffBase, base: diffBaseData } : null),
