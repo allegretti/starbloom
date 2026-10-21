@@ -63,55 +63,52 @@ export function scanRootTree(rootDir) {
       !isIgnoredPath(entry.name, ignorePatterns),
   );
 
-  for (const folder of folders) {
-    const children = readdirSync(join(rootDir, folder.name), { withFileTypes: true })
-      .filter((c) => !c.name.startsWith('.'))
-      .sort((a, b) => a.name.localeCompare(b.name));
+  function scanDirectory(relDir, depth) {
+    const fullDir = join(rootDir, relDir);
+    let entries = [];
+    try {
+      entries = readdirSync(fullDir, { withFileTypes: true })
+        .filter((e) => !e.name.startsWith('.'))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    } catch {
+      return;
+    }
 
-    const childFiles = children.filter((c) => c.isFile()).map((c) => c.name);
-    const tech = detectFolderTech(folder.name, childFiles);
+    const files = entries.filter((e) => e.isFile()).map((e) => e.name);
+    const tech = detectFolderTech(relDir, files);
+    const scale = depth === 0 ? 0.8 : depth === 1 ? 0.6 : 0.5;
+    const folderName = relDir.split('/').pop() ?? relDir;
 
-    nodes.set(folder.name, {
+    nodes.set(relDir, {
       icon: tech.icon,
       color: tech.color,
       textBgColor: tech.textBgColor,
-      label: folder.name,
+      label: folderName,
       kind: 'folder',
-      scale: 0.8,
+      scale,
     });
 
-    for (const child of children) {
-      const rel = `${folder.name}/${child.name}`;
-      if (isIgnoredPath(rel, ignorePatterns)) continue;
-      const isDir = child.isDirectory();
-      // EXCLUDED_FILES names apply at any depth, not only at the root.
-      if (!isDir && EXCLUDED_FILES.has(child.name)) continue;
+    for (const entry of entries) {
+      const relPath = `${relDir}/${entry.name}`;
+      if (isIgnoredPath(relPath, ignorePatterns)) continue;
 
-      if (isDir) {
-        let grandchildFiles = [];
-        try {
-          grandchildFiles = readdirSync(join(rootDir, folder.name, child.name), { withFileTypes: true })
-            .filter((gc) => gc.isFile() && !gc.name.startsWith('.'))
-            .map((gc) => gc.name);
-        } catch {}
-        const childTech = detectFolderTech(rel, grandchildFiles);
-        nodes.set(rel, {
-          icon: childTech.icon,
-          color: childTech.color,
-          textBgColor: childTech.textBgColor,
-          label: child.name,
-          kind: 'folder',
-          scale: 0.6,
-        });
+      if (entry.isDirectory()) {
+        if (EXCLUDED_DIRS.has(entry.name)) continue;
+        scanDirectory(relPath, depth + 1);
       } else {
-        nodes.set(rel, {
+        if (EXCLUDED_FILES.has(entry.name)) continue;
+        nodes.set(relPath, {
           ...FILE,
-          label: child.name,
+          label: entry.name,
           kind: 'file',
           scale: 0.45,
         });
       }
     }
+  }
+
+  for (const folder of folders) {
+    scanDirectory(folder.name, 0);
   }
 
   const looseFiles = entries
