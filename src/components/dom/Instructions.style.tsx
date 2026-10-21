@@ -16,17 +16,19 @@ export const InstructionsWrapper = styled.div`
     font-size: 1rem;
     line-height: 1.5rem;
   }
-  /* Sits below the persistent <AppHeader> (56px tall). */
-  top: calc(56px + 1rem);
+  /* Vertically centred in the area below the persistent <AppHeader> (56px
+     tall) and above the canvas, so it never sits under the 3D scene. */
+  top: calc(50% + 28px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
+  z-index: 20;
   transition:
     opacity 220ms ease,
     transform 220ms ease;
 
   &[data-done='true'] {
     opacity: 0;
-    transform: translate(-50%, -8px);
+    transform: translate(-50%, calc(-50% - 8px));
     pointer-events: none;
   }
 
