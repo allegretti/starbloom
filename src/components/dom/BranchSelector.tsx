@@ -20,7 +20,9 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
   const router = useRouter();
   const queryRef = router.query['ref'] as string | undefined;
 
-  const [ref, setRef] = useState<string>(() => defaultRef ?? (queryRef && queryRef !== 'HEAD' ? queryRef : 'HEAD'));
+  const [ref, setRef] = useState<string>(
+    () => defaultRef ?? (queryRef && queryRef !== 'WORKTREE' ? queryRef : 'WORKTREE'),
+  );
 
   // Keep the select in sync with deep links (`?ref=<branch>`).
   useEffect(() => {
@@ -28,7 +30,8 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
   }, [queryRef]);
 
   const options = [
-    { value: 'HEAD', label: 'HEAD (current project)' },
+    { value: 'WORKTREE', label: 'Working Tree (local changes)' },
+    { value: 'HEAD', label: 'HEAD (latest commit)' },
     ...(branches?.local ?? []).map((branch) => ({ value: branch, label: branch })),
     ...(branches?.remote ?? []).map((branch) => ({ value: branch, label: branch })),
   ];

@@ -7,6 +7,7 @@ interface DiffResultDetail {
   baseRef: string;
   added: number;
   removed: number;
+  modified: number;
 }
 
 interface DiffSelectorProps {
@@ -22,13 +23,20 @@ interface DiffSelectorProps {
  */
 export function DiffSelector({ branches }: DiffSelectorProps) {
   const router = useRouter();
-  const currentRef = (router.query['ref'] as string | undefined) || 'HEAD';
+  const queryRef = router.query['ref'] as string | undefined;
+  const [currentRef, setCurrentRef] = useState<string>(() => queryRef || 'WORKTREE');
+
+  useEffect(() => {
+    if (queryRef) setCurrentRef(queryRef);
+  }, [queryRef]);
 
   const [base, setBase] = useState('');
   const [result, setResult] = useState<DiffResultDetail | null>(null);
 
   useEffect(() => {
-    const onBranchChange = () => {
+    const onBranchChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ ref?: string }>).detail;
+      if (detail?.ref) setCurrentRef(detail.ref);
       setBase('');
       setResult(null);
     };
@@ -54,8 +62,9 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   // Comparing a ref with itself is meaningless, so it is left out.
   const local = (branches?.local ?? []).filter((branch) => branch !== currentRef);
   const remote = (branches?.remote ?? []).filter((branch) => branch !== currentRef);
-  const offersHead = currentRef !== 'HEAD';
-  const empty = !offersHead && local.length === 0 && remote.length === 0;
+  const offersHead = branches !== null && currentRef !== 'HEAD';
+  const offersWorktree = branches !== null && currentRef !== 'WORKTREE';
+  const empty = !branches || (!offersHead && !offersWorktree && local.length === 0 && remote.length === 0);
 
   return (
     <>
@@ -63,6 +72,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
         <ControlLabel htmlFor='diff-select'>Diff</ControlLabel>
         <ControlSelect id='diff-select' value={base} onChange={handleChange} disabled={empty}>
           <option value=''>off</option>
+          {offersWorktree && <option value='WORKTREE'>Working Tree</option>}
           {offersHead && <option value='HEAD'>HEAD</option>}
           {local.length > 0 && (
             <optgroup label='local'>
@@ -87,12 +97,26 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
 
       {result && (
         <>
-          <DiffBadge $tone='added' title={`${result.added} node(s) added`}>
-            +{result.added}
-          </DiffBadge>
-          <DiffBadge $tone='removed' title={`${result.removed} node(s) removed`}>
-            −{result.removed}
-          </DiffBadge>
+          {result.added > 0 && (
+            <DiffBadge $tone='added' title={`${result.added} node(s) added`}>
+              +{result.added}
+            </DiffBadge>
+          )}
+          {result.removed > 0 && (
+            <DiffBadge $tone='removed' title={`${result.removed} node(s) removed`}>
+              −{result.removed}
+            </DiffBadge>
+          )}
+          {result.modified > 0 && (
+            <DiffBadge $tone='modified' title={`${result.modified} node(s) modified`}>
+              ~{result.modified}
+            </DiffBadge>
+          )}
+          {result.added === 0 && result.removed === 0 && result.modified === 0 && (
+            <DiffBadge $tone='added' title='no changes detected'>
+              +0 −0
+            </DiffBadge>
+          )}
         </>
       )}
     </>

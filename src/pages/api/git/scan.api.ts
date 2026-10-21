@@ -1,4 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { gitOrNull, isSafeRef, runGit } from '../../../../server/git.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { LOCKFILES } from '@/lib/treeGraph';
@@ -242,9 +244,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   try {
     const projectPath = process.cwd();
 
-    // Read package.json from the ref; a ref without package.json is not fatal.
-    const pkgContent = (await gitOrNull(projectPath, ['show', `${ref}:package.json`])) || '{}';
-    const pkg = JSON.parse(pkgContent);
+    // Read package.json: from working tree or git ref; non-fatal if missing.
+    let pkg: any = {};
+    try {
+      if (ref === 'WORKTREE') {
+        const pkgContent = readFileSync(join(projectPath, 'package.json'), 'utf8');
+        pkg = JSON.parse(pkgContent);
+      } else {
+        const pkgContent = (await gitOrNull(projectPath, ['show', `${ref}:package.json`])) || '{}';
+        pkg = JSON.parse(pkgContent);
+      }
+    } catch {
+      pkg = {};
+    }
 
     // Build the scan data map - Tree compatible format
     const scan: Record<string, any> = {
@@ -298,9 +310,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       },
     };
 
-    // Add dependencies from package.json at this ref
+    // Add dependencies from package.json at this ref (with versions for diffing)
     if (pkg.dependencies) {
-      for (const name of Object.keys(pkg.dependencies)) {
+      for (const [name, version] of Object.entries(pkg.dependencies)) {
         const tech = KNOWN_TECH[name];
         if (tech) {
           scan[name] = {
@@ -310,6 +322,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             label: tech.label,
             kind: 'dep',
             scale: tech.scale,
+            version: String(version),
           };
         } else {
           scan[name] = {
@@ -319,12 +332,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             label: name,
             kind: 'dep',
             scale: 1,
+            version: String(version),
           };
         }
       }
     }
     if (pkg.devDependencies) {
-      for (const name of Object.keys(pkg.devDependencies)) {
+      for (const [name, version] of Object.entries(pkg.devDependencies)) {
         const tech = KNOWN_TECH[name];
         if (tech) {
           scan[name] = {
@@ -334,6 +348,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             label: tech.label,
             kind: 'devDep',
             scale: tech.scale,
+            version: String(version),
           };
         } else {
           scan[name] = {
@@ -343,6 +358,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             label: name,
             kind: 'devDep',
             scale: 1,
+            version: String(version),
           };
         }
       }
@@ -360,10 +376,67 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       };
     }
 
-    // Add root files, lockfiles, and config files from git ls-tree
+    // Add root files, lockfiles, and config files
     try {
-      const trackedFilesResult = await runGit(projectPath, ['ls-tree', '-r', '--name-only', ref, '--']);
-      const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
+      const fileHashMap = new Map<string, string>();
+      let trackedFiles: string[] = [];
+
+      if (ref === 'WORKTREE') {
+        // 1. Files in working directory (tracked + untracked, excluding gitignored)
+        const lsFilesResult = await runGit(projectPath, [
+          'ls-files',
+          '--cached',
+          '--others',
+          '--exclude-standard',
+        ]).catch(() => '');
+        trackedFiles = lsFilesResult.split('\n').filter((f) => f.trim());
+
+        // 2. Blob hashes for clean tracked files
+        const lsFilesSResult = await runGit(projectPath, ['ls-files', '-s']).catch(() => '');
+        for (const line of lsFilesSResult.split('\n')) {
+          if (!line.trim()) continue;
+          const parts = line.split('\t');
+          if (parts.length === 2 && parts[0] && parts[1]) {
+            const meta = parts[0].split(' ');
+            const sha = meta[1];
+            if (sha) fileHashMap.set(parts[1], sha);
+          }
+        }
+
+        // 3. Status of modified/untracked/deleted files
+        const statusResult = await runGit(projectPath, ['status', '--porcelain=v1', '-uall']).catch(() => '');
+        const deletedFiles = new Set<string>();
+        for (const line of statusResult.split('\n')) {
+          if (!line) continue;
+          const indexStatus = line[0];
+          const worktreeStatus = line[1];
+          const filePath = line.slice(3).trim();
+          if (indexStatus === 'D' || worktreeStatus === 'D') {
+            deletedFiles.add(filePath);
+          } else if (indexStatus === 'M' || worktreeStatus === 'M' || indexStatus === 'T' || worktreeStatus === 'T') {
+            fileHashMap.set(filePath, 'worktree-dirty-' + filePath);
+          } else if (indexStatus === '?' || worktreeStatus === '?') {
+            fileHashMap.set(filePath, 'worktree-untracked-' + filePath);
+          }
+        }
+        if (deletedFiles.size > 0) {
+          trackedFiles = trackedFiles.filter((f) => !deletedFiles.has(f));
+        }
+      } else {
+        // Git commit ref: read files and blob hashes from git ls-tree
+        const lsTreeResult = await runGit(projectPath, ['ls-tree', '-r', ref, '--']).catch(() => '');
+        for (const line of lsTreeResult.split('\n')) {
+          if (!line.trim()) continue;
+          const parts = line.split('\t');
+          if (parts.length === 2 && parts[0] && parts[1]) {
+            const meta = parts[0].split(' ');
+            const sha = meta[2];
+            const filePath = parts[1];
+            trackedFiles.push(filePath);
+            if (sha) fileHashMap.set(filePath, sha);
+          }
+        }
+      }
 
       const folderFilesMap = new Map<string, string[]>();
 
@@ -373,6 +446,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (segments.some((s) => s.startsWith('.'))) continue;
         const fileName = segments[segments.length - 1] ?? '';
         if (EXCLUDED_FILES.has(fileName)) continue;
+
+        const fileHash = fileHashMap.get(file);
 
         if (segments.length === 1) {
           // Feature 2.1: Process root-level files
@@ -385,6 +460,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               label: file,
               kind: 'file',
               scale: 0.6,
+              hash: fileHash,
             };
           } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file)) {
             const tech = matchKnownTech(file);
@@ -398,6 +474,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               label: file,
               kind: 'config',
               scale: 0.45,
+              hash: fileHash,
             };
             if (techIcon) {
               scan[file].badge = 'configs';
@@ -411,6 +488,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               label: file,
               kind: 'file',
               scale: 0.5,
+              hash: fileHash,
             };
           }
         } else {
@@ -432,6 +510,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             label: fileName,
             kind: 'file',
             scale: 0.45,
+            hash: fileHash,
           };
         }
       }

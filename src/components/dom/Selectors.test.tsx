@@ -45,10 +45,13 @@ describe('DiffSelector', () => {
     expect(screen.queryByText('+2')).toBeNull();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1 } }));
+      window.dispatchEvent(
+        new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1, modified: 3 } }),
+      );
     });
     expect(screen.getByText('+2')).toBeTruthy();
     expect(screen.getByText('−1')).toBeTruthy();
+    expect(screen.getByText('~3')).toBeTruthy();
 
     act(() => {
       window.dispatchEvent(new CustomEvent('grove:diffresult', { detail: null }));
@@ -87,7 +90,7 @@ describe('BranchSelector', () => {
   it('lists HEAD, local and remote branches', () => {
     render(<BranchSelector branches={branches} />);
     const values = Array.from(screen.getByLabelText('Branch').querySelectorAll('option')).map((o) => o.value);
-    expect(values).toEqual(['HEAD', 'main', 'dev', 'origin/main']);
+    expect(values).toEqual(['WORKTREE', 'HEAD', 'main', 'dev', 'origin/main']);
   });
 
   it('emits grove:branchchange and pushes the ref to the URL', () => {

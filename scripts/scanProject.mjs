@@ -158,7 +158,7 @@ function nodeForPackage(name, kind) {
 export async function scanProject(rootDir, ref) {
   let pkg;
 
-  if (ref) {
+  if (ref && ref !== 'WORKTREE') {
     // Git-aware mode: read project state at the given ref
     const git = simpleGit.simpleGit(rootDir);
 
@@ -183,13 +183,13 @@ export async function scanProject(rootDir, ref) {
 
     // Add dependencies from package.json at this ref
     if (pkg.dependencies) {
-      for (const name of Object.keys(pkg.dependencies)) {
-        data[name] = nodeForPackage(name, 'dep');
+      for (const [name, version] of Object.entries(pkg.dependencies)) {
+        data[name] = { ...nodeForPackage(name, 'dep'), version: String(version) };
       }
     }
     if (pkg.devDependencies) {
-      for (const name of Object.keys(pkg.devDependencies)) {
-        data[name] = nodeForPackage(name, 'devDep');
+      for (const [name, version] of Object.entries(pkg.devDependencies)) {
+        data[name] = { ...nodeForPackage(name, 'devDep'), version: String(version) };
       }
     }
 
@@ -251,8 +251,8 @@ export async function scanProject(rootDir, ref) {
     };
 
     const addDeps = (deps, kind) => {
-      for (const name of Object.keys(deps ?? {})) {
-        data[name] = nodeForPackage(name, kind);
+      for (const [name, version] of Object.entries(deps ?? {})) {
+        data[name] = { ...nodeForPackage(name, kind), version: String(version) };
       }
     };
 

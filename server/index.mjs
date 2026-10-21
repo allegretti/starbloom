@@ -3,7 +3,7 @@
 // bin/node-grove.mjs.
 
 import express from 'express';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
@@ -146,6 +146,14 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
 
     try {
+      if (ref === 'WORKTREE') {
+        const fullPath = resolve(absProjectPath, path);
+        if (!fullPath.startsWith(absProjectPath)) {
+          return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
+        }
+        const content = readFileSync(fullPath, 'utf8');
+        return res.json({ content, path, ref });
+      }
       const content = await runGit(absProjectPath, ['show', `${ref}:${path}`]);
       res.json({ content, path, ref });
     } catch (err) {
