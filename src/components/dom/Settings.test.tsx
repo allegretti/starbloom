@@ -121,4 +121,26 @@ describe('SettingsPage', () => {
     });
     expect(screen.getByText('Configuration applied successfully!')).toBeTruthy();
   });
+
+  it('renders live preview badge on the 3D canvas side', () => {
+    renderWithProvider();
+    expect(screen.getByText('Live 3D Preview (Interactive)')).toBeTruthy();
+    expect(screen.getByText(/Drag border to resize/)).toBeTruthy();
+  });
+
+  it('provides resizer handle and supports double-click reset', () => {
+    renderWithProvider();
+    const resizer = screen.getByLabelText('Resize settings drawer width');
+    expect(resizer).toBeTruthy();
+
+    fireEvent.pointerDown(resizer, { clientX: 800 });
+    fireEvent.doubleClick(resizer);
+  });
+
+  it('exports canvas component rendering HomeTree', () => {
+    expect(typeof SettingsPage.canvas).toBe('function');
+    const CanvasComponent = SettingsPage.canvas;
+    const element = CanvasComponent();
+    expect(element).toBeTruthy();
+  });
 });

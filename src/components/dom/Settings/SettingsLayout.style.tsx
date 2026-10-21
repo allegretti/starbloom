@@ -7,48 +7,166 @@ export const SettingsContainer = styled.div`
   left: 0;
   right: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem 1.5rem;
+  justify-content: flex-end;
   z-index: 15;
   pointer-events: none;
 
   @media (max-width: 640px) {
     top: 90px;
     bottom: 40px;
-    padding: 0.5rem;
+  }
+`;
+
+export const LivePreviewBadge = styled.div`
+  position: absolute;
+  top: 1rem;
+  left: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(13, 17, 23, 0.75);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  user-select: none;
+  animation: fadeIn 0.3s ease;
+
+  span.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #34d399;
+    box-shadow: 0 0 8px #34d399;
+  }
+
+  span.hint {
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 400;
+    font-size: 0.6875rem;
+  }
+
+  @media (max-width: 640px) {
+    display: none;
+  }
+`;
+
+export const ResizableDrawer = styled.div<{ $width: number }>`
+  position: relative;
+  width: ${({ $width }) => $width}px;
+  max-width: 90vw;
+  min-width: 340px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  box-shadow: -16px 0 48px -12px rgba(0, 0, 0, 0.85);
+
+  @media (max-width: 640px) {
+    width: 100vw;
+    min-width: 100vw;
+  }
+`;
+
+export const SplitResizer = styled.div<{ $isDragging: boolean }>`
+  position: absolute;
+  left: -5px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: ${({ $isDragging }) => ($isDragging ? '#38bdf8' : 'rgba(255, 255, 255, 0.12)')};
+    box-shadow: ${({ $isDragging }) => ($isDragging ? '0 0 10px #38bdf8' : 'none')};
+    transition:
+      background-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  &::after {
+    content: '⋮';
+    position: relative;
+    z-index: 2;
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -2px;
+    padding: 6px 2px;
+    border-radius: 4px;
+    background-color: rgba(13, 17, 23, 0.9);
+    border: 1px solid ${({ $isDragging }) => ($isDragging ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)')};
+    color: ${({ $isDragging }) => ($isDragging ? '#38bdf8' : 'rgba(255, 255, 255, 0.6)')};
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    transition: all 0.15s ease;
+  }
+
+  &:hover::before {
+    background-color: #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+  }
+
+  &:hover::after {
+    color: #38bdf8;
+    border-color: #38bdf8;
+    transform: scale(1.1);
+  }
+
+  @media (max-width: 640px) {
+    display: none;
   }
 `;
 
 export const SettingsShell = styled.div<{ $glassBlur?: number }>`
   width: 100%;
-  max-width: 960px;
   height: 100%;
-  max-height: 720px;
   display: flex;
   flex-direction: column;
-  background-color: rgba(13, 17, 23, 0.82);
+  background-color: rgba(13, 17, 23, 0.85);
   -webkit-backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 16}px);
   backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 16}px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 1rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-left-radius: 1rem;
+  border-bottom-left-radius: 1rem;
   box-shadow:
     0 24px 64px -12px rgba(0, 0, 0, 0.75),
-    0 0 0 1px rgba(255, 255, 255, 0.05),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
   pointer-events: auto;
   overflow: hidden;
-  animation: settingsFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideDrawerIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
-  @keyframes settingsFadeIn {
+  @keyframes slideDrawerIn {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.99);
+      transform: translateX(30px);
     }
     to {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateX(0);
     }
+  }
+
+  @media (max-width: 640px) {
+    border-radius: 0;
+    border-left: none;
   }
 `;
 

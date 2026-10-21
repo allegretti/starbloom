@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import styled from 'styled-components';
+import HomeTree from '@/components/canvas/HomeTree';
 import {
   useSettings,
   ThemePreset,
@@ -15,6 +16,9 @@ import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import {
   SettingsContainer,
   SettingsShell,
+  ResizableDrawer,
+  SplitResizer,
+  LivePreviewBadge,
   SettingsHeader,
   TitleGroup,
   HeaderActions,
@@ -118,6 +122,67 @@ export default function SettingsPage() {
   const [jsonInput, setJsonInput] = useState('');
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
+  // Resizable split panel width (defaults to 520px or ~46vw)
+  const DEFAULT_WIDTH = 520;
+  const [panelWidth, setPanelWidth] = useState<number>(DEFAULT_WIDTH);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: DEFAULT_WIDTH });
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('grove:settings:panel-width');
+      if (stored) {
+        const val = parseInt(stored, 10);
+        if (!isNaN(val) && val >= 340 && val <= 1200) {
+          setPanelWidth(val);
+          return;
+        }
+      }
+      if (typeof window !== 'undefined') {
+        const initial = Math.min(620, Math.max(420, Math.round(window.innerWidth * 0.46)));
+        setPanelWidth(initial);
+      }
+    } catch {}
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+    dragStartRef.current = { startX: e.clientX, startWidth: panelWidth };
+  };
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const delta = dragStartRef.current.startX - e.clientX;
+      const nextWidth = Math.max(340, Math.min(window.innerWidth - 300, dragStartRef.current.startWidth + delta));
+      setPanelWidth(nextWidth);
+    };
+
+    const handlePointerUp = () => {
+      setIsDragging(false);
+      try {
+        localStorage.setItem('grove:settings:panel-width', String(panelWidth));
+      } catch {}
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDragging, panelWidth]);
+
+  const handleResetWidth = () => {
+    const defaultW = Math.min(620, Math.max(420, Math.round(window.innerWidth * 0.46)));
+    setPanelWidth(defaultW);
+    try {
+      localStorage.setItem('grove:settings:panel-width', String(defaultW));
+    } catch {}
+  };
+
   const handleCopyJson = () => {
     const json = exportJson();
     navigator.clipboard?.writeText(json);
@@ -139,626 +204,641 @@ export default function SettingsPage() {
 
   return (
     <SettingsContainer>
-      <SettingsShell $glassBlur={settings.uiGlassBlur}>
-        <SettingsHeader>
-          <TitleGroup>
-            <h1>Engine & Workspace Settings</h1>
-            <span className='status-pill'>Synced with 3D Canvas</span>
-          </TitleGroup>
-          <HeaderActions>
-            <ActionButton
-              type='button'
-              $variant='ghost'
-              onClick={() => {
-                resetDefaults();
-                unfreezePhysics();
-              }}
-            >
-              Reset Defaults
-            </ActionButton>
-            <Link href='/' passHref legacyBehavior>
-              <ActionLink>Return to Explore →</ActionLink>
-            </Link>
-          </HeaderActions>
-        </SettingsHeader>
+      <LivePreviewBadge>
+        <span className='dot' />
+        <span>Live 3D Preview (Interactive)</span>
+        <span className='hint'>— Drag border to resize (double-click to reset)</span>
+      </LivePreviewBadge>
 
-        <BodyLayout>
-          <TabsSidebar>
-            <TabButton type='button' $active={activeTab === 'theme'} onClick={() => setActiveTab('theme')}>
-              <span className='tab-icon'>🎨</span>
-              <span>Theme & Cosmos</span>
-            </TabButton>
-            <TabButton type='button' $active={activeTab === 'icons'} onClick={() => setActiveTab('icons')}>
-              <span className='tab-icon'>💎</span>
-              <span>Icons & 3D Models</span>
-            </TabButton>
-            <TabButton type='button' $active={activeTab === 'physics'} onClick={() => setActiveTab('physics')}>
-              <span className='tab-icon'>⚛️</span>
-              <span>Physics Engine</span>
-            </TabButton>
-            <TabButton type='button' $active={activeTab === 'timing'} onClick={() => setActiveTab('timing')}>
-              <span className='tab-icon'>⏱️</span>
-              <span>Timing & Delays</span>
-            </TabButton>
-            <TabButton type='button' $active={activeTab === 'quality'} onClick={() => setActiveTab('quality')}>
-              <span className='tab-icon'>👁️</span>
-              <span>Visualization</span>
-            </TabButton>
-            <TabButton type='button' $active={activeTab === 'presets'} onClick={() => setActiveTab('presets')}>
-              <span className='tab-icon'>⚡</span>
-              <span>Presets & Backup</span>
-            </TabButton>
-          </TabsSidebar>
+      <ResizableDrawer $width={panelWidth}>
+        <SplitResizer
+          $isDragging={isDragging}
+          onPointerDown={handlePointerDown}
+          onDoubleClick={handleResetWidth}
+          aria-label='Resize settings drawer width'
+          title='Drag to resize (double-click to reset)'
+        />
+        <SettingsShell $glassBlur={settings.uiGlassBlur}>
+          <SettingsHeader>
+            <TitleGroup>
+              <h1>Engine & Workspace Settings</h1>
+              <span className='status-pill'>Synced with 3D Canvas</span>
+            </TitleGroup>
+            <HeaderActions>
+              <ActionButton
+                type='button'
+                $variant='ghost'
+                onClick={() => {
+                  resetDefaults();
+                  unfreezePhysics();
+                }}
+              >
+                Reset Defaults
+              </ActionButton>
+              <Link href='/' passHref legacyBehavior>
+                <ActionLink>Return to Explore →</ActionLink>
+              </Link>
+            </HeaderActions>
+          </SettingsHeader>
 
-          <ContentArea>
-            {activeTab === 'theme' && (
-              <>
-                <SectionHeader>
-                  <h2>Theme & Celestial Cosmos</h2>
-                  <p>Customize the cosmic environment, accent colors, and frosted glass intensity.</p>
-                </SectionHeader>
-                <SectionCard>
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Theme Preset</label>
-                      <span className='desc'>Global aesthetic palette and dark background tone</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SegmentedControl<ThemePreset>
-                        options={[
-                          { label: 'Deep Space', value: 'deep-space' },
-                          { label: 'Obsidian', value: 'obsidian' },
-                          { label: 'Midnight', value: 'midnight-emerald' },
-                          { label: 'Minimal', value: 'minimal-slate' },
-                        ]}
-                        value={settings.themePreset}
-                        onChange={(val) => updateSetting('themePreset', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+          <BodyLayout>
+            <TabsSidebar>
+              <TabButton type='button' $active={activeTab === 'theme'} onClick={() => setActiveTab('theme')}>
+                <span className='tab-icon'>🎨</span>
+                <span>Theme & Cosmos</span>
+              </TabButton>
+              <TabButton type='button' $active={activeTab === 'icons'} onClick={() => setActiveTab('icons')}>
+                <span className='tab-icon'>💎</span>
+                <span>Icons & 3D Models</span>
+              </TabButton>
+              <TabButton type='button' $active={activeTab === 'physics'} onClick={() => setActiveTab('physics')}>
+                <span className='tab-icon'>⚛️</span>
+                <span>Physics Engine</span>
+              </TabButton>
+              <TabButton type='button' $active={activeTab === 'timing'} onClick={() => setActiveTab('timing')}>
+                <span className='tab-icon'>⏱️</span>
+                <span>Timing & Delays</span>
+              </TabButton>
+              <TabButton type='button' $active={activeTab === 'quality'} onClick={() => setActiveTab('quality')}>
+                <span className='tab-icon'>👁️</span>
+                <span>Visualization</span>
+              </TabButton>
+              <TabButton type='button' $active={activeTab === 'presets'} onClick={() => setActiveTab('presets')}>
+                <span className='tab-icon'>⚡</span>
+                <span>Presets & Backup</span>
+              </TabButton>
+            </TabsSidebar>
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Accent Color</label>
-                      <span className='desc'>Primary brand highlight for halos, selections and controls</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ColorSwatches
-                        value={settings.accentColor}
-                        onChange={(hex) => updateSetting('accentColor', hex)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+            <ContentArea>
+              {activeTab === 'theme' && (
+                <>
+                  <SectionHeader>
+                    <h2>Theme & Celestial Cosmos</h2>
+                    <p>Customize the cosmic environment, accent colors, and frosted glass intensity.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Theme Preset</label>
+                        <span className='desc'>Global aesthetic palette and dark background tone</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<ThemePreset>
+                          options={[
+                            { label: 'Deep Space', value: 'deep-space' },
+                            { label: 'Obsidian', value: 'obsidian' },
+                            { label: 'Midnight', value: 'midnight-emerald' },
+                            { label: 'Minimal', value: 'minimal-slate' },
+                          ]}
+                          value={settings.themePreset}
+                          onChange={(val) => updateSetting('themePreset', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Cosmic Star Field Density</label>
-                      <span className='desc'>Number of radiant background stars in the 3D void</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0}
-                        max={3000}
-                        step={100}
-                        value={settings.starCount}
-                        unit='★'
-                        ariaLabel='Star count'
-                        onChange={(val) => updateSetting('starCount', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Accent Color</label>
+                        <span className='desc'>Primary brand highlight for halos, selections and controls</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ColorSwatches
+                          value={settings.accentColor}
+                          onChange={(hex) => updateSetting('accentColor', hex)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Star Orbit Speed</label>
-                      <span className='desc'>Speed of the ambient celestial rotation</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.1}
-                        max={2.0}
-                        step={0.1}
-                        value={settings.starSpeed}
-                        unit='x'
-                        ariaLabel='Star speed'
-                        onChange={(val) => updateSetting('starSpeed', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Cosmic Star Field Density</label>
+                        <span className='desc'>Number of radiant background stars in the 3D void</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0}
+                          max={3000}
+                          step={100}
+                          value={settings.starCount}
+                          unit='★'
+                          ariaLabel='Star count'
+                          onChange={(val) => updateSetting('starCount', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Glassmorphism Frosted Blur</label>
-                      <span className='desc'>Backdrop blur filter for toolbars, headers, and panels</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={4}
-                        max={28}
-                        step={2}
-                        value={settings.uiGlassBlur}
-                        unit='px'
-                        ariaLabel='UI Glass blur'
-                        onChange={(val) => updateSetting('uiGlassBlur', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-                </SectionCard>
-              </>
-            )}
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Star Orbit Speed</label>
+                        <span className='desc'>Speed of the ambient celestial rotation</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.1}
+                          max={2.0}
+                          step={0.1}
+                          value={settings.starSpeed}
+                          unit='x'
+                          ariaLabel='Star speed'
+                          onChange={(val) => updateSetting('starSpeed', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
 
-            {activeTab === 'icons' && (
-              <>
-                <SectionHeader>
-                  <h2>3D Tech Icons & Atom Geometry</h2>
-                  <p>Configure model geometry, extrusion layers, and icon inheritance chains.</p>
-                </SectionHeader>
-                <SectionCard>
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>3D Icon Presentation Style</label>
-                      <span className='desc'>Geometric variant used to render technology logos</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SegmentedControl<IconStyle>
-                        options={[
-                          { label: 'Sandwich 3D', value: 'sandwich' },
-                          { label: 'Extrude', value: 'extrude' },
-                          { label: 'Flat 2D', value: 'flat' },
-                          { label: 'Wireframe', value: 'wireframe' },
-                        ]}
-                        value={settings.iconStyle}
-                        onChange={(val) => updateSetting('iconStyle', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Glassmorphism Frosted Blur</label>
+                        <span className='desc'>Backdrop blur filter for toolbars, headers, and panels</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={4}
+                          max={28}
+                          step={2}
+                          value={settings.uiGlassBlur}
+                          unit='px'
+                          ariaLabel='UI Glass blur'
+                          onChange={(val) => updateSetting('uiGlassBlur', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Global Icon Scale</label>
-                      <span className='desc'>Relative scale multiplier for all 3D central atom icons</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.6}
-                        max={1.6}
-                        step={0.1}
-                        value={settings.iconScale}
-                        unit='x'
-                        ariaLabel='Icon scale'
-                        onChange={(val) => updateSetting('iconScale', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+              {activeTab === 'icons' && (
+                <>
+                  <SectionHeader>
+                    <h2>3D Tech Icons & Atom Geometry</h2>
+                    <p>Configure model geometry, extrusion layers, and icon inheritance chains.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>3D Icon Presentation Style</label>
+                        <span className='desc'>Geometric variant used to render technology logos</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<IconStyle>
+                          options={[
+                            { label: 'Sandwich 3D', value: 'sandwich' },
+                            { label: 'Extrude', value: 'extrude' },
+                            { label: 'Flat 2D', value: 'flat' },
+                            { label: 'Wireframe', value: 'wireframe' },
+                          ]}
+                          value={settings.iconStyle}
+                          onChange={(val) => updateSetting('iconStyle', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Icon Inheritance Chain</label>
-                      <span className='desc'>
-                        Allow child files to inherit parent folder/package tech logos (max 1 generation)
-                      </span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.iconInheritance}
-                        ariaLabel='Icon inheritance'
-                        onChange={(checked) => updateSetting('iconInheritance', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-                </SectionCard>
-              </>
-            )}
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Global Icon Scale</label>
+                        <span className='desc'>Relative scale multiplier for all 3D central atom icons</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.6}
+                          max={1.6}
+                          step={0.1}
+                          value={settings.iconScale}
+                          unit='x'
+                          ariaLabel='Icon scale'
+                          onChange={(val) => updateSetting('iconScale', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
 
-            {activeTab === 'physics' && (
-              <>
-                <SectionHeader>
-                  <h2>Physics Simulation & Force Layout</h2>
-                  <p>Fine-tune repulsive forces, spring tensions, and dampening for graph equilibrium.</p>
-                </SectionHeader>
-                <SectionCard>
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Repulsion Strength</label>
-                      <span className='desc'>Coulomb electrostatic force pushing unrelated nodes apart</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={10}
-                        max={100}
-                        step={5}
-                        value={settings.repulsionStrength}
-                        ariaLabel='Repulsion strength'
-                        onChange={(val) => {
-                          updateSetting('repulsionStrength', val);
-                          unfreezePhysics();
-                        }}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Icon Inheritance Chain</label>
+                        <span className='desc'>
+                          Allow child files to inherit parent folder/package tech logos (max 1 generation)
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.iconInheritance}
+                          ariaLabel='Icon inheritance'
+                          onChange={(checked) => updateSetting('iconInheritance', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
 
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Spring Strength (Hooke&apos;s Law)</label>
-                      <span className='desc'>Elastic tension pulling connected parent and child nodes together</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.1}
-                        max={1.5}
-                        step={0.05}
-                        value={settings.springStrength}
-                        ariaLabel='Spring strength'
-                        onChange={(val) => {
-                          updateSetting('springStrength', val);
-                          unfreezePhysics();
-                        }}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Spring Rest Length</label>
-                      <span className='desc'>Ideal physical distance between connected nodes in 3D units</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={2}
-                        max={15}
-                        step={0.5}
-                        value={settings.springRestLength}
-                        unit='u'
-                        ariaLabel='Spring rest length'
-                        onChange={(val) => {
-                          updateSetting('springRestLength', val);
-                          unfreezePhysics();
-                        }}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Velocity Damping (Friction)</label>
-                      <span className='desc'>
-                        Kinetic resistance absorbing velocity per frame to stabilize the layout
-                      </span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.75}
-                        max={0.99}
-                        step={0.01}
-                        value={settings.damping}
-                        ariaLabel='Velocity damping'
-                        onChange={(val) => {
-                          updateSetting('damping', val);
-                          unfreezePhysics();
-                        }}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Center Gravity (Centripetal Pull)</label>
-                      <span className='desc'>
-                        Gentle gravitational pull towards the origin to keep the grove coherent
-                      </span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.005}
-                        max={0.08}
-                        step={0.005}
-                        value={settings.centerForce}
-                        ariaLabel='Center gravity force'
-                        onChange={(val) => {
-                          updateSetting('centerForce', val);
-                          unfreezePhysics();
-                        }}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Auto-Freeze when Settled</label>
-                      <span className='desc'>
-                        Halt physics calculation once all node velocities fall below threshold (preserves 60fps)
-                      </span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.autoFreeze}
-                        ariaLabel='Auto-freeze physics'
-                        onChange={(checked) => updateSetting('autoFreeze', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Agitate Simulation</label>
-                      <span className='desc'>Re-awaken the physics engine and recalculate equilibrium</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ActionButton type='button' $variant='primary' onClick={() => unfreezePhysics()}>
-                        Wake Physics Now ⚡
-                      </ActionButton>
-                    </ControlWrapper>
-                  </SettingRow>
-                </SectionCard>
-              </>
-            )}
-
-            {activeTab === 'timing' && (
-              <>
-                <SectionHeader>
-                  <h2>Animation Timings & Visual Delays</h2>
-                  <p>Fine-tune transition durations, camera flights, and differential choreography.</p>
-                </SectionHeader>
-                <SectionCard>
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Cinematic Orbital Focus Flight</label>
-                      <span className='desc'>Duration of the ease-in-out camera flight when selecting an atom</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.5}
-                        max={4.0}
-                        step={0.1}
-                        value={settings.cinematicFlightDuration}
-                        unit='s'
-                        ariaLabel='Cinematic flight duration'
-                        onChange={(val) => updateSetting('cinematicFlightDuration', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Diff Node Transition Time</label>
-                      <span className='desc'>Duration for diff added/removed nodes to sprout or collapse</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={0.2}
-                        max={1.5}
-                        step={0.05}
-                        value={settings.diffTransitionDuration}
-                        unit='s'
-                        ariaLabel='Diff transition duration'
-                        onChange={(val) => updateSetting('diffTransitionDuration', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Diff Step Stagger Interval</label>
-                      <span className='desc'>Delay between sequential node arrivals during diff playback</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={50}
-                        max={600}
-                        step={25}
-                        value={settings.diffStaggerMs}
-                        unit='ms'
-                        ariaLabel='Diff stagger interval'
-                        onChange={(val) => updateSetting('diffStaggerMs', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Celestial Sparkles Burst</label>
-                      <span className='desc'>Emit particle sparkles when added or selected nodes appear</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.showSparkles}
-                        ariaLabel='Show sparkles'
-                        onChange={(checked) => updateSetting('showSparkles', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Diff Halos & Glow Rings</label>
-                      <span className='desc'>Render neon instanced rings around changed nodes</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.showDiffHalos}
-                        ariaLabel='Show diff halos'
-                        onChange={(checked) => updateSetting('showDiffHalos', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-                </SectionCard>
-              </>
-            )}
-
-            {activeTab === 'quality' && (
-              <>
-                <SectionHeader>
-                  <h2>Visualization & Render Quality</h2>
-                  <p>Toggle labels, badges, orbital rotations, and camera field of view.</p>
-                </SectionHeader>
-                <SectionCard>
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Label Visibility</label>
-                      <span className='desc'>Control when node text plates and labels are shown</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SegmentedControl<LabelMode>
-                        options={[
-                          { label: 'Always Visible', value: 'always' },
-                          { label: 'On Hover', value: 'hover' },
-                          { label: 'Hidden', value: 'hidden' },
-                        ]}
-                        value={settings.labelMode}
-                        onChange={(val) => updateSetting('labelMode', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>3D Connection Lines</label>
-                      <span className='desc'>Render dynamic cylindrical links between connected nodes</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.showLines}
-                        ariaLabel='Show connection lines'
-                        onChange={(checked) => updateSetting('showLines', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Atom Badges Mode</label>
-                      <span className='desc'>Display secondary icons or mini indicator tags on node plates</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SegmentedControl<BadgeMode>
-                        options={[
-                          { label: 'Full Badges', value: 'full' },
-                          { label: 'Simple Dots', value: 'simple' },
-                          { label: 'Hidden', value: 'hidden' },
-                        ]}
-                        value={settings.badgeMode}
-                        onChange={(val) => updateSetting('badgeMode', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Rotate Orbital Rings</label>
-                      <span className='desc'>Continuous orbital spin of electron rings around the atom nucleus</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.rotateOrbitals}
-                        ariaLabel='Rotate orbital rings'
-                        onChange={(checked) => updateSetting('rotateOrbitals', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>High-Definition Materials</label>
-                      <span className='desc'>Enable roughness, metallic reflections and specular lighting</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ToggleSwitch
-                        checked={settings.highQualityMaterials}
-                        ariaLabel='High quality materials'
-                        onChange={(checked) => updateSetting('highQualityMaterials', checked)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Camera Field of View (FOV)</label>
-                      <span className='desc'>Vertical field of view angle for 3D perspective projection</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <SliderControl
-                        min={30}
-                        max={90}
-                        step={5}
-                        value={settings.cameraFov}
-                        unit='°'
-                        ariaLabel='Camera FOV'
-                        onChange={(val) => updateSetting('cameraFov', val)}
-                      />
-                    </ControlWrapper>
-                  </SettingRow>
-                </SectionCard>
-              </>
-            )}
-
-            {activeTab === 'presets' && (
-              <>
-                <SectionHeader>
-                  <h2>Quick Presets & Configuration Backup</h2>
-                  <p>Apply calibrated engine profiles or export/import your workspace settings as JSON.</p>
-                </SectionHeader>
-                <PresetGrid>
-                  {(Object.keys(SETTINGS_PRESETS) as PresetKey[]).map((key) => {
-                    const preset = SETTINGS_PRESETS[key];
-                    return (
-                      <PresetCard key={key}>
-                        <div>
-                          <h3>{preset.name}</h3>
-                          <p>{preset.description}</p>
-                        </div>
-                        <ActionButton
-                          type='button'
-                          $variant='primary'
-                          onClick={() => {
-                            applyPreset(key);
+              {activeTab === 'physics' && (
+                <>
+                  <SectionHeader>
+                    <h2>Physics Simulation & Force Layout</h2>
+                    <p>Fine-tune repulsive forces, spring tensions, and dampening for graph equilibrium.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Repulsion Strength</label>
+                        <span className='desc'>Coulomb electrostatic force pushing unrelated nodes apart</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={10}
+                          max={100}
+                          step={5}
+                          value={settings.repulsionStrength}
+                          ariaLabel='Repulsion strength'
+                          onChange={(val) => {
+                            updateSetting('repulsionStrength', val);
                             unfreezePhysics();
                           }}
-                        >
-                          Apply Profile
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Spring Strength (Hooke&apos;s Law)</label>
+                        <span className='desc'>Elastic tension pulling connected parent and child nodes together</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.1}
+                          max={1.5}
+                          step={0.05}
+                          value={settings.springStrength}
+                          ariaLabel='Spring strength'
+                          onChange={(val) => {
+                            updateSetting('springStrength', val);
+                            unfreezePhysics();
+                          }}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Spring Rest Length</label>
+                        <span className='desc'>Ideal physical distance between connected nodes in 3D units</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={2}
+                          max={15}
+                          step={0.5}
+                          value={settings.springRestLength}
+                          unit='u'
+                          ariaLabel='Spring rest length'
+                          onChange={(val) => {
+                            updateSetting('springRestLength', val);
+                            unfreezePhysics();
+                          }}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Velocity Damping (Friction)</label>
+                        <span className='desc'>
+                          Kinetic resistance absorbing velocity per frame to stabilize the layout
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.75}
+                          max={0.99}
+                          step={0.01}
+                          value={settings.damping}
+                          ariaLabel='Velocity damping'
+                          onChange={(val) => {
+                            updateSetting('damping', val);
+                            unfreezePhysics();
+                          }}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Center Gravity (Centripetal Pull)</label>
+                        <span className='desc'>
+                          Gentle gravitational pull towards the origin to keep the grove coherent
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.005}
+                          max={0.08}
+                          step={0.005}
+                          value={settings.centerForce}
+                          ariaLabel='Center gravity force'
+                          onChange={(val) => {
+                            updateSetting('centerForce', val);
+                            unfreezePhysics();
+                          }}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Auto-Freeze when Settled</label>
+                        <span className='desc'>
+                          Halt physics calculation once all node velocities fall below threshold (preserves 60fps)
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.autoFreeze}
+                          ariaLabel='Auto-freeze physics'
+                          onChange={(checked) => updateSetting('autoFreeze', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Agitate Simulation</label>
+                        <span className='desc'>Re-awaken the physics engine and recalculate equilibrium</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ActionButton type='button' $variant='primary' onClick={() => unfreezePhysics()}>
+                          Wake Physics Now ⚡
                         </ActionButton>
-                      </PresetCard>
-                    );
-                  })}
-                </PresetGrid>
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
 
-                <SectionCard>
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Export Configuration</label>
-                      <span className='desc'>Copy your customized configuration to the clipboard</span>
-                    </SettingLabelGroup>
-                    <ControlWrapper>
-                      <ActionButton type='button' onClick={handleCopyJson}>
-                        {copied ? 'Copied to Clipboard! ✓' : 'Copy JSON'}
+              {activeTab === 'timing' && (
+                <>
+                  <SectionHeader>
+                    <h2>Animation Timings & Visual Delays</h2>
+                    <p>Fine-tune transition durations, camera flights, and differential choreography.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Cinematic Orbital Focus Flight</label>
+                        <span className='desc'>Duration of the ease-in-out camera flight when selecting an atom</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.5}
+                          max={4.0}
+                          step={0.1}
+                          value={settings.cinematicFlightDuration}
+                          unit='s'
+                          ariaLabel='Cinematic flight duration'
+                          onChange={(val) => updateSetting('cinematicFlightDuration', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Diff Node Transition Time</label>
+                        <span className='desc'>Duration for diff added/removed nodes to sprout or collapse</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.2}
+                          max={1.5}
+                          step={0.05}
+                          value={settings.diffTransitionDuration}
+                          unit='s'
+                          ariaLabel='Diff transition duration'
+                          onChange={(val) => updateSetting('diffTransitionDuration', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Diff Step Stagger Interval</label>
+                        <span className='desc'>Delay between sequential node arrivals during diff playback</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={50}
+                          max={600}
+                          step={25}
+                          value={settings.diffStaggerMs}
+                          unit='ms'
+                          ariaLabel='Diff stagger interval'
+                          onChange={(val) => updateSetting('diffStaggerMs', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Celestial Sparkles Burst</label>
+                        <span className='desc'>Emit particle sparkles when added or selected nodes appear</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.showSparkles}
+                          ariaLabel='Show sparkles'
+                          onChange={(checked) => updateSetting('showSparkles', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Diff Halos & Glow Rings</label>
+                        <span className='desc'>Render neon instanced rings around changed nodes</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.showDiffHalos}
+                          ariaLabel='Show diff halos'
+                          onChange={(checked) => updateSetting('showDiffHalos', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
+
+              {activeTab === 'quality' && (
+                <>
+                  <SectionHeader>
+                    <h2>Visualization & Render Quality</h2>
+                    <p>Toggle labels, badges, orbital rotations, and camera field of view.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Label Visibility</label>
+                        <span className='desc'>Control when node text plates and labels are shown</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<LabelMode>
+                          options={[
+                            { label: 'Always Visible', value: 'always' },
+                            { label: 'On Hover', value: 'hover' },
+                            { label: 'Hidden', value: 'hidden' },
+                          ]}
+                          value={settings.labelMode}
+                          onChange={(val) => updateSetting('labelMode', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>3D Connection Lines</label>
+                        <span className='desc'>Render dynamic cylindrical links between connected nodes</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.showLines}
+                          ariaLabel='Show connection lines'
+                          onChange={(checked) => updateSetting('showLines', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Atom Badges Mode</label>
+                        <span className='desc'>Display secondary icons or mini indicator tags on node plates</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<BadgeMode>
+                          options={[
+                            { label: 'Full Badges', value: 'full' },
+                            { label: 'Simple Dots', value: 'simple' },
+                            { label: 'Hidden', value: 'hidden' },
+                          ]}
+                          value={settings.badgeMode}
+                          onChange={(val) => updateSetting('badgeMode', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Rotate Orbital Rings</label>
+                        <span className='desc'>Continuous orbital spin of electron rings around the atom nucleus</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.rotateOrbitals}
+                          ariaLabel='Rotate orbital rings'
+                          onChange={(checked) => updateSetting('rotateOrbitals', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>High-Definition Materials</label>
+                        <span className='desc'>Enable roughness, metallic reflections and specular lighting</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.highQualityMaterials}
+                          ariaLabel='High quality materials'
+                          onChange={(checked) => updateSetting('highQualityMaterials', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Camera Field of View (FOV)</label>
+                        <span className='desc'>Vertical field of view angle for 3D perspective projection</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={30}
+                          max={90}
+                          step={5}
+                          value={settings.cameraFov}
+                          unit='°'
+                          ariaLabel='Camera FOV'
+                          onChange={(val) => updateSetting('cameraFov', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
+
+              {activeTab === 'presets' && (
+                <>
+                  <SectionHeader>
+                    <h2>Quick Presets & Configuration Backup</h2>
+                    <p>Apply calibrated engine profiles or export/import your workspace settings as JSON.</p>
+                  </SectionHeader>
+                  <PresetGrid>
+                    {(Object.keys(SETTINGS_PRESETS) as PresetKey[]).map((key) => {
+                      const preset = SETTINGS_PRESETS[key];
+                      return (
+                        <PresetCard key={key}>
+                          <div>
+                            <h3>{preset.name}</h3>
+                            <p>{preset.description}</p>
+                          </div>
+                          <ActionButton
+                            type='button'
+                            $variant='primary'
+                            onClick={() => {
+                              applyPreset(key);
+                              unfreezePhysics();
+                            }}
+                          >
+                            Apply Profile
+                          </ActionButton>
+                        </PresetCard>
+                      );
+                    })}
+                  </PresetGrid>
+
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Export Configuration</label>
+                        <span className='desc'>Copy your customized configuration to the clipboard</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ActionButton type='button' onClick={handleCopyJson}>
+                          {copied ? 'Copied to Clipboard! ✓' : 'Copy JSON'}
+                        </ActionButton>
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Import Configuration</label>
+                        <span className='desc'>Paste a previously exported JSON config to restore it</span>
+                      </SettingLabelGroup>
+                    </SettingRow>
+
+                    <JsonTextArea
+                      placeholder='{"themePreset": "deep-space", "starCount": 1500, ...}'
+                      value={jsonInput}
+                      onChange={(e) => setJsonInput(e.target.value)}
+                    />
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <ActionButton type='button' $variant='primary' onClick={handleApplyJson}>
+                        Apply Imported JSON
                       </ActionButton>
-                    </ControlWrapper>
-                  </SettingRow>
-
-                  <SettingRow>
-                    <SettingLabelGroup>
-                      <label>Import Configuration</label>
-                      <span className='desc'>Paste a previously exported JSON config to restore it</span>
-                    </SettingLabelGroup>
-                  </SettingRow>
-
-                  <JsonTextArea
-                    placeholder='{"themePreset": "deep-space", "starCount": 1500, ...}'
-                    value={jsonInput}
-                    onChange={(e) => setJsonInput(e.target.value)}
-                  />
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <ActionButton type='button' $variant='primary' onClick={handleApplyJson}>
-                      Apply Imported JSON
-                    </ActionButton>
-                    {importStatus && <FeedbackToast>{importStatus}</FeedbackToast>}
-                  </div>
-                </SectionCard>
-              </>
-            )}
-          </ContentArea>
-        </BodyLayout>
-      </SettingsShell>
+                      {importStatus && <FeedbackToast>{importStatus}</FeedbackToast>}
+                    </div>
+                  </SectionCard>
+                </>
+              )}
+            </ContentArea>
+          </BodyLayout>
+        </SettingsShell>
+      </ResizableDrawer>
     </SettingsContainer>
   );
 }
@@ -767,5 +847,5 @@ export const getStaticProps: GetStaticProps<PageProps> = async () => {
   return { props: { title: 'Settings — Node Grove' } };
 };
 
-// Keeps the persistent 3D canvas mounted with ambient cosmos
-SettingsPage.canvas = () => null;
+// Renders the live interactive 3D project tree in the persistent canvas
+SettingsPage.canvas = () => <HomeTree />;
