@@ -90,7 +90,8 @@
     "export": "EXPORT=true next build && EXPORT=true next export",
     "prepack": "npm run export",
     "analyze": "ANALYZE=true next build",
-    "start": "next start"
+    "start": "next start",
+    "verify:git": "node scripts/verifyGitRemote.mjs"
   },
   "resolutions": {
     "three-mesh-bvh": "0.5.22"

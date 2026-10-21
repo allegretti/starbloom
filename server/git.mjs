@@ -143,7 +143,7 @@ export async function listBranches(repoPath) {
  * (with an optional port), http(s):// and a local path. Credentials are dropped
  * because the link is rebuilt from host + path, never from the original string.
  */
-function toRemoteInfo(name, url) {
+export function toRemoteInfo(name, url) {
   const value = String(url).trim();
   let host = '';
   let path = '';
@@ -223,7 +223,7 @@ export async function readStatus(repoPath) {
 // git writes normal progress to stderr, so only the exit status decides success.
 // These patterns refine a failed fetch; the text never reaches a client.
 const AUTH_STDERR = /permission denied|publickey|could not read (username|password)|authentication failed|terminal prompts disabled|access denied/i;
-const NETWORK_STDERR = /could not resolve host|connection (refused|timed out|reset)|network is unreachable|operation timed out|ssl|tls/i;
+const NETWORK_STDERR = /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|network is unreachable|no route to host|unable to access|operation timed out|ssl|tls/i;
 
 /** Fixed, user-facing text per failure code. Both backends read this table. */
 export const FETCH_MESSAGES = {

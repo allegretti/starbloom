@@ -57,6 +57,7 @@ export declare function gitOrNull(
 ): Promise<string | null>;
 export declare function listBranches(repoPath: string): Promise<BranchLists>;
 export declare function readRemote(repoPath: string): Promise<RemoteInfo | null>;
+export declare function toRemoteInfo(name: string, url: string): RemoteInfo;
 export declare function readAheadBehind(repoPath: string): Promise<AheadBehind>;
 export declare function readStatus(repoPath: string): Promise<GitStatus>;
 
