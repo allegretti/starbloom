@@ -102,7 +102,7 @@ Proved the visualization works on real projects (not just a mock).
     - **Nós Removidos (`removed`)**: Renderização de nós "fantasma" com textura aramada/translúcida em tom carmesim e desintegração gradual.
     - **Nós Modificados (`modified`)**: Halo dourado/âmbar pulsante com anéis orbitais acelerados e badge visual de alteração (`~`).
     - **Diff Isolation (Task 3.3.1 - Concluída)**: Desaparecimento de nós inalterados com animação de deslizamento até o nó pai e fade-out, reorganizando o grafo fisicamente apenas com arquivos modificados, criados ou removidos.
-    - **Conexões Dinâmicas**: Linhas de conexão que unem nós alterados recebem pulso ou gradiente de destaque.
+    - **Conexões Dinâmicas (Task 3.4 - Concluída)**: Linhas de conexão que unem nós alterados recebem destaque em tom esmeralda `#34d399` (para novos) e âmbar `#fbbf24` (para modificados), com geometrias e materiais singleton reaproveitados.
 
 - [x] **FEAT-4. Status Bar & Controle Interativo de Zoom (Footer Fixo)**:
   - **Objetivo**: Fixar uma barra de status no rodapé da página (`fixed bottom`), fornecendo dados essenciais e controle granular de escala.
