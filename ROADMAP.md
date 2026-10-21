@@ -33,10 +33,16 @@ Proved the visualization works on real projects (not just a mock).
 - [x] Scan a project via git
 - [x] Branch selector (switch without reload)
 - [x] Read files via git (`git show ref:path`)
+- [x] Branch lists from `for-each-ref` (local + remote, no bare `origin`)
+- [x] Git online: remote label + ahead/behind in the header
+- [x] Manual fetch with the user's credentials (`POST /api/git/fetch`)
 - [ ] Visual diff between branches (file tree + package.json deps)
 - [ ] Diff of content/version ("changed" state): add `version` to dep nodes in
       both scanners (`.mjs` + `scan.api.ts`) and render the 4th diff state
 - [ ] Commit timeline (click a commit → structure at that point)
+- [ ] Fetch: opt-in `--prune` toggle and a "fetch all remotes" action
+- [ ] Ahead/behind when the branch has no upstream: compare with the remote's
+      default branch (intentionally omitted — it was misleading when guessed)
 
 ### Fase 3 — Extras
 

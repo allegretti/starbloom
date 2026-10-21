@@ -183,12 +183,34 @@ Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
 ## Git integration
 
+Both backends go through `server/git.mjs`: `runGit` (execFile + argument array,
+ref/path validation, fixed error codes), `listBranches`, `readStatus`,
+`fetchRemote`. `src/lib/apiError.ts` maps those codes to an HTTP status and a
+fixed message — git's stderr is never serialized, since it can carry a remote
+URL with credentials.
+
 | Route | Response |
 |-------|----------|
 | `GET /api/git/scan?ref=` | `{ scan, ref, projectPath }` |
 | `GET /api/git/branches` | `{ local, remote }` |
+| `GET /api/git/status` | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
+| `POST /api/git/fetch?remote=&prune=1` | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }` |
 | `GET /api/git/log?ref=` | `Commit[]` |
 | `GET /api/git/show?path=&ref=` | `{ content }` (JSON) |
+
+`status` stays local (`git remote`, `git config branch.<b>.remote`,
+`rev-parse @{u}`, `rev-list --left-right --count`), so the header works
+offline. The remote label/link is rebuilt from host + path, dropping any
+userinfo. `fetch` is the only route that touches the network: it runs one fetch
+per project at a time, with prompts disabled, a 15 s timeout, and a same-origin
++ JSON-content-type guard (`server/requestGuard.mjs`) so a foreign page cannot
+trigger it. Failure codes (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
+`INVALID_REMOTE`, `BUSY`, `GIT`) are classified server-side; `ok` in the body is
+authoritative, so a failed fetch answers 200.
+
+Flow after a manual fetch: `RemoteChip` posts → success → it emits
+`grove:gitrefresh` → `AppHeader` re-reads branches/status and `HomeTree`
+refetches the current and base scans (a fetch moves `origin/*`).
 
 Cross-cutting UI events are `window` CustomEvents:
 
@@ -198,6 +220,10 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:diffbasechange` | `DiffSelector` → `HomeTree` | `{ base: string \| null }` |
 | `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
 | `grove:fileopen` | node click → DOM | `{ path, ref }` → `FileSidebar` |
+| `grove:gitrefresh` | `RemoteChip` → `AppHeader` + `HomeTree` | none |
+
+The Express server binds `127.0.0.1` only: it exposes file reads and a fetch
+trigger for a local checkout.
 
 ---
 

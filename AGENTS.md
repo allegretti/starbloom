@@ -47,7 +47,8 @@ src/
 │   │       └── index.ts        # barrel
 │   └── dom/
 │       ├── Layout.tsx          # forwardRef → Canvas eventSource
-│       ├── AppHeader.tsx       # persistent chrome: brand + branch/diff selectors
+│       ├── AppHeader.tsx       # persistent chrome: brand, remote chip, selectors
+│       ├── RemoteChip.tsx      # remote label + ahead/behind + fetch button
 │       ├── BranchSelector.tsx  # git branch dropdown
 │       ├── DiffSelector.tsx    # base-ref dropdown + +/- counts
 │       ├── NodeGroveLogo.tsx   # brand mark (inline SVG)
@@ -56,11 +57,12 @@ src/
 ├── lib/
 │   ├── gitDiff.ts              # presence diff between two scans
 │   ├── diffTiming.ts           # playback timings shared by DOM/canvas
+│   ├── apiError.ts             # error → HTTP status (never leaks stderr)
 │   └── motion.ts               # prefers-reduced-motion helper
 ├── pages/
 │   ├── _app.tsx                # DOM + persistent Canvas + <AppHeader>
 │   ├── index.tsx               # Home: DOM shell + HomeTree canvas
-│   └── api/git/                # branches | log | scan | show (.api.ts)
+│   └── api/git/                # branches | fetch | log | scan | show | status
 ├── config/
 │   ├── techIcons.ts            # TechConfig type + techIconMap
 │   ├── generatedConfigs.ts     # [generated] config-file nodes
@@ -69,8 +71,11 @@ src/
 ├── context/InteractionContext.tsx
 └── templates/                  # copy-paste templates (Scroll, Shader, postprocess)
 
-scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs, ...
-server/    index.mjs (Express server + /api/git/* routes)
+scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
+           verifyGitRemote.mjs (yarn verify:git)
+server/    git.mjs (+ .d.mts)   shared git runner, branch/status/fetch helpers
+           requestGuard.mjs     same-origin + JSON checks for POST
+           index.mjs            Express server + /api/git/* routes
 bin/       nodegarden.mjs (CLI entry)
 ```
 
@@ -201,14 +206,22 @@ These come from a real profiling session; breaking them regresses FPS hard:
 
 ## Git integration
 
-The app reads project data from git via Next API routes:
+The app reads project data from git via Next API routes. Both backends (Next and
+Express) call the same helpers in `server/git.mjs`; never build a git command
+string by hand — `runGit` spawns `execFile` with an argument array and validates
+refs, so a ref starting with `-` cannot become an option.
 
 | Route | Returns |
 |-------|---------|
 | `/api/git/scan?ref=` | `{ scan, ref, projectPath }` — node map at a ref |
-| `/api/git/branches` | `{ local, remote }` |
+| `/api/git/branches` | `{ local, remote }` — from `for-each-ref`, no bare `origin` |
+| `/api/git/status` | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
+| `/api/git/fetch` (POST) | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }` |
 | `/api/git/log?ref=` | commit list |
 | `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text) |
+
+Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
+client because it can contain a remote URL with a token.
 
 Cross-component communication uses `window` CustomEvents:
 
@@ -218,6 +231,39 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:diffbasechange` | `DiffSelector` → `HomeTree` | `{ base: string \| null }` |
 | `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
 | `grove:fileopen` | node click → DOM | `{ path, ref }` → opens `<FileSidebar>` |
+| `grove:gitrefresh` | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans |
+
+### Git online (remote + manual fetch)
+
+- **Reads are local.** `status` runs `git remote`, `git config`, `rev-parse @{u}`
+  and `rev-list` — no network. `available: false` means the branch has no
+  upstream, so the chip shows no counts instead of a misleading `↑0 ↓0`.
+- **Remote selection:** `branch.<name>.remote` → `origin` → the only remote.
+  With several remotes and no match it stays `null` and the chip hides rather
+  than guessing.
+- **The label is built from host + path**, never from the URL, so
+  `https://user:token@host/…` yields `host/org/repo` and a clean link. Local
+  remotes (`file://`, paths) show the remote name and get no link.
+- **Fetch is manual and uses the user's own credentials.** It disables prompts
+  (`GIT_TERMINAL_PROMPT=0`, `SSH_ASKPASS_REQUIRE=never`, no `GIT_ASKPASS`,
+  `credential.interactive=false`, `ssh -oBatchMode=yes` unless
+  `GIT_SSH_COMMAND` is already set) and runs with a 15 s timeout.
+- **Failure codes** (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
+  `INVALID_REMOTE`, `BUSY`, `GIT`) are classified from stderr server-side; the
+  response body is `{ ok: false, code, message }` with a fixed message. A
+  network/auth failure answers **200** — `ok` is the authoritative flag — while
+  `409` is `BUSY` and `400` an unknown remote.
+- **One fetch per project at a time**, tracked on `globalThis` so a re-evaluated
+  route module cannot start a second one.
+- **Cross-site protection:** the POST needs `content-type: application/json`
+  (which a form cannot send without a preflight) and passes `Origin` /
+  `Sec-Fetch-Site` checks from `server/requestGuard.mjs`.
+- **The Express server binds `127.0.0.1`** — it can run git commands for a local
+  checkout, so it must not listen on the network.
+
+Add a remote feature by extending `server/git.mjs`, then expose it in both
+`src/pages/api/git/*.api.ts` and `server/index.mjs` so the CLI keeps parity.
+`yarn verify:git` covers the parser, ref validation and a bare-repo fetch flow.
 
 ---
 
@@ -228,6 +274,7 @@ yarn dev            # dev server
 yarn build          # production build (type-checks first)
 yarn tsc --noEmit   # type check only
 yarn lint           # prettier + eslint
+yarn verify:git     # assert-based check of the git plumbing (~1s)
 yarn export         # static export into out/ (EXPORT=true)
 
 ./bin/nodegarden.mjs .           # run the CLI against a project

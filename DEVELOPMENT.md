@@ -66,23 +66,25 @@ src/
 │   │       └── index.ts
 │   └── dom/
 │       ├── Layout.tsx          # forwardRef → Canvas eventSource
-│       ├── AppHeader.tsx       # persistent header (brand, branch, diff)
+│       ├── AppHeader.tsx       # persistent header (brand, remote, branch, diff)
+│       ├── RemoteChip.tsx      # remote label + ahead/behind + fetch button
 │       ├── DiffSelector.tsx
 │       ├── NodeGroveLogo.tsx
 │       ├── Instructions.tsx    # transient hints (dismisses when done)
 │       ├── BranchSelector.tsx
 │       └── FileSidebar.tsx
-├── lib/                        # gitDiff.ts, diffTiming.ts, motion.ts
+├── lib/                        # gitDiff.ts, diffTiming.ts, apiError.ts, motion.ts
 ├── pages/
 │   ├── _app.tsx                # DOM + persistent Canvas + AppHeader
 │   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
-│   └── api/git/*.api.ts        # branches | log | scan | show
+│   └── api/git/*.api.ts        # branches | fetch | log | scan | show | status
 ├── config/                     # techIcons.ts, generated*, config.tsx (Header)
 ├── context/InteractionContext.tsx
 └── templates/                  # Scroll, Shader, usePostprocess templates
 
-scripts/   scanProject.mjs + scan* generators
-server/    index.mjs (Express, shares the /api/git/* handlers)
+scripts/   scanProject.mjs + scan* generators, verifyGitRemote.mjs
+server/    git.mjs (shared runner), requestGuard.mjs, index.mjs (Express)
+           The Express server binds 127.0.0.1 on purpose.
 bin/       nodegarden.mjs (CLI)
 ```
 
@@ -166,7 +168,19 @@ calls compared by `src/lib/gitDiff.ts`.
 
 ## Testing
 
-No automated tests yet. Suggested structure if added:
+There is no test runner yet. The one exception is the git plumbing, which has an
+assert-based script (no dependencies, ~1 s, uses a throwaway bare repo):
+
+```bash
+yarn verify:git
+```
+
+It covers remote-URL parsing (credentials dropped, self-hosted paths kept), ref
+and path validation, branch listing (a clone must report `origin/main`, never a
+bare `origin`) and a fetch flow with ahead/behind, `NO_REMOTE`,
+`INVALID_REMOTE`, `NETWORK` and `BUSY`.
+
+A fuller structure, if a runner is added:
 
 ```
 tests/
@@ -192,6 +206,24 @@ tests/
 ```bash
 yarn tsc --noEmit && yarn lint && yarn build
 ```
+
+Touch anything under `server/` or `src/pages/api/git/`? Also run:
+
+```bash
+yarn verify:git
+```
+
+To try the remote chip / fetch button by hand:
+
+```bash
+curl -s localhost:3000/api/git/status
+curl -s -X POST -H 'content-type: application/json' localhost:3000/api/git/fetch
+# a cross-site caller must be refused (403):
+curl -s -X POST -H 'content-type: application/json' -H 'Origin: https://evil.example' localhost:3000/api/git/fetch
+```
+
+A network or auth failure returns 200 with `{ ok: false, code }`; that is the
+contract, not a bug.
 
 Also update the matching doc when you change architecture (`ARCHITECTURE.md`),
 rules (`AGENTS.md`) or process (`CONTRIBUTING.md`).
