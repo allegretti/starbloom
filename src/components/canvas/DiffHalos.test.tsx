@@ -1,0 +1,60 @@
+import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import DiffHalos from './DiffHalos';
+
+const positions = (ids: string[]) => new Map(ids.map((id, i) => [id, new THREE.Vector3(i, 0, 0)]));
+
+const instanced = (renderer: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>) => {
+  const found: THREE.InstancedMesh[] = [];
+  renderer.scene.instance.traverse((o) => {
+    if ((o as THREE.InstancedMesh).isInstancedMesh) found.push(o as THREE.InstancedMesh);
+  });
+  return found;
+};
+
+const render = (ids: string[], known: string[] = ids) =>
+  ReactThreeTestRenderer.create(
+    <DiffHalos ids={ids} color='#0f0' positions={positions(known)} scales={new Map()} isFrozen={() => false} />,
+  );
+
+describe('DiffHalos', () => {
+  it('draws one core + one outer InstancedMesh regardless of node count', async () => {
+    const renderer = await render(['a', 'b', 'c']);
+    await renderer.advanceFrames(1, 0.016);
+    expect(instanced(renderer)).toHaveLength(2);
+    await renderer.unmount();
+  });
+
+  it('sets the instance count to the number of highlighted nodes', async () => {
+    const renderer = await render(['a', 'b', 'c']);
+    await renderer.advanceFrames(1, 0.016);
+    for (const mesh of instanced(renderer)) expect(mesh.count).toBe(3);
+    await renderer.unmount();
+  });
+
+  it('skips ids that have no position', async () => {
+    const renderer = await render(['a', 'ghost', 'b'], ['a', 'b']);
+    await renderer.advanceFrames(1, 0.016);
+    for (const mesh of instanced(renderer)) expect(mesh.count).toBe(2);
+    await renderer.unmount();
+  });
+
+  it('caps instances at 256', async () => {
+    const ids = Array.from({ length: 300 }, (_, i) => `n${i}`);
+    const renderer = await render(ids);
+    await renderer.advanceFrames(1, 0.016);
+    for (const mesh of instanced(renderer)) expect(mesh.count).toBe(256);
+    await renderer.unmount();
+  });
+
+  it('places the instances at the node positions', async () => {
+    const renderer = await render(['a', 'b']);
+    await renderer.advanceFrames(1, 0.016);
+    const [core] = instanced(renderer) as [THREE.InstancedMesh];
+    const m = new THREE.Matrix4();
+    core.getMatrixAt(1, m);
+    expect(new THREE.Vector3().setFromMatrixPosition(m).x).toBeCloseTo(1);
+    await renderer.unmount();
+  });
+});
