@@ -390,6 +390,15 @@ export const generatedRoot: Record<string, TechConfig> = {
     kind: 'folder',
     scale: 0.6,
   },
+  'src/test': {
+    icon: 'folder',
+    color: '#E3A857',
+    textBgColor: '#8A6420',
+    yTarget: 0,
+    label: 'test',
+    kind: 'folder',
+    scale: 0.6,
+  },
   'AGENTS.md': {
     icon: null,
     color: '#9AA7B8',

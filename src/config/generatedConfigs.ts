@@ -99,6 +99,15 @@ export const generatedConfigs: Record<string, TechConfig> = {
     color: '#3178C6',
     textBgColor: '#245A94',
   },
+  'vitest.config.ts': {
+    icon: null,
+    label: 'vitest.config.ts',
+    kind: 'config',
+    scale: 0.4,
+    yTarget: 16,
+    color: '#9AA7B8',
+    textBgColor: '#6E7A8A',
+  },
   'yarn.lock': {
     icon: null,
     label: 'yarn.lock',
