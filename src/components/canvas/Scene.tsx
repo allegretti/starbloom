@@ -91,7 +91,10 @@ export default function Scene({ children, ...props }: SceneProps) {
   };
 
   return (
-    <Canvas shadows {...props}>
+    // Shadow maps are intentionally disabled: no lights cast shadows in the grove,
+    // avoiding unnecessary shadow map passes, depth buffers and shader variants
+    // across large force-directed graphs.
+    <Canvas {...props}>
       <Camera {...props} />
       <directionalLight intensity={0.5} position={[5, 10, 5]} />
       <ambientLight intensity={0.1} />
