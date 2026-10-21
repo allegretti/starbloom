@@ -104,7 +104,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       <pointLight position={[-10, 10, -10]} intensity={0.2} />
       <Preload all />
       <OrbitControls makeDefault ref={controlsRef} onChange={handleOrbitChange} />
-      <Stars radius={100} depth={50} count={750} factor={4} saturation={0} fade speed={0.5} />
+      <Stars radius={300} depth={100} count={1000} factor={4} saturation={0} fade speed={0.5} />
       {children}
     </Canvas>
   );
