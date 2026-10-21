@@ -75,6 +75,26 @@ describe('buildLinks', () => {
     expect(p.get('README.md')).toBe('root');
   });
 
+  it('routes nested folders and files in folder clusters', () => {
+    const p = parents({
+      ...base,
+      src: node('folder'),
+      'src/components': node('folder'),
+      'src/components/canvas': node('folder'),
+      'src/components/canvas/Tree.tsx': node('file'),
+      'src/lib': node('folder'),
+      'src/lib/treeGraph.ts': node('file'),
+      'src/deep/orphan/file.ts': node('file'),
+    });
+    expect(p.get('src')).toBe('root');
+    expect(p.get('src/components')).toBe('src');
+    expect(p.get('src/components/canvas')).toBe('src/components');
+    expect(p.get('src/components/canvas/Tree.tsx')).toBe('src/components/canvas');
+    expect(p.get('src/lib')).toBe('src');
+    expect(p.get('src/lib/treeGraph.ts')).toBe('src/lib');
+    expect(p.get('src/deep/orphan/file.ts')).toBe('src');
+  });
+
   it('routes lockfiles directly to package.json and version configs to configs', () => {
     const p = parents({
       ...base,

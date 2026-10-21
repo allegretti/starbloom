@@ -168,6 +168,69 @@ function matchKnownTech(name: string): { icon: string | null; colors: [string, s
   return null;
 }
 
+const KNOWN_FOLDER_TECH: Record<string, { icon: string; colors: [string, string] }> = {
+  react: { icon: 'react', colors: ['#1B84C4', '#2196F3'] },
+  typescript: { icon: 'typescript', colors: ['#3178C6', '#245A94'] },
+  javascript: { icon: 'javascript', colors: ['#F7DF1E', '#B8A103'] },
+  next: { icon: 'next', colors: ['#FFFFFF', '#333333'] },
+  jest: { icon: 'jest', colors: ['#99425B', '#7A2F45'] },
+  styled: { icon: 'styled', colors: ['#DB7093', '#B05070'] },
+  scripts: { icon: 'scripts', colors: ['#8b4513', '#a0522d'] },
+  folder: { icon: 'folder', colors: ['#E3A857', '#8A6420'] },
+};
+
+function detectFolderTech(folderPath: string, files: string[] = []): { icon: string; colors: [string, string] } {
+  const parts = folderPath.split('/').filter(Boolean);
+  const basename = (parts[parts.length - 1] ?? '').toLowerCase();
+
+  // Next.js routing folders
+  if (basename === 'pages' || basename === 'app' || parts.includes('pages') || parts.includes('app')) {
+    return KNOWN_FOLDER_TECH['next']!;
+  }
+
+  // Scripts / CLI folders
+  if (basename === 'scripts' || basename === 'bin') {
+    return KNOWN_FOLDER_TECH['scripts']!;
+  }
+
+  // Testing folders
+  if (
+    basename === 'test' ||
+    basename === 'tests' ||
+    basename === '__tests__' ||
+    basename === 'spec' ||
+    basename === 'specs'
+  ) {
+    return KNOWN_FOLDER_TECH['jest']!;
+  }
+
+  // Styles folders
+  if (basename === 'styles' || basename === 'style' || basename === 'css') {
+    return KNOWN_FOLDER_TECH['styled']!;
+  }
+
+  // Inspect files within the folder
+  if (Array.isArray(files) && files.length > 0) {
+    if (files.some((f) => f.endsWith('.tsx') || f.endsWith('.jsx'))) {
+      return KNOWN_FOLDER_TECH['react']!;
+    }
+    if (files.some((f) => f.includes('.test.') || f.includes('.spec.'))) {
+      return KNOWN_FOLDER_TECH['jest']!;
+    }
+    if (files.some((f) => f.endsWith('.styled.ts') || f.endsWith('.styled.tsx') || f.endsWith('.module.css'))) {
+      return KNOWN_FOLDER_TECH['styled']!;
+    }
+    if (files.some((f) => f.endsWith('.ts') || f.endsWith('.d.ts'))) {
+      return KNOWN_FOLDER_TECH['typescript']!;
+    }
+    if (files.some((f) => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.cjs'))) {
+      return KNOWN_FOLDER_TECH['javascript']!;
+    }
+  }
+
+  return KNOWN_FOLDER_TECH['folder']!;
+}
+
 const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
@@ -302,52 +365,93 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       const trackedFilesResult = await runGit(projectPath, ['ls-tree', '-r', '--name-only', ref, '--']);
       const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
 
+      const folderFilesMap = new Map<string, string[]>();
+
       for (const file of trackedFiles) {
-        // Feature 2.1: Process root-level files (files with no slash)
-        if (file.includes('/')) continue;
-        if (EXCLUDED_FILES.has(file)) continue;
+        const segments = file.split('/');
+        // Skip hidden files/directories starting with '.'
+        if (segments.some((s) => s.startsWith('.'))) continue;
+        const fileName = segments[segments.length - 1] ?? '';
+        if (EXCLUDED_FILES.has(fileName)) continue;
 
-        if (LOCKFILES.has(file)) {
-          const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? ['#2C8EBB', '#1F6A8A'];
-          scan[file] = {
-            icon: null,
-            color,
-            textBgColor,
-            label: file,
-            kind: 'file',
-            scale: 0.6,
-          };
-        } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file)) {
-          const tech = matchKnownTech(file);
-          const techIcon = CONFIG_TECH_ICONS[file] ?? tech?.icon ?? null;
-          const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? (tech ? tech.colors : ['#9AA7B8', '#6E7A8A']);
+        if (segments.length === 1) {
+          // Feature 2.1: Process root-level files
+          if (LOCKFILES.has(file)) {
+            const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? ['#2C8EBB', '#1F6A8A'];
+            scan[file] = {
+              icon: null,
+              color,
+              textBgColor,
+              label: file,
+              kind: 'file',
+              scale: 0.6,
+            };
+          } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file)) {
+            const tech = matchKnownTech(file);
+            const techIcon = CONFIG_TECH_ICONS[file] ?? tech?.icon ?? null;
+            const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? (tech ? tech.colors : ['#9AA7B8', '#6E7A8A']);
 
-          scan[file] = {
-            icon: techIcon,
-            color,
-            textBgColor,
-            label: file,
-            kind: 'config',
-            scale: 0.45,
-          };
-          if (techIcon) {
-            scan[file].badge = 'configs';
+            scan[file] = {
+              icon: techIcon,
+              color,
+              textBgColor,
+              label: file,
+              kind: 'config',
+              scale: 0.45,
+            };
+            if (techIcon) {
+              scan[file].badge = 'configs';
+            }
+          } else {
+            // Loose root orphan file (e.g. README.md, LICENSE, AGENTS.md)
+            scan[file] = {
+              icon: null,
+              color: '#9AA7B8',
+              textBgColor: '#6E7A8A',
+              label: file,
+              kind: 'file',
+              scale: 0.5,
+            };
           }
-        } else if (file.startsWith('.')) {
-          // Rule: Unrecognized dotfiles (.something) are hidden!
-          continue;
         } else {
-          // Loose root orphan file (e.g. README.md, LICENSE, AGENTS.md)
+          // Feature 2.2: Nested file — record under all ancestor folder clusters
+          for (let i = 1; i < segments.length; i++) {
+            const folderPath = segments.slice(0, i).join('/');
+            const existing = folderFilesMap.get(folderPath);
+            if (existing) {
+              existing.push(fileName);
+            } else {
+              folderFilesMap.set(folderPath, [fileName]);
+            }
+          }
+
           scan[file] = {
             icon: null,
             color: '#9AA7B8',
             textBgColor: '#6E7A8A',
-            label: file,
+            label: fileName,
             kind: 'file',
-            scale: 0.5,
+            scale: 0.45,
           };
         }
       }
+
+      // Feature 2.2: Create folder cluster nodes with context-aware tech detection
+      folderFilesMap.forEach((files, folderPath) => {
+        const slashCount = (folderPath.match(/\//g) || []).length;
+        const scale = slashCount === 0 ? 0.8 : slashCount === 1 ? 0.6 : 0.5;
+        const folderName = folderPath.split('/').pop() ?? folderPath;
+        const tech = detectFolderTech(folderPath, files);
+
+        scan[folderPath] = {
+          icon: tech.icon,
+          color: tech.colors[0],
+          textBgColor: tech.colors[1],
+          label: folderName,
+          kind: 'folder',
+          scale,
+        };
+      });
     } catch {}
 
     return res.status(200).json({ scan, ref, projectPath });

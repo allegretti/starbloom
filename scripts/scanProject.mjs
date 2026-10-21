@@ -17,6 +17,7 @@ import {
   colorsFor,
   isConfigFile,
   techIconFor,
+  detectFolderTech,
 } from './configFilePatterns.mjs';
 
 // When ref is provided, we build the tree from git data.
@@ -71,7 +72,13 @@ const KNOWN_TECH = {
   eslint: { icon: 'eslint', color: '#4B32C3', textBgColor: '#3A2699', scale: 0.8, label: 'ESLint' },
   prettier: { icon: 'prettier', color: '#F7B93E', textBgColor: '#B8860B', scale: 0.6, label: 'Prettier' },
   jest: { icon: 'jest', color: '#99425B', textBgColor: '#7A2F45', scale: 0.6, label: 'Jest' },
-  'styled-components': { icon: 'styled', color: '#DB7093', textBgColor: '#B05070', scale: 0.6, label: 'Styled Components' },
+  'styled-components': {
+    icon: 'styled',
+    color: '#DB7093',
+    textBgColor: '#B05070',
+    scale: 0.6,
+    label: 'Styled Components',
+  },
   tailwindcss: { icon: null, color: '#38B2AC', textBgColor: '#2C8A85', scale: 0.6, label: 'Tailwind' },
   postcss: { icon: null, color: '#DD3A0A', textBgColor: '#B32E08', scale: 0.5, label: 'PostCSS' },
   autoprefixer: { icon: null, color: '#E76F00', textBgColor: '#B85C00', scale: 0.5, label: 'Autoprefixer' },
@@ -134,9 +141,7 @@ function nodeForPackage(name, kind) {
   const style = styleForPackage(name);
   let label = style.label;
   if (!label) {
-    label = name.startsWith('@types/')
-      ? `Types ${prettifyName(name.slice('@types/'.length))}`
-      : prettifyName(name);
+    label = name.startsWith('@types/') ? `Types ${prettifyName(name.slice('@types/'.length))}` : prettifyName(name);
   }
   return {
     ...style,
@@ -164,7 +169,7 @@ export async function scanProject(rootDir, ref) {
     // Get all tracked files at this ref (respects .gitignore natively)
     // Using git ls-tree -r --name-only which lists all tracked files
     const trackedFilesResult = await git.raw(['ls-tree', '-r', '--name-only', ref]);
-    const trackedFiles = trackedFilesResult.split('\n').filter(f => f.trim());
+    const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
 
     // Build data map from git results
     const data = {
@@ -203,6 +208,7 @@ export async function scanProject(rootDir, ref) {
 
     // Add config nodes as individual entries in data (for Tree compatibility)
     for (const file of trackedFiles) {
+      if (file.includes('/')) continue;
       if (isConfigFile(file)) {
         const { color, textBgColor } = colorsFor(file);
         const techIcon = techIconFor(file);
@@ -269,8 +275,7 @@ export async function scanProject(rootDir, ref) {
 }
 
 // --- CLI mode: print JSON to stdout ---
-const isMainModule =
-  process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMainModule = process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMainModule) {
   const target = process.argv[2] ?? process.cwd();
@@ -291,13 +296,6 @@ if (isMainModule) {
  * structure matching what scanRootTree produces (folders with children + loose files).
  */
 export function buildRootTreeFromGitFiles(trackedFiles) {
-  const FOLDER = {
-    icon: 'folder',
-    color: '#E3A857',
-    textBgColor: '#8A6420',
-    yTarget: 0,
-  };
-
   const FILE = {
     icon: null,
     color: '#9AA7B8',
@@ -307,45 +305,21 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
 
   const nodes = new Map();
   const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
+  const folderFilesMap = new Map(); // folderPath -> array of files under it
 
-  // Process each tracked file path
+  // 1. Group files and collect folder paths
   for (const relPath of trackedFiles) {
-    // Skip excluded files anywhere: the name, not the path, is what matters.
-    if (EXCLUDED_FILES.has(relPath.split('/').pop())) continue;
-
     const segments = relPath.split('/');
-    const hasSubfolder = segments.length > 1;
+    // Skip hidden files and directories starting with '.'
+    if (segments.some((s) => s.startsWith('.'))) continue;
+    const fileName = segments[segments.length - 1];
+    if (EXCLUDED_FILES.has(fileName)) continue;
 
-    if (hasSubfolder) {
-      // It's a file in a subfolder or a nested path
-      const folderName = segments[0];
-      if (!nodes.has(folderName)) {
-        nodes.set(folderName, {
-          ...FOLDER,
-          label: folderName,
-          kind: 'folder',
-          scale: 0.8,
-        });
-      }
-
-      // Add child folder (second segment) if present
-      if (segments.length > 2) {
-        const childName = segments[1];
-        if (!nodes.has(childName)) {
-          nodes.set(childName, {
-            ...FOLDER,
-            label: childName,
-            kind: 'folder',
-            scale: 0.6,
-          });
-        }
-      }
-
-      // Add the file itself as a leaf node using the full path
-      const fileKey = relPath;
-      if (!nodes.has(fileKey)) {
-        const fileName = segments[segments.length - 1];
-        nodes.set(fileKey, {
+    if (segments.length === 1) {
+      // Root-level loose file
+      if (isConfigFile(fileName) || LOCKFILE_PATTERNS.includes(fileName)) continue;
+      if (!nodes.has(fileName)) {
+        nodes.set(fileName, {
           ...FILE,
           label: fileName,
           kind: 'file',
@@ -353,17 +327,43 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
         });
       }
     } else {
-      // It's a loose file at root level
-      if (relPath.startsWith('.')) continue; // Unrecognized dotfiles are hidden
+      // Nested file: record all ancestor folder paths
+      for (let i = 1; i < segments.length; i++) {
+        const folderPath = segments.slice(0, i).join('/');
+        if (!folderFilesMap.has(folderPath)) {
+          folderFilesMap.set(folderPath, []);
+        }
+        folderFilesMap.get(folderPath).push(fileName);
+      }
+
+      // Add the file leaf node
       if (!nodes.has(relPath)) {
         nodes.set(relPath, {
           ...FILE,
-          label: relPath,
+          label: fileName,
           kind: 'file',
-          scale: 0.5,
+          scale: 0.45,
         });
       }
     }
+  }
+
+  // 2. Create folder cluster nodes with context-aware tech detection
+  for (const [folderPath, files] of folderFilesMap.entries()) {
+    const slashCount = (folderPath.match(/\//g) || []).length;
+    const scale = slashCount === 0 ? 0.8 : slashCount === 1 ? 0.6 : 0.5;
+    const folderName = folderPath.split('/').pop();
+    const tech = detectFolderTech(folderPath, files);
+
+    nodes.set(folderPath, {
+      icon: tech.icon,
+      color: tech.color,
+      textBgColor: tech.textBgColor,
+      label: folderName,
+      kind: 'folder',
+      scale,
+      yTarget: 0,
+    });
   }
 
   return Object.fromEntries(nodes);

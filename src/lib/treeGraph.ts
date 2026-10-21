@@ -92,9 +92,22 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     } else if (config.kind === 'config') {
       parent = 'configs';
     } else if (config.kind === 'folder' || config.kind === 'file') {
-      // Explicit hierarchy: 'src/components' → 'src', anything else → root
-      const slash = name.lastIndexOf('/');
-      parent = slash > 0 ? name.slice(0, slash) : 'root';
+      // Explicit hierarchy: 'src/components/canvas' → 'src/components' → 'src' → 'root'
+      let cur = name;
+      let p = 'root';
+      while (true) {
+        const slash = cur.lastIndexOf('/');
+        if (slash <= 0) {
+          p = 'root';
+          break;
+        }
+        cur = cur.slice(0, slash);
+        if (techMap[cur]) {
+          p = cur;
+          break;
+        }
+      }
+      parent = p;
     } else if (config.kind === 'devDep') {
       parent = 'devDeps';
     } else {

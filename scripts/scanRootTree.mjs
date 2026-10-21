@@ -6,7 +6,13 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE_PATTERNS, LOCKFILE_PATTERNS, colorsFor, isConfigFile } from './configFilePatterns.mjs';
+import {
+  CONFIG_FILE_PATTERNS,
+  LOCKFILE_PATTERNS,
+  colorsFor,
+  isConfigFile,
+  detectFolderTech,
+} from './configFilePatterns.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 export const ROOT_GROUP = {
@@ -50,20 +56,29 @@ export function scanRootTree(rootDir) {
   const nodes = new Map();
 
   const folders = entries.filter(
-    (entry) => entry.isDirectory() && !EXCLUDED_DIRS.has(entry.name) && !isIgnoredPath(entry.name, ignorePatterns),
+    (entry) =>
+      entry.isDirectory() &&
+      !entry.name.startsWith('.') &&
+      !EXCLUDED_DIRS.has(entry.name) &&
+      !isIgnoredPath(entry.name, ignorePatterns),
   );
 
   for (const folder of folders) {
+    const children = readdirSync(join(rootDir, folder.name), { withFileTypes: true })
+      .filter((c) => !c.name.startsWith('.'))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const childFiles = children.filter((c) => c.isFile()).map((c) => c.name);
+    const tech = detectFolderTech(folder.name, childFiles);
+
     nodes.set(folder.name, {
-      ...FOLDER,
+      icon: tech.icon,
+      color: tech.color,
+      textBgColor: tech.textBgColor,
       label: folder.name,
       kind: 'folder',
       scale: 0.8,
     });
-
-    const children = readdirSync(join(rootDir, folder.name), { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
 
     for (const child of children) {
       const rel = `${folder.name}/${child.name}`;
@@ -71,12 +86,31 @@ export function scanRootTree(rootDir) {
       const isDir = child.isDirectory();
       // EXCLUDED_FILES names apply at any depth, not only at the root.
       if (!isDir && EXCLUDED_FILES.has(child.name)) continue;
-      nodes.set(
-        rel,
-        isDir
-          ? { ...FOLDER, label: child.name, kind: 'folder', scale: 0.6 }
-          : { ...FILE, label: child.name, kind: 'file', scale: 0.45 },
-      );
+
+      if (isDir) {
+        let grandchildFiles = [];
+        try {
+          grandchildFiles = readdirSync(join(rootDir, folder.name, child.name), { withFileTypes: true })
+            .filter((gc) => gc.isFile() && !gc.name.startsWith('.'))
+            .map((gc) => gc.name);
+        } catch {}
+        const childTech = detectFolderTech(rel, grandchildFiles);
+        nodes.set(rel, {
+          icon: childTech.icon,
+          color: childTech.color,
+          textBgColor: childTech.textBgColor,
+          label: child.name,
+          kind: 'folder',
+          scale: 0.6,
+        });
+      } else {
+        nodes.set(rel, {
+          ...FILE,
+          label: child.name,
+          kind: 'file',
+          scale: 0.45,
+        });
+      }
     }
   }
 

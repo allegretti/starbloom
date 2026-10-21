@@ -9,6 +9,7 @@ import {
   techIconFor,
   matchKnownTech,
   isConfigFile,
+  detectFolderTech,
 } from '../../scripts/configFilePatterns.mjs';
 import { buildRootTreeFromGitFiles } from '../../scripts/scanProject.mjs';
 
@@ -121,19 +122,62 @@ describe('configFilePatterns', () => {
   });
 });
 
+describe('detectFolderTech', () => {
+  it('detects Next.js for pages and app folders', () => {
+    expect(detectFolderTech('pages', ['index.tsx']).icon).toBe('next');
+    expect(detectFolderTech('src/pages/api', ['scan.ts']).icon).toBe('next');
+    expect(detectFolderTech('app', ['layout.tsx']).icon).toBe('next');
+  });
+
+  it('detects scripts for scripts and bin folders', () => {
+    expect(detectFolderTech('scripts', ['build.mjs']).icon).toBe('scripts');
+    expect(detectFolderTech('bin', ['cli.mjs']).icon).toBe('scripts');
+  });
+
+  it('detects jest for testing folders or test files', () => {
+    expect(detectFolderTech('test', ['app.test.ts']).icon).toBe('jest');
+    expect(detectFolderTech('__tests__', ['index.ts']).icon).toBe('jest');
+  });
+
+  it('detects styled for styles folders', () => {
+    expect(detectFolderTech('styles', ['theme.ts']).icon).toBe('styled');
+    expect(detectFolderTech('src/css', ['global.css']).icon).toBe('styled');
+  });
+
+  it('detects react for folders containing .tsx or .jsx files', () => {
+    expect(detectFolderTech('src/components', ['Button.tsx', 'index.ts']).icon).toBe('react');
+    expect(detectFolderTech('src/components/canvas', ['Scene.tsx']).icon).toBe('react');
+  });
+
+  it('detects typescript for folders containing pure .ts files', () => {
+    expect(detectFolderTech('src/lib', ['treeGraph.ts', 'gitDiff.ts']).icon).toBe('typescript');
+  });
+
+  it('detects javascript for folders containing .js or .mjs files', () => {
+    expect(detectFolderTech('server', ['git.mjs', 'index.mjs']).icon).toBe('javascript');
+  });
+
+  it('falls back to folder icon for generic folders', () => {
+    expect(detectFolderTech('docs', ['README.md', 'SPEC.md']).icon).toBe('folder');
+    expect(detectFolderTech('public', ['favicon.ico']).icon).toBe('folder');
+  });
+});
+
 describe('buildRootTreeFromGitFiles', () => {
   it('builds folders, nested folders and files', () => {
     const tree = buildRootTreeFromGitFiles(['README.md', 'src/index.ts', 'src/lib/a.ts']);
     expect(tree['README.md']).toMatchObject({ kind: 'file', label: 'README.md' });
     expect(tree['src']).toMatchObject({ kind: 'folder', scale: 0.8 });
-    expect(tree['lib']).toMatchObject({ kind: 'folder', scale: 0.6 });
+    expect(tree['src/lib']).toMatchObject({ kind: 'folder', scale: 0.6, icon: 'typescript' });
     expect(tree['src/lib/a.ts']).toMatchObject({ kind: 'file', label: 'a.ts' });
   });
 
-  it('hides unrecognized dotfiles at root level', () => {
-    const tree = buildRootTreeFromGitFiles(['.hidden', '.cache', 'README.md']);
+  it('hides unrecognized dotfiles at root level and within folders', () => {
+    const tree = buildRootTreeFromGitFiles(['.hidden', '.cache', '.github/ci.yml', 'README.md']);
     expect(Object.keys(tree)).not.toContain('.hidden');
     expect(Object.keys(tree)).not.toContain('.cache');
+    expect(Object.keys(tree)).not.toContain('.github');
+    expect(Object.keys(tree)).not.toContain('.github/ci.yml');
     expect(Object.keys(tree)).toContain('README.md');
   });
 

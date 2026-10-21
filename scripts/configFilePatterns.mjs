@@ -208,3 +208,69 @@ export function isConfigFile(name) {
   if (CONFIG_FILE_PATTERNS.includes(name)) return true;
   return Boolean(matchKnownTech(name));
 }
+
+export const KNOWN_FOLDER_TECH = {
+  react: { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3' },
+  typescript: { icon: 'typescript', color: '#3178C6', textBgColor: '#245A94' },
+  javascript: { icon: 'javascript', color: '#F7DF1E', textBgColor: '#B8A103' },
+  next: { icon: 'next', color: '#FFFFFF', textBgColor: '#333333' },
+  jest: { icon: 'jest', color: '#99425B', textBgColor: '#7A2F45' },
+  styled: { icon: 'styled', color: '#DB7093', textBgColor: '#B05070' },
+  scripts: { icon: 'scripts', color: '#8b4513', textBgColor: '#a0522d' },
+  folder: { icon: 'folder', color: '#E3A857', textBgColor: '#8A6420' },
+};
+
+/**
+ * Detects context-aware technology for a directory based on its path and files.
+ */
+export function detectFolderTech(folderPath, files = []) {
+  const parts = folderPath.split('/').filter(Boolean);
+  const basename = (parts[parts.length - 1] ?? '').toLowerCase();
+
+  // Next.js routing folders
+  if (basename === 'pages' || basename === 'app' || parts.includes('pages') || parts.includes('app')) {
+    return KNOWN_FOLDER_TECH.next;
+  }
+
+  // Scripts / CLI folders
+  if (basename === 'scripts' || basename === 'bin') {
+    return KNOWN_FOLDER_TECH.scripts;
+  }
+
+  // Testing folders
+  if (
+    basename === 'test' ||
+    basename === 'tests' ||
+    basename === '__tests__' ||
+    basename === 'spec' ||
+    basename === 'specs'
+  ) {
+    return KNOWN_FOLDER_TECH.jest;
+  }
+
+  // Styles folders
+  if (basename === 'styles' || basename === 'style' || basename === 'css') {
+    return KNOWN_FOLDER_TECH.styled;
+  }
+
+  // Inspect files within the folder
+  if (Array.isArray(files) && files.length > 0) {
+    if (files.some((f) => f.endsWith('.tsx') || f.endsWith('.jsx'))) {
+      return KNOWN_FOLDER_TECH.react;
+    }
+    if (files.some((f) => f.includes('.test.') || f.includes('.spec.'))) {
+      return KNOWN_FOLDER_TECH.jest;
+    }
+    if (files.some((f) => f.endsWith('.styled.ts') || f.endsWith('.styled.tsx') || f.endsWith('.module.css'))) {
+      return KNOWN_FOLDER_TECH.styled;
+    }
+    if (files.some((f) => f.endsWith('.ts') || f.endsWith('.d.ts'))) {
+      return KNOWN_FOLDER_TECH.typescript;
+    }
+    if (files.some((f) => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.cjs'))) {
+      return KNOWN_FOLDER_TECH.javascript;
+    }
+  }
+
+  return KNOWN_FOLDER_TECH.folder;
+}
