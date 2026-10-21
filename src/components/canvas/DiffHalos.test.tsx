@@ -57,4 +57,24 @@ describe('DiffHalos', () => {
     expect(new THREE.Vector3().setFromMatrixPosition(m).x).toBeCloseTo(1);
     await renderer.unmount();
   });
+
+  it('pulses scale and modulates opacity when pulse is true', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <DiffHalos
+        ids={['a']}
+        color='#34d399'
+        positions={positions(['a'])}
+        scales={new Map()}
+        isFrozen={() => false}
+        pulse
+      />,
+    );
+    await renderer.advanceFrames(10, 0.016);
+    const [core, outer] = instanced(renderer) as [THREE.InstancedMesh, THREE.InstancedMesh];
+    expect(core).toBeDefined();
+    expect(outer).toBeDefined();
+    expect((core.material as THREE.MeshBasicMaterial).opacity).toBeGreaterThan(0.6);
+    expect((outer.material as THREE.MeshBasicMaterial).opacity).toBeGreaterThan(0.05);
+    await renderer.unmount();
+  });
 });

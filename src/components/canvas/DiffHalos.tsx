@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { prefersReducedMotion } from '@/lib/motion';
 
 /** Hard cap: a diff bigger than this only labels the first 256 nodes. */
 const MAX_DIFF_INSTANCES = 256;
@@ -19,6 +20,7 @@ interface DiffHalosProps {
   positions: Map<string, THREE.Vector3>;
   scales: Map<string, number>;
   isFrozen: () => boolean;
+  pulse?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ interface DiffHalosProps {
  * sphere was tried first and rejected: as a translucent volume it tinted every
  * label behind it.
  */
-export function DiffHalos({ ids, color, positions, scales, isFrozen }: DiffHalosProps) {
+export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = false }: DiffHalosProps) {
   const coreRef = useRef<THREE.InstancedMesh>(null);
   const outerRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -82,12 +84,24 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen }: DiffHalos
   // Highlights change on step boundaries, not per frame.
   dirtyRef.current = true;
 
-  useFrame(() => {
-    if (isFrozen() && !dirtyRef.current) return;
+  useFrame(({ clock }) => {
+    if (isFrozen() && !dirtyRef.current && !pulse) return;
 
     const core = coreRef.current;
     const outer = outerRef.current;
     if (!core || !outer) return;
+
+    const time = clock.getElapsedTime();
+    const shouldPulse = pulse && !prefersReducedMotion();
+
+    const scalePulse = shouldPulse ? 1 + Math.sin(time * 3.2) * 0.08 : 1;
+    const outerScalePulse = shouldPulse ? 1 + Math.sin(time * 2.8) * 0.12 : 1;
+
+    if (shouldPulse) {
+      const opacityMod = Math.sin(time * 3.2) * 0.08;
+      coreMaterial.opacity = THREE.MathUtils.clamp(0.9 + opacityMod, 0.7, 1);
+      outerMaterial.opacity = THREE.MathUtils.clamp(0.18 + opacityMod * 1.5, 0.08, 0.35);
+    }
 
     const visible = ids.length > MAX_DIFF_INSTANCES ? ids.slice(0, MAX_DIFF_INSTANCES) : ids;
     let count = 0;
@@ -101,11 +115,11 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen }: DiffHalos
       dummy.position.copy(pos);
       dummy.rotation.set(-Math.PI / 2, 0, 0);
 
-      dummy.scale.setScalar(CORE_RADIUS * nodeScale);
+      dummy.scale.setScalar(CORE_RADIUS * nodeScale * scalePulse);
       dummy.updateMatrix();
       core.setMatrixAt(count, dummy.matrix);
 
-      dummy.scale.setScalar(OUTER_RADIUS * nodeScale);
+      dummy.scale.setScalar(OUTER_RADIUS * nodeScale * outerScalePulse);
       dummy.updateMatrix();
       outer.setMatrixAt(count, dummy.matrix);
 
@@ -117,7 +131,7 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen }: DiffHalos
     core.instanceMatrix.needsUpdate = true;
     outer.instanceMatrix.needsUpdate = true;
 
-    dirtyRef.current = isFrozen();
+    dirtyRef.current = isFrozen() && !pulse;
   });
 
   return (

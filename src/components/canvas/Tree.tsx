@@ -615,6 +615,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
           positions={positions}
           scales={nodeScales}
           isFrozen={isFrozen}
+          pulse
         />
       )}
 

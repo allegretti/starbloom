@@ -10,7 +10,7 @@ vi.mock('@react-three/drei', async () => {
   const Text = forwardRef<THREE.Mesh>(function Text(_props, ref) {
     return <mesh ref={ref} />;
   });
-  const Sparkles = () => null;
+  const Sparkles = (props: { color?: string; [key: string]: unknown }) => <group name='sparkles' userData={props} />;
   return { ...actual, Text, Sparkles };
 });
 
@@ -61,6 +61,17 @@ describe('NodeAtom', () => {
       <NodeAtom label='x' onClickHandler={() => undefined} Icon={Icon} />,
     );
     expect(all(renderer.scene.instance, 'badge-icon')).toHaveLength(0);
+    await renderer.unmount();
+  });
+
+  it('renders emerald sparkles on diff added burst', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='new-pkg' onClickHandler={() => undefined} Icon={Icon} diffState='added' />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+    const sparkles = all(renderer.scene.instance, 'sparkles');
+    expect(sparkles.length).toBeGreaterThanOrEqual(1);
+    expect(sparkles[0]?.userData['color']).toBe('#34d399');
     await renderer.unmount();
   });
 });

@@ -87,7 +87,10 @@ export default function NodeAtom({
     phaseRef.current = 'enter';
     activeRef.current = true;
     groupRef.current?.scale.setScalar(0.0001);
-  }, [entering, reducedMotion]);
+    if (diffState === 'added') {
+      setBurst(true);
+    }
+  }, [entering, reducedMotion, diffState]);
 
   useFrame((_, delta) => {
     if (!activeRef.current) return;
@@ -237,7 +240,15 @@ export default function NodeAtom({
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
 
-      {(hovered || burst) && <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />}
+      {burst && diffState === 'added' && (
+        // @ts-ignore
+        <Sparkles count={45} speed={1.2} opacity={0.9} color='#34d399' size={2.5} scale={8} noise={1.2} />
+      )}
+
+      {hovered && (
+        // @ts-ignore
+        <Sparkles count={40} speed={1} opacity={0.8} color='white' size={2} scale={10} noise={1} />
+      )}
     </group>
   );
 }
