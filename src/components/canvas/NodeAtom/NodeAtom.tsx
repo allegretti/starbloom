@@ -31,8 +31,7 @@ export default function NodeAtom({
   textBgColor,
   Icon,
   BadgeIcon,
-  badgePosition = [1.3, 1.3, 0],
-  badgeScale = 0.45,
+  badgeScale = 0.3,
   diffState,
   entering = false,
   exiting = false,
@@ -201,6 +200,13 @@ export default function NodeAtom({
   // else keeps sharing the cached theme materials.
   const plateFadeRef = diffState === 'added' || diffState === 'removed' ? fadeRef : undefined;
 
+  // Rendered inside each plate, so only the camera-facing label shows it.
+  const badge = BadgeIcon ? (
+    <group scale={badgeScale}>
+      <BadgeIcon {...badgeProps} />
+    </group>
+  ) : undefined;
+
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
       <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
@@ -215,6 +221,7 @@ export default function NodeAtom({
         opacityRef={frontOpacityRef}
         fadeRef={plateFadeRef}
         textColor={labelColor}
+        badge={badge}
       />
 
       <Plate
@@ -224,15 +231,10 @@ export default function NodeAtom({
         opacityRef={backOpacityRef}
         fadeRef={plateFadeRef}
         textColor={labelColor}
+        badge={badge}
       />
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
-
-      {BadgeIcon && (
-        <group position={badgePosition} scale={badgeScale}>
-          <BadgeIcon {...badgeProps} />
-        </group>
-      )}
 
       {(hovered || burst) && <Sparkles count={50} speed={1} opacity={1} color='white' size={2} scale={10} noise={1} />}
     </group>

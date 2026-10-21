@@ -1,5 +1,5 @@
 import { Text, Box } from '@react-three/drei';
-import { useMemo, useRef, useEffect } from 'react';
+import { useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -20,7 +20,19 @@ interface PlateProps {
   fadeRef?: React.MutableRefObject<number>;
   /** Label colour, used to tint diffed nodes without repainting the plate. */
   textColor?: string;
+  /**
+   * Secondary icon drawn at the top-right corner of the label. It lives in the
+   * billboard group, so it faces the camera and is only shown while this plate
+   * is the visible one.
+   */
+  badge?: ReactNode;
 }
+
+/** Label box width for a given text length (also used to place the badge). */
+export const plateWidth = (label: string): number => 0.5 * label.length + 0.5;
+const PLATE_HEIGHT = 1.25;
+/** A badge is visible once its plate is more than half faded in. */
+const BADGE_VISIBLE_OPACITY = 0.5;
 
 /** troika's Text mesh exposes `fillOpacity`, applied from its material uniform. */
 type TroikaTextMesh = THREE.Mesh & { fillOpacity: number };
@@ -34,10 +46,19 @@ type TroikaTextMesh = THREE.Mesh & { fillOpacity: number };
  */
 const sharedParentQuat = new THREE.Quaternion();
 
-export default function Plate({ material, label, position = [0, 0, 0], opacityRef, fadeRef, textColor }: PlateProps) {
+export default function Plate({
+  material,
+  label,
+  position = [0, 0, 0],
+  opacityRef,
+  fadeRef,
+  textColor,
+  badge,
+}: PlateProps) {
   const textRef = useRef<TroikaTextMesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
   const billboardRef = useRef<THREE.Group>(null);
+  const badgeRef = useRef<THREE.Group>(null);
   // Last opacity we actually pushed to the GPU; -1 forces a first-frame apply.
   const appliedOpacityRef = useRef<number>(-1);
 
@@ -90,6 +111,10 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
         boxMat.opacity = opacity;
       }
 
+      // Materials of the badge icon are shared, so toggle visibility instead of
+      // fading: it follows the plate crossfade at its midpoint.
+      if (badgeRef.current) badgeRef.current.visible = opacity > BADGE_VISIBLE_OPACITY;
+
       const text = textRef.current;
       if (text) {
         text.visible = visible;
@@ -124,10 +149,15 @@ export default function Plate({ material, label, position = [0, 0, 0], opacityRe
         </Text>
         <Box
           ref={boxRef}
-          args={[0.5 * label.length + 0.5, 1.25, 0.25]}
+          args={[plateWidth(label), PLATE_HEIGHT, 0.25]}
           position={[0, 0, -0.25]}
           material={boxMaterial}
         />
+        {badge && (
+          <group ref={badgeRef} position={[plateWidth(label) / 2, PLATE_HEIGHT / 2, 0.3]} visible={false}>
+            {badge}
+          </group>
+        )}
       </group>
     </group>
   );

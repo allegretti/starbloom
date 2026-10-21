@@ -30,9 +30,8 @@ export interface NodeAtomProps {
   primaryColor?: string;
   textBgColor?: string;
   Icon?: React.FC<IconComponentProps>;
-  /** Small secondary icon rendered over the main icon */
+  /** Small secondary icon rendered at the top-right of each label plate */
   BadgeIcon?: React.FC<IconComponentProps>;
-  badgePosition?: [number, number, number];
   badgeScale?: number;
   diffState?: 'added' | 'removed' | 'unchanged';
   /** Diff transition: play the mount (scale/fade in) animation. */

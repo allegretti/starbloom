@@ -1,0 +1,66 @@
+import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { forwardRef } from 'react';
+import NodeAtom from './NodeAtom';
+import type { IconComponentProps } from './types';
+
+vi.mock('@react-three/drei', async () => {
+  const actual = await vi.importActual<typeof import('@react-three/drei')>('@react-three/drei');
+  const Text = forwardRef<THREE.Mesh>(function Text(_props, ref) {
+    return <mesh ref={ref} />;
+  });
+  const Sparkles = () => null;
+  return { ...actual, Text, Sparkles };
+});
+
+const Icon = (_props: IconComponentProps) => <group name='main-icon' />;
+const BadgeIcon = (_props: IconComponentProps) => <group name='badge-icon' />;
+
+const all = (root: THREE.Object3D, name: string) => {
+  const found: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    if (o.name === name) found.push(o);
+  });
+  return found;
+};
+
+describe('NodeAtom', () => {
+  it('renders 1 icon, 2 badges (one per plate) and only the camera-facing one is visible', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='react' onClickHandler={() => undefined} Icon={Icon} BadgeIcon={BadgeIcon} />,
+    );
+    await renderer.advanceFrames(3, 0.016);
+
+    const root = renderer.scene.instance;
+    expect(all(root, 'main-icon')).toHaveLength(1);
+
+    const badges = all(root, 'badge-icon');
+    expect(badges).toHaveLength(2);
+
+    // visible only when it and every ancestor are visible
+    const shown = badges.filter((b) => {
+      for (let o: THREE.Object3D | null = b; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    });
+    expect(shown).toHaveLength(1);
+    await renderer.unmount();
+  });
+
+  it('applies badgeScale to the badge wrapper', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='x' onClickHandler={() => undefined} Icon={Icon} BadgeIcon={BadgeIcon} badgeScale={0.3} />,
+    );
+    const badge = all(renderer.scene.instance, 'badge-icon')[0] as THREE.Object3D;
+    expect((badge.parent as THREE.Object3D).scale.x).toBeCloseTo(0.3);
+    await renderer.unmount();
+  });
+
+  it('renders no badge without BadgeIcon', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='x' onClickHandler={() => undefined} Icon={Icon} />,
+    );
+    expect(all(renderer.scene.instance, 'badge-icon')).toHaveLength(0);
+    await renderer.unmount();
+  });
+});
