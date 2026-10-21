@@ -71,9 +71,16 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **2.4. Interactive Scripts Inspector & Terminal Runner**:
   - Clicking the `Scripts` group node displays the raw `scripts` block from `package.json`.
   - Clicking a specific script leaf node displays script details (name, executable command) and an interactive "Play" action to execute the script with terminal feedback.
-- [ ] **2.5. Dynamic Auto-Framing Camera**:
+- [x] **2.5. Dynamic Auto-Framing Camera (Done)**:
   - Smooth camera dolly that backs up gradually as 3D nodes spawn and force layout settles, keeping the whole graph framed inside the viewport.
   - Halts auto-adjustment immediately upon user interaction (scroll zoom, drag rotation, shift pan) to preserve user control.
+- [ ] **2.6. Harmonic Complementary Palette Distribution for Children (Low Priority)**:
+  - Derive harmonious colors for child nodes from their cluster parent.
+  - Preserve the parent's saturation ($S$) and lightness ($L$), varying only the hue ($H$) around the 360° color wheel.
+  - For $K$ children, partition the color wheel into $N = K + 1$ equidistant sectors ($\Delta H = 360^\circ / (K + 1)$) anchored at parent hue $H_0$:
+    - Each child $i \in \{1 \dots K\}$ receives hue $H_i = (H_0 + i \cdot \Delta H) \pmod{360^\circ}$.
+    - Even totals (e.g. 1 parent + 3 children, $N=4$): one child receives the exact 100% complementary opposite hue ($H_0 + 180^\circ$), while the others receive 50% complementary quad hues ($H_0 \pm 90^\circ$).
+    - Odd totals (e.g. 1 parent + 2 children, $N=3$): children receive triadic hues ($H_0 + 120^\circ$, $H_0 + 240^\circ$), distributing contrast maximally and symmetrically without direct opposites.
 
 ---
 
