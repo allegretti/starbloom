@@ -1,7 +1,7 @@
 # Session Handoff
 
 > Transient snapshot. Durable docs now live in `../AGENTS.md`, `ARCHITECTURE.md`,
-> `DEVELOPMENT.md`, `ONBOARDING.md`, `CONTRIBUTING.md` and `ROADMAP.md`.
+> `DEVELOPMENT.md`, `ONBOARDING.md`, `CONTRIBUTING.md`, `ROADMAP.md` and `OPEN_SOURCE.md`.
 
 ## Goal (Completed)
 

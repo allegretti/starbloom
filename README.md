@@ -99,6 +99,13 @@ open, simple-git)
 I18n
 Supported locales: en (default), jp. Disabled when EXPORT=true.
 
+## Open Source & Community
+
+Node Grove is being prepared for open-source public release. We welcome community involvement, icon contributions, and architectural discussions.
+
+- See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for our public release checklist, security audit standards, and npm publication roadmap.
+- See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for how to set up the local environment and submit pull requests.
+
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, data flow, rendering pipeline
@@ -106,9 +113,10 @@ Supported locales: en (default), jp. Disabled when EXPORT=true.
 - [docs/ONBOARDING.md](docs/ONBOARDING.md) — first run, where to start
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — how to contribute
 - [docs/ROADMAP.md](docs/ROADMAP.md) — planned work and known debt
+- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — roadmap, security checklist, and guidelines for the public open-source release
 
 Rules for AI agents live in [AGENTS.md](AGENTS.md).
 
-License
+## License
 
 MIT

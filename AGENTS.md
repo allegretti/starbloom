@@ -75,7 +75,7 @@ server/    git.mjs (+ .d.mts)   shared git runner, branch/status/fetch helpers
            requestGuard.mjs     same-origin + JSON checks for POST
            index.mjs            Express server + /api/git/* routes
 bin/       node-grove.mjs (CLI entry)
-docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, HANDOFF
+docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, HANDOFF, OPEN_SOURCE
 ```
 
 ---
@@ -324,5 +324,6 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 | Human onboarding (first run)       | `docs/ONBOARDING.md`    |
 | Contribution process               | `docs/CONTRIBUTING.md`  |
 | Planned work                       | `docs/ROADMAP.md`       |
+| Open source readiness / checklist  | `docs/OPEN_SOURCE.md`   |
 
 When you change structure or contracts, update the file that owns that topic.
