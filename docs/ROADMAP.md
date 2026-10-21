@@ -95,7 +95,7 @@ Proved the visualization works on real projects (not just a mock).
     - Indicador de página ativa com pill translúcida e pip esmeralda brilhante (`#34d399`).
     - Transições suaves de hover, contraste refinado e tipografia moderna sem poluição visual.
 
-- [ ] **FEAT-3. Aprimoramento Visual e Estético do Diff no Grafo 3D**:
+- [x] **FEAT-3. Aprimoramento Visual e Estético do Diff no Grafo 3D**:
   - **Objetivo**: Tornar a percepção de mudanças no grafo 3D impressionante e imediata ao alternar bases ou comparar com a Working Tree.
   - **Aprimoramentos Visuais**:
     - **Nós Adicionados (`added`)**: Halos verdes esmeralda intensos com pulso suave, entrada em cascata escalonada e micro-partículas luminosas (`Sparkles`).
