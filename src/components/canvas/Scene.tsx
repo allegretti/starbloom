@@ -6,6 +6,7 @@ import * as THREE from 'three';
 
 import Camera from './Camera';
 import { useInteractions } from '@/context/InteractionContext';
+import { useSettings } from '@/context/SettingsContext';
 import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 
@@ -45,6 +46,7 @@ function writeSnapshot(controls: OrbitControlsRef, out: ControlsSnapshot): void 
 }
 
 export default function Scene({ children, ...props }: SceneProps) {
+  const { settings } = useSettings();
   const controlsRef = useRef<OrbitControlsRef>(null);
   // Two persistent buffers, swapped on every change, so comparing the current
   // snapshot against the previous one never allocates.
@@ -172,14 +174,24 @@ export default function Scene({ children, ...props }: SceneProps) {
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
     <Canvas {...props}>
-      <Camera {...props} />
+      <Camera {...props} fov={settings.cameraFov} />
       <directionalLight intensity={0.5} position={[5, 10, 5]} />
       <ambientLight intensity={0.1} />
       <pointLight position={[10, 10, 10]} intensity={0.3} />
       <pointLight position={[-10, 10, -10]} intensity={0.2} />
       <Preload all />
       <OrbitControls makeDefault ref={controlsRef} onChange={handleOrbitChange} />
-      <Stars radius={300} depth={100} count={1000} factor={4} saturation={0} fade speed={0.5} />
+      {settings.starCount > 0 && (
+        <Stars
+          radius={300}
+          depth={100}
+          count={settings.starCount}
+          factor={4}
+          saturation={0}
+          fade
+          speed={settings.starSpeed}
+        />
+      )}
       {children}
     </Canvas>
   );

@@ -5,6 +5,7 @@ import { useFrame, useThree, GroupProps } from '@react-three/fiber';
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
 import { registerUnfreeze, setProgrammaticCamera } from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
+import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
 import { useDiffPlayback } from './useDiffPlayback';
 import { diffScans } from '@/lib/gitDiff';
@@ -198,6 +199,7 @@ export default function Tree({
   onNodeSelect,
   ...props
 }: TreeProps) {
+  const { settings } = useSettings();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
 
@@ -347,11 +349,11 @@ export default function Tree({
   }, [revealedIds, renderNodes]);
 
   const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
-    repulsionStrength: 40,
-    springStrength: 0.5,
-    springRestLength: 5,
-    damping: 0.92,
-    centerForce: 0.02,
+    repulsionStrength: settings.repulsionStrength,
+    springStrength: settings.springStrength,
+    springRestLength: settings.springRestLength,
+    damping: settings.damping,
+    centerForce: settings.centerForce,
     activeIds,
   });
 
@@ -485,8 +487,8 @@ export default function Tree({
   const fitDistanceRef = useRef(25);
   const wasFrozenRef = useRef<boolean | null>(null);
 
-  // Cinematic camera flight tuning: 2s ease-in-out flight to focused node
-  const FOCUS_FLIGHT_DURATION = 2.0;
+  // Cinematic camera flight tuning: ease-in-out flight to focused node
+  const FOCUS_FLIGHT_DURATION = settings.cinematicFlightDuration;
   const focusPhaseRef = useRef<'idle' | 'flying-to-node' | 'flying-to-overview'>('idle');
   const focusProgressRef = useRef(0);
   const flightStartTarget = useRef(new THREE.Vector3());
@@ -813,22 +815,23 @@ export default function Tree({
 
   return (
     <group position={[0, positionY, 0]} scale={scale} onPointerMissed={() => handleSelect(null)} {...props}>
-      {visibleLinks.map((link) => {
-        const isAddedLink = addedSet.has(link.target);
-        const isModifiedLink = modifiedSet.has(link.target);
-        const diffState = isAddedLink ? 'added' : isModifiedLink ? 'modified' : 'default';
+      {settings.showLines &&
+        visibleLinks.map((link) => {
+          const isAddedLink = addedSet.has(link.target);
+          const isModifiedLink = modifiedSet.has(link.target);
+          const diffState = isAddedLink ? 'added' : isModifiedLink ? 'modified' : 'default';
 
-        return (
-          <DynamicConnectionLine
-            key={`link-${link.source}-${link.target}`}
-            sourceId={link.source}
-            targetId={link.target}
-            positions={positions}
-            isFrozen={isFrozen}
-            diffState={diffState}
-          />
-        );
-      })}
+          return (
+            <DynamicConnectionLine
+              key={`link-${link.source}-${link.target}`}
+              sourceId={link.source}
+              targetId={link.target}
+              positions={positions}
+              isFrozen={isFrozen}
+              diffState={diffState}
+            />
+          );
+        })}
 
       {visibleNodes.map((node) => {
         const config = rawLayoutData[node.id];
@@ -901,10 +904,10 @@ export default function Tree({
         />
       )}
 
-      {selectedId && positions.has(selectedId) && (
+      {selectedId && positions.has(selectedId) && settings.showDiffHalos && (
         <DiffHalos
           ids={[selectedId]}
-          color='#38bdf8'
+          color={settings.accentColor}
           positions={positions}
           scales={nodeScales}
           isFrozen={isFrozen}

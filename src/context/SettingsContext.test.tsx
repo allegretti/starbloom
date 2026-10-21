@@ -1,0 +1,113 @@
+import { renderHook, act } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { SettingsProvider, useSettings, DEFAULT_SETTINGS, SETTINGS_PRESETS } from './SettingsContext';
+
+describe('SettingsContext', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('provides default settings', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+    expect(result.current.settings.themePreset).toBe('deep-space');
+    expect(result.current.settings.accentColor).toBe('#38bdf8');
+    expect(result.current.settings.starCount).toBe(1000);
+    expect(result.current.settings.repulsionStrength).toBe(40);
+  });
+
+  it('updates a single setting and dispatches event', () => {
+    const listener = vi.fn();
+    window.addEventListener('grove:settingschange', listener);
+
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.updateSetting('starCount', 1800);
+    });
+
+    expect(result.current.settings.starCount).toBe(1800);
+    expect(listener).toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').starCount).toBe(1800);
+
+    window.removeEventListener('grove:settingschange', listener);
+  });
+
+  it('updates multiple settings simultaneously', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.updateMultiple({
+        starCount: 500,
+        accentColor: '#34d399',
+        cinematicFlightDuration: 1.5,
+      });
+    });
+
+    expect(result.current.settings.starCount).toBe(500);
+    expect(result.current.settings.accentColor).toBe('#34d399');
+    expect(result.current.settings.cinematicFlightDuration).toBe(1.5);
+  });
+
+  it('applies a preset correctly', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.applyPreset('performance');
+    });
+
+    expect(result.current.settings.starCount).toBe(SETTINGS_PRESETS.performance.settings.starCount);
+    expect(result.current.settings.rotateOrbitals).toBe(false);
+    expect(result.current.settings.highQualityMaterials).toBe(false);
+  });
+
+  it('resets to defaults', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.updateSetting('starCount', 2900);
+    });
+    expect(result.current.settings.starCount).toBe(2900);
+
+    act(() => {
+      result.current.resetDefaults();
+    });
+    expect(result.current.settings.starCount).toBe(DEFAULT_SETTINGS.starCount);
+  });
+
+  it('exports and imports JSON configuration', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.updateSetting('accentColor', '#a855f7');
+    });
+
+    const json = result.current.exportJson();
+    expect(json).toContain('#a855f7');
+
+    act(() => {
+      result.current.resetDefaults();
+    });
+    expect(result.current.settings.accentColor).toBe('#38bdf8');
+
+    let importSuccess = false;
+    act(() => {
+      importSuccess = result.current.importJson(json);
+    });
+
+    expect(importSuccess).toBe(true);
+    expect(result.current.settings.accentColor).toBe('#a855f7');
+  });
+});

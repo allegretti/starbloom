@@ -1,0 +1,257 @@
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+
+export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
+export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
+export type LabelMode = 'always' | 'hover' | 'hidden';
+export type BadgeMode = 'full' | 'simple' | 'hidden';
+
+export interface GroveSettings {
+  // Theme & Cosmos
+  themePreset: ThemePreset;
+  accentColor: string;
+  starCount: number;
+  starSpeed: number;
+  uiGlassBlur: number;
+
+  // Icons & Logos
+  iconStyle: IconStyle;
+  iconScale: number;
+  iconInheritance: boolean;
+
+  // Physics Engine
+  repulsionStrength: number;
+  springStrength: number;
+  springRestLength: number;
+  damping: number;
+  centerForce: number;
+  autoFreeze: boolean;
+
+  // Visual Animation & Timing
+  cinematicFlightDuration: number;
+  diffTransitionDuration: number;
+  diffStaggerMs: number;
+  showSparkles: boolean;
+  showDiffHalos: boolean;
+
+  // Visualization & Render Quality
+  labelMode: LabelMode;
+  showLines: boolean;
+  badgeMode: BadgeMode;
+  highQualityMaterials: boolean;
+  rotateOrbitals: boolean;
+  cameraFov: number;
+}
+
+export const DEFAULT_SETTINGS: GroveSettings = {
+  themePreset: 'deep-space',
+  accentColor: '#38bdf8',
+  starCount: 1000,
+  starSpeed: 0.5,
+  uiGlassBlur: 14,
+
+  iconStyle: 'sandwich',
+  iconScale: 1.0,
+  iconInheritance: true,
+
+  repulsionStrength: 40,
+  springStrength: 0.5,
+  springRestLength: 5,
+  damping: 0.92,
+  centerForce: 0.02,
+  autoFreeze: true,
+
+  cinematicFlightDuration: 2.0,
+  diffTransitionDuration: 0.45,
+  diffStaggerMs: 300,
+  showSparkles: true,
+  showDiffHalos: true,
+
+  labelMode: 'always',
+  showLines: true,
+  badgeMode: 'full',
+  highQualityMaterials: true,
+  rotateOrbitals: true,
+  cameraFov: 45,
+};
+
+export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal';
+
+export const SETTINGS_PRESETS: Record<
+  PresetKey,
+  { name: string; description: string; settings: Partial<GroveSettings> }
+> = {
+  default: {
+    name: 'Default Balanced',
+    description: 'Deep Space theme, standard physics and high-definition icons.',
+    settings: { ...DEFAULT_SETTINGS },
+  },
+  performance: {
+    name: 'Performance 60fps',
+    description: 'Reduced particle counts, static orbitals and lightweight materials for low-power devices.',
+    settings: {
+      starCount: 250,
+      starSpeed: 0.2,
+      uiGlassBlur: 6,
+      showSparkles: false,
+      rotateOrbitals: false,
+      highQualityMaterials: false,
+      autoFreeze: true,
+    },
+  },
+  ultra: {
+    name: 'Ultra Cinematic',
+    description: 'Dense cosmos, extended camera flights, vivid sparkles and full glassmorphism.',
+    settings: {
+      starCount: 2500,
+      starSpeed: 0.8,
+      uiGlassBlur: 20,
+      cinematicFlightDuration: 2.8,
+      showSparkles: true,
+      rotateOrbitals: true,
+      highQualityMaterials: true,
+    },
+  },
+  minimal: {
+    name: 'Minimalist Zen',
+    description: 'Zero stars, monochrome accents, simplified badges and maximum graph readability.',
+    settings: {
+      themePreset: 'obsidian',
+      accentColor: '#94a3b8',
+      starCount: 0,
+      uiGlassBlur: 8,
+      badgeMode: 'simple',
+      showSparkles: false,
+    },
+  },
+};
+
+const STORAGE_KEY = 'grove:settings:v1';
+
+interface SettingsContextValue {
+  settings: GroveSettings;
+  updateSetting: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => void;
+  updateMultiple: (partial: Partial<GroveSettings>) => void;
+  applyPreset: (presetKey: PresetKey) => void;
+  resetDefaults: () => void;
+  exportJson: () => string;
+  importJson: (jsonString: string) => boolean;
+}
+
+const SettingsContext = createContext<SettingsContextValue>({
+  settings: DEFAULT_SETTINGS,
+  updateSetting: () => {},
+  updateMultiple: () => {},
+  applyPreset: () => {},
+  resetDefaults: () => {},
+  exportJson: () => JSON.stringify(DEFAULT_SETTINGS),
+  importJson: () => false,
+});
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<GroveSettings>(DEFAULT_SETTINGS);
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        setSettings((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch {
+      // Ignore storage parse errors
+    }
+  }, []);
+
+  // Save to localStorage and notify global listeners
+  const persistAndNotify = useCallback((newSettings: GroveSettings) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newSettings));
+    } catch {
+      // Ignore quota errors
+    }
+    window.dispatchEvent(new CustomEvent('grove:settingschange', { detail: newSettings }));
+  }, []);
+
+  const updateSetting = useCallback(
+    <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => {
+      setSettings((prev) => {
+        const next = { ...prev, [key]: value };
+        persistAndNotify(next);
+        return next;
+      });
+    },
+    [persistAndNotify],
+  );
+
+  const updateMultiple = useCallback(
+    (partial: Partial<GroveSettings>) => {
+      setSettings((prev) => {
+        const next = { ...prev, ...partial };
+        persistAndNotify(next);
+        return next;
+      });
+    },
+    [persistAndNotify],
+  );
+
+  const applyPreset = useCallback(
+    (presetKey: PresetKey) => {
+      const target = SETTINGS_PRESETS[presetKey];
+      if (!target) return;
+      setSettings((prev) => {
+        const next = { ...prev, ...target.settings };
+        persistAndNotify(next);
+        return next;
+      });
+    },
+    [persistAndNotify],
+  );
+
+  const resetDefaults = useCallback(() => {
+    setSettings(DEFAULT_SETTINGS);
+    persistAndNotify(DEFAULT_SETTINGS);
+  }, [persistAndNotify]);
+
+  const exportJson = useCallback(() => {
+    return JSON.stringify(settings, null, 2);
+  }, [settings]);
+
+  const importJson = useCallback(
+    (jsonString: string) => {
+      try {
+        const parsed = JSON.parse(jsonString);
+        if (typeof parsed !== 'object' || parsed === null) return false;
+        setSettings((prev) => {
+          const next = { ...prev, ...parsed };
+          persistAndNotify(next);
+          return next;
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [persistAndNotify],
+  );
+
+  return (
+    <SettingsContext.Provider
+      value={{
+        settings,
+        updateSetting,
+        updateMultiple,
+        applyPreset,
+        resetDefaults,
+        exportJson,
+        importJson,
+      }}
+    >
+      {children}
+    </SettingsContext.Provider>
+  );
+}
+
+export function useSettings(): SettingsContextValue {
+  return useContext(SettingsContext);
+}
