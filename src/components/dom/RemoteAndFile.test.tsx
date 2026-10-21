@@ -134,4 +134,17 @@ describe('FileSidebar', () => {
     fireEvent.click(screen.getByLabelText('Close file panel'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('calls onClose from the Back to project button', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ content: 'x' }))),
+    );
+    const onClose = vi.fn();
+    render(<FileSidebar file={{ path: 'a', ref: 'HEAD' }} onClose={onClose} />);
+    await waitFor(() => expect(screen.getByText('x')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to project' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

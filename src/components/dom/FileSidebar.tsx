@@ -97,9 +97,23 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
         <div>Loading file content...</div>
       )}
       <div style={{ marginTop: '10px' }}>
-        <a href={`/${file.ref || 'HEAD'}`} style={{ color: '#1976d2', textDecoration: 'none', fontSize: '13px' }}>
+        <button
+          type='button'
+          onClick={onClose}
+          aria-label='Back to project'
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            color: '#60a5fa',
+            textDecoration: 'none',
+            fontSize: '13px',
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+          }}
+        >
           ← Back to project
-        </a>
+        </button>
       </div>
     </div>
   );
