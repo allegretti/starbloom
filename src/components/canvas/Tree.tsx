@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { useMemo, useRef, useEffect, ReactNode } from 'react';
-import { useFrame, GroupProps } from '@react-three/fiber';
+import { useFrame, useThree, GroupProps } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
-import { registerUnfreeze } from './physicsControl';
+import { registerUnfreeze, setProgrammaticCamera } from './physicsControl';
+import { useInteractions } from '@/context/InteractionContext';
 import { DiffHalos } from './DiffHalos';
 import { useDiffPlayback } from './useDiffPlayback';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildLinks, buildParentMap, resolveEffectiveIcons } from '@/lib/treeGraph';
-import type { TechConfig } from '../../config/techIcons';
+import type { TechConfig } from '@/config/techIcons';
 
 export interface TreeDiff {
   baseRef: string;
@@ -29,6 +30,8 @@ interface TreeProps extends GroupProps {
 }
 
 const EMPTY_IDS: string[] = [];
+const scratchTarget = new THREE.Vector3();
+const scratchDir = new THREE.Vector3();
 
 function PhysicsNode({
   nodeId,
@@ -344,6 +347,87 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     for (const [id, config] of Object.entries(layoutData)) map.set(id, config.scale ?? 1);
     return map;
   }, [layoutData]);
+
+  const { camera, size } = useThree();
+  const controls = useThree((state) => (state as { controls?: any }).controls);
+  const { rotated, zoomed, moved } = useInteractions();
+  const userInteractedRef = useRef(false);
+  if (rotated || zoomed || moved) {
+    userInteractedRef.current = true;
+  }
+
+  // Auto-framing: smoothly recede camera backwards as nodes sprout and layout expands,
+  // ensuring no 3D node gets clipped out of the viewport. Halts permanently if the user
+  // manually rotates, zooms, or pans with controls.
+  useFrame((_, delta) => {
+    if (userInteractedRef.current) return;
+    if (!camera || !(camera instanceof THREE.PerspectiveCamera)) return;
+
+    const vFovRad = (camera.fov * Math.PI) / 180;
+    const tanHalfVFov = Math.tan(vFovRad / 2);
+    const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1.6;
+    const tanHalfHFov = tanHalfVFov * aspect;
+
+    const activeNodes = revealedIds ? visibleNodes : renderNodes;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (let i = 0; i < activeNodes.length; i++) {
+      const node = activeNodes[i];
+      if (!node) continue;
+      const pos = positions.get(node.id);
+      if (!pos) continue;
+
+      const wx = pos.x * (scale ?? 1);
+      const wy = (positionY ?? 0) + pos.y * (scale ?? 1);
+
+      if (wx < minX) minX = wx;
+      if (wx > maxX) maxX = wx;
+      if (wy < minY) minY = wy;
+      if (wy > maxY) maxY = wy;
+    }
+
+    if (minX === Infinity) return;
+
+    // Geometric center of the active grove in world space
+    const centerWorldX = (minX + maxX) / 2;
+    const centerWorldY = (minY + maxY) / 2;
+
+    const target = (controls && 'target' in controls ? (controls.target as THREE.Vector3) : null) ?? scratchTarget.set(0, 0, 0);
+
+    // Smoothly center the camera target onto the nodes' geometric center
+    target.x = THREE.MathUtils.lerp(target.x, centerWorldX, Math.min(1, delta * 2.0));
+    target.y = THREE.MathUtils.lerp(target.y, centerWorldY, Math.min(1, delta * 2.0));
+
+    // Calculate distance required from the center to comfortably fit all nodes
+    const halfSpanX = (maxX - minX) / 2;
+    const halfSpanY = (maxY - minY) / 2;
+    const atomPadding = 3.5;
+
+    const distX = (halfSpanX + atomPadding) / tanHalfHFov;
+    const distY = (halfSpanY + atomPadding) / tanHalfVFov;
+    const maxDistNeeded = Math.max(25, distX, distY);
+    const desiredDistance = Math.min(85, maxDistNeeded * 1.18);
+
+    const currentDistance = camera.position.distanceTo(target);
+
+    // Smoothly dolly distance backwards if needed, or maintain distance
+    const newDistance = desiredDistance > currentDistance + 0.05
+      ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 2.5))
+      : currentDistance;
+
+    scratchDir.subVectors(camera.position, target).normalize();
+    if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
+    camera.position.copy(target).addScaledVector(scratchDir, newDistance);
+
+    if (controls && typeof controls.update === 'function') {
+      setProgrammaticCamera(true);
+      controls.update();
+      setProgrammaticCamera(false);
+    }
+  });
 
   return (
     <group position={[0, positionY, 0]} scale={scale} {...props}>

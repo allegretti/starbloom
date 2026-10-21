@@ -16,3 +16,14 @@ export function registerUnfreeze(fn: UnfreezeFn): () => void {
 export function unfreezePhysics(): void {
   unfreezeFns.forEach((fn) => fn());
 }
+
+let programmaticCamera = false;
+
+export function setProgrammaticCamera(val: boolean): void {
+  programmaticCamera = val;
+}
+
+export function isProgrammaticCameraActive(): boolean {
+  return programmaticCamera;
+}
+

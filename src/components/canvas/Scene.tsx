@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 import Camera from './Camera';
 import { useInteractions } from '@/context/InteractionContext';
-import { unfreezePhysics } from './physicsControl';
+import { unfreezePhysics, isProgrammaticCameraActive } from './physicsControl';
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 
@@ -76,10 +76,10 @@ export default function Scene({ children, ...props }: SceneProps) {
       if (Math.abs(current.azimuth - prev.azimuth) > EPS_ANGLE || Math.abs(current.polar - prev.polar) > EPS_ANGLE) {
         markInteraction('rotate');
       }
-      if (Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
+      if (!isProgrammaticCameraActive() && Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
         markInteraction('zoom');
       }
-      if (current.target.distanceTo(prev.target) > EPS_DISTANCE) {
+      if (!isProgrammaticCameraActive() && current.target.distanceTo(prev.target) > EPS_DISTANCE) {
         markInteraction('move');
       }
     }
@@ -101,7 +101,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       <pointLight position={[10, 10, 10]} intensity={0.3} />
       <pointLight position={[-10, 10, -10]} intensity={0.2} />
       <Preload all />
-      <OrbitControls ref={controlsRef} onChange={handleOrbitChange} />
+      <OrbitControls makeDefault ref={controlsRef} onChange={handleOrbitChange} />
       <Stars radius={100} depth={50} count={750} factor={4} saturation={0} fade speed={0.5} />
       {children}
     </Canvas>
