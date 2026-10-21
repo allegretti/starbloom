@@ -49,7 +49,9 @@
     "@next/bundle-analyzer": "13.1.6",
     "@react-three/drei": "9.56.5",
     "@react-three/fiber": "8.10.1",
+    "@react-three/test-renderer": "8.2.4",
     "@studio-freight/lenis": "^0.2.28",
+    "@testing-library/react": "14.3.1",
     "@types/node": "18.14.0",
     "@types/react": "17.0.43",
     "@types/styled-components": "5.1.26",
@@ -64,6 +66,7 @@
     "glsl-random": "0.0.5",
     "glslify": "7.1.1",
     "glslify-loader": "2.0.0",
+    "jsdom": "^24",
     "next": "13.1.6",
     "next-pwa": "5.6.0",
     "postcss": "8.5.29",
@@ -76,7 +79,8 @@
     "three": "0.149.0",
     "three-stdlib": "2.21.6",
     "typescript": "4.9.5",
-    "url-loader": "4.1.1"
+    "url-loader": "4.1.1",
+    "vitest": "1.6.1"
   },
   "scripts": {
     "lint": "yarn prettier && yarn eslint",
@@ -91,6 +95,8 @@
     "prepack": "npm run export",
     "analyze": "ANALYZE=true next build",
     "start": "next start",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "verify:git": "node scripts/verifyGitRemote.mjs"
   },
   "resolutions": {
