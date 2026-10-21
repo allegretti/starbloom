@@ -1,4 +1,14 @@
-export type GitErrorCode = 'INVALID_REF' | 'NO_GIT' | 'TIMEOUT' | 'NOT_A_REPO' | 'GIT';
+export type GitErrorCode =
+  | 'INVALID_REF'
+  | 'INVALID_REMOTE'
+  | 'NO_REMOTE'
+  | 'NO_GIT'
+  | 'TIMEOUT'
+  | 'NOT_A_REPO'
+  | 'AUTH'
+  | 'NETWORK'
+  | 'BUSY'
+  | 'GIT';
 
 export declare class GitError extends Error {
   readonly code: GitErrorCode;
@@ -49,3 +59,19 @@ export declare function listBranches(repoPath: string): Promise<BranchLists>;
 export declare function readRemote(repoPath: string): Promise<RemoteInfo | null>;
 export declare function readAheadBehind(repoPath: string): Promise<AheadBehind>;
 export declare function readStatus(repoPath: string): Promise<GitStatus>;
+
+export interface FetchResult {
+  remote: string;
+  durationMs: number;
+}
+
+export declare function fetchRemote(
+  repoPath: string,
+  options?: { remote?: string; prune?: boolean },
+): Promise<FetchResult>;
+export declare function fetchRemoteOnce(
+  repoPath: string,
+  options?: { remote?: string; prune?: boolean },
+): Promise<FetchResult>;
+
+export declare const FETCH_MESSAGES: Record<string, string>;

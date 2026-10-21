@@ -8,7 +8,8 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
-import { GitError, isSafePath, isSafeRef, listBranches, readStatus, runGit } from './git.mjs';
+import { FETCH_MESSAGES, GitError, fetchRemoteOnce, isSafePath, isSafeRef, listBranches, readStatus, runGit } from './git.mjs';
+import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
 import simpleGit from 'simple-git';
 import { fileURLToPath as fileURLToPath_ } from 'node:url';
 
@@ -98,6 +99,25 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
       res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read repo status', code });
+    }
+  });
+
+  // POST /api/git/fetch?remote=<name>[&prune=1] - fetch one remote
+  app.post('/api/git/fetch', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (!isJsonRequest(req.headers) || !isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ ok: false, code: 'FORBIDDEN', message: FETCH_MESSAGES.FORBIDDEN });
+    }
+
+    const remote = typeof req.query.remote === 'string' ? req.query.remote : '';
+    try {
+      const result = await fetchRemoteOnce(absProjectPath, { remote: remote || undefined, prune: req.query.prune === '1' });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      const code = err instanceof GitError ? err.code : 'GIT';
+      const status = code === 'BUSY' ? 409 : code === 'INVALID_REMOTE' ? 400 : code === 'NO_GIT' ? 503 : 200;
+      res.status(status).json({ ok: false, code, message: FETCH_MESSAGES[code] ?? 'fetch failed' });
     }
   });
 

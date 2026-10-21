@@ -35,7 +35,7 @@ export function isSafePath(path) {
 
 export class GitError extends Error {
   /**
-   * @param {'INVALID_REF'|'NO_GIT'|'TIMEOUT'|'NOT_A_REPO'|'GIT'} code
+   * @param {'INVALID_REF'|'INVALID_REMOTE'|'NO_GIT'|'TIMEOUT'|'NOT_A_REPO'|'NO_REMOTE'|'AUTH'|'NETWORK'|'BUSY'|'GIT'} code
    * @param {string} stderr may contain a remote URL with credentials: never
    *   serialize it into a response body or a log line
    */
@@ -218,4 +218,73 @@ export async function readStatus(repoPath) {
   const remote = await readRemote(repoPath);
   const { ahead, behind, available } = await readAheadBehind(repoPath);
   return { remote, ahead, behind, available };
+}
+
+// git writes normal progress to stderr, so only the exit status decides success.
+// These patterns refine a failed fetch; the text never reaches a client.
+const AUTH_STDERR = /permission denied|publickey|could not read (username|password)|authentication failed|terminal prompts disabled|access denied/i;
+const NETWORK_STDERR = /could not resolve host|connection (refused|timed out|reset)|network is unreachable|operation timed out|ssl|tls/i;
+
+/** Fixed, user-facing text per failure code. Both backends read this table. */
+export const FETCH_MESSAGES = {
+  AUTH: 'git could not authenticate with the remote',
+  NETWORK: 'the remote could not be reached',
+  TIMEOUT: 'the fetch timed out',
+  NO_REMOTE: 'this repository has no remote',
+  INVALID_REMOTE: 'unknown remote',
+  BUSY: 'a fetch is already running',
+  NO_GIT: 'git is not installed',
+  NOT_A_REPO: 'not a git repository',
+  GIT: 'git failed to fetch',
+  FORBIDDEN: 'cross-site requests are blocked',
+  METHOD: 'method not allowed',
+};
+
+// Batch jobs and credential helpers have nothing to do during a fetch, and a
+// prompt would hang the request. GIT_SSH_COMMAND is only set when the user has
+// not configured their own, so their ssh options and keys keep working.
+function fetchEnv() {
+  const env = { ...process.env };
+  delete env.GIT_ASKPASS;
+  delete env.SSH_ASKPASS;
+  env.GIT_TERMINAL_PROMPT = '0';
+  env.SSH_ASKPASS_REQUIRE = 'never';
+  if (!env.GIT_SSH_COMMAND) env.GIT_SSH_COMMAND = 'ssh -oBatchMode=yes';
+  return env;
+}
+
+export async function fetchRemote(repoPath, { remote, prune = false } = {}) {
+  const names = (await gitOrNull(repoPath, ['remote']))?.split('\n').filter(Boolean) ?? [];
+  if (names.length === 0) throw new GitError('NO_REMOTE');
+
+  const target = remote || (await readRemote(repoPath))?.name || null;
+  if (!target || !names.includes(target)) throw new GitError('INVALID_REMOTE');
+
+  const started = Date.now();
+  try {
+    await runGit(
+      repoPath,
+      ['-c', 'gc.auto=0', '-c', 'credential.interactive=false', 'fetch', ...(prune ? ['--prune'] : []), target],
+      { timeout: 15000, env: fetchEnv() },
+    );
+  } catch (err) {
+    if (err instanceof GitError && err.code === 'GIT') {
+      const code = AUTH_STDERR.test(err.stderr) ? 'AUTH' : NETWORK_STDERR.test(err.stderr) ? 'NETWORK' : 'GIT';
+      throw new GitError(code, err.stderr);
+    }
+    throw err;
+  }
+  return { remote: target, durationMs: Date.now() - started };
+}
+
+// One fetch per project at a time. Kept on globalThis because a route module
+// can be re-evaluated (Next HMR) between two clicks.
+const INFLIGHT = Symbol.for('grove.fetch.inflight');
+
+export function fetchRemoteOnce(repoPath, options) {
+  const inflight = (globalThis[INFLIGHT] ??= new Map());
+  if (inflight.has(repoPath)) throw new GitError('BUSY');
+  const task = fetchRemote(repoPath, options).finally(() => inflight.delete(repoPath));
+  inflight.set(repoPath, task);
+  return task;
 }
