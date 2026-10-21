@@ -121,13 +121,18 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
-  // GET /api/git/scan?ref=<ref> - scan project at a specific git ref
+  // GET /api/git/scan?ref=<ref> - scan the served project at a git ref
   app.get('/api/git/scan', async (req, res) => {
+    const ref = typeof req.query.ref === 'string' && req.query.ref ? req.query.ref : 'HEAD';
+    // scanProject passes the ref to `git show`/`git ls-tree`, so a ref starting
+    // with '-' would be read as an option (e.g. --output=<path> writes a file).
+    if (!isSafeRef(ref)) {
+      return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
+    }
+
     try {
-      const ref = req.query.ref || 'HEAD';
-      const projectPath = req.query.projectPath || absProjectPath;
-      const data = await scanProject(projectPath, ref);
-      res.json({ scan: data, ref, projectPath });
+      const data = await scanProject(absProjectPath, ref);
+      res.json({ scan: data, ref, projectPath: absProjectPath });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
     }
@@ -169,55 +174,6 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
       res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read file', code });
-    }
-  });
-
-  // GET /api/git/diff?from=<ref>&to=<ref> - structural diff between two refs
-  app.get('/api/git/diff', async (req, res) => {
-    try {
-      const fromRef = req.query.from || 'HEAD';
-      const toRef = req.query.to || 'HEAD';
-      const git = simpleGit(absProjectPath);
-
-      // Get file listings at both refs
-      const fromFiles = await git.raw(['ls-tree', '-r', '--name-only', fromRef]);
-      const toFiles = await git.raw(['ls-tree', '-r', '--name-only', toRef]);
-      const fromSet = new Set(fromFiles.split('\n').filter(f => f.trim()));
-      const toSet = new Set(toFiles.split('\n').filter(f => f.trim()));
-
-      const added = [...toSet].filter(f => !fromSet.has(f));
-      const removed = [...fromSet].filter(f => !toSet.has(f));
-
-      // Read package.json from both refs to compare deps
-      let fromPkg, toPkg;
-      try { fromPkg = JSON.parse(await git.raw(['show', `${fromRef}:package.json`])); } catch (e) {}
-      try { toPkg = JSON.parse(await git.raw(['show', `${toRef}:package.json`])); } catch (e) {}
-
-      const depDiff = {};
-      if (fromPkg && toPkg) {
-        const fromDeps = new Set(Object.keys(fromPkg.dependencies || {}));
-        const toDeps = new Set(Object.keys(toPkg.dependencies || {}));
-        const common = [...fromDeps].filter(d => toDeps.has(d));
-        for (const dep of common) {
-          const fromVer = fromPkg.dependencies[dep] || 'unknown';
-          const toVer = toPkg.dependencies[dep] || 'unknown';
-          if (fromVer !== toVer) depDiff[dep] = { from: fromVer, to: toVer };
-        }
-        for (const dep of [...toDeps].filter(d => !fromDeps.has(d))) {
-          depDiff[dep] = { from: 'none', to: toPkg.dependencies[dep] || 'unknown' };
-        }
-        for (const dep of [...fromDeps].filter(d => !toDeps.has(d))) {
-          depDiff[dep] = { from: fromPkg.dependencies[dep] || 'unknown', to: 'none' };
-        }
-      }
-
-      res.json({ 
-        from: { ref: fromRef, files: fromSet.size, deps: fromPkg ? Object.keys(fromPkg.dependencies || {}).length : 0 },
-        to: { ref: toRef, files: toSet.size, deps: toPkg ? Object.keys(toPkg.dependencies || {}).length : 0 },
-        added, removed, depDiff 
-      });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to compute diff' });
     }
   });
 
