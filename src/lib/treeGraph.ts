@@ -7,6 +7,15 @@ const SCRIPT_NAMES = new Set(['lint', 'build', 'export', 'analyze', 'start']);
 /** Groups whose children never inherit an icon from them. */
 export const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
 
+/** Known package lockfiles that belong directly under package.json. */
+export const LOCKFILES = new Set([
+  'yarn.lock',
+  'package-lock.json',
+  'pnpm-lock.yaml',
+  'bun.lockb',
+  'npm-shrinkwrap.json',
+]);
+
 /** Max generations below the icon owner that still inherit (owner + 1 child). */
 export const MAX_INHERIT_DEPTH = 1;
 
@@ -38,7 +47,7 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
 
   // Group children: link child → best parent (longest prefix matching with boundary delimiter, same kind only, skip groups)
   for (const b of names) {
-    if (isGroup(b) || b.startsWith('@types/')) continue;
+    if (isGroup(b) || b.startsWith('@types/') || LOCKFILES.has(b)) continue;
     const configB = techMap[b];
     if (!configB || configB.kind === 'config') continue;
 
@@ -46,7 +55,7 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     let maxLen = 0;
 
     for (const a of names) {
-      if (a === b || isGroup(a)) continue;
+      if (a === b || isGroup(a) || LOCKFILES.has(a)) continue;
       const configA = techMap[a];
       if (!configA || configA.kind !== configB.kind) continue;
 
@@ -76,7 +85,9 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     if (!config) continue;
 
     let parent: string;
-    if (name.startsWith('script:') || SCRIPT_NAMES.has(name)) {
+    if (LOCKFILES.has(name)) {
+      parent = 'package.json';
+    } else if (name.startsWith('script:') || SCRIPT_NAMES.has(name)) {
       parent = 'npm-scripts';
     } else if (config.kind === 'config') {
       parent = 'configs';

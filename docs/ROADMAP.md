@@ -58,7 +58,7 @@ Proved the visualization works on real projects (not just a mock).
 
 ### Fase 5 — Tree Topology, File Discovery & Rich Inspection (Planned)
 
-- [ ] **2.1. Root Orphan Files & Lockfile Parenting (High Priority)**:
+- [x] **2.1. Root Orphan Files & Lockfile Parenting (Done)**:
   - Connect all root-level orphan files (files not categorized as configs, package manifests, or lockfiles) as direct children of the 3D `Root` node.
   - Reparent lockfiles (`yarn.lock`, `package-lock.json`, `pnpm-lock.yaml`, `bun.lockb`) as children of the `package.json` node.
   - Categorize runtime/version managers (e.g. `.nvmrc`, `.node-version`) as `config` nodes under `Configs`.

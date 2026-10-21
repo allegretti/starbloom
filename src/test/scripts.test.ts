@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isSameOriginRequest, isJsonRequest } from '../../server/requestGuard.mjs';
 import { isIgnoredPath, parseGitignore, toRegex } from '../../scripts/gitignore.mjs';
-import { CONFIG_FILE_PATTERNS, CONFIG_TECH_ICONS, colorsFor, techIconFor } from '../../scripts/configFilePatterns.mjs';
+import {
+  CONFIG_FILE_PATTERNS,
+  LOCKFILE_PATTERNS,
+  CONFIG_TECH_ICONS,
+  colorsFor,
+  techIconFor,
+} from '../../scripts/configFilePatterns.mjs';
 import { buildRootTreeFromGitFiles } from '../../scripts/scanProject.mjs';
 
 describe('requestGuard', () => {
@@ -74,7 +80,25 @@ describe('configFilePatterns', () => {
 
   it('colorsFor returns a pair, with a fallback', () => {
     expect(colorsFor('tsconfig.json')).toEqual({ color: '#3178C6', textBgColor: '#245A94' });
+    expect(colorsFor('yarn.lock')).toEqual({ color: '#2C8EBB', textBgColor: '#1F6A8A' });
+    expect(colorsFor('.nvmrc')).toEqual({ color: '#388E3C', textBgColor: '#2E7D32' });
     expect(colorsFor('unknown.cfg')).toEqual({ color: '#9AA7B8', textBgColor: '#6E7A8A' });
+  });
+
+  it('LOCKFILE_PATTERNS are isolated and excluded from CONFIG_FILE_PATTERNS', () => {
+    expect(LOCKFILE_PATTERNS).toContain('yarn.lock');
+    expect(LOCKFILE_PATTERNS).toContain('package-lock.json');
+    expect(LOCKFILE_PATTERNS).toContain('pnpm-lock.yaml');
+    expect(LOCKFILE_PATTERNS).toContain('bun.lockb');
+    for (const lockfile of LOCKFILE_PATTERNS) {
+      expect(CONFIG_FILE_PATTERNS).not.toContain(lockfile);
+    }
+  });
+
+  it('includes runtime and version manager configs in CONFIG_FILE_PATTERNS', () => {
+    expect(CONFIG_FILE_PATTERNS).toContain('.nvmrc');
+    expect(CONFIG_FILE_PATTERNS).toContain('.node-version');
+    expect(CONFIG_FILE_PATTERNS).toContain('.tool-versions');
   });
 });
 

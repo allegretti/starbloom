@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
-import { CONFIG_FILE_PATTERNS, CONFIG_TECH_ICONS, colorsFor } from './configFilePatterns.mjs';
+import { CONFIG_FILE_PATTERNS, LOCKFILE_PATTERNS, CONFIG_TECH_ICONS, colorsFor } from './configFilePatterns.mjs';
 
 // When ref is provided, we build the tree from git data.
 // The frontend will fetch config data via /api/git/scan?ref=<ref> server endpoint.
@@ -209,6 +209,16 @@ export async function scanProject(rootDir, ref) {
         if (techIcon) {
           data[file].badge = 'configs';
         }
+      } else if (LOCKFILE_PATTERNS.includes(file)) {
+        const { color, textBgColor } = colorsFor(file);
+        data[file] = {
+          icon: null,
+          label: file,
+          kind: 'file',
+          scale: 0.6,
+          color,
+          textBgColor,
+        };
       }
     }
 

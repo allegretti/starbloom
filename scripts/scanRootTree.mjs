@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE_PATTERNS } from './configFilePatterns.mjs';
+import { CONFIG_FILE_PATTERNS, LOCKFILE_PATTERNS, colorsFor } from './configFilePatterns.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 export const ROOT_GROUP = {
@@ -85,8 +85,22 @@ export function scanRootTree(rootDir) {
     .map((entry) => entry.name)
     .filter((name) => !isIgnoredPath(name, ignorePatterns) && !EXCLUDED_FILES.has(name) && !CONFIG_PATTERNS.has(name));
 
+  const LOCKFILES = new Set(LOCKFILE_PATTERNS);
+
   for (const name of looseFiles) {
-    nodes.set(name, { ...FILE, label: name, kind: 'file', scale: 0.5 });
+    if (LOCKFILES.has(name)) {
+      const { color, textBgColor } = colorsFor(name);
+      nodes.set(name, {
+        icon: null,
+        color,
+        textBgColor,
+        label: name,
+        kind: 'file',
+        scale: 0.6,
+      });
+    } else {
+      nodes.set(name, { ...FILE, label: name, kind: 'file', scale: 0.5 });
+    }
   }
 
   return Object.fromEntries(nodes);

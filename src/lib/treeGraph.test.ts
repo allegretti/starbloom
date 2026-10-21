@@ -74,6 +74,30 @@ describe('buildLinks', () => {
     expect(p.get('src/components')).toBe('src');
     expect(p.get('README.md')).toBe('root');
   });
+
+  it('routes lockfiles directly to package.json and version configs to configs', () => {
+    const p = parents({
+      ...base,
+      'yarn.lock': node('file'),
+      'package-lock.json': node('file'),
+      'pnpm-lock.yaml': node('file'),
+      'bun.lockb': node('file'),
+      '.nvmrc': node('config'),
+      '.node-version': node('config'),
+      '.tool-versions': node('config'),
+      'README.md': node('file'),
+      LICENSE: node('file'),
+    });
+    expect(p.get('yarn.lock')).toBe('package.json');
+    expect(p.get('package-lock.json')).toBe('package.json');
+    expect(p.get('pnpm-lock.yaml')).toBe('package.json');
+    expect(p.get('bun.lockb')).toBe('package.json');
+    expect(p.get('.nvmrc')).toBe('configs');
+    expect(p.get('.node-version')).toBe('configs');
+    expect(p.get('.tool-versions')).toBe('configs');
+    expect(p.get('README.md')).toBe('root');
+    expect(p.get('LICENSE')).toBe('root');
+  });
 });
 
 describe('resolveEffectiveIcons', () => {
@@ -110,6 +134,12 @@ describe('resolveEffectiveIcons', () => {
   it('never gives a file an inherited icon', () => {
     const map = { ...base, src: node('folder', 'folder'), 'src/a.ts': node('file', 'ts') };
     expect(icons(map).get('src/a.ts')).toBeNull();
+  });
+
+  it('never gives a lockfile an inherited icon even though its parent is package.json', () => {
+    const map = { ...base, 'yarn.lock': node('file'), 'package-lock.json': node('file') };
+    expect(icons(map).get('yarn.lock')).toBeNull();
+    expect(icons(map).get('package-lock.json')).toBeNull();
   });
 
   it('breaks inheritance at deps/devDeps', () => {

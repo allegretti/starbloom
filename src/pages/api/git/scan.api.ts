@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { gitOrNull, isSafeRef, runGit } from '../../../../server/git.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
+import { LOCKFILES } from '@/lib/treeGraph';
 
 export type ScanResponse =
   | {
@@ -63,12 +64,65 @@ const CONFIG_FILE_COLORS: Record<string, [string, string]> = {
   'yarn.lock': ['#2C8EBB', '#1F6A8A'],
   'package-lock.json': ['#CB3837', '#9E2A2A'],
   'pnpm-lock.yaml': ['#F69220', '#B86D18'],
+  'bun.lockb': ['#FBF0DF', '#4A3525'],
+  'npm-shrinkwrap.json': ['#CB3837', '#9E2A2A'],
+  '.nvmrc': ['#388E3C', '#2E7D32'],
+  '.node-version': ['#388E3C', '#2E7D32'],
+  '.tool-versions': ['#388E3C', '#2E7D32'],
   Dockerfile: ['#2496ED', '#1B73B8'],
   'docker-compose.yml': ['#2496ED', '#1B73B8'],
   'vercel.json': ['#FFFFFF', '#333333'],
   'jest.config.js': ['#C21325', '#9C0F1E'],
   'jest.config.ts': ['#C21325', '#9C0F1E'],
 };
+
+const CONFIG_FILE_PATTERNS = new Set([
+  'pnpm-workspace.yaml',
+  '.npmrc',
+  '.yarnrc',
+  '.node-version',
+  '.nvmrc',
+  '.tool-versions',
+  'tsconfig.json',
+  'jsconfig.json',
+  'babel.config.js',
+  '.babelrc',
+  '.eslintrc',
+  '.eslintrc.json',
+  'eslint.config.js',
+  '.eslintignore',
+  '.prettierrc',
+  '.prettierrc.json',
+  'prettier.config.js',
+  '.prettierignore',
+  '.editorconfig',
+  'next.config.js',
+  'next.config.mjs',
+  'sandbox.config.json',
+  'turbo.json',
+  'jest.config.js',
+  'jest.config.ts',
+  'vitest.config.ts',
+  'playwright.config.ts',
+  'cypress.config.js',
+  'cypress.config.ts',
+  '.env',
+  '.env.example',
+  '.env.template',
+  '.env.local',
+  '.env.development',
+  '.env.production',
+  '.gitignore',
+  '.gitattributes',
+  'lint-staged.config.js',
+  '.lintstagedrc',
+  'Dockerfile',
+  'docker-compose.yml',
+  'vercel.json',
+  'netlify.toml',
+]);
+
+const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
   const ref = queryString(req.query['ref'], 'HEAD');
@@ -197,39 +251,51 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       };
     }
 
-    // Add config files from git ls-tree
+    // Add root files, lockfiles, and config files from git ls-tree
     try {
       const trackedFilesResult = await runGit(projectPath, ['ls-tree', '-r', '--name-only', ref, '--']);
       const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
-      const CONFIG_FILE_PATTERNS = [
-        '.editorconfig',
-        '.eslintignore',
-        '.eslintrc',
-        '.gitignore',
-        '.prettierignore',
-        '.prettierrc',
-        'next.config.js',
-        'sandbox.config.json',
-        'tsconfig.json',
-        'yarn.lock',
-      ];
 
       for (const file of trackedFiles) {
-        if (CONFIG_FILE_PATTERNS.includes(file)) {
+        // Feature 2.1: Process root-level files (files with no slash)
+        if (file.includes('/')) continue;
+        if (EXCLUDED_FILES.has(file)) continue;
+
+        if (LOCKFILES.has(file)) {
+          const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? ['#2C8EBB', '#1F6A8A'];
+          scan[file] = {
+            icon: null,
+            color,
+            textBgColor,
+            label: file,
+            kind: 'file',
+            scale: 0.6,
+          };
+        } else if (CONFIG_FILE_PATTERNS.has(file)) {
           const techIcon = CONFIG_TECH_ICONS[file] ?? null;
-          const colors = CONFIG_FILE_COLORS[file] ?? ['#9AA7B8', '#6E7A8A'];
+          const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? ['#9AA7B8', '#6E7A8A'];
 
           scan[file] = {
             icon: techIcon,
-            color: colors[0],
-            textBgColor: colors[1],
+            color,
+            textBgColor,
             label: file,
             kind: 'config',
-            scale: 1,
+            scale: 0.45,
           };
           if (techIcon) {
             scan[file].badge = 'configs';
           }
+        } else {
+          // Loose root orphan file (e.g. README.md, LICENSE, AGENTS.md)
+          scan[file] = {
+            icon: null,
+            color: '#9AA7B8',
+            textBgColor: '#6E7A8A',
+            label: file,
+            kind: 'file',
+            scale: 0.5,
+          };
         }
       }
     } catch {}

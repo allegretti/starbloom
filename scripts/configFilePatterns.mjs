@@ -2,16 +2,22 @@
 // If a matching file exists in the project root (and is not gitignored),
 // it becomes a node under the configs group.
 
-export const CONFIG_FILE_PATTERNS = [
-  // Package management & Node.js core
-  'package-lock.json',
+export const LOCKFILE_PATTERNS = [
   'yarn.lock',
+  'package-lock.json',
   'pnpm-lock.yaml',
+  'bun.lockb',
+  'npm-shrinkwrap.json',
+];
+
+export const CONFIG_FILE_PATTERNS = [
+  // Package management & Node.js core (excluding package lockfiles)
   'pnpm-workspace.yaml',
   '.npmrc',
   '.yarnrc',
   '.node-version',
   '.nvmrc',
+  '.tool-versions',
 
   // Compilers & transpilers
   'tsconfig.json',
@@ -122,6 +128,10 @@ export const CONFIG_FILE_COLORS = {
   'yarn.lock': ['#2C8EBB', '#1F6A8A'],
   'package-lock.json': ['#CB3837', '#9E2A2A'],
   'pnpm-lock.yaml': ['#F69220', '#B86D18'],
+  'bun.lockb': ['#FBF0DF', '#4A3525'],
+  '.nvmrc': ['#388E3C', '#2E7D32'],
+  '.node-version': ['#388E3C', '#2E7D32'],
+  '.tool-versions': ['#388E3C', '#2E7D32'],
   Dockerfile: ['#2496ED', '#1B73B8'],
   'docker-compose.yml': ['#2496ED', '#1B73B8'],
   'vercel.json': ['#FFFFFF', '#333333'],
