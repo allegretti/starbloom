@@ -45,6 +45,58 @@ function createRoundedRectShape(size: number, radius: number): THREE.Shape {
   return shape;
 }
 
+// Module-level cache: material per theme color. The majority of nodes share
+// the same primary colors across dependencies and devDependencies, so sharing
+// cached materials reduces shader switches, GPU uniform bindings, and GC pauses.
+export const svgMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
+
+export function getSvgMaterial(colorHex: string): THREE.MeshStandardMaterial {
+  let mat = svgMaterialCache.get(colorHex);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(colorHex),
+      roughness: 0.6,
+      metalness: 0.1,
+    });
+    svgMaterialCache.set(colorHex, mat);
+  }
+  return mat;
+}
+
+// Module-level backing material and geometries for sandwich variants.
+// Reusing these across all sandwich icons avoids thousands of geometry/material
+// reallocations during graph rendering.
+export const sandwichBlackMaterial = new THREE.MeshStandardMaterial({
+  color: '#000000',
+  roughness: 0.9,
+  metalness: 0,
+});
+
+export const sandwichCircleGeometry = new THREE.CylinderGeometry(
+  SANDWICH_CIRCLE_RADIUS,
+  SANDWICH_CIRCLE_RADIUS,
+  SANDWICH_CIRCLE_HEIGHT,
+  64,
+);
+
+export const sandwichBoxGeometry = new THREE.BoxGeometry(
+  SANDWICH_BOX_SIZE,
+  SANDWICH_BOX_SIZE,
+  SANDWICH_BOX_HEIGHT,
+);
+
+export const sandwichHexGeometry = new THREE.CylinderGeometry(
+  SANDWICH_HEX_RADIUS,
+  SANDWICH_HEX_RADIUS,
+  SANDWICH_HEX_HEIGHT,
+  6,
+);
+
+export const sandwichRoundedGeometry = new THREE.ExtrudeGeometry(
+  [createRoundedRectShape(SANDWICH_ROUNDED_SIZE, SANDWICH_ROUNDED_RADIUS)],
+  { depth: SANDWICH_ROUNDED_HEIGHT, bevelEnabled: false },
+);
+
 export function SvgIcon({
   theme,
   svgPath,
@@ -151,24 +203,7 @@ export function SvgIcon({
     }
   });
 
-  const material = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color(theme.primary),
-        roughness: 0.6,
-        metalness: 0.1,
-      }),
-    [theme.primary],
-  );
-
-  const roundedGeo = useMemo(
-    () =>
-      new THREE.ExtrudeGeometry([createRoundedRectShape(SANDWICH_ROUNDED_SIZE, SANDWICH_ROUNDED_RADIUS)], {
-        depth: SANDWICH_ROUNDED_HEIGHT,
-        bevelEnabled: false,
-      }),
-    [],
-  );
+  const material = useMemo(() => getSvgMaterial(theme.primary), [theme.primary]);
 
   if (!geometries.length) return null;
 
@@ -192,10 +227,11 @@ export function SvgIcon({
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         {layers}
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[SANDWICH_CIRCLE_RADIUS, SANDWICH_CIRCLE_RADIUS, SANDWICH_CIRCLE_HEIGHT, 64]} />
-          <meshStandardMaterial color='#000000' roughness={0.9} metalness={0} />
-        </mesh>
+        <mesh
+          rotation={[Math.PI / 2, 0, 0]}
+          geometry={sandwichCircleGeometry}
+          material={sandwichBlackMaterial}
+        />
         {backLayers}
       </group>
     );
@@ -205,10 +241,7 @@ export function SvgIcon({
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
-        <mesh>
-          <boxGeometry args={[SANDWICH_BOX_SIZE, SANDWICH_BOX_SIZE, SANDWICH_BOX_HEIGHT]} />
-          <meshStandardMaterial color='#000000' roughness={0.9} metalness={0} />
-        </mesh>
+        <mesh geometry={sandwichBoxGeometry} material={sandwichBlackMaterial} />
         <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
       </group>
     );
@@ -219,10 +252,11 @@ export function SvgIcon({
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
         <group rotation={[0, 0, Math.PI / 3]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[SANDWICH_HEX_RADIUS, SANDWICH_HEX_RADIUS, SANDWICH_HEX_HEIGHT, 6]} />
-            <meshStandardMaterial color='#000000' roughness={0.9} metalness={0} />
-          </mesh>
+          <mesh
+            rotation={[Math.PI / 2, 0, 0]}
+            geometry={sandwichHexGeometry}
+            material={sandwichBlackMaterial}
+          />
         </group>
         <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
       </group>
@@ -236,9 +270,7 @@ export function SvgIcon({
           {geometries.map((g, i) => (
             <mesh key={`f${i}`} geometry={g} material={material} position={[0, 0, SANDWICH_OFFSET + i * shapeGap]} />
           ))}
-          <mesh geometry={roundedGeo}>
-            <meshStandardMaterial color='#000000' roughness={0.9} metalness={0} />
-          </mesh>
+          <mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />
           {geometries.map((g, i) => (
             <mesh key={`b${i}`} geometry={g} material={material} position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]} />
           ))}
@@ -249,9 +281,7 @@ export function SvgIcon({
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
-        <mesh geometry={roundedGeo}>
-          <meshStandardMaterial color='#000000' roughness={0.9} metalness={0} />
-        </mesh>
+        <mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />
         <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
       </group>
     );
