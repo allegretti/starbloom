@@ -1,0 +1,139 @@
+import type { ForceLink } from '@/components/canvas/NodeAtom/useForceLayout';
+import type { TechConfig } from '@/config/techIcons';
+
+const GROUPS = ['root', 'package.json', 'devDeps', 'deps', 'npm-scripts', 'configs'];
+const SCRIPT_NAMES = new Set(['lint', 'build', 'export', 'analyze', 'start']);
+
+/** Groups whose children never inherit an icon from them. */
+export const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
+
+/** Max generations below the icon owner that still inherit (owner + 1 child). */
+export const MAX_INHERIT_DEPTH = 1;
+
+/** Build the parent→child links of the grove from the project's node map. */
+export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
+  const links: ForceLink[] = [];
+  const children = new Set<string>();
+  const names = Object.keys(techMap);
+
+  const isGroup = (n: string) => GROUPS.includes(n);
+
+  // Root → package.json and Root → Configs (package.json and Configs are siblings)
+  links.push({ source: 'root', target: 'package.json', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'root', target: 'configs', stiffness: 0.3, restLength: 8 });
+
+  // Radial from package.json: → Dev Deps, Deps, Scripts
+  links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: 8 });
+  links.push({ source: 'package.json', target: 'npm-scripts', stiffness: 0.3, restLength: 8 });
+
+  // Group @types/* under typescript
+  for (const name of names) {
+    if (name.startsWith('@types/') && techMap['typescript'] && techMap[name]) {
+      children.add(name);
+      const restLen = Math.max(0.8, techMap[name]?.scale ?? 0.5) * 4 + 2;
+      links.push({ source: 'typescript', target: name, stiffness: 0.3, restLength: restLen });
+    }
+  }
+
+  // Group children: link child → parent (prefix matching, same kind only, skip groups)
+  for (const a of names) {
+    for (const b of names) {
+      if (a === b || isGroup(a) || isGroup(b)) continue;
+      if (b.startsWith('@types/')) continue;
+      const configA = techMap[a];
+      const configB = techMap[b];
+      if (!configA || !configB) continue;
+      if (configA.kind !== configB.kind) continue;
+      if (configA.kind === 'config' || configB.kind === 'config') continue;
+      if (a.length >= 3 && b.length > a.length && b.startsWith(a)) {
+        children.add(b);
+        const restLen = Math.max(configA.scale ?? 1, configB.scale ?? 1) * 4 + 2;
+        links.push({ source: a, target: b, stiffness: 0.3, restLength: restLen });
+      }
+    }
+  }
+
+  // Link non-group, non-child nodes to their group parent
+  for (const name of names) {
+    if (isGroup(name) || children.has(name)) continue;
+    const config = techMap[name];
+    if (!config) continue;
+
+    let parent: string;
+    if (name.startsWith('script:') || SCRIPT_NAMES.has(name)) {
+      parent = 'npm-scripts';
+    } else if (config.kind === 'config') {
+      parent = 'configs';
+    } else if (config.kind === 'folder' || config.kind === 'file') {
+      // Explicit hierarchy: 'src/components' → 'src', anything else → root
+      const slash = name.lastIndexOf('/');
+      parent = slash > 0 ? name.slice(0, slash) : 'root';
+    } else if (config.kind === 'devDep') {
+      parent = 'devDeps';
+    } else {
+      parent = 'deps';
+    }
+
+    const parentConfig = techMap[parent];
+    const restLen = ((config.scale ?? 1) + (parentConfig?.scale ?? 1)) * 2 + 2;
+    links.push({ source: parent, target: name, stiffness: 0.2, restLength: restLen });
+  }
+
+  return links;
+}
+
+/** First link wins: node id → parent id. */
+export function buildParentMap(links: ForceLink[]): Map<string, string> {
+  const parentOf = new Map<string, string>();
+  for (const link of links) {
+    if (!parentOf.has(link.target)) {
+      parentOf.set(link.target, link.source);
+    }
+  }
+  return parentOf;
+}
+
+/**
+ * Icon each node renders. A node with its own icon keeps it; a node without
+ * one inherits from its parent for at most MAX_INHERIT_DEPTH generations.
+ * `file` nodes never inherit and children of INHERITANCE_BREAKERS don't either.
+ */
+export function resolveEffectiveIcons(
+  parentOf: Map<string, string>,
+  techMap: Record<string, TechConfig>,
+): Map<string, string | null> {
+  const effective = new Map<string, { icon: string | null; depth: number }>();
+
+  const resolve = (nodeId: string): { icon: string | null; depth: number } => {
+    const cached = effective.get(nodeId);
+    if (cached) return cached;
+
+    let result: { icon: string | null; depth: number };
+    const own = techMap[nodeId]?.icon ?? null;
+
+    if (techMap[nodeId]?.kind === 'file') {
+      result = { icon: null, depth: 0 };
+    } else if (own) {
+      result = { icon: own, depth: 0 };
+    } else {
+      const parentId = parentOf.get(nodeId);
+      if (!parentId || INHERITANCE_BREAKERS.has(parentId)) {
+        result = { icon: null, depth: 0 };
+      } else {
+        const parent = resolve(parentId);
+        result =
+          parent.icon && parent.depth < MAX_INHERIT_DEPTH
+            ? { icon: parent.icon, depth: parent.depth + 1 }
+            : { icon: null, depth: 0 };
+      }
+    }
+
+    effective.set(nodeId, result);
+    return result;
+  };
+
+  const icons = new Map<string, string | null>();
+  for (const id of Object.keys(techMap)) icons.set(id, resolve(id).icon);
+  return icons;
+}

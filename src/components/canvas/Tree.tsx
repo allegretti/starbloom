@@ -2,20 +2,13 @@ import * as THREE from 'three';
 import { useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useFrame, GroupProps } from '@react-three/fiber';
 
-import {
-  NodeAtom,
-  iconRegistry,
-  DefaultIcon,
-  useForceLayout,
-  useProgressiveCount,
-  ForceNodeData,
-  ForceLink,
-} from './NodeAtom';
+import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
 import { registerUnfreeze } from './physicsControl';
 import { DiffHalos } from './DiffHalos';
 import { useDiffPlayback } from './useDiffPlayback';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
+import { buildLinks, buildParentMap, resolveEffectiveIcons } from '@/lib/treeGraph';
 import type { TechConfig } from '../../config/techIcons';
 
 export interface TreeDiff {
@@ -155,88 +148,6 @@ function DynamicConnectionLine({
   );
 }
 
-function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
-  const links: ForceLink[] = [];
-  const children = new Set<string>();
-  const names = Object.keys(techMap);
-
-  const GROUPS = ['root', 'package.json', 'devDeps', 'deps', 'npm-scripts', 'configs'];
-  const isGroup = (n: string) => GROUPS.includes(n);
-
-  // Root → package.json (everything hangs off the Root group)
-  links.push({ source: 'root', target: 'package.json', stiffness: 0.3, restLength: 8 });
-
-  // Radial from package.json: → Dev Deps, Deps, Scripts, Configs
-  links.push({ source: 'package.json', target: 'devDeps', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'package.json', target: 'deps', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'package.json', target: 'npm-scripts', stiffness: 0.3, restLength: 8 });
-  links.push({ source: 'package.json', target: 'configs', stiffness: 0.3, restLength: 8 });
-
-  // Group @types/* under typescript
-  for (const name of names) {
-    if (name.startsWith('@types/') && techMap['typescript'] && techMap[name]) {
-      children.add(name);
-      const restLen = Math.max(0.8, techMap[name]?.scale ?? 0.5) * 4 + 2;
-      links.push({ source: 'typescript', target: name, stiffness: 0.3, restLength: restLen });
-    }
-  }
-
-  // Group children: link child → parent (prefix matching, same kind only, skip groups)
-  for (const a of names) {
-    for (const b of names) {
-      if (a === b || isGroup(a) || isGroup(b)) continue;
-      if (b.startsWith('@types/')) continue;
-      const configA = techMap[a];
-      const configB = techMap[b];
-      if (!configA || !configB) continue;
-      if (configA.kind !== configB.kind) continue;
-      if (configA.kind === 'config' || configB.kind === 'config') continue;
-      if (a.length >= 3 && b.length > a.length && b.startsWith(a)) {
-        children.add(b);
-        const restLen = Math.max(configA.scale ?? 1, configB.scale ?? 1) * 4 + 2;
-        links.push({ source: a, target: b, stiffness: 0.3, restLength: restLen });
-      }
-    }
-  }
-
-  // Link non-group, non-child nodes to their group parent
-  for (const name of names) {
-    if (isGroup(name) || children.has(name)) continue;
-    const config = techMap[name];
-    if (!config) continue;
-
-    let parent: string;
-    if (
-      name.startsWith('script:') ||
-      name === 'lint' ||
-      name === 'build' ||
-      name === 'export' ||
-      name === 'analyze' ||
-      name === 'start'
-    ) {
-      parent = 'npm-scripts';
-    } else if (config.kind === 'config') {
-      parent = 'configs';
-    } else if (config.kind === 'folder' || config.kind === 'file') {
-      // Explicit hierarchy: 'src/components' → 'src', anything else → root
-      const slash = name.lastIndexOf('/');
-      parent = slash > 0 ? name.slice(0, slash) : 'root';
-    } else if (config.kind === 'devDep') {
-      parent = 'devDeps';
-    } else {
-      parent = 'deps';
-    }
-
-    const parentConfig = techMap[parent];
-    const restLen = ((config.scale ?? 1) + (parentConfig?.scale ?? 1)) * 2 + 2;
-    links.push({ source: parent, target: name, stiffness: 0.2, restLength: restLen });
-  }
-
-  return links;
-}
-
-const INHERITANCE_BREAKERS = new Set(['deps', 'devDeps']);
-
 // Progressive reveal tuning: first batch appears immediately, then a new
 // batch every 300ms until all nodes are mounted (~2.7s for ~90 nodes).
 // Kind reveal priority: structural nodes (groups, packages) appear first,
@@ -258,53 +169,6 @@ const REVEAL_DELAY_MS = 300;
 // SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~1s at 60fps).
 const SETTLE_EPSILON = 0.01;
 const SETTLE_FRAMES = 60;
-
-function buildParentMap(links: ForceLink[]): Map<string, string> {
-  const parentOf = new Map<string, string>();
-  for (const link of links) {
-    if (!parentOf.has(link.target)) {
-      parentOf.set(link.target, link.source);
-    }
-  }
-  return parentOf;
-}
-
-function resolveEffectiveIcons(
-  parentOf: Map<string, string>,
-  techMap: Record<string, TechConfig>,
-): Map<string, string | null> {
-  const effective = new Map<string, string | null>();
-
-  const resolve = (nodeId: string): string | null => {
-    const cached = effective.get(nodeId);
-    if (cached !== undefined) return cached;
-
-    // Files are generic: never inherit a logo (render the default icon)
-    if (techMap[nodeId]?.kind === 'file') {
-      effective.set(nodeId, null);
-      return null;
-    }
-
-    const own = techMap[nodeId]?.icon ?? null;
-    if (own) {
-      effective.set(nodeId, own);
-      return own;
-    }
-
-    const parentId = parentOf.get(nodeId);
-    if (!parentId || INHERITANCE_BREAKERS.has(parentId)) {
-      effective.set(nodeId, null);
-      return null;
-    }
-
-    const inherited = resolve(parentId);
-    effective.set(nodeId, inherited);
-    return inherited;
-  };
-
-  for (const id of Object.keys(techMap)) resolve(id);
-  return effective;
-}
 
 export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, diff = null, ...props }: TreeProps) {
   const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
