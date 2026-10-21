@@ -6,7 +6,8 @@ import * as THREE from 'three';
 
 import Camera from './Camera';
 import { useInteractions } from '@/context/InteractionContext';
-import { unfreezePhysics, isProgrammaticCameraActive } from './physicsControl';
+import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
+import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 
@@ -17,6 +18,7 @@ interface SceneProps {
 
 const EPS_ANGLE = 0.001;
 const EPS_DISTANCE = 0.01;
+const scratchDir = new THREE.Vector3();
 
 interface ControlsSnapshot {
   azimuth: number;
@@ -51,6 +53,7 @@ export default function Scene({ children, ...props }: SceneProps) {
   if (!currentSnapshotRef.current) currentSnapshotRef.current = makeSnapshot();
   if (!prevSnapshotRef.current) prevSnapshotRef.current = makeSnapshot();
   const hasPrevRef = useRef(false);
+  const lastFitDistRef = useRef(25);
   const { markInteraction } = useInteractions();
 
   // Snapshot initial camera state once controls mount (child effects run first)
@@ -59,6 +62,71 @@ export default function Scene({ children, ...props }: SceneProps) {
     if (!controls) return;
     writeSnapshot(controls, prevSnapshotRef.current!);
     hasPrevRef.current = true;
+    window.dispatchEvent(
+      new CustomEvent('grove:cameradistance', {
+        detail: { distance: prevSnapshotRef.current!.distance },
+      }),
+    );
+  }, []);
+
+  // Listen to zoom controls dispatched from StatusBar
+  useEffect(() => {
+    const handleCameraZoom = (event: Event) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const detail = (event as CustomEvent<CameraZoomDetail>).detail;
+      if (!detail) return;
+
+      scratchDir.subVectors(controls.object.position, controls.target).normalize();
+      if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
+      const currentDist = controls.object.position.distanceTo(controls.target);
+
+      if (detail.type === 'step') {
+        const step = detail.value ?? 0;
+        const factor = step > 0 ? 0.82 : 1.22;
+        const newDist = Math.max(5, Math.min(380, currentDist * factor));
+        controls.object.position.copy(controls.target).addScaledVector(scratchDir, newDist);
+      } else if (detail.type === 'scrub') {
+        const dx = detail.value ?? 0;
+        const factor = 1 - dx * 0.008;
+        const newDist = Math.max(5, Math.min(380, currentDist * factor));
+        controls.object.position.copy(controls.target).addScaledVector(scratchDir, newDist);
+      } else if (detail.type === 'preset' && detail.value) {
+        const targetPercent = detail.value;
+        const baseDist = lastFitDistRef.current > 0 ? lastFitDistRef.current : 25;
+        const newDist = Math.max(5, Math.min(380, baseDist / (targetPercent / 100)));
+        controls.object.position.copy(controls.target).addScaledVector(scratchDir, newDist);
+      }
+
+      if (detail.type !== 'fit') {
+        setProgrammaticCamera(true);
+        try {
+          controls.update();
+          const updatedDist = controls.object.position.distanceTo(controls.target);
+          window.dispatchEvent(
+            new CustomEvent('grove:cameradistance', {
+              detail: { distance: updatedDist },
+            }),
+          );
+        } finally {
+          setProgrammaticCamera(false);
+        }
+      }
+    };
+
+    const handleMetrics = (event: Event) => {
+      const detail = (event as CustomEvent<GraphMetricsDetail>).detail;
+      if (detail?.fitDistance) {
+        lastFitDistRef.current = detail.fitDistance;
+      }
+    };
+
+    window.addEventListener('grove:camerazoom', handleCameraZoom);
+    window.addEventListener('grove:graphmetrics', handleMetrics);
+    return () => {
+      window.removeEventListener('grove:camerazoom', handleCameraZoom);
+      window.removeEventListener('grove:graphmetrics', handleMetrics);
+    };
   }, []);
 
   const handleOrbitChange = () => {
@@ -80,6 +148,11 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
       if (Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
         markInteraction('zoom');
+        window.dispatchEvent(
+          new CustomEvent('grove:cameradistance', {
+            detail: { distance: current.distance },
+          }),
+        );
       }
       if (current.target.distanceTo(prev.target) > EPS_DISTANCE) {
         markInteraction('move');

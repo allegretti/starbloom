@@ -103,15 +103,17 @@ Proved the visualization works on real projects (not just a mock).
     - **Nós Modificados (`modified`)**: Halo dourado/âmbar pulsante com anéis orbitais acelerados e badge visual de alteração (`~`).
     - **Conexões Dinâmicas**: Linhas de conexão que unem nós alterados recebem pulso ou gradiente de destaque.
 
-- [ ] **FEAT-4. Status Bar & Controle Interativo de Zoom (Footer Fixo)**:
+- [x] **FEAT-4. Status Bar & Controle Interativo de Zoom (Footer Fixo)**:
   - **Objetivo**: Fixar uma barra de status no rodapé da página (`fixed bottom`), fornecendo dados essenciais e controle granular de escala.
   - **Lado Esquerdo (Métricas do Grafo)**:
-    - Contagem dinâmica de nós renderizados (`X nós`, `Y conexões`).
-    - Status do motor de layout (Física Ativa / Congelada) e indicação de estabilização.
-  - **Lado Direito (Controle Híbrido de Zoom)**:
-    - Combo box com presets de escala: `Fit Screen`, `100%`, `125%`, `150%`, `175%`, `200%`.
-    - Interatividade de Scrubbing via Mouse: clicar e arrastar horizontalmente sobre o mostrador de zoom aumenta ou reduz o zoom suavemente com feedback visual contínuo.
-    - Alinhamento de câmera acoplado ao `Camera.tsx` e `OrbitControls`.
+    - Contagem dinâmica de nós renderizados (`X nodes`, `Y links`).
+    - Status do motor de layout (Física Ativa com pip verde pulsante vs Física Settled) e clique para re-agitar simulação (`unfreezePhysics`).
+  - **Lado Direito (Controle Híbrido de Zoom & Fit)**:
+    - Botões de passo de zoom (`-` e `+`) com atalhos de teclado (`-` e `+`).
+    - Mostrador de zoom em porcentagem com suporte a scrubbing via arrasto horizontal do mouse (`cursor: ew-resize`).
+    - Seletor rápido de presets de escala (`Fit Screen`, `50%`, `75%`, `100%`, `125%`, `150%`, `175%`, `200%`).
+    - Botão dedicado `Fit Screen` com atalho de teclado `F` e animação suave de reenquadramento via câmera/OrbitControls.
+    - Eventos CustomEvent padronizados: `grove:graphmetrics`, `grove:cameradistance`, `grove:camerazoom`, `grove:fitcamera`.
 
 ---
 

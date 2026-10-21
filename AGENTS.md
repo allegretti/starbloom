@@ -47,6 +47,8 @@ src/
 │   └── dom/
 │       ├── Layout.tsx          # forwardRef → Canvas eventSource
 │       ├── AppHeader.tsx       # persistent chrome: brand, remote chip, selectors
+│       ├── GitToolbar.tsx      # branch selector, diff selector, remote & user chip
+│       ├── StatusBar.tsx       # bottom fixed status bar: graph metrics, physics, hybrid zoom
 │       ├── RemoteChip.tsx      # remote label + ahead/behind + fetch button
 │       ├── BranchSelector.tsx  # git branch dropdown
 │       ├── DiffSelector.tsx    # base-ref dropdown + +/- counts
@@ -242,6 +244,10 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:diffresult`     | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed } \| null`        |
 | `grove:fileopen`       | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`      |
 | `grove:gitrefresh`     | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans |
+| `grove:graphmetrics`   | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
+| `grove:cameradistance` | `Scene` / `Tree` → `StatusBar`     | `{ distance }`                               |
+| `grove:camerazoom`     | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }` |
+| `grove:fitcamera`      | `StatusBar` → `Tree`               | none; resets user interaction & triggers fit |
 
 ### Git online (remote + manual fetch)
 

@@ -233,6 +233,10 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
 | `grove:fileopen` | node click → DOM | `{ path, ref }` → `FileSidebar` |
 | `grove:gitrefresh` | `RemoteChip` → `AppHeader` + `HomeTree` | none |
+| `grove:graphmetrics` | `Tree` → `StatusBar` | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
+| `grove:cameradistance` | `Scene` / `Tree` → `StatusBar` | `{ distance }` |
+| `grove:camerazoom` | `StatusBar` → `Scene` | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }` |
+| `grove:fitcamera` | `StatusBar` → `Tree` | none |
 
 The Express server binds `127.0.0.1` only: it exposes file reads and a fetch
 trigger for a local checkout.

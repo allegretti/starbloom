@@ -50,7 +50,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
         position: 'fixed',
         right: 0,
         top: '100px',
-        bottom: 0,
+        bottom: '38px',
         width: '300px',
         background: '#0a0a0f',
         color: '#e0e0e0',

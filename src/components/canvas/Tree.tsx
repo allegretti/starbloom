@@ -367,15 +367,58 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   const controls = useThree((state) => (state as { controls?: any }).controls);
   const { rotated, zoomed, moved } = useInteractions();
   const userInteractedRef = useRef(false);
-  if (rotated || zoomed || moved) {
+  const isFittingRef = useRef(false);
+  const fitDistanceRef = useRef(25);
+  const wasFrozenRef = useRef<boolean | null>(null);
+
+  if ((rotated || zoomed || moved) && !isFittingRef.current) {
     userInteractedRef.current = true;
   }
+
+  // Handle Fit Camera event dispatched from StatusBar
+  useEffect(() => {
+    const handleFitCamera = () => {
+      userInteractedRef.current = false;
+      isFittingRef.current = true;
+    };
+    window.addEventListener('grove:fitcamera', handleFitCamera);
+    return () => window.removeEventListener('grove:fitcamera', handleFitCamera);
+  }, []);
+
+  // Broadcast graph metrics when node counts change
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('grove:graphmetrics', {
+        detail: {
+          nodesCount: visibleNodes.length,
+          linksCount: visibleLinks.length,
+          isPhysicsFrozen: isFrozen(),
+          fitDistance: fitDistanceRef.current,
+        },
+      }),
+    );
+  }, [visibleNodes.length, visibleLinks.length, isFrozen]);
 
   // Auto-framing: smoothly recede camera backwards as nodes sprout and layout expands,
   // ensuring no 3D node gets clipped out of the viewport. Halts permanently if the user
   // manually rotates, zooms, or pans with controls.
   useFrame((_, delta) => {
-    if (userInteractedRef.current) return;
+    const currentFrozen = isFrozen();
+    if (currentFrozen !== wasFrozenRef.current) {
+      wasFrozenRef.current = currentFrozen;
+      window.dispatchEvent(
+        new CustomEvent('grove:graphmetrics', {
+          detail: {
+            nodesCount: visibleNodes.length,
+            linksCount: visibleLinks.length,
+            isPhysicsFrozen: currentFrozen,
+            fitDistance: fitDistanceRef.current,
+          },
+        }),
+      );
+    }
+
+    if (userInteractedRef.current && !isFittingRef.current) return;
     if (!camera || !(camera instanceof THREE.PerspectiveCamera)) return;
     if (!controls || !('target' in controls)) return;
 
@@ -472,11 +515,37 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     const desiredDistance = Math.min(280, Math.max(25, maxDistNeeded * 1.3));
     const currentDistance = camera.position.distanceTo(target);
 
-    // Smoothly dolly distance backwards if needed
+    if (Math.abs(desiredDistance - fitDistanceRef.current) > 1.5) {
+      fitDistanceRef.current = desiredDistance;
+      window.dispatchEvent(
+        new CustomEvent('grove:graphmetrics', {
+          detail: {
+            nodesCount: visibleNodes.length,
+            linksCount: visibleLinks.length,
+            isPhysicsFrozen: currentFrozen,
+            fitDistance: desiredDistance,
+          },
+        }),
+      );
+    }
+
+    // Smoothly dolly distance towards desiredDistance
     const newDistance =
-      desiredDistance > currentDistance + 0.05
-        ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 2.5))
+      isFittingRef.current || desiredDistance > currentDistance + 0.05
+        ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0))
         : currentDistance;
+
+    if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
+      isFittingRef.current = false;
+    }
+
+    if (Math.abs(newDistance - currentDistance) > 0.05) {
+      window.dispatchEvent(
+        new CustomEvent('grove:cameradistance', {
+          detail: { distance: newDistance },
+        }),
+      );
+    }
 
     scratchDir.subVectors(camera.position, target).normalize();
     if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
