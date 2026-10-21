@@ -94,6 +94,82 @@ export const ControlStatus = styled.span`
   color: rgb(161 161 170);
 `;
 
+export const RemoteLink = styled.a`
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: rgb(212 212 216);
+  text-decoration: none;
+  border-bottom: 1px dotted rgb(255 255 255 / 0.25);
+
+  &:hover {
+    color: rgb(250 250 250);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 1100px) {
+    max-width: 9rem;
+  }
+
+  @media (max-width: 780px) {
+    display: none;
+  }
+`;
+
+export const RemoteLabel = styled.span`
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: rgb(212 212 216);
+
+  @media (max-width: 1100px) {
+    max-width: 9rem;
+  }
+
+  @media (max-width: 780px) {
+    display: none;
+  }
+`;
+
+export const AheadBehind = styled.span`
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: rgb(161 161 170);
+  white-space: nowrap;
+`;
+
+export const FetchButton = styled.button`
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  color: rgb(250 250 250);
+  background-color: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: rgb(255 255 255 / 0.16);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 1px;
+  }
+`;
+
 export const DiffBadge = styled.span<{ $tone: 'added' | 'removed' }>`
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;

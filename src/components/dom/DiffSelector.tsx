@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect, DiffBadge } from './AppHeader.style';
+import type { BranchLists } from '../../../server/git.mjs';
 
 interface DiffResultDetail {
   baseRef: string;
@@ -8,39 +9,23 @@ interface DiffResultDetail {
   removed: number;
 }
 
+interface DiffSelectorProps {
+  branches: BranchLists | null;
+}
+
 /**
  * "Compare with…" control.
  *
  * Owns only the base-ref selection: it emits `grove:diffbasechange` and the
  * tree computes the diff. The counts come back via `grove:diffresult`, so the
- * DOM never scans the project twice.
+ * DOM never scans the project twice. The branch lists are owned by the header.
  */
-export function DiffSelector() {
+export function DiffSelector({ branches }: DiffSelectorProps) {
   const router = useRouter();
   const currentRef = (router.query['ref'] as string | undefined) || 'HEAD';
 
   const [base, setBase] = useState('');
-  const [branches, setBranches] = useState<string[]>([]);
   const [result, setResult] = useState<DiffResultDetail | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/git/branches')
-      .then((res) => {
-        if (!res.ok) throw new Error('Branches failed: ' + res.status);
-        return res.json();
-      })
-      .then((data) => {
-        if (cancelled) return;
-        setBranches(['HEAD', ...(data.local as string[]), ...(data.remote as string[])]);
-      })
-      .catch(() => {
-        // No git available: leave the selector disabled.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const onBranchChange = () => {
@@ -66,19 +51,37 @@ export function DiffSelector() {
     window.dispatchEvent(new CustomEvent('grove:diffbasechange', { detail: { base: value || null } }));
   };
 
-  const options = Array.from(new Set(branches.filter((branch) => branch !== currentRef)));
+  // Comparing a ref with itself is meaningless, so it is left out.
+  const local = (branches?.local ?? []).filter((branch) => branch !== currentRef);
+  const remote = (branches?.remote ?? []).filter((branch) => branch !== currentRef);
+  const offersHead = currentRef !== 'HEAD';
+  const empty = !offersHead && local.length === 0 && remote.length === 0;
 
   return (
     <>
       <ControlGroup>
         <ControlLabel htmlFor='diff-select'>Diff</ControlLabel>
-        <ControlSelect id='diff-select' value={base} onChange={handleChange} disabled={options.length === 0}>
+        <ControlSelect id='diff-select' value={base} onChange={handleChange} disabled={empty}>
           <option value=''>off</option>
-          {options.map((branch) => (
-            <option key={branch} value={branch}>
-              {branch}
-            </option>
-          ))}
+          {offersHead && <option value='HEAD'>HEAD</option>}
+          {local.length > 0 && (
+            <optgroup label='local'>
+              {local.map((branch) => (
+                <option key={branch} value={branch}>
+                  {branch}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {remote.length > 0 && (
+            <optgroup label='remote'>
+              {remote.map((branch) => (
+                <option key={branch} value={branch}>
+                  {branch}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </ControlSelect>
       </ControlGroup>
 

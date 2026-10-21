@@ -49,7 +49,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
       style={{
         position: 'fixed',
         right: 0,
-        top: 0,
+        top: '56px',
         bottom: 0,
         width: '300px',
         background: '#0a0a0f',
@@ -58,7 +58,9 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
         padding: '20px',
         borderLeft: '1px solid #2a2a3a',
         overflow: 'auto',
-        zIndex: 100,
+        // Below the header (z-index 100) and below its 56px, so the branch,
+        // diff and fetch controls stay clickable while a file is open.
+        zIndex: 90,
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>

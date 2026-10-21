@@ -1,56 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect, ControlStatus } from './AppHeader.style';
+import type { BranchLists } from '../../../server/git.mjs';
 
 interface BranchSelectorProps {
+  branches: BranchLists | null;
+  offline?: boolean;
   defaultRef?: string;
 }
 
 /**
  * Persistent git ref selector.
  *
- * It owns ONLY the ref selection: the tree is the single owner of the scan
- * fetch (`grove:branchchange` carries just `{ ref }`). Previously both this
- * component and the tree fetched the scan, doubling every branch switch.
+ * It owns ONLY the ref selection: the header fetches the branch lists once and
+ * the tree is the single owner of the scan fetch (`grove:branchchange` carries
+ * just `{ ref }`).
  */
-export function BranchSelector({ defaultRef }: BranchSelectorProps = {}) {
+export function BranchSelector({ branches, offline = false, defaultRef }: BranchSelectorProps) {
   const router = useRouter();
   const queryRef = router.query['ref'] as string | undefined;
 
   const [ref, setRef] = useState<string>(() => defaultRef ?? (queryRef && queryRef !== 'HEAD' ? queryRef : 'HEAD'));
-  const [error, setError] = useState<string | null>(null);
-  const [branches, setBranches] = useState<{ value: string; label: string }[]>([
-    { value: 'HEAD', label: 'HEAD (current project)' },
-  ]);
 
   // Keep the select in sync with deep links (`?ref=<branch>`).
   useEffect(() => {
     if (queryRef) setRef(queryRef);
   }, [queryRef]);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/git/branches')
-      .then((res) => {
-        if (!res.ok) throw new Error('Branches failed: ' + res.status);
-        return res.json();
-      })
-      .then((result) => {
-        if (cancelled) return;
-        setBranches([
-          { value: 'HEAD', label: 'HEAD (current project)' },
-          ...result.local.map((b: string) => ({ value: b, label: b })),
-          ...result.remote.map((b: string) => ({ value: b, label: b })),
-        ]);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-        console.error('Failed to fetch branches:', err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const options = [
+    { value: 'HEAD', label: 'HEAD (current project)' },
+    ...(branches?.local ?? []).map((branch) => ({ value: branch, label: branch })),
+    ...(branches?.remote ?? []).map((branch) => ({ value: branch, label: branch })),
+  ];
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newRef = e.target.value;
@@ -64,13 +45,15 @@ export function BranchSelector({ defaultRef }: BranchSelectorProps = {}) {
     <ControlGroup>
       <ControlLabel htmlFor='branch-select'>Branch</ControlLabel>
       <ControlSelect id='branch-select' value={ref} onChange={handleChange}>
-        {branches.map((b) => (
-          <option key={b.value} value={b.value}>
-            {b.label}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </ControlSelect>
-      {error && <ControlStatus title={error}>offline</ControlStatus>}
+      {offline && <ControlStatus title='the git backend is not reachable'>offline</ControlStatus>}
     </ControlGroup>
   );
 }
+
+export default BranchSelector;
