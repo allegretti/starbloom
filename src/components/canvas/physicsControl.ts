@@ -26,4 +26,3 @@ export function setProgrammaticCamera(val: boolean): void {
 export function isProgrammaticCameraActive(): boolean {
   return programmaticCamera;
 }
-

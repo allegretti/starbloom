@@ -66,20 +66,22 @@ export default function Scene({ children, ...props }: SceneProps) {
     if (!controls) return;
 
     // Wake the force layout if it auto-froze while settled
-    unfreezePhysics();
+    if (!isProgrammaticCameraActive()) {
+      unfreezePhysics();
+    }
 
     const prev = prevSnapshotRef.current!;
     const current = currentSnapshotRef.current!;
     writeSnapshot(controls, current);
 
-    if (hasPrevRef.current) {
+    if (hasPrevRef.current && !isProgrammaticCameraActive()) {
       if (Math.abs(current.azimuth - prev.azimuth) > EPS_ANGLE || Math.abs(current.polar - prev.polar) > EPS_ANGLE) {
         markInteraction('rotate');
       }
-      if (!isProgrammaticCameraActive() && Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
+      if (Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
         markInteraction('zoom');
       }
-      if (!isProgrammaticCameraActive() && current.target.distanceTo(prev.target) > EPS_DISTANCE) {
+      if (current.target.distanceTo(prev.target) > EPS_DISTANCE) {
         markInteraction('move');
       }
     }

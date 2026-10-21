@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  registerUnfreeze,
-  unfreezePhysics,
-  setProgrammaticCamera,
-  isProgrammaticCameraActive,
-} from './physicsControl';
+import { registerUnfreeze, unfreezePhysics, setProgrammaticCamera, isProgrammaticCameraActive } from './physicsControl';
 
 describe('physicsControl', () => {
   it('registers and unregisters unfreeze callbacks', () => {

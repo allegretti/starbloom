@@ -9,7 +9,7 @@ import { DiffHalos } from './DiffHalos';
 import { useDiffPlayback } from './useDiffPlayback';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
-import { buildLinks, buildParentMap, resolveEffectiveIcons } from '@/lib/treeGraph';
+import { buildLinks, buildParentMap, resolveEffectiveIcons } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 
 export interface TreeDiff {
@@ -30,7 +30,6 @@ interface TreeProps extends GroupProps {
 }
 
 const EMPTY_IDS: string[] = [];
-const scratchTarget = new THREE.Vector3();
 const scratchDir = new THREE.Vector3();
 
 function PhysicsNode({
@@ -362,6 +361,7 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
   useFrame((_, delta) => {
     if (userInteractedRef.current) return;
     if (!camera || !(camera instanceof THREE.PerspectiveCamera)) return;
+    if (!controls || !('target' in controls)) return;
 
     const vFovRad = (camera.fov * Math.PI) / 180;
     const tanHalfVFov = Math.tan(vFovRad / 2);
@@ -369,10 +369,17 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     const tanHalfHFov = tanHalfVFov * aspect;
 
     const activeNodes = revealedIds ? visibleNodes : renderNodes;
+    if (activeNodes.length === 0) return;
+
+    const s = scale ?? 0.5;
+    const py = positionY ?? -4;
+
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
 
     for (let i = 0; i < activeNodes.length; i++) {
       const node = activeNodes[i];
@@ -380,13 +387,16 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
       const pos = positions.get(node.id);
       if (!pos) continue;
 
-      const wx = pos.x * (scale ?? 1);
-      const wy = (positionY ?? 0) + pos.y * (scale ?? 1);
+      const wx = pos.x * s;
+      const wy = py + pos.y * s;
+      const wz = (pos.z ?? 0) * s;
 
       if (wx < minX) minX = wx;
       if (wx > maxX) maxX = wx;
       if (wy < minY) minY = wy;
       if (wy > maxY) maxY = wy;
+      if (wz < minZ) minZ = wz;
+      if (wz > maxZ) maxZ = wz;
     }
 
     if (minX === Infinity) return;
@@ -394,38 +404,75 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
     // Geometric center of the active grove in world space
     const centerWorldX = (minX + maxX) / 2;
     const centerWorldY = (minY + maxY) / 2;
+    const centerWorldZ = (minZ + maxZ) / 2;
 
-    const target = (controls && 'target' in controls ? (controls.target as THREE.Vector3) : null) ?? scratchTarget.set(0, 0, 0);
+    const target = controls.target as THREE.Vector3;
 
-    // Smoothly center the camera target onto the nodes' geometric center
-    target.x = THREE.MathUtils.lerp(target.x, centerWorldX, Math.min(1, delta * 2.0));
-    target.y = THREE.MathUtils.lerp(target.y, centerWorldY, Math.min(1, delta * 2.0));
+    // Pan camera: move target and camera eye position together to prevent camera tilt/rotation
+    const lerpSpeed = Math.min(1, delta * 2.5);
+    const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
+    const nextTargetY = THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
+    const nextTargetZ = THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
 
-    // Calculate distance required from the center to comfortably fit all nodes
-    const halfSpanX = (maxX - minX) / 2;
-    const halfSpanY = (maxY - minY) / 2;
-    const atomPadding = 3.5;
+    const deltaX = nextTargetX - target.x;
+    const deltaY = nextTargetY - target.y;
+    const deltaZ = nextTargetZ - target.z;
 
-    const distX = (halfSpanX + atomPadding) / tanHalfHFov;
-    const distY = (halfSpanY + atomPadding) / tanHalfVFov;
-    const maxDistNeeded = Math.max(25, distX, distY);
-    const desiredDistance = Math.min(85, maxDistNeeded * 1.18);
+    target.x = nextTargetX;
+    target.y = nextTargetY;
+    target.z = nextTargetZ;
 
+    camera.position.x += deltaX;
+    camera.position.y += deltaY;
+    camera.position.z += deltaZ;
+
+    // Calculate distance required from the center to comfortably fit all nodes,
+    // accounting for orbital rings, text label plates, and depth variations.
+    const atomPadding = 4.5;
+    let maxDistNeeded = 25;
+
+    for (let i = 0; i < activeNodes.length; i++) {
+      const node = activeNodes[i];
+      if (!node) continue;
+      const pos = positions.get(node.id);
+      if (!pos) continue;
+
+      const wx = pos.x * s;
+      const wy = py + pos.y * s;
+      const wz = (pos.z ?? 0) * s;
+
+      const dx = Math.abs(wx - centerWorldX) + atomPadding;
+      const dy = Math.abs(wy - centerWorldY) + atomPadding;
+      const dz = wz - centerWorldZ;
+
+      const distX = dx / tanHalfHFov + dz;
+      const distY = dy / tanHalfVFov + dz;
+
+      if (distX > maxDistNeeded) maxDistNeeded = distX;
+      if (distY > maxDistNeeded) maxDistNeeded = distY;
+    }
+
+    // Add 25% safety margin for comfortable framing and UI breathing room
+    const desiredDistance = Math.min(110, Math.max(25, maxDistNeeded * 1.25));
     const currentDistance = camera.position.distanceTo(target);
 
-    // Smoothly dolly distance backwards if needed, or maintain distance
-    const newDistance = desiredDistance > currentDistance + 0.05
-      ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 2.5))
-      : currentDistance;
+    // Smoothly dolly distance backwards if needed
+    const newDistance =
+      desiredDistance > currentDistance + 0.05
+        ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 2.5))
+        : currentDistance;
 
     scratchDir.subVectors(camera.position, target).normalize();
     if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
     camera.position.copy(target).addScaledVector(scratchDir, newDistance);
 
-    if (controls && typeof controls.update === 'function') {
+    if (typeof controls.update === 'function') {
       setProgrammaticCamera(true);
-      controls.update();
-      setProgrammaticCamera(false);
+      try {
+        controls.update();
+      } finally {
+        setProgrammaticCamera(false);
+      }
     }
   });
 
