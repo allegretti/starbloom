@@ -163,6 +163,7 @@ calls compared by `src/lib/gitDiff.ts`.
 | Canvas not receiving events | Check the `eventSource` ref on `Layout` and `pointer-events-none` on `Scene` |
 | Text not facing camera | Wrap `<Text>` in `<Billboard>` |
 | File sidebar shows JSON | `/api/git/show` returns `{ content }` JSON — parse with `res.json()` |
+| API route 500s with `__webpack_modules__[moduleId] is not a function` or `Cannot find module './undefined'` after adding a file under `server/` | Stale dev server: stop it and run `yarn dev` again (the `/api/git/*` routes `import` those `.mjs` files, and HMR does not rewire them) |
 
 ---
 
