@@ -17,6 +17,23 @@ export interface BranchLists {
   remote: string[];
 }
 
+export interface RemoteInfo {
+  name: string;
+  /** Display label: host/path for a network remote, the remote name otherwise. */
+  label: string;
+  webUrl: string | null;
+}
+
+export interface AheadBehind {
+  ahead: number;
+  behind: number;
+  available: boolean;
+}
+
+export interface GitStatus extends AheadBehind {
+  remote: RemoteInfo | null;
+}
+
 export declare const DEFAULT_TIMEOUT_MS: number;
 
 export declare function isSafeRef(ref: unknown): boolean;
@@ -29,3 +46,6 @@ export declare function gitOrNull(
   options?: RunGitOptions,
 ): Promise<string | null>;
 export declare function listBranches(repoPath: string): Promise<BranchLists>;
+export declare function readRemote(repoPath: string): Promise<RemoteInfo | null>;
+export declare function readAheadBehind(repoPath: string): Promise<AheadBehind>;
+export declare function readStatus(repoPath: string): Promise<GitStatus>;

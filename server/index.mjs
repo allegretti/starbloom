@@ -8,7 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
-import { GitError, isSafePath, isSafeRef, listBranches, runGit } from './git.mjs';
+import { GitError, isSafePath, isSafeRef, listBranches, readStatus, runGit } from './git.mjs';
 import simpleGit from 'simple-git';
 import { fileURLToPath as fileURLToPath_ } from 'node:url';
 
@@ -85,6 +85,17 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
       res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to get branches', code });
+    }
+  });
+
+  // GET /api/git/status - configured remote and ahead/behind of HEAD
+  app.get('/api/git/status', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      res.json(await readStatus(absProjectPath));
+    } catch (err) {
+      const code = err instanceof GitError ? err.code : 'GIT';
+      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read repo status', code });
     }
   });
 

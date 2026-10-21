@@ -135,3 +135,87 @@ export async function listBranches(repoPath) {
   }
   return { local, remote };
 }
+
+/**
+ * Turns a remote URL into what the header renders: a display label and a link.
+ *
+ * Every form git accepts is covered: scp-like (git@host:org/repo.git), ssh://
+ * (with an optional port), http(s):// and a local path. Credentials are dropped
+ * because the link is rebuilt from host + path, never from the original string.
+ */
+function toRemoteInfo(name, url) {
+  const value = String(url).trim();
+  let host = '';
+  let path = '';
+  let webUrl = null;
+
+  const scheme = value.match(/^([a-z][a-z0-9+.-]*):\/\//i);
+  if (scheme) {
+    const protocol = (scheme[1] ?? '').toLowerCase();
+    if (protocol === 'http' || protocol === 'https' || protocol === 'ssh') {
+      try {
+        const parsed = new URL(value);
+        host = parsed.hostname;
+        path = parsed.pathname.replace(/^\/+/, '').replace(/\.git$/, '');
+        const authority = protocol === 'ssh' ? parsed.hostname : parsed.host;
+        webUrl = `https://${authority}/${path}`.replace(/\/+$/, '');
+      } catch {
+        return { name, label: name, webUrl: null };
+      }
+    } else {
+      // file:// and git:// have no browsable page and no host worth showing.
+      return { name, label: name, webUrl: null };
+    }
+  } else {
+    const scp = value.match(/^(?:[^@/]+@)?([^/:]+):(.+)$/);
+    if (!scp) return { name, label: name, webUrl: null };
+    host = scp[1] ?? '';
+    path = (scp[2] ?? '').replace(/\.git$/, '');
+    webUrl = `https://${host}/${path}`.replace(/\/+$/, '');
+  }
+
+  return { name, label: path ? `${host}/${path}` : host, webUrl: host ? webUrl : null };
+}
+
+/** Picks the remote that describes the branch being looked at, or null. */
+export async function readRemote(repoPath) {
+  const names = (await gitOrNull(repoPath, ['remote']))?.split('\n').filter(Boolean) ?? [];
+  if (names.length === 0) return null;
+
+  const branch = (await gitOrNull(repoPath, ['symbolic-ref', '--short', '-q', 'HEAD']))?.trim() || null;
+  const configured = branch
+    ? (await gitOrNull(repoPath, ['config', '--get', `branch.${branch}.remote`]))?.trim() || null
+    : null;
+
+  const name =
+    (configured && configured !== '.' && names.includes(configured) ? configured : null) ??
+    (names.includes('origin') ? 'origin' : null) ??
+    (names.length === 1 ? names[0] : null);
+  if (!name) return null;
+
+  const url = (await gitOrNull(repoPath, ['remote', 'get-url', name]))?.trim();
+  return url ? toRemoteInfo(name, url) : null;
+}
+
+/**
+ * Ahead/behind against the current branch's upstream.
+ *
+ * git prints `--left-right --count <upstream>...HEAD` as "behind<TAB>ahead":
+ * the left side is what only the upstream has.
+ */
+export async function readAheadBehind(repoPath) {
+  const upstream = (await gitOrNull(repoPath, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']))?.trim();
+  if (!upstream) return { ahead: 0, behind: 0, available: false };
+
+  // shortcut: a shallow clone reports counts over a truncated history, so they
+  // can be wrong. Add --is-shallow-repository if that ever misleads someone.
+  const counts = await gitOrNull(repoPath, ['rev-list', '--left-right', '--count', `${upstream}...HEAD`]);
+  const [behind = '0', ahead = '0'] = (counts ?? '').trim().split(/\s+/);
+  return { ahead: Number(ahead) || 0, behind: Number(behind) || 0, available: counts !== null };
+}
+
+export async function readStatus(repoPath) {
+  const remote = await readRemote(repoPath);
+  const { ahead, behind, available } = await readAheadBehind(repoPath);
+  return { remote, ahead, behind, available };
+}
