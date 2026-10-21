@@ -171,14 +171,19 @@ These come from a real profiling session; breaking them regresses FPS hard:
 2. **Reuse scratch objects** (module-level or `useRef`) instead of `.clone()` /
    `new` per frame — vector, quaternion, matrix.
 3. **Share materials/geometries** by color/asset key. `icons/materials/factory.ts`
-   caches by color theme; `SvgIcon` caches extruded geometry by `svgPath|shapeGap`.
+   caches by color theme; `SvgIcon` caches extruded geometry by `svgPath|shapeGap`
+   and materials by `theme.primary`, sharing sandwich backings; `PackageJsonIcon`
+   and `CrateStackIcon` use module-level singletons.
    Exception: a node taking part in a diff clones its plate material, because it
    needs a private `opacity` (shared plates made unrelated atoms fade).
 4. **Skip work when frozen.** `useForceLayout().isFrozen()` gates the layout, the
    node transforms, the connection-line updates and the diff halos.
 5. **Keep diff visuals instanced.** `DiffHalos` draws every highlighted node with
    two `InstancedMesh`es; one mesh per node would add a draw call each.
-6. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
+6. **Keep shadow maps disabled.** Three.js shadow maps (`shadows` on `Canvas`) add
+   render loop and shader pass overhead; the grove uses ambient, point and directional
+   lights without shadow projection, so shadow mapping is off.
+7. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
    `<Billboard>`, `<Line>`) where the JSX namespace is missing.
 
 ---

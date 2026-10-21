@@ -21,7 +21,10 @@
 - **DOM component unit tests**: `DiffSelector`, `BranchSelector` in `src/components/dom/Selectors.test.tsx`; `RemoteChip`, `FileSidebar` in `src/components/dom/RemoteAndFile.test.tsx`.
 - **Bug 3 (Plate badges)**: Badge icon moved into each camera-facing `Plate` billboard at the label's top-right corner; toggled with plate visibility. Removed `badgePosition`, kept `badgeScale`. R3F unit tests in `Plate.test.tsx` and `NodeAtom.test.tsx`.
 - **Instanced DiffHalos tests**: Verified core + outer ring instances, cap at 256, matrix updates in `DiffHalos.test.tsx`.
-- **Extracted pure helpers**: `selectCloserPlate` extracted from `usePlateVisibility` with hysteresis tests; `buildRootTreeFromGitFiles` exported from `scripts/scanProject.mjs`.
+- **3D Performance Optimizations**:
+  - `SvgIcon`: Module-level material cache keyed by `theme.primary` (`getSvgMaterial`), preallocated and shared sandwich backing geometries (`sandwichCircleGeometry`, `sandwichBoxGeometry`, `sandwichHexGeometry`, `sandwichRoundedGeometry`) and `sandwichBlackMaterial`. Unit tested in `src/components/canvas/NodeAtom/icons/SvgIcon.test.tsx`.
+  - `Scene`: Removed unused `shadows` prop from `<Canvas>`, turning off shadow map render passes and shader overhead.
+  - `PackageJsonIcon` & `CrateStackIcon`: Hoisted all geometries and materials to module-level singletons; removed redundant `castShadow` and `receiveShadow` attributes.
 
 ## Verification Status
 
@@ -30,7 +33,7 @@ All checks passing:
 ```bash
 yarn eslint         # next lint --fix --dir src -> 0 errors, 0 warnings
 yarn tsc --noEmit   # TypeScript strict check passes
-yarn test           # 14 test files, 82 passed
+yarn test           # 15 test files, 85 passed
 yarn build          # production Next.js build succeeds
 ```
 
@@ -39,5 +42,5 @@ yarn build          # production Next.js build succeeds
 All remaining work is documented in `ROADMAP.md` and `AGENTS.md`:
 
 - Naming consistency across CLI and README.
-- 3D performance enhancements (`SvgIcon` per-instance materials, `Plate` troika text, `Scene` shadows).
+- `Plate` troika text evaluation.
 - Phase 2/3/4 roadmap milestones (version diff, commit timeline, video export, library packaging).
