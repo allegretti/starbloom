@@ -39,6 +39,8 @@ export const CONFIG_FILE_PATTERNS = [
   // Framework config
   'next.config.js',
   'next.config.mjs',
+  'next-env.d.ts',
+  '.next-env.d.ts',
   'sandbox.config.json',
 
   // Bundlers & build tools
@@ -75,6 +77,50 @@ export const CONFIG_FILE_PATTERNS = [
   'netlify.toml',
 ];
 
+// Curated keywords for technologies that can appear in root config files.
+export const KNOWN_TECH_KEYWORDS = {
+  next: { icon: 'next', color: '#FFFFFF', textBgColor: '#333333' },
+  react: { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3' },
+  typescript: { icon: 'typescript', color: '#3178C6', textBgColor: '#245A94' },
+  ts: { icon: 'typescript', color: '#3178C6', textBgColor: '#245A94' },
+  javascript: { icon: 'javascript', color: '#F7DF1E', textBgColor: '#B8A103' },
+  js: { icon: 'javascript', color: '#F7DF1E', textBgColor: '#B8A103' },
+  eslint: { icon: 'eslint', color: '#4B32C3', textBgColor: '#3A2699' },
+  prettier: { icon: 'prettier', color: '#F7B93E', textBgColor: '#B8860B' },
+  jest: { icon: 'jest', color: '#99425B', textBgColor: '#7A2F45' },
+  vitest: { icon: null, color: '#FCC72B', textBgColor: '#C4971A' },
+  three: { icon: 'three', color: '#049EF4', textBgColor: '#1B6CA8' },
+  styled: { icon: 'styled', color: '#DB7093', textBgColor: '#B05070' },
+  tailwind: { icon: null, color: '#38B2AC', textBgColor: '#2C8A85' },
+  postcss: { icon: null, color: '#DD3A0A', textBgColor: '#B32E08' },
+  babel: { icon: null, color: '#F9DC3E', textBgColor: '#C2AA22' },
+  vite: { icon: null, color: '#BD34FE', textBgColor: '#7B22A8' },
+  webpack: { icon: null, color: '#8DD6F9', textBgColor: '#2979B9' },
+  turbo: { icon: null, color: '#0070F3', textBgColor: '#0051B3' },
+};
+
+/**
+ * Checks if a filename matches a known technology keyword (e.g. 'next-env.d.ts' or '.eslintrc').
+ */
+export function matchKnownTech(name) {
+  const clean = name.startsWith('.') ? name.slice(1) : name;
+  const lower = clean.toLowerCase();
+  const tokens = lower.split(/[-_.]/);
+  const firstToken = tokens[0] ?? '';
+
+  if (firstToken && KNOWN_TECH_KEYWORDS[firstToken]) {
+    return KNOWN_TECH_KEYWORDS[firstToken];
+  }
+
+  for (const [key, tech] of Object.entries(KNOWN_TECH_KEYWORDS)) {
+    if (firstToken.startsWith(key)) {
+      return tech;
+    }
+  }
+
+  return null;
+}
+
 // Main tech icon for config files that have a dedicated logo.
 // These nodes render the tech icon as main + the gear ('configs') as badge.
 export const CONFIG_TECH_ICONS = {
@@ -97,6 +143,8 @@ export const CONFIG_TECH_ICONS = {
   // Next.js
   'next.config.js': 'next',
   'next.config.mjs': 'next',
+  'next-env.d.ts': 'next',
+  '.next-env.d.ts': 'next',
 
   // Jest
   'jest.config.js': 'jest',
@@ -104,7 +152,7 @@ export const CONFIG_TECH_ICONS = {
 };
 
 export function techIconFor(pattern) {
-  return CONFIG_TECH_ICONS[pattern] ?? null;
+  return CONFIG_TECH_ICONS[pattern] ?? matchKnownTech(pattern)?.icon ?? null;
 }
 
 const DEFAULT_COLOR = '#9AA7B8';
@@ -121,6 +169,8 @@ export const CONFIG_FILE_COLORS = {
   '.prettierignore': ['#F7B93E', '#B8860B'],
   'next.config.js': ['#FFFFFF', '#333333'],
   'next.config.mjs': ['#FFFFFF', '#333333'],
+  'next-env.d.ts': ['#FFFFFF', '#333333'],
+  '.next-env.d.ts': ['#FFFFFF', '#333333'],
   'tsconfig.json': ['#3178C6', '#245A94'],
   'jsconfig.json': ['#3178C6', '#245A94'],
   '.gitignore': ['#F05033', '#C4402A'],
@@ -140,6 +190,21 @@ export const CONFIG_FILE_COLORS = {
 };
 
 export function colorsFor(pattern) {
-  const [color, textBgColor] = CONFIG_FILE_COLORS[pattern] ?? [DEFAULT_COLOR, DEFAULT_TEXT_BG];
-  return { color, textBgColor };
+  if (CONFIG_FILE_COLORS[pattern]) {
+    const [color, textBgColor] = CONFIG_FILE_COLORS[pattern];
+    return { color, textBgColor };
+  }
+  const tech = matchKnownTech(pattern);
+  if (tech) {
+    return { color: tech.color, textBgColor: tech.textBgColor };
+  }
+  return { color: DEFAULT_COLOR, textBgColor: DEFAULT_TEXT_BG };
+}
+
+/**
+ * Returns true if a file should be treated as a config under the Configs group.
+ */
+export function isConfigFile(name) {
+  if (CONFIG_FILE_PATTERNS.includes(name)) return true;
+  return Boolean(matchKnownTech(name));
 }

@@ -85,6 +85,8 @@ describe('buildLinks', () => {
       '.nvmrc': node('config'),
       '.node-version': node('config'),
       '.tool-versions': node('config'),
+      'next-env.d.ts': node('config'),
+      '.next-env.d.ts': node('config'),
       'README.md': node('file'),
       LICENSE: node('file'),
     });
@@ -95,6 +97,8 @@ describe('buildLinks', () => {
     expect(p.get('.nvmrc')).toBe('configs');
     expect(p.get('.node-version')).toBe('configs');
     expect(p.get('.tool-versions')).toBe('configs');
+    expect(p.get('next-env.d.ts')).toBe('configs');
+    expect(p.get('.next-env.d.ts')).toBe('configs');
     expect(p.get('README.md')).toBe('root');
     expect(p.get('LICENSE')).toBe('root');
   });

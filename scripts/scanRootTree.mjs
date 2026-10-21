@@ -6,7 +6,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE_PATTERNS, LOCKFILE_PATTERNS, colorsFor } from './configFilePatterns.mjs';
+import { CONFIG_FILE_PATTERNS, LOCKFILE_PATTERNS, colorsFor, isConfigFile } from './configFilePatterns.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 export const ROOT_GROUP = {
@@ -83,7 +83,13 @@ export function scanRootTree(rootDir) {
   const looseFiles = entries
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
-    .filter((name) => !isIgnoredPath(name, ignorePatterns) && !EXCLUDED_FILES.has(name) && !CONFIG_PATTERNS.has(name));
+    .filter(
+      (name) =>
+        !isIgnoredPath(name, ignorePatterns) &&
+        !EXCLUDED_FILES.has(name) &&
+        !CONFIG_PATTERNS.has(name) &&
+        !isConfigFile(name),
+    );
 
   const LOCKFILES = new Set(LOCKFILE_PATTERNS);
 
@@ -98,6 +104,9 @@ export function scanRootTree(rootDir) {
         kind: 'file',
         scale: 0.6,
       });
+    } else if (name.startsWith('.')) {
+      // Rule: Unrecognized dotfiles (.something) are hidden!
+      continue;
     } else {
       nodes.set(name, { ...FILE, label: name, kind: 'file', scale: 0.5 });
     }

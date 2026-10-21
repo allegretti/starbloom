@@ -42,6 +42,8 @@ const CONFIG_TECH_ICONS: Record<string, string> = {
   '.prettierignore': 'prettier',
   'next.config.js': 'next',
   'next.config.mjs': 'next',
+  'next-env.d.ts': 'next',
+  '.next-env.d.ts': 'next',
   'tsconfig.json': 'typescript',
   'jsconfig.json': 'typescript',
 };
@@ -57,6 +59,8 @@ const CONFIG_FILE_COLORS: Record<string, [string, string]> = {
   '.prettierignore': ['#F7B93E', '#B8860B'],
   'next.config.js': ['#FFFFFF', '#333333'],
   'next.config.mjs': ['#FFFFFF', '#333333'],
+  'next-env.d.ts': ['#FFFFFF', '#333333'],
+  '.next-env.d.ts': ['#FFFFFF', '#333333'],
   'tsconfig.json': ['#3178C6', '#245A94'],
   'jsconfig.json': ['#3178C6', '#245A94'],
   '.gitignore': ['#F05033', '#C4402A'],
@@ -98,6 +102,8 @@ const CONFIG_FILE_PATTERNS = new Set([
   '.editorconfig',
   'next.config.js',
   'next.config.mjs',
+  'next-env.d.ts',
+  '.next-env.d.ts',
   'sandbox.config.json',
   'turbo.json',
   'jest.config.js',
@@ -121,6 +127,46 @@ const CONFIG_FILE_PATTERNS = new Set([
   'vercel.json',
   'netlify.toml',
 ]);
+
+const KNOWN_TECH_KEYWORDS: Record<string, { icon: string | null; colors: [string, string] }> = {
+  next: { icon: 'next', colors: ['#FFFFFF', '#333333'] },
+  react: { icon: 'react', colors: ['#1B84C4', '#2196F3'] },
+  typescript: { icon: 'typescript', colors: ['#3178C6', '#245A94'] },
+  ts: { icon: 'typescript', colors: ['#3178C6', '#245A94'] },
+  javascript: { icon: 'javascript', colors: ['#F7DF1E', '#B8A103'] },
+  js: { icon: 'javascript', colors: ['#F7DF1E', '#B8A103'] },
+  eslint: { icon: 'eslint', colors: ['#4B32C3', '#3A2699'] },
+  prettier: { icon: 'prettier', colors: ['#F7B93E', '#B8860B'] },
+  jest: { icon: 'jest', colors: ['#99425B', '#7A2F45'] },
+  vitest: { icon: null, colors: ['#FCC72B', '#C4971A'] },
+  three: { icon: 'three', colors: ['#049EF4', '#1B6CA8'] },
+  styled: { icon: 'styled', colors: ['#DB7093', '#B05070'] },
+  tailwind: { icon: null, colors: ['#38B2AC', '#2C8A85'] },
+  postcss: { icon: null, colors: ['#DD3A0A', '#B32E08'] },
+  babel: { icon: null, colors: ['#F9DC3E', '#C2AA22'] },
+  vite: { icon: null, colors: ['#BD34FE', '#7B22A8'] },
+  webpack: { icon: null, colors: ['#8DD6F9', '#2979B9'] },
+  turbo: { icon: null, colors: ['#0070F3', '#0051B3'] },
+};
+
+function matchKnownTech(name: string): { icon: string | null; colors: [string, string] } | null {
+  const clean = name.startsWith('.') ? name.slice(1) : name;
+  const lower = clean.toLowerCase();
+  const tokens = lower.split(/[-_.]/);
+  const firstToken = tokens[0] ?? '';
+
+  if (firstToken && KNOWN_TECH_KEYWORDS[firstToken]) {
+    return KNOWN_TECH_KEYWORDS[firstToken]!;
+  }
+
+  for (const [key, tech] of Object.entries(KNOWN_TECH_KEYWORDS)) {
+    if (firstToken.startsWith(key)) {
+      return tech;
+    }
+  }
+
+  return null;
+}
 
 const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
 
@@ -271,9 +317,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             kind: 'file',
             scale: 0.6,
           };
-        } else if (CONFIG_FILE_PATTERNS.has(file)) {
-          const techIcon = CONFIG_TECH_ICONS[file] ?? null;
-          const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? ['#9AA7B8', '#6E7A8A'];
+        } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file)) {
+          const tech = matchKnownTech(file);
+          const techIcon = CONFIG_TECH_ICONS[file] ?? tech?.icon ?? null;
+          const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? (tech ? tech.colors : ['#9AA7B8', '#6E7A8A']);
 
           scan[file] = {
             icon: techIcon,
@@ -286,6 +333,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           if (techIcon) {
             scan[file].badge = 'configs';
           }
+        } else if (file.startsWith('.')) {
+          // Rule: Unrecognized dotfiles (.something) are hidden!
+          continue;
         } else {
           // Loose root orphan file (e.g. README.md, LICENSE, AGENTS.md)
           scan[file] = {

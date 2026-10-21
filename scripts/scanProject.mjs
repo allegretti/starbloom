@@ -10,7 +10,14 @@ import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
-import { CONFIG_FILE_PATTERNS, LOCKFILE_PATTERNS, CONFIG_TECH_ICONS, colorsFor } from './configFilePatterns.mjs';
+import {
+  CONFIG_FILE_PATTERNS,
+  LOCKFILE_PATTERNS,
+  CONFIG_TECH_ICONS,
+  colorsFor,
+  isConfigFile,
+  techIconFor,
+} from './configFilePatterns.mjs';
 
 // When ref is provided, we build the tree from git data.
 // The frontend will fetch config data via /api/git/scan?ref=<ref> server endpoint.
@@ -196,13 +203,14 @@ export async function scanProject(rootDir, ref) {
 
     // Add config nodes as individual entries in data (for Tree compatibility)
     for (const file of trackedFiles) {
-      if (CONFIG_FILE_PATTERNS.includes(file)) {
+      if (isConfigFile(file)) {
         const { color, textBgColor } = colorsFor(file);
-        const techIcon = CONFIG_TECH_ICONS[file] ?? null;
+        const techIcon = techIconFor(file);
         data[file] = {
           icon: techIcon ?? null,
           label: file,
           kind: 'config',
+          scale: 0.45,
           color,
           textBgColor,
         };
@@ -346,6 +354,7 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
       }
     } else {
       // It's a loose file at root level
+      if (relPath.startsWith('.')) continue; // Unrecognized dotfiles are hidden
       if (!nodes.has(relPath)) {
         nodes.set(relPath, {
           ...FILE,

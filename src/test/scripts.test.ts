@@ -7,6 +7,8 @@ import {
   CONFIG_TECH_ICONS,
   colorsFor,
   techIconFor,
+  matchKnownTech,
+  isConfigFile,
 } from '../../scripts/configFilePatterns.mjs';
 import { buildRootTreeFromGitFiles } from '../../scripts/scanProject.mjs';
 
@@ -100,6 +102,23 @@ describe('configFilePatterns', () => {
     expect(CONFIG_FILE_PATTERNS).toContain('.node-version');
     expect(CONFIG_FILE_PATTERNS).toContain('.tool-versions');
   });
+
+  it('identifies next-env.d.ts as config with Next.js styling', () => {
+    expect(isConfigFile('next-env.d.ts')).toBe(true);
+    expect(isConfigFile('.next-env.d.ts')).toBe(true);
+    expect(techIconFor('next-env.d.ts')).toBe('next');
+    expect(colorsFor('next-env.d.ts')).toEqual({ color: '#FFFFFF', textBgColor: '#333333' });
+  });
+
+  it('matchKnownTech matches technologies from filename tokens and prefixes', () => {
+    expect(matchKnownTech('next-env.d.ts')?.icon).toBe('next');
+    expect(matchKnownTech('.next-env.d.ts')?.icon).toBe('next');
+    expect(matchKnownTech('.eslintrc')?.icon).toBe('eslint');
+    expect(matchKnownTech('tsconfig.json')?.icon).toBe('typescript');
+    expect(matchKnownTech('tailwind.config.js')?.color).toBe('#38B2AC');
+    expect(matchKnownTech('.something_unknown')).toBeNull();
+    expect(matchKnownTech('README.md')).toBeNull();
+  });
 });
 
 describe('buildRootTreeFromGitFiles', () => {
@@ -109,6 +128,13 @@ describe('buildRootTreeFromGitFiles', () => {
     expect(tree['src']).toMatchObject({ kind: 'folder', scale: 0.8 });
     expect(tree['lib']).toMatchObject({ kind: 'folder', scale: 0.6 });
     expect(tree['src/lib/a.ts']).toMatchObject({ kind: 'file', label: 'a.ts' });
+  });
+
+  it('hides unrecognized dotfiles at root level', () => {
+    const tree = buildRootTreeFromGitFiles(['.hidden', '.cache', 'README.md']);
+    expect(Object.keys(tree)).not.toContain('.hidden');
+    expect(Object.keys(tree)).not.toContain('.cache');
+    expect(Object.keys(tree)).toContain('README.md');
   });
 
   it('excludes package.json by basename at any depth', () => {

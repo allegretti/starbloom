@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE_PATTERNS, colorsFor, techIconFor } from './configFilePatterns.mjs';
+import { CONFIG_FILE_PATTERNS, colorsFor, techIconFor, isConfigFile } from './configFilePatterns.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 export const CONFIG_GROUP = {
@@ -25,7 +25,7 @@ const CONFIG_NODE = {
 };
 
 /**
- * Scans rootDir for config files matching CONFIG_FILE_PATTERNS.
+ * Scans rootDir for config files matching CONFIG_FILE_PATTERNS or known technologies.
  * Returns a record of node id → node config.
  */
 export function scanConfigFiles(rootDir) {
@@ -35,7 +35,7 @@ export function scanConfigFiles(rootDir) {
   const found = entries
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
-    .filter((name) => CONFIG_FILE_PATTERNS.includes(name))
+    .filter((name) => isConfigFile(name))
     .filter((name) => !isIgnoredPath(name, ignorePatterns))
     .sort();
 
