@@ -278,18 +278,35 @@ export default function NodeAtom({
     </group>
   ) : null;
 
+  const showBadge = settings?.badgeMode !== 'hidden';
+  const isSimpleBadge = settings?.badgeMode === 'simple';
+
+  const badgeContent = BadgeIcon ? (
+    isSimpleBadge ? (
+      <group position={[0, 0, 0.1]} scale={0.4}>
+        <mesh>
+          <circleGeometry args={[0.5, 16]} />
+          <meshBasicMaterial color={settings?.accentColor ?? '#38bdf8'} />
+        </mesh>
+      </group>
+    ) : (
+      <group scale={badgeScale}>
+        <BadgeIcon {...badgeProps} />
+      </group>
+    )
+  ) : null;
+
   // Rendered inside each plate, so only the camera-facing label shows it.
   const badge =
-    BadgeIcon || isModified ? (
+    showBadge && (BadgeIcon || isModified) ? (
       <group>
-        {BadgeIcon && (
-          <group scale={badgeScale}>
-            <BadgeIcon {...badgeProps} />
-          </group>
-        )}
+        {badgeContent}
         {modifiedBadge}
       </group>
     ) : undefined;
+
+  const isLabelVisible =
+    settings?.labelMode === 'always' ? true : settings?.labelMode === 'hover' ? hovered || selected : false;
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
@@ -298,25 +315,29 @@ export default function NodeAtom({
         <meshBasicMaterial />
       </mesh>
 
-      <Plate
-        material={frontPlateMaterial}
-        label={label}
-        position={[2, -2, 1.75]}
-        opacityRef={frontOpacityRef}
-        fadeRef={plateFadeRef}
-        textColor={labelColor}
-        badge={badge}
-      />
+      {isLabelVisible && (
+        <>
+          <Plate
+            material={frontPlateMaterial}
+            label={label}
+            position={[2, -2, 1.75]}
+            opacityRef={frontOpacityRef}
+            fadeRef={plateFadeRef}
+            textColor={labelColor}
+            badge={badge}
+          />
 
-      <Plate
-        material={backPlateMaterial}
-        label={label}
-        position={[-1.75, -2, -1.75]}
-        opacityRef={backOpacityRef}
-        fadeRef={plateFadeRef}
-        textColor={labelColor}
-        badge={badge}
-      />
+          <Plate
+            material={backPlateMaterial}
+            label={label}
+            position={[-1.75, -2, -1.75]}
+            opacityRef={backOpacityRef}
+            fadeRef={plateFadeRef}
+            textColor={labelColor}
+            badge={badge}
+          />
+        </>
+      )}
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
 

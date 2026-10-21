@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SVGLoader } from 'three-stdlib';
 import { IconComponentProps } from '../types';
+import { useSettings } from '@/context/SettingsContext';
 
 type SvgVariant = 'default' | 'sandwich' | 'sandwichSquare' | 'sandwichHex' | 'sandwichRounded' | 'cross';
 
@@ -50,15 +51,20 @@ function createRoundedRectShape(size: number, radius: number): THREE.Shape {
 // cached materials reduces shader switches, GPU uniform bindings, and GC pauses.
 export const svgMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
 
-export function getSvgMaterial(colorHex: string): THREE.MeshStandardMaterial {
+export function getSvgMaterial(colorHex: string, highQuality = true): THREE.MeshStandardMaterial {
   let mat = svgMaterialCache.get(colorHex);
+  const roughness = highQuality ? 0.35 : 0.95;
+  const metalness = highQuality ? 0.25 : 0;
   if (!mat) {
     mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(colorHex),
-      roughness: 0.6,
-      metalness: 0.1,
+      roughness,
+      metalness,
     });
     svgMaterialCache.set(colorHex, mat);
+  } else {
+    mat.roughness = roughness;
+    mat.metalness = metalness;
   }
   return mat;
 }
@@ -210,8 +216,11 @@ export function SvgIcon({
     };
   }, [svgPath, shapeGap]);
 
+  const { settings } = useSettings();
+
   useFrame((_, delta) => {
     if (groupRef.current) {
+      if (settings?.rotateOrbitals === false) return;
       const isSpeedUp = diffState === 'modified' || hovered;
       const speedY = isSpeedUp ? 0.9 : 0.3;
       const speedX = isSpeedUp ? 0.45 : 0.15;
@@ -220,7 +229,10 @@ export function SvgIcon({
     }
   });
 
-  const material = useMemo(() => getSvgMaterial(theme.primary), [theme.primary]);
+  const material = useMemo(
+    () => getSvgMaterial(theme.primary, settings?.highQualityMaterials ?? true),
+    [theme.primary, settings?.highQualityMaterials],
+  );
 
   if (!geometries.length) return null;
 

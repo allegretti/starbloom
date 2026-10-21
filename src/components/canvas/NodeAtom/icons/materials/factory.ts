@@ -20,9 +20,12 @@ function cacheKey(theme: ColorTheme): string {
   return `${theme.primary}-${theme.textBackground}-${theme.hoverPrimary ?? theme.primary}`;
 }
 
-function getOrCreateMaterials(theme: ColorTheme) {
+function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
   const key = cacheKey(theme);
   let cached = materialCache.get(key);
+
+  const roughness = highQuality ? 0.35 : 0.95;
+  const metalness = highQuality ? 0.25 : 0;
 
   if (!cached) {
     const primary = theme.primary;
@@ -32,32 +35,32 @@ function getOrCreateMaterials(theme: ColorTheme) {
 
     const primaryMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: primary,
-      roughness: 1,
-      metalness: 0,
+      roughness,
+      metalness,
     });
 
     const secondaryMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: primary,
-      roughness: 1,
-      metalness: 0,
+      roughness,
+      metalness,
     });
 
     const accentMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: hoverPrimary,
-      roughness: 0.3,
-      metalness: 0,
+      roughness: highQuality ? 0.2 : 0.8,
+      metalness: highQuality ? 0.1 : 0,
     });
 
     const plateMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: textBackground,
-      roughness: 1,
+      roughness,
       metalness: 0,
       transparent: true,
     });
 
     const backPlateMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: textBackground,
-      roughness: 1,
+      roughness,
       metalness: 0,
       transparent: true,
       opacity: 0,
@@ -66,14 +69,14 @@ function getOrCreateMaterials(theme: ColorTheme) {
     const orbitalColor = new THREE.Color(primary).multiplyScalar(0.75);
     const orbitalMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: orbitalColor,
-      metalness: 0,
-      roughness: 1,
+      metalness: highQuality ? 0.3 : 0,
+      roughness: highQuality ? 0.3 : 0.95,
     });
 
     const nucleusMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: primary,
-      metalness: 0,
-      roughness: 1,
+      metalness: highQuality ? 0.25 : 0,
+      roughness: highQuality ? 0.35 : 0.95,
     });
 
     const connectionMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
@@ -94,13 +97,22 @@ function getOrCreateMaterials(theme: ColorTheme) {
     };
 
     materialCache.set(key, cached);
+  } else {
+    cached.primaryMaterial.roughness = roughness;
+    cached.primaryMaterial.metalness = metalness;
+    cached.secondaryMaterial.roughness = roughness;
+    cached.secondaryMaterial.metalness = metalness;
+    cached.orbitalMaterial.roughness = highQuality ? 0.3 : 0.95;
+    cached.orbitalMaterial.metalness = highQuality ? 0.3 : 0;
+    cached.nucleusMaterial.roughness = roughness;
+    cached.nucleusMaterial.metalness = metalness;
   }
 
   return cached;
 }
 
-export function createIconMaterials(theme: ColorTheme, config?: IconMaterialConfig) {
-  const cached = getOrCreateMaterials(theme);
+export function createIconMaterials(theme: ColorTheme, config?: IconMaterialConfig, highQuality = true) {
+  const cached = getOrCreateMaterials(theme, highQuality);
 
   // Hover state colors (these are just values, not new materials)
   const hoverStates = {

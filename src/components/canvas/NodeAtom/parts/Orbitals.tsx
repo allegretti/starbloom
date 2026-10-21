@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useSettings } from '@/context/SettingsContext';
 
 interface OrbitalsProps {
   material: THREE.Material;
@@ -10,11 +11,13 @@ interface OrbitalsProps {
 }
 
 export default function Orbitals({ material, primaryColor, hovered = false, diffState }: OrbitalsProps) {
+  const { settings } = useSettings();
   const ring1Ref = React.useRef<THREE.Mesh>(null);
   const ring2Ref = React.useRef<THREE.Mesh>(null);
   const ring3Ref = React.useRef<THREE.Mesh>(null);
 
   useFrame((_, delta) => {
+    if (settings.rotateOrbitals === false) return;
     const isSpeedUp = diffState === 'modified' || hovered;
     const speed = isSpeedUp ? 1.0 : 0.3;
     if (ring1Ref.current) ring1Ref.current.rotation.z += delta * speed;
