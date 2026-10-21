@@ -101,6 +101,8 @@ export function SvgIcon({
   onClick,
   variant = 'default',
   shapeGap = 0,
+  diffState,
+  hovered = false,
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [geometries, setGeometries] = useState<THREE.BufferGeometry[]>([]);
@@ -194,8 +196,11 @@ export function SvgIcon({
 
   useFrame((_, delta) => {
     if (groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.3;
-      groupRef.current.rotation.x += delta * 0.15;
+      const isSpeedUp = diffState === 'modified' || hovered;
+      const speedY = isSpeedUp ? 0.9 : 0.3;
+      const speedX = isSpeedUp ? 0.45 : 0.15;
+      groupRef.current.rotation.y += delta * speedY;
+      groupRef.current.rotation.x += delta * speedX;
     }
   });
 

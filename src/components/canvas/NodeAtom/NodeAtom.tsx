@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { Sparkles } from '@react-three/drei';
+import { Sparkles, Text, Box } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 
 import { Plate } from './parts';
@@ -208,6 +208,7 @@ export default function NodeAtom({
     scale: 1,
     onClick: handleClick,
     hovered,
+    diffState,
   } as IconComponentProps;
 
   const badgeProps = {
@@ -216,21 +217,49 @@ export default function NodeAtom({
     scale: 1,
     onClick: handleClick,
     hovered,
+    diffState,
   } as IconComponentProps;
 
+  const isModified = diffState === 'modified';
+
   const labelColor =
-    diffState === 'added' ? DIFF_TEXT_COLOR.added : diffState === 'removed' ? DIFF_TEXT_COLOR.removed : undefined;
+    diffState === 'added'
+      ? DIFF_TEXT_COLOR.added
+      : diffState === 'removed'
+        ? DIFF_TEXT_COLOR.removed
+        : isModified
+          ? DIFF_TEXT_COLOR.modified
+          : undefined;
 
   // Only diffing nodes need a private plate material for the fade; everyone
   // else keeps sharing the cached theme materials.
   const plateFadeRef = diffState === 'added' || diffState === 'removed' ? fadeRef : undefined;
 
-  // Rendered inside each plate, so only the camera-facing label shows it.
-  const badge = BadgeIcon ? (
-    <group scale={badgeScale}>
-      <BadgeIcon {...badgeProps} />
+  const modifiedBadge = isModified ? (
+    <group position={BadgeIcon ? [-1.3, 0, 0] : [0, 0, 0]} scale={0.75}>
+      {/* @ts-ignore */}
+      <Text color='#fbbf24' fontSize={0.75} anchorX='center' anchorY='middle' position={[0, 0, 0.1]}>
+        ~
+      </Text>
+      {/* @ts-ignore */}
+      <Box args={[0.95, 0.95, 0.2]} position={[0, 0, 0]}>
+        <meshBasicMaterial color='#451a03' transparent opacity={0.88} />
+      </Box>
     </group>
-  ) : undefined;
+  ) : null;
+
+  // Rendered inside each plate, so only the camera-facing label shows it.
+  const badge =
+    BadgeIcon || isModified ? (
+      <group>
+        {BadgeIcon && (
+          <group scale={badgeScale}>
+            <BadgeIcon {...badgeProps} />
+          </group>
+        )}
+        {modifiedBadge}
+      </group>
+    ) : undefined;
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>

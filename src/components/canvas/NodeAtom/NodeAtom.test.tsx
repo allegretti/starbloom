@@ -7,8 +7,8 @@ import type { IconComponentProps } from './types';
 
 vi.mock('@react-three/drei', async () => {
   const actual = await vi.importActual<typeof import('@react-three/drei')>('@react-three/drei');
-  const Text = forwardRef<THREE.Mesh>(function Text(_props, ref) {
-    return <mesh ref={ref} />;
+  const Text = forwardRef<THREE.Mesh, Record<string, unknown>>(function Text(props, ref) {
+    return <mesh ref={ref} name='text-mesh' userData={props} />;
   });
   const Sparkles = (props: { color?: string; [key: string]: unknown }) => <group name='sparkles' userData={props} />;
   return { ...actual, Text, Sparkles };
@@ -86,6 +86,24 @@ describe('NodeAtom', () => {
     });
     const wireframeMesh = meshes.find((m) => (m.material as THREE.MeshStandardMaterial).wireframe);
     expect(wireframeMesh).toBeDefined();
+    await renderer.unmount();
+  });
+
+  it('renders amber label and modified ~ badge when diffState is modified', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='mod-pkg' onClickHandler={() => undefined} Icon={Icon} diffState='modified' />,
+    );
+    await renderer.advanceFrames(2, 0.016);
+    const textMeshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((o) => {
+      if (o.name === 'text-mesh') textMeshes.push(o as THREE.Mesh);
+    });
+    const labelMesh = textMeshes.find((m) => m.userData['color'] === '#fcd34d');
+    expect(labelMesh).toBeDefined();
+
+    const badgeMesh = textMeshes.find((m) => m.userData['children'] === '~');
+    expect(badgeMesh).toBeDefined();
+    expect(badgeMesh?.userData['color']).toBe('#fbbf24');
     await renderer.unmount();
   });
 });

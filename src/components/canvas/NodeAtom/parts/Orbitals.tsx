@@ -6,15 +6,17 @@ interface OrbitalsProps {
   material: THREE.Material;
   primaryColor: string;
   hovered?: boolean;
+  diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
 }
 
-export default function Orbitals({ material, primaryColor, hovered = false }: OrbitalsProps) {
+export default function Orbitals({ material, primaryColor, hovered = false, diffState }: OrbitalsProps) {
   const ring1Ref = React.useRef<THREE.Mesh>(null);
   const ring2Ref = React.useRef<THREE.Mesh>(null);
   const ring3Ref = React.useRef<THREE.Mesh>(null);
 
   useFrame((_, delta) => {
-    const speed = hovered ? 0.9 : 0.3;
+    const isSpeedUp = diffState === 'modified' || hovered;
+    const speed = isSpeedUp ? 1.0 : 0.3;
     if (ring1Ref.current) ring1Ref.current.rotation.z += delta * speed;
     if (ring2Ref.current) ring2Ref.current.rotation.z += delta * speed;
     if (ring3Ref.current) ring3Ref.current.rotation.z += delta * speed;

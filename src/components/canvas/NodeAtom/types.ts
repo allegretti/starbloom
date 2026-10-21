@@ -19,6 +19,7 @@ export interface IconComponentProps {
   onClick: () => void;
   animation?: IconAnimationConfig;
   hovered?: boolean;
+  diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
 }
 
 export interface NodeAtomProps {

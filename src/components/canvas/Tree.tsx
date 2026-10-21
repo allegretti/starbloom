@@ -633,7 +633,14 @@ export default function Tree({ data, onNodeClick, positionY = -4, scale = 0.5, d
       )}
 
       {modifiedIds.length > 0 && (
-        <DiffHalos ids={modifiedIds} color='#fbbf24' positions={positions} scales={nodeScales} isFrozen={isFrozen} />
+        <DiffHalos
+          ids={modifiedIds}
+          color='#fbbf24'
+          positions={positions}
+          scales={nodeScales}
+          isFrozen={isFrozen}
+          pulse
+        />
       )}
     </group>
   );
