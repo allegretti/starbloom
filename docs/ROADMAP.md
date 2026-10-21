@@ -30,44 +30,48 @@ Proved the visualization works on real projects (not just a mock).
 
 ### 🚨 Prioridade Máxima — Bug Fixes & Working Tree Visual Diff
 
-- [ ] **BF-1. Resiliência de Fetch & AbortController no Diff Scan**:
+- [x] **BF-1. Resiliência de Fetch & AbortController no Diff Scan**:
   - **Sintoma**: Ao alternar opções no `DiffSelector`, o console dispara:
     `Failed to fetch diff scan: TypeError: Failed to fetch at eval (index.tsx:96:5)`.
   - **Causa Raiz**:
     - Disparos simultâneos de `fetch('/api/git/scan?ref=...')` em `src/pages/index.tsx` sem cancelamento via `AbortController`.
     - Quando o usuário altera o select rapidamente, a promise anterior é interrompida pelo ciclo de re-renderização, gerando `TypeError: Failed to fetch`.
-  - **Plano de Implementação**:
-    - Implementar `AbortController` nativo nos hooks de busca de scan (`ref` e `diffBase`) em `index.tsx`, abortando a requisição anterior antes de iniciar uma nova e ignorando silenciosamente `AbortError`.
-    - Tratar códigos de erro HTTP (ex: 400 ref inválido, 500 erro de git) com estado de fallback seguro, impedindo exceções não capturadas no console.
+  - **Solução Implementada**:
+    - Implementado `AbortController` nativo nos hooks de busca de scan (`ref` e `diffBase`) em `index.tsx`, abortando a requisição anterior antes de iniciar uma nova e ignorando silenciosamente `AbortError`.
 
-- [ ] **BF-2. Suporte a "Working Tree" (Arquivos Locais Não Comitados / Staged)**:
+- [x] **BF-2. Suporte a "Working Tree" (Arquivos Locais Não Comitados / Staged)**:
   - **Sintoma**: O usuário edita arquivos no editor (modificações unstaged, staged com `git add`, ou novos arquivos), mas o diff e a árvore não mostram nenhuma diferença, acusando `+0 -0`.
   - **Causa Raiz**:
-    - O endpoint `/api/git/scan?ref=HEAD` lê estritamente commits do Git via `git ls-tree -r --name-only HEAD`.
-    - Modificações no disco de trabalho (Working Tree) e na área de preparação (Index) não alteram o commit `HEAD`, tornando o visualizador cego a alterações locais em andamento.
-  - **Plano de Implementação**:
-    - Suporte a `ref=WORKTREE` no endpoint `/api/git/scan` e nos scanners CLI:
-      - Escaneia os arquivos físicos do disco (respeitando `.gitignore`).
-      - Consulta `git status --porcelain` para mapear arquivos modificados (`M`), adicionados (`A`/`??`) e excluídos (`D`).
-    - No `BranchSelector`:
-      - Adicionar opção `Working Tree (Local changes)` para inspecionar a pasta de trabalho atual em tempo real.
-    - No `DiffSelector`:
-      - Habilitar comparação direta entre `Working Tree` vs `HEAD` (visualizar tudo que foi alterado no código antes de comitar).
-      - Habilitar comparação entre `Working Tree` vs `origin/main` (visualizar alterações locais em relação ao repositório remoto).
+    - O endpoint `/api/git/scan?ref=HEAD` lia estritamente commits do Git via `git ls-tree -r --name-only HEAD`, cego às alterações locais.
+  - **Solução Implementada**:
+    - Suporte a `ref=WORKTREE` no endpoint `/api/git/scan` e nos scanners:
+      - Escaneia arquivos físicos locais via `git ls-files --cached --others --exclude-standard`.
+      - Consulta `git status --porcelain=v1 -uall` e filtra arquivos deletados (`D`).
+    - No `BranchSelector`: adicionada opção `Working Tree (local changes)` como padrão.
+    - No `DiffSelector`: sincronização reativa permitindo comparar `Working Tree` vs `HEAD`.
 
-- [ ] **BF-3. Detecção e Efeito Visual de Nós Modificados (`modified` State)**:
-  - **Sintoma**: Atualmente `gitDiff.ts` compara apenas presença de chaves (`added` e `removed`). Se o conteúdo de um arquivo muda, ou a versão de uma dependência no `package.json` é alterada, o diff ignora a alteração.
-  - **Plano de Implementação**:
-    - No scanner, enriquecer os nós com metadata de versão/conteúdo (hash SHA do arquivo ou campo `version` nas dependências).
-    - Expandir `diffScans()` em `src/lib/gitDiff.ts` para retornar o conjunto `modified: Set<string>`.
-    - No `DiffSelector`, adicionar badge de contagem de modificações (`~N` em tom âmbar/laranja).
-    - Em `Tree.tsx`, `DiffHalos.tsx` e `NodeAtom.tsx`, renderizar halo 3D pulsante específico para nós modificados.
+- [x] **BF-3. Detecção e Efeito Visual de Nós Modificados (`modified` State)**:
+  - **Sintoma**: O diff comparava apenas presença (`added` e `removed`). Modificações de conteúdo de arquivos e versões de dependências eram ignoradas.
+  - **Solução Implementada**:
+    - Hashes de blob e campo `version` incluídos nos nós do scan.
+    - `diffScans()` em `src/lib/gitDiff.ts` retorna `modified: Set<string>`.
+    - `DiffSelector` exibe badge âmbar `~N`.
+    - Halo 3D dourado/âmbar (`#fbbf24`) renderizado em `Tree.tsx` e `DiffHalos.tsx`.
+
+- [x] **BF-4. Nascimento de Nós Filhos na Posição do Nó Pai (Sprouting / Bloom Physics)**:
+  - **Sintoma / Oportunidade Visual**: Quando os nós 3D brotam na árvore (devido ao reveal progressivo ou animações de diff), o nó pai (pasta ou grupo) aparece primeiro, e os nós filhos surgem com delay. Se os filhos forem inicializados na origem global ou posições arbitrárias, o surgimento parece desconectado e artificial.
+  - **Comportamento Implementado**:
+    - Todo nó filho recém-nascido é instanciado na **mesma posição 3D atual do seu nó pai** (`positions.get(parentId)`), com um leve jitter direcional ($\epsilon \approx 0.05$) em 3D.
+    - Nós filhos não revelados permanecem ancorados à posição atual do pai com velocidade zero até o momento em que são montados.
+    - No instante em que brotam, recebem um impulso vetorial inicial (`sprout velocity`) e as forças físicas de repulsão e molas espalham suavemente os nós filhos para fora, gerando uma explosão orgânica de florescimento (*bloom / sprouting effect*).
+    - O motor físico acorda a cada novo lote revelado via `unfreeze()`, e o auto-freeze aguarda a conclusão e acomodação de todos os lotes antes de adormecer.
+    - Animação suave de escala e fade de 0 a 1 via cubic ease-out acompanha a dispersão física.
 
 ---
 
 ### 🌟 Prioridade Alta — Features de UI/UX, Navegação & Experiência Visual
 
-- [ ] **FEAT-1. Toolbar Dedicada de Git & Perfil do GitHub**:
+- [x] **FEAT-1. Toolbar Dedicada de Git & Perfil do GitHub**:
   - **Objetivo**: Desacoplar e despoluir o cabeçalho principal (`AppHeader`), criando uma barra de ferramentas contextual (`GitToolbar`) logo abaixo dele, alinhada à esquerda.
   - **Conteúdo à Esquerda**:
     - Seletor de Branch (`BranchSelector` com suporte a `Working Tree`).
@@ -75,20 +79,20 @@ Proved the visualization works on real projects (not just a mock).
     - Indicador de status de sincronização (Ahead/Behind) e botão de manual `Fetch`.
     - Ícone sutil do GitHub como âncora visual da toolbar.
   - **Conteúdo à Direita**:
-    - Informações do usuário do GitHub logado/detectado (Avatar circular + Nome de usuário).
+    - Informações do usuário do GitHub logado/detectado (Avatar circular + Nome de usuário `@allegretti`).
     - Link direto para a página do repositório remoto no GitHub.
   - **Design & UX**:
-    - Estética refinada com glassmorphism sutil (`backdrop-filter: blur(12px)`), bordas semitransparentes elegantes e tipografia nítida.
+    - Estética refinada com glassmorphism sutil (`backdrop-filter: blur(14px)`), bordas semitransparentes elegantes e tipografia nítida.
     - Espaçamento ergonômico com hierarquia clara entre contexto do repositório e navegação.
 
-- [ ] **FEAT-2. Menu de Navegação Global no Header com Motion Design**:
+- [x] **FEAT-2. Menu de Navegação Global no Header com Motion Design**:
   - **Objetivo**: Com o `AppHeader` limpo de controles Git, introduzir navegação global de primeira classe com transição de páginas real.
   - **Itens do Menu**:
     1. **Explore** (`/`): A visualização interativa do grafo 3D do projeto atual (ícone 2D elegante).
-    2. **Timeline** (`/timeline`): Nova página dedicada à evolução temporal do repositório e exportação de vídeo (no momento, exibe um card centralizado moderno "Coming Soon" com microanimações).
-    3. **Settings** (`/settings`): Nova página de preferências de câmera, performance, tema e física (no momento, exibe card moderno "Coming Soon" com ícone 2D de engrenagem).
+    2. **Timeline** (`/timeline`): Nova página dedicada à evolução temporal do repositório e exportação de vídeo (com card centralizado moderno "Coming Soon" e cosmos 3D ao fundo).
+    3. **Settings** (`/settings`): Nova página de preferências de câmera, performance, tema e física (com card moderno "Coming Soon", ícone 2D de engrenagem e cosmos 3D ao fundo).
   - **Motion Design & Estética**:
-    - Indicador de página ativa com motion dinâmico (pill animada ou sublinhado iluminado deslizante).
+    - Indicador de página ativa com pill translúcida e pip esmeralda brilhante (`#34d399`).
     - Transições suaves de hover, contraste refinado e tipografia moderna sem poluição visual.
 
 - [ ] **FEAT-3. Aprimoramento Visual e Estético do Diff no Grafo 3D**:
