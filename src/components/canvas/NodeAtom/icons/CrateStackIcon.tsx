@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
@@ -7,27 +7,25 @@ const WOOD_LIGHT = 0x8b7355;
 const WOOD_DARK = 0x5d4e37;
 const METAL_GRAY = 0x4a4a4a;
 
-export function CrateStackIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
+// Module-level geometries: shared across all CrateStackIcon instances
+const crateGeo = new THREE.BoxGeometry(1.6, 1.2, 1.6, 2, 2, 2);
+const strapGeo = new THREE.BoxGeometry(1.7, 0.08, 0.06);
+const lidGeo = new THREE.BoxGeometry(1.7, 0.1, 1.7);
+
+// Module-level materials: shared across all CrateStackIcon instances
+const woodMat = new THREE.MeshStandardMaterial({ color: WOOD_LIGHT, metalness: 0, roughness: 0.85 });
+const woodDarkMat = new THREE.MeshStandardMaterial({ color: WOOD_DARK, metalness: 0, roughness: 0.9 });
+const metalMat = new THREE.MeshStandardMaterial({ color: METAL_GRAY, metalness: 0.9, roughness: 0.2 });
+
+const crates = [
+  { y: 0, rotY: 0 },
+  { y: 1.3, rotY: 0.12 },
+];
+
+export function CrateStackIcon({ position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
   const targetScaleRef = useRef(1);
-
-  const crateGeo = useMemo(() => new THREE.BoxGeometry(1.6, 1.2, 1.6, 2, 2, 2), []);
-  const strapGeo = useMemo(() => new THREE.BoxGeometry(1.7, 0.08, 0.06), []);
-  const lidGeo = useMemo(() => new THREE.BoxGeometry(1.7, 0.1, 1.7), []);
-
-  const woodMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: WOOD_LIGHT, metalness: 0, roughness: 0.85 }),
-    [],
-  );
-  const woodDarkMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: WOOD_DARK, metalness: 0, roughness: 0.9 }),
-    [],
-  );
-  const metalMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: METAL_GRAY, metalness: 0.9, roughness: 0.2 }),
-    [],
-  );
 
   useFrame((_, delta) => {
     hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, Math.min(delta * 8, 1));
@@ -46,11 +44,6 @@ export function CrateStackIcon({ theme, position = [0, 0, 0], scale = 1, onClick
     targetScaleRef.current = 1.05;
     onClick?.();
   };
-
-  const crates = [
-    { y: 0, rotY: 0 },
-    { y: 1.3, rotY: 0.12 },
-  ];
 
   return (
     <group
