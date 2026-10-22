@@ -59,7 +59,7 @@ export function AppHeader() {
       </NavContainer>
 
       <HeaderRight>
-        <VersionBadge title='Node Grove version'>v0.1.0</VersionBadge>
+        <VersionBadge title='Node Grove version'>v0.2.1</VersionBadge>
       </HeaderRight>
     </HeaderBar>
   );

@@ -14,7 +14,7 @@ program
   .name('node-grove')
   .alias('ngrove')
   .description('Interactive 3D visualization of a Node.js project structure')
-  .version('0.1.0')
+  .version('0.2.1')
   .argument('[dir]', 'project directory to visualize', '.')
   .option('-p, --port <port>', 'port to listen on (default: first free from 3042)')
   .option('--no-open', 'do not open the browser automatically')

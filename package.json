@@ -1,6 +1,6 @@
 {
   "name": "node-grove",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Interactive 3D visualization of Node.js project structures as atomic models",
   "keywords": [
     "visualization",
