@@ -211,6 +211,8 @@ export default function Tree({
   onToggleCollapse,
   ...props
 }: TreeProps) {
+  const { camera, size } = useThree();
+  const controls = useThree((state) => (state as { controls?: any }).controls);
   const { settings } = useSettings();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
@@ -227,6 +229,48 @@ export default function Tree({
       window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: id } }));
     },
     [selectedNodeId, onNodeSelect],
+  );
+
+  // Track pointerdown state (screen coordinates, camera orientation, timestamp) to distinguish
+  // an intentional click from an orbit drag gesture that began on top of a 3D node.
+  const pointerDownInfoRef = useRef<{
+    clientX: number;
+    clientY: number;
+    camQuat: THREE.Quaternion;
+    time: number;
+  }>({
+    clientX: 0,
+    clientY: 0,
+    camQuat: new THREE.Quaternion(),
+    time: 0,
+  });
+
+  const recordPointerDown = useCallback(
+    (clientX: number, clientY: number) => {
+      pointerDownInfoRef.current.clientX = clientX;
+      pointerDownInfoRef.current.clientY = clientY;
+      pointerDownInfoRef.current.time = Date.now();
+      if (camera) {
+        pointerDownInfoRef.current.camQuat.copy(camera.quaternion);
+      }
+    },
+    [camera],
+  );
+
+  useEffect(() => {
+    const handleNativePointerDown = (e: MouseEvent | PointerEvent) => {
+      recordPointerDown(e.clientX, e.clientY);
+    };
+
+    window.addEventListener('pointerdown', handleNativePointerDown, { passive: true });
+    return () => window.removeEventListener('pointerdown', handleNativePointerDown);
+  }, [recordPointerDown]);
+
+  const handleGroupPointerDown = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      recordPointerDown(e.clientX, e.clientY);
+    },
+    [recordPointerDown],
   );
 
   const handleAtomClick = (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
@@ -247,6 +291,30 @@ export default function Tree({
       )
     ) {
       return;
+    }
+    // 3. Ignora cliques decorrentes de arrasto de mouse / rotação de câmera (orbit gesture)
+    if (event) {
+      // 3a. Distância percorrida pelo ponteiro registrada pelo R3F entre pointerdown e click
+      if (typeof event.delta === 'number' && event.delta > 5) {
+        return;
+      }
+      // 3b. Distância euclidiana calculada a partir das coordenadas registradas no pointerdown
+      const clientX = event.clientX ?? (event.nativeEvent as MouseEvent)?.clientX;
+      const clientY = event.clientY ?? (event.nativeEvent as MouseEvent)?.clientY;
+      if (clientX !== undefined && clientY !== undefined && pointerDownInfoRef.current.time > 0) {
+        const dx = clientX - pointerDownInfoRef.current.clientX;
+        const dy = clientY - pointerDownInfoRef.current.clientY;
+        if (Math.hypot(dx, dy) > 5) {
+          return;
+        }
+      }
+    }
+    // 3c. Rotação ou deslocamento angular significativo da câmera entre pointerdown e click
+    if (camera && pointerDownInfoRef.current.time > 0) {
+      const quatAngle = camera.quaternion.angleTo(pointerDownInfoRef.current.camQuat);
+      if (quatAngle > 0.008) {
+        return;
+      }
     }
 
     const config = rawLayoutData[nodeId];
@@ -697,8 +765,6 @@ export default function Tree({
     return map;
   }, [rawLayoutData]);
 
-  const { camera, size } = useThree();
-  const controls = useThree((state) => (state as { controls?: any }).controls);
   const { rotated, zoomed, moved } = useInteractions();
   const userInteractedRef = useRef(false);
   const isFittingRef = useRef(false);
@@ -1089,7 +1155,13 @@ export default function Tree({
   });
 
   return (
-    <group position={[0, positionY, 0]} scale={scale} onPointerMissed={handlePointerMissed} {...props}>
+    <group
+      position={[0, positionY, 0]}
+      scale={scale}
+      onPointerDown={handleGroupPointerDown}
+      onPointerMissed={handlePointerMissed}
+      {...props}
+    >
       {settings.showLines &&
         visibleLinks.map((link) => {
           const isAddedLink = addedSet.has(link.target);

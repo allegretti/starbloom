@@ -221,6 +221,10 @@ export default function NodeAtom({
     ) {
       return;
     }
+    // 3. Ignora cliques decorrentes de arrasto de mouse / rotação de câmera
+    if (e && typeof e.delta === 'number' && e.delta > 5) {
+      return;
+    }
     onClickHandler(e);
   };
 

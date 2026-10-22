@@ -110,16 +110,57 @@ describe('Node Selection & Cinematic Camera Focus', () => {
 
     // Controls target should have tracked to the node position
     expect(mockControls.target.lengthSq()).toBeGreaterThan(0);
-    const trackedX = mockControls.target.x;
-    const trackedY = mockControls.target.y;
+    expect(mockControls.target.x).toBeDefined();
+    expect(mockControls.target.y).toBeDefined();
 
     // Advance more frames during active simulation
     await renderer.advanceFrames(10, 0.05);
 
     // Camera controls.update() should continue to be called to keep node centered
     expect(mockControls.update).toHaveBeenCalled();
-    expect(mockControls.target.x).toBeDefined();
 
+    await renderer.unmount();
+  });
+
+  it('does not deselect a 3D node when the pointer is dragged or camera rotates', async () => {
+    const events: Array<string | null> = [];
+    const listener = (e: Event) => {
+      const custom = e as CustomEvent<{ nodeId: string | null }>;
+      events.push(custom.detail.nodeId);
+    };
+    window.addEventListener('grove:nodeselect', listener);
+
+    const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} selectedNodeId='react' />);
+    await renderer.advanceFrames(5, 0.016);
+
+    // Find the React node mesh
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+    });
+
+    // Simulate pointerdown at (100, 100)
+    window.dispatchEvent(new MouseEvent('pointerdown', { clientX: 100, clientY: 100 }));
+
+    // Simulate click with delta = 50 (drag / orbit gesture)
+    // ThreeEvent passes delta > 5 or coordinates (150, 150)
+    const mockClickEvent = {
+      delta: 50,
+      clientX: 150,
+      clientY: 150,
+      nativeEvent: new MouseEvent('click', { clientX: 150, clientY: 150 }),
+    };
+
+    // Find clickable hitbox or element and invoke onClick with drag delta
+    const atomMesh = meshes.find((m) => m.name === 'hitbox' || !m.visible);
+    if (atomMesh && (atomMesh as any).__r3f?.handlers?.onClick) {
+      (atomMesh as any).__r3f.handlers.onClick(mockClickEvent);
+    }
+
+    // Should NOT have dispatched grove:nodeselect with null
+    expect(events).not.toContain(null);
+
+    window.removeEventListener('grove:nodeselect', listener);
     await renderer.unmount();
   });
 });
