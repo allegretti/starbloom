@@ -120,9 +120,11 @@ Proved the visualization works on real projects (not just a mock).
 
 ### 🚀 Próximas Fases — Exploração Profunda & Escala do Grafo
 
-- [ ] **FEAT-5. Pastas Expansíveis & Colapsáveis em 3D (Collapse / Expand)**:
+- [x] **FEAT-5. Pastas Expansíveis & Colapsáveis em 3D (Collapse / Expand)**:
   - Permitir recolher e expandir pastas clicando no átomo 3D do diretório, facilitando a navegação em repositórios massivos.
   - Badge numérico no nó fechado indicando quantidade de arquivos recolhidos (`📁 src (+24)`).
+  - Animação tátil 3D na aba da pasta e sprouting physics na re-expansão.
+
 
 - [ ] **FEAT-6. Live Watcher do Working Tree (Auto-Sync em Tempo Real)**:
   - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página.
