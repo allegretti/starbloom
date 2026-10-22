@@ -208,4 +208,100 @@ describe('StatusBar', () => {
 
     window.removeEventListener('grove:camerazoom', zoomHandler);
   });
+
+  it('dispatches grove:capturescreenshot and shows shutter flash on screenshot button click', () => {
+    const screenshotSpy = vi.fn();
+    window.addEventListener('grove:capturescreenshot', screenshotSpy);
+
+    render(<StatusBar />);
+
+    const screenshotBtn = screen.getByLabelText('Export 4K Screenshot');
+    fireEvent.click(screenshotBtn);
+
+    expect(screenshotSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { highRes: true, copyToClipboard: false },
+      }),
+    );
+    expect(screen.getByTestId('shutter-flash')).toBeDefined();
+
+    window.removeEventListener('grove:capturescreenshot', screenshotSpy);
+  });
+
+  it('dispatches appropriate options when selecting from screenshot dropdown', () => {
+    const screenshotSpy = vi.fn();
+    window.addEventListener('grove:capturescreenshot', screenshotSpy);
+
+    render(<StatusBar />);
+
+    const select = screen.getByLabelText('Screenshot options');
+
+    // Test 1k option
+    fireEvent.change(select, { target: { value: '1k' } });
+    expect(screenshotSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { highRes: false, copyToClipboard: false },
+      }),
+    );
+
+    // Test copy option
+    fireEvent.change(select, { target: { value: 'copy' } });
+    expect(screenshotSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { highRes: true, copyToClipboard: true },
+      }),
+    );
+
+    window.removeEventListener('grove:capturescreenshot', screenshotSpy);
+  });
+
+  it('triggers screenshot on S key press', () => {
+    const screenshotSpy = vi.fn();
+    window.addEventListener('grove:capturescreenshot', screenshotSpy);
+
+    render(<StatusBar />);
+
+    fireEvent.keyDown(window, { key: 's' });
+    expect(screenshotSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { highRes: true, copyToClipboard: false },
+      }),
+    );
+
+    window.removeEventListener('grove:capturescreenshot', screenshotSpy);
+  });
+
+  it('displays toast message upon grove:screenshotcompleted event', () => {
+    render(<StatusBar />);
+
+    // Test successful download
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:screenshotcompleted', {
+          detail: { ok: true, copied: false, fileName: 'test.png' },
+        }),
+      );
+    });
+    expect(screen.getByRole('status').textContent).toContain('Screenshot saved in 4K Ultra HD!');
+
+    // Test copied to clipboard
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:screenshotcompleted', {
+          detail: { ok: true, copied: true },
+        }),
+      );
+    });
+    expect(screen.getByRole('status').textContent).toContain('Copied 4K snapshot to clipboard!');
+
+    // Test failure
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:screenshotcompleted', {
+          detail: { ok: false, error: 'Permission denied' },
+        }),
+      );
+    });
+    expect(screen.getByRole('status').textContent).toContain('Snapshot failed: Permission denied');
+  });
 });

@@ -12,6 +12,11 @@ import {
   ZoomScrubber,
   PresetSelect,
   FitButton,
+  ScreenshotGroup,
+  ScreenshotButton,
+  ScreenshotSelect,
+  ShutterFlash,
+  ToastNotification,
 } from './StatusBar.style';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 
@@ -40,6 +45,22 @@ export function StatusBar() {
   });
 
   const [currentDistance, setCurrentDistance] = useState<number>(25);
+  const [isFlashing, setIsFlashing] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const triggerScreenshot = (options?: { highRes?: boolean; copyToClipboard?: boolean }) => {
+    setIsFlashing(true);
+    setTimeout(() => setIsFlashing(false), 350);
+
+    window.dispatchEvent(
+      new CustomEvent('grove:capturescreenshot', {
+        detail: {
+          highRes: options?.highRes ?? true,
+          copyToClipboard: options?.copyToClipboard ?? false,
+        },
+      }),
+    );
+  };
 
   useEffect(() => {
     const handleMetrics = (event: Event) => {
@@ -62,15 +83,27 @@ export function StatusBar() {
       }
     };
 
+    const handleScreenshotCompleted = (event: Event) => {
+      const detail = (event as CustomEvent<{ ok: boolean; copied?: boolean; error?: string }>).detail;
+      if (detail?.ok) {
+        setToastMessage(detail.copied ? 'Copied 4K snapshot to clipboard! 📋' : 'Screenshot saved in 4K Ultra HD! 📸');
+      } else {
+        setToastMessage(`Snapshot failed: ${detail?.error || 'Unknown error'}`);
+      }
+      setTimeout(() => setToastMessage(null), 3000);
+    };
+
     window.addEventListener('grove:graphmetrics', handleMetrics);
     window.addEventListener('grove:cameradistance', handleDistance);
+    window.addEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
     return () => {
       window.removeEventListener('grove:graphmetrics', handleMetrics);
       window.removeEventListener('grove:cameradistance', handleDistance);
+      window.removeEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
     };
   }, []);
 
-  // Keyboard navigation for zoom & fit: F = fit, + / = = zoom in, - / _ = zoom out
+  // Keyboard navigation for zoom, fit, & screenshot: F = fit, S = 4K screenshot, + / = = zoom in, - / _ = zoom out
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -79,6 +112,9 @@ export function StatusBar() {
       if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         handleFit();
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        triggerScreenshot({ highRes: true });
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         handleZoomStep(1);
@@ -300,7 +336,54 @@ export function StatusBar() {
           </svg>
           <span>Fit Screen</span>
         </FitButton>
+
+        <ScreenshotGroup>
+          <ScreenshotButton
+            type='button'
+            onClick={() => triggerScreenshot({ highRes: true })}
+            title='Export 4K Ultra HD Screenshot (Shortcut: S)'
+            aria-label='Export 4K Screenshot'
+          >
+            <svg
+              width='13'
+              height='13'
+              viewBox='0 0 24 24'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='2'
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              aria-hidden='true'
+            >
+              <path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z' />
+              <circle cx='12' cy='13' r='4' />
+            </svg>
+            <span>Screenshot</span>
+          </ScreenshotButton>
+          <ScreenshotSelect
+            aria-label='Screenshot options'
+            value=''
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '4k') triggerScreenshot({ highRes: true });
+              else if (val === '1k') triggerScreenshot({ highRes: false });
+              else if (val === 'copy') triggerScreenshot({ highRes: true, copyToClipboard: true });
+              e.target.value = '';
+            }}
+            title='Screenshot Resolution & Options'
+          >
+            <option value='' disabled hidden>
+              ▾
+            </option>
+            <option value='4k'>4K Ultra HD (2x)</option>
+            <option value='1k'>Standard HD (1x)</option>
+            <option value='copy'>Copy to Clipboard (4K)</option>
+          </ScreenshotSelect>
+        </ScreenshotGroup>
       </StatusRight>
+
+      {isFlashing && <ShutterFlash data-testid='shutter-flash' />}
+      {toastMessage && <ToastNotification role='status'>{toastMessage}</ToastNotification>}
     </StatusBarWrapper>
   );
 }

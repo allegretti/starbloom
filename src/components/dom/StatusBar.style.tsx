@@ -239,3 +239,117 @@ export const FitButton = styled.button`
     }
   }
 `;
+
+const flashFade = keyframes`
+  0% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+  }
+`;
+
+export const ShutterFlash = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ffffff;
+  pointer-events: none;
+  z-index: 9999;
+  animation: ${flashFade} 0.35s ease-out forwards;
+`;
+
+export const ScreenshotGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+`;
+
+export const ScreenshotButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px 0 0 6px;
+  background-color: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-right: none;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #7dd3fc;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background-color: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
+  }
+
+  &:active {
+    transform: translateY(0.5px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+`;
+
+export const ScreenshotSelect = styled.select`
+  appearance: none;
+  background-color: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 0 6px 6px 0;
+  color: #7dd3fc;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background-color: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 1px;
+  }
+`;
+
+export const ToastNotification = styled.div`
+  position: fixed;
+  bottom: 48px;
+  right: 16px;
+  background: rgba(15, 23, 42, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.5),
+    0 0 12px rgba(56, 189, 248, 0.2);
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 1000;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+`;

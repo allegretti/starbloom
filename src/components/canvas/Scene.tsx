@@ -5,6 +5,7 @@ import { ReactNode } from 'react';
 import * as THREE from 'three';
 
 import Camera from './Camera';
+import ScreenshotCapture from './ScreenshotCapture';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
 import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
@@ -243,6 +244,7 @@ export default function Scene({ children, ...props }: SceneProps) {
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
     <Canvas
+      gl={{ preserveDrawingBuffer: true, antialias: true }}
       {...props}
       style={{
         position: 'absolute',
@@ -253,6 +255,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         ...((props['style'] as React.CSSProperties) || {}),
       }}
     >
+      <ScreenshotCapture />
       <color attach='background' args={[currentTheme.bg]} />
       <Camera {...props} fov={settings.cameraFov} />
       <directionalLight

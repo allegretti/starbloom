@@ -173,7 +173,7 @@ Proved the visualization works on real projects (not just a mock).
 ### Fase 3 — Extras
 
 - [ ] Export video (headless browser + ffmpeg)
-- [ ] Export screenshot
+- [x] Export screenshot (4K Ultra HD, 1x Standard HD, & clipboard copy directly from WebGL canvas in StatusBar with S shortcut and camera shutter flash)
 - [ ] Presentation mode (auto-rotate + cinematic camera)
 
 ### Fase 4 — Library
