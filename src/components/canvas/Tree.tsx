@@ -707,7 +707,7 @@ export default function Tree({
 
   // Cinematic camera flight tuning: ease-in-out flight to focused node
   const FOCUS_FLIGHT_DURATION = settings.cinematicFlightDuration;
-  const focusPhaseRef = useRef<'idle' | 'flying-to-node' | 'flying-to-overview'>('idle');
+  const focusPhaseRef = useRef<'idle' | 'flying-to-node' | 'tracking-node' | 'flying-to-overview'>('idle');
   const focusProgressRef = useRef(0);
   const flightStartTarget = useRef(new THREE.Vector3());
   const flightStartCamPos = useRef(new THREE.Vector3());
@@ -717,11 +717,10 @@ export default function Tree({
   const prevSelectedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!controls || !('target' in controls) || !camera) return;
     if (prevSelectedIdRef.current === selectedId) return;
     const prev = prevSelectedIdRef.current;
     prevSelectedIdRef.current = selectedId;
-
-    if (!controls || !('target' in controls) || !camera) return;
 
     if (selectedId) {
       flightStartTarget.current.copy(controls.target as THREE.Vector3);
@@ -794,8 +793,8 @@ export default function Tree({
       );
     }
 
-    if (userInteractedRef.current && !isFittingRef.current) return;
-    if (!camera || !(camera instanceof THREE.PerspectiveCamera)) return;
+    if (selectedId === null && userInteractedRef.current && !isFittingRef.current) return;
+    if (!camera || !('isPerspectiveCamera' in camera)) return;
     if (!controls || !('target' in controls)) return;
 
     const vFovRad = (camera.fov * Math.PI) / 180;
@@ -872,11 +871,10 @@ export default function Tree({
     // Add 30% safety margin for comfortable framing and UI breathing room
     const desiredDistance = Math.min(280, Math.max(25, maxDistNeeded * 1.3));
 
-    // 1. Cinematic flight directly to selected node (2s duration)
+    // 1. Cinematic flight directly to selected node (or smoothly follow moving node)
     if (focusPhaseRef.current === 'flying-to-node' && selectedId) {
       if (userInteractedRef.current) {
-        focusPhaseRef.current = 'idle';
-        return;
+        focusPhaseRef.current = 'tracking-node';
       }
 
       focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / FOCUS_FLIGHT_DURATION);
@@ -915,7 +913,7 @@ export default function Tree({
         );
 
         if (t >= 1) {
-          focusPhaseRef.current = 'idle';
+          focusPhaseRef.current = 'tracking-node';
         }
       }
       return;
@@ -958,6 +956,65 @@ export default function Tree({
 
       if (t >= 1) {
         focusPhaseRef.current = 'idle';
+      }
+      return;
+    }
+
+    // 3. Real-time active camera tracking while a node is selected:
+    // Continuous lockstep tracking keeps the moving/animated node centered in the viewport
+    // with optimal focal framing zoom, never losing sight of the node as forces act on it.
+    if (selectedId && (focusPhaseRef.current === 'tracking-node' || focusPhaseRef.current === 'idle')) {
+      const pos = positions.get(selectedId);
+      if (pos) {
+        const wx = pos.x * s;
+        const wy = py + pos.y * s;
+        const wz = (pos.z ?? 0) * s;
+
+        const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
+        const focalDist = Math.max(5.0, nodeScale * 7.5);
+
+        // World-space displacement of the node since last frame
+        const shiftX = wx - target.x;
+        const shiftY = wy - target.y;
+        const shiftZ = wz - target.z;
+
+        // Immediately update orbit controls target so the node stays dead center
+        target.x = wx;
+        target.y = wy;
+        target.z = wz;
+
+        // Shift camera position in exact lockstep so viewing angle and perspective are preserved
+        camera.position.x += shiftX;
+        camera.position.y += shiftY;
+        camera.position.z += shiftZ;
+
+        // Smoothly adjust camera distance to maintain optimal focal zoom framing
+        scratchDir.subVectors(camera.position, target);
+        const currentDist = scratchDir.length();
+        if (currentDist > 0.001) {
+          scratchDir.normalize();
+          const distDiff = focalDist - currentDist;
+          if (Math.abs(distDiff) > 0.02) {
+            const zoomAdjustment = distDiff * Math.min(1, delta * 8);
+            camera.position.addScaledVector(scratchDir, -zoomAdjustment);
+          }
+        }
+
+        if (typeof controls.update === 'function') {
+          setProgrammaticCamera(true);
+          try {
+            controls.update();
+          } finally {
+            setProgrammaticCamera(false);
+          }
+        }
+
+        const curDist = camera.position.distanceTo(target);
+        window.dispatchEvent(
+          new CustomEvent('grove:cameradistance', {
+            detail: { distance: curDist },
+          }),
+        );
       }
       return;
     }

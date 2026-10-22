@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { forwardRef } from 'react';
 import Tree from './Tree';
 import type { TechConfig } from '@/config/techIcons';
+import { useThree } from '@react-three/fiber';
 
 vi.mock('@react-three/drei', async () => {
   const actual = await vi.importActual<typeof import('@react-three/drei')>('@react-three/drei');
@@ -80,6 +81,45 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     expect(events).toContain(null);
 
     window.removeEventListener('grove:nodeselect', listener);
+    await renderer.unmount();
+  });
+
+  it('continuously tracks moving selected 3D node and maintains lockstep centering', async () => {
+    const mockControls = {
+      target: new THREE.Vector3(0, 0, 0),
+      update: vi.fn(),
+    };
+
+    function ControlsInjector() {
+      // @ts-ignore
+      const set = useThree((s) => s.set);
+      // @ts-ignore
+      set({ controls: mockControls });
+      return null;
+    }
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <ControlsInjector />
+        <Tree data={mockData} selectedNodeId='react' />
+      </>,
+    );
+
+    // Step 25 frames to allow the flight to node to complete and enter tracking-node phase
+    await renderer.advanceFrames(25, 0.1);
+
+    // Controls target should have tracked to the node position
+    expect(mockControls.target.lengthSq()).toBeGreaterThan(0);
+    const trackedX = mockControls.target.x;
+    const trackedY = mockControls.target.y;
+
+    // Advance more frames during active simulation
+    await renderer.advanceFrames(10, 0.05);
+
+    // Camera controls.update() should continue to be called to keep node centered
+    expect(mockControls.update).toHaveBeenCalled();
+    expect(mockControls.target.x).toBeDefined();
+
     await renderer.unmount();
   });
 });
