@@ -60,24 +60,49 @@ src/
 │   │       ├── parts/          # Plate, Orbitals, Nucleus
 │   │       ├── hooks/          # usePlateVisibility, useIconMaterials, …
 │   │       ├── icons/          # iconRegistry + icons + materials/factory.ts
-│   │       └── index.ts
-│   └── dom/
-│       ├── Layout.tsx          # forwardRef → Canvas eventSource
-│       ├── AppHeader.tsx       # persistent header (brand, remote, branch, diff)
-│       ├── RemoteChip.tsx      # remote label + ahead/behind + fetch button
-│       ├── DiffSelector.tsx
-│       ├── NodeGroveLogo.tsx
-│       ├── Instructions.tsx    # transient hints (dismisses when done)
-│       ├── BranchSelector.tsx
-│       └── FileSidebar.tsx
+│   │       ├── index.ts        # iconRegistry barrel
+│   │       └── ScreenshotCapture.tsx  # 4K capture + clipboard copy
+│   └── NodeSelection.test.tsx  # selected node highlight + camera flight
+│   └── TreeFolderCollapse.test.tsx  # collapse/expand folder atoms
+│   └── ScreenshotCapture.test.tsx  # screenshot capture unit tests
+│   └── NodeAtom/
+│       ├── NodeAtom.tsx    # hitbox + plates + icon + badge
+│       ├── types.ts
+│       ├── useForceLayout.ts
+│       ├── parts/          # Plate, Orbitals, Nucleus
+│       ├── hooks/          # usePlateVisibility, useIconMaterials, …
+│       ├── icons/          # iconRegistry + icons + materials/factory.ts
+│       ├── index.ts        # iconRegistry barrel
+│       └── ScreenshotCapture.tsx  # 4K capture + clipboard copy
+│   └── DiffHalos.test.tsx  # instanced mesh count + visibility tests
+│
+│   ├── dom/
+│   │   ├── Layout.tsx          # forwardRef → Canvas eventSource
+│   │   ├── AppHeader.tsx       # persistent header (brand, remote, branch, diff)
+│   │   ├── GitToolbar.tsx      # branch selector, diff selector, remote & user chip
+│   │   ├── StatusBar.tsx       # bottom fixed status bar: graph metrics, physics, hybrid zoom
+│   │   ├── InspectorSidebar.tsx  # package info / script runner / file viewer
+│   │   ├── GitToolbar.style.tsx
+│   │   ├── GitToolbar.test.tsx
+│   │   ├── StatusBar.style.tsx
+│   │   ├── StatusBar.test.tsx
+│   │   ├── InspectorSidebar.style.tsx
+│   │   ├── InspectorSidebar.test.tsx
+│   │   ├── Instructions.tsx    # transient hints (dismisses when done)
+│   │   ├── BranchSelector.tsx
+│   │   ├── DiffSelector.tsx
+│   │   └── FileSidebar.tsx
 ├── lib/                        # treeGraph.ts, gitDiff.ts, diffTiming.ts, apiError.ts, motion.ts
 ├── test/                       # setup.ts + smoke tests + tests for scripts/ and server/
 ├── pages/
 │   ├── _app.tsx                # DOM + persistent Canvas + AppHeader
 │   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
 │   └── api/git/*.api.ts        # branches | fetch | log | scan | show | status
+│   └── api/package.info.api.ts   # package metadata endpoint
+│   └── api/scripts/run.api.ts    # script runner endpoint
 ├── config/                     # techIcons.ts, config.tsx (Header)
 ├── context/InteractionContext.tsx
+├── context/SettingsContext.tsx # theme, physics, icons, animation presets
 └── templates/                  # Scroll, Shader, usePostprocess templates
 
 scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs, verifyGitRemote.mjs
@@ -87,6 +112,35 @@ bin/       node-grove.mjs (CLI)
 ```
 
 See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.
+
+---
+
+## Commands
+
+| Command             | Description                                                 |
+| ------------------- | ----------------------------------------------------------- |
+| `yarn dev`          | Dev server                                                  |
+| `yarn build`        | Production build (type-checks)                              |
+| `yarn start`        | Serve the production build                                  |
+| `yarn export`       | Static export into `out/` (`EXPORT=true`) — used by the CLI |
+| `yarn tsc --noEmit` | Type-check only                                             |
+| `yarn test`         | Unit tests (Vitest); `yarn test:watch` for watch mode       |
+| `yarn lint`         | Prettier (`--list-different`) + `next lint --fix`           |
+| `yarn eslint`       | `next lint --fix --dir src`                                 |
+| `yarn prettier`     | Prettier check only                                         |
+| `yarn analyze`      | Bundle analysis (`ANALYZE=true next build`)                 |
+
+### Atalhos de teclado
+
+| Atalho | Ação |
+|--------|------|
+| `F` / `Fit` | Centraliza a câmera no grafo (fit screen) |
+| `S` / `Screenshot` | Exporta screenshot 4K para o clipboard ou download |
+| `+` / `=` | Aumenta o zoom em 1 passo |
+| `-` / `_` | Diminui o zoom em 1 passo |
+| `Esc` | Fecha dropdowns, modais e inspector lateral |
+| `Shift` + `clique` em nó | Seleciona nó e voo orbital da câmera |
+
 
 ---
 
@@ -101,7 +155,34 @@ See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.
    - `scripts/scanProject.mjs` → `KNOWN_TECH`
    - `src/pages/api/git/scan.api.ts` → `KNOWN_TECH`
 
+### Inspect packages, scripts and files
+
+The **InspectorSidebar** slide-in panel (right side) shows detailed info for
+three item types, triggered by CustomEvents from the 3D tree:
+
+- **Package** (`grove:inspect` with `{ type: 'package', name }`):
+  Shows metadata (version, license, size, deps, npm URL), install command,
+  and a terminal to run scripts.
+- **Script** (`grove:inspect` with `{ type: 'script', name }`):
+  Runs `yarn run <name>` in the project root, shows live terminal output,
+  exit codes and duration. Has a "Run Again" button.
+- **Scripts group** (`grove:inspect` with `{ type: 'scripts-group' }`):
+  Lists all scripts from `package.json` with a filterable searchable list.
+  Clicking a script opens the Script runner mode.
+- **File** (`grove:fileopen` with `{ path, ref }`):
+  Opens the file viewer showing file content (`.git/show` returns `{ content }` JSON).
+
+To open the inspector, click a 3D node atom and dispatch
+`window.dispatchEvent(new CustomEvent('grove:inspect', { detail: { type: 'package', name: 'lodash' } }))`
+or use the header's context menu.
+
 ### Add a 3D route
+
+1. Create `src/pages/my-route.tsx` with a default DOM export.
+2. Attach `Page.canvas = () => <My3D />;` for the 3D content.
+3. The route is picked up automatically by the Pages Router.
+
+---
 
 1. Create `src/pages/my-route.tsx` with a default DOM export.
 2. Attach `Page.canvas = () => <My3D />;` for the 3D content.
@@ -180,7 +261,9 @@ yarn test:watch
 - Pure logic (`treeGraph`, `gitDiff`, `apiError`, `motion`, gitignore, request
   guard, config patterns, `selectCloserPlate`) is tested directly.
 - DOM components use RTL with `fireEvent` and a mocked `fetch` / `next/router`.
-- R3F components (`Plate`, `NodeAtom`, `DiffHalos`) use the test renderer;
+  New DOM test files: `InspectorSidebar.test.tsx`, `StatusBar.test.tsx`,
+  `GitToolbar.test.tsx`, `ScreenshotCapture.test.tsx`.
+- R3F components (`Plate`, `NodeAtom`, `DiffHalos`, `TreeFolderCollapse`, `NodeSelection`) use the test renderer;
   drei's `<Text>` is mocked because troika needs fonts/workers.
 - Out of scope: Canvas/Scene/Camera/OrbitControls (WebGL), `Tree` integration,
   `useForceLayout`, timer-driven hooks and the individual SVG icons.
