@@ -191,6 +191,23 @@ React — opacity lives in refs and is applied in the frame loop.
 
 Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
+### Settings context
+
+The **SettingsProvider** (via `context/SettingsContext.tsx`) offers 6 configurável
+abas persistentes em `localStorage`:
+
+1. **Theme & Cosmos** — paleta de cores, color accent, densidade/velocidade de estrelas, blur
+2. **Icons/Logos** — estilos 3D (sandwich/extrude/flat/wireframe), escala e herança de ícone
+3. **Physics Engine** — repulsão, molas, amortecimento, centro, auto-freeze e wake simulation
+4. **Animation & Delays** — voo orbital cinemático, transição e stagger de diff, sparkles e halos
+5. **Visualization** — visibilidade de labels, conexões 3D, badges, materiais HD, rotação de orbitais e FOV da câmera
+6. **Presets/Backup** — perfis rápidos, persistência localStorage, reset e export/import JSON
+
+Settings values persist to `localStorage` under `node-grove-settings` and support
+export/import JSON for sharing between sessions.
+
+---
+
 ---
 
 ## Git integration
@@ -209,6 +226,8 @@ URL with credentials.
 | `POST /api/git/fetch?remote=` | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }` |
 | `GET /api/git/log?ref=` | `Commit[]` |
 | `GET /api/git/show?path=&ref=` | `{ content }` (JSON) |
+| `GET /api/package/info?name=` | `{ name, installed, version, requestedVersion, dependencyType, description, license, homepage, repository, dependenciesCount, dependencies[], resolvedPath, sizeFormatted, npmUrl }` |
+| `POST /api/scripts/run` | `{ script }` → `{ ok, script, command, stdout, stderr, exitCode, durationMs, error }` |
 
 `status` stays local (`git remote`, `git config branch.<b>.remote`,
 `rev-parse @{u}`, `rev-list --left-right --count`), so the header works
