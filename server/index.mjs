@@ -10,6 +10,8 @@ import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
 import { FETCH_MESSAGES, GitError, fetchRemoteOnce, isSafePath, isSafeRef, listBranches, readStatus, runGit } from './git.mjs';
 import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
+import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
+import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -159,6 +161,38 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
       res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read file', code });
+    }
+  });
+
+  // GET /api/package/info?name=<name> - package metadata from node_modules/package.json
+  app.get('/api/package/info', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const name = typeof req.query.name === 'string' ? req.query.name : '';
+    if (!name || !isSafePackageName(name)) {
+      return res.status(400).json({ error: 'Invalid or missing package name' });
+    }
+    try {
+      res.json(getPackageInfo(absProjectPath, name));
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to read package info' });
+    }
+  });
+
+  // POST /api/scripts/run - execute a package.json script via yarn
+  app.post('/api/scripts/run', express.json(), async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!isJsonRequest(req.headers) || !isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const script = typeof req.body?.script === 'string' ? req.body.script : '';
+    if (!script || !isSafeScriptName(script)) {
+      return res.status(400).json({ error: 'Invalid or missing script name' });
+    }
+    try {
+      const result = await runProjectScript(absProjectPath, script);
+      res.status(result.ok ? 200 : 422).json(result);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'failed to run script' });
     }
   });
 

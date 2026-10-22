@@ -12,4 +12,6 @@ export interface TechConfig {
   version?: string;
   /** Content blob SHA or dirty token (used for diffing) */
   hash?: string;
+  /** Executable command string from package.json for script nodes */
+  command?: string;
 }

@@ -139,10 +139,63 @@ export function HomeTree() {
 
   const handleNodeClick = (id: string) => {
     const config = data?.[id];
-    if (config?.kind === 'file' || config?.kind === 'config') {
+    if (!config) return;
+
+    if (config.kind === 'file' || config.kind === 'config') {
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: { type: 'file', path: id, ref },
+        }),
+      );
       window.dispatchEvent(new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: id, ref } }));
+    } else if (id.startsWith('script:')) {
+      const scriptName = id.slice('script:'.length);
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'script',
+            name: scriptName,
+            command: config.command,
+          },
+        }),
+      );
+    } else if (id === 'npm-scripts') {
+      const scripts: Record<string, string> = {};
+      if (data) {
+        for (const [key, val] of Object.entries(data)) {
+          if (key.startsWith('script:')) {
+            const sName = key.slice('script:'.length);
+            scripts[sName] = val.command ?? val.label ?? '';
+          }
+        }
+      }
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'scripts-group',
+            scripts,
+          },
+        }),
+      );
+    } else if (config.kind === 'dep' || config.kind === 'devDep') {
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'package',
+            name: id,
+            kind: config.kind,
+            version: config.version,
+            label: config.label,
+          },
+        }),
+      );
     } else if (id === 'package.json') {
-      router.push('/');
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: { type: 'file', path: 'package.json', ref },
+        }),
+      );
+      window.dispatchEvent(new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: 'package.json', ref } }));
     }
   };
 

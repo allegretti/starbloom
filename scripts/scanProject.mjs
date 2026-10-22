@@ -194,11 +194,12 @@ export async function scanProject(rootDir, ref) {
     }
 
     // Add scripts
-    for (const scriptName of Object.keys(pkg.scripts ?? {})) {
+    for (const [scriptName, command] of Object.entries(pkg.scripts ?? {})) {
       data[`script:${scriptName}`] = {
         ...SCRIPT_STYLE,
         label: scriptName,
         kind: 'devDep',
+        command: String(command),
       };
     }
 
@@ -259,11 +260,12 @@ export async function scanProject(rootDir, ref) {
     addDeps(pkg.dependencies, 'dep');
     addDeps(pkg.devDependencies, 'devDep');
 
-    for (const scriptName of Object.keys(pkg.scripts ?? {})) {
+    for (const [scriptName, command] of Object.entries(pkg.scripts ?? {})) {
       data[`script:${scriptName}`] = {
         ...SCRIPT_STYLE,
         label: scriptName,
         kind: 'devDep',
+        command: String(command),
       };
     }
 

@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { isSafeScriptName, runProjectScript } from '../../server/scriptRunner.mjs';
+import { resolve } from 'node:path';
+
+describe('scriptRunner helper', () => {
+  const projectRoot = resolve(process.cwd());
+
+  describe('isSafeScriptName', () => {
+    it('accepts valid npm script names', () => {
+      expect(isSafeScriptName('dev')).toBe(true);
+      expect(isSafeScriptName('build')).toBe(true);
+      expect(isSafeScriptName('verify:git')).toBe(true);
+      expect(isSafeScriptName('test.unit')).toBe(true);
+    });
+
+    it('rejects malicious shell injection or invalid script names', () => {
+      expect(isSafeScriptName('test; rm -rf /')).toBe(false);
+      expect(isSafeScriptName('dev && echo 1')).toBe(false);
+      expect(isSafeScriptName('')).toBe(false);
+      expect(isSafeScriptName(' ')).toBe(false);
+    });
+  });
+
+  describe('runProjectScript', () => {
+    it('rejects a script not defined in package.json', async () => {
+      const result = await runProjectScript(projectRoot, 'non-existent-script-xyz');
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain('not defined in package.json');
+      expect(result.exitCode).toBe(1);
+    });
+
+    it('executes verify:git or echo script cleanly', async () => {
+      // package.json has 'verify:git' which runs in ~1s
+      const result = await runProjectScript(projectRoot, 'verify:git', { timeout: 15000 });
+      expect(result.script).toBe('verify:git');
+      expect(typeof result.durationMs).toBe('number');
+      expect(result.ok).toBe(true);
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain('ok 1 - scp-like URL');
+    }, 15000);
+  });
+});

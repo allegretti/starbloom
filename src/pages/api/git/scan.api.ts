@@ -365,7 +365,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     // Add scripts
-    for (const scriptName of Object.keys(pkg.scripts ?? {})) {
+    for (const [scriptName, command] of Object.entries(pkg.scripts ?? {})) {
       scan[`script:${scriptName}`] = {
         icon: 'script',
         color: '#8b4513',
@@ -373,6 +373,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         label: scriptName,
         kind: 'devDep',
         scale: 0.8,
+        command: String(command),
       };
     }
 

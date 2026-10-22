@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
-import FileSidebar, { SidebarFile } from '@/components/dom/FileSidebar';
+import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
+import { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
 
@@ -9,26 +10,45 @@ interface PageProps {
 }
 
 /**
- * Home page DOM shell. Owns the file-inspection sidebar because it must live in
+ * Home page DOM shell. Owns the inspection sidebar because it must live in
  * the DOM tree, not inside the R3F canvas (where HomeTree renders).
  */
 export default function Page() {
-  const [sidebarFile, setSidebarFile] = useState<SidebarFile | null>(null);
+  const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
 
   useEffect(() => {
+    const inspectHandler = (event: Event) => {
+      const detail = (event as CustomEvent<InspectorItem>).detail;
+      if (detail) setInspectorItem(detail);
+    };
     const openHandler = (event: Event) => {
       const detail = (event as CustomEvent<SidebarFile>).detail;
-      if (detail) setSidebarFile(detail);
+      if (detail) setInspectorItem({ type: 'file', path: detail.path, ref: detail.ref });
     };
-    const branchHandler = () => setSidebarFile(null);
+    const branchHandler = () => setInspectorItem(null);
+    const nodeSelectHandler = (event: Event) => {
+      const detail = (event as CustomEvent<{ nodeId: string | null }>).detail;
+      if (detail && detail.nodeId === null) {
+        setInspectorItem(null);
+      }
+    };
 
+    window.addEventListener('grove:inspect', inspectHandler);
     window.addEventListener('grove:fileopen', openHandler);
     window.addEventListener('grove:branchchange', branchHandler);
+    window.addEventListener('grove:nodeselect', nodeSelectHandler);
     return () => {
+      window.removeEventListener('grove:inspect', inspectHandler);
       window.removeEventListener('grove:fileopen', openHandler);
       window.removeEventListener('grove:branchchange', branchHandler);
+      window.removeEventListener('grove:nodeselect', nodeSelectHandler);
     };
   }, []);
+
+  const handleClose = () => {
+    setInspectorItem(null);
+    window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: null } }));
+  };
 
   return (
     <div>
@@ -39,7 +59,13 @@ export default function Page() {
         </a>
         . Original idea by Juan Bernabó.
       </Instructions>
-      {sidebarFile && <FileSidebar file={sidebarFile} onClose={() => setSidebarFile(null)} />}
+      {inspectorItem && (
+        <InspectorSidebar
+          item={inspectorItem}
+          onClose={handleClose}
+          onSelectScript={(name, command) => setInspectorItem({ type: 'script', name, command })}
+        />
+      )}
     </div>
   );
 }

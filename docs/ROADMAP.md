@@ -192,11 +192,11 @@ Proved the visualization works on real projects (not just a mock).
   - Represent project directories as cluster nodes that group their nested files.
   - Custom OS-style folder 3D atom icon for directory nodes.
   - Specialized folder icons based on contents (e.g. React atom icon for folders containing `.tsx` components, TypeScript for pure `.ts`, Next.js for routing, falling back to OS-style folder atom when generic).
-- [ ] **2.3. Package Inspection Sidebar**:
-  - Clicking any package atom opens the right sidebar showing package metadata: kind (`dep` vs `devDep`), version, package size, resolved path, and license.
-- [ ] **2.4. Interactive Scripts Inspector & Terminal Runner**:
-  - Clicking the `Scripts` group node displays the raw `scripts` block from `package.json`.
-  - Clicking a specific script leaf node displays script details (name, executable command) and an interactive "Play" action to execute the script with terminal feedback.
+- [x] **2.3. Package Inspection Sidebar (Done)**:
+  - Clicking any package atom opens the right sidebar showing package metadata: kind (`dep` vs `devDep`), requested version, installed version, package size on disk, resolved path in `node_modules`, direct dependencies, license, and links to npm and GitHub.
+- [x] **2.4. Interactive Scripts Inspector & Terminal Runner (Done)**:
+  - Clicking the `Scripts` group node displays the full list of scripts from `package.json` with search filter and quick-run actions.
+  - Clicking a specific script leaf node displays script details (name, executable command), copy command button, and an interactive "Run Script ▶" action with real-time macOS-style terminal output, exit codes, and duration feedback.
 - [x] **2.5. Dynamic Auto-Framing Camera (Done)**:
   - Smooth camera dolly that backs up gradually as 3D nodes spawn and force layout settles, keeping the whole graph framed inside the viewport.
   - Halts auto-adjustment immediately upon user interaction (scroll zoom, drag rotation, shift pan) to preserve user control.
