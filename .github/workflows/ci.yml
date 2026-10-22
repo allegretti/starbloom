@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Node ${{ matrix.node-version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node-version: [18.x, 20.x]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Enforce Yarn only (ensure no package-lock.json)
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "Error: package-lock.json found! Node Grove strictly enforces Yarn and yarn.lock."
+            exit 1
+          fi
+
+      - name: Type Check (TypeScript strict)
+        run: yarn tsc --noEmit
+
+      - name: Lint and Format Check (ESLint & Prettier)
+        run: yarn lint
+
+      - name: Run Unit Tests (Vitest)
+        run: yarn test
+
+      - name: Verify Git Remote Plumbing
+        run: yarn verify:git
+
+      - name: Next.js Production Build
+        run: yarn build
+
+      - name: Static Export (CLI out/ bundle)
+        run: yarn export
+
+      - name: Verify CLI Executable
+        run: |
+          chmod +x ./bin/node-grove.mjs
+          ./bin/node-grove.mjs --help

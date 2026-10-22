@@ -25,7 +25,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
 - [ ] **Local Artifacts in `.gitignore`**: Verify that `.env`, `.env.local`, `out/`, `.next/`, `node_modules/`, and local scratchpad directories remain strictly ignored.
 
 ### B. Legal & Attribution
-- [ ] **License Attribution**: Update the root `LICENSE` file with the official project copyright (Daniel Allegretti and Node Grove contributors) under the standard MIT License.
+- [x] **License Attribution**: Update the root `LICENSE` file with the official project copyright (Daniel Allegretti and Node Grove contributors) under the standard MIT License.
 - [ ] **Third-Party Assets**: Ensure all bundled SVG icons in `public/icons/` and `src/components/canvas/NodeAtom/icons/` use open-source friendly licenses (e.g., MIT, Apache 2.0, or official brand assets with attribution).
 
 ### C. GitHub Repository Setup
@@ -36,7 +36,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
   - Require pull request reviews before merging.
   - Require status checks to pass before merging (`lint`, `type-check`, `unit-tests`, `build`).
   - Enforce linear history / squash-and-merge with Conventional Commits.
-- [ ] **Community Health Files**:
+- [x] **Community Health Files**:
   - Create `CODE_OF_CONDUCT.md` based on Contributor Covenant v2.1.
   - Create `SECURITY.md` detailing responsible vulnerability disclosure guidelines.
   - Setup `.github/ISSUE_TEMPLATE/` for:
@@ -46,7 +46,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
   - Setup `.github/PULL_REQUEST_TEMPLATE.md`.
 
 ### D. Continuous Integration (CI)
-- [ ] Setup GitHub Actions workflow (`.github/workflows/ci.yml`) triggered on `push` and `pull_request`:
+- [x] Setup GitHub Actions workflow (`.github/workflows/ci.yml`) triggered on `push` and `pull_request`:
   - Enforce Yarn usage (fail if `package-lock.json` is generated).
   - Run linting: `yarn eslint`.
   - Run strict TypeScript check: `yarn tsc --noEmit`.
