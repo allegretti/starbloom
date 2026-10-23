@@ -53,29 +53,36 @@ export const svgMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
 
 export function getSvgMaterial(colorHex: string, highQuality = true): THREE.MeshStandardMaterial {
   let mat = svgMaterialCache.get(colorHex);
-  const roughness = highQuality ? 0.35 : 0.95;
-  const metalness = highQuality ? 0.25 : 0;
+  const roughness = highQuality ? 0.28 : 0.95;
+  const metalness = highQuality ? 0.32 : 0;
+  const emissiveIntensity = highQuality ? 0.16 : 0.05;
+
   if (!mat) {
     mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(colorHex),
       roughness,
       metalness,
+      emissive: new THREE.Color(colorHex),
+      emissiveIntensity,
+      side: THREE.DoubleSide,
     });
     svgMaterialCache.set(colorHex, mat);
   } else {
     mat.roughness = roughness;
     mat.metalness = metalness;
+    mat.emissive.set(colorHex);
+    mat.emissiveIntensity = emissiveIntensity;
   }
   return mat;
 }
 
 // Module-level backing material and geometries for sandwich variants.
 // Reusing these across all sandwich icons avoids thousands of geometry/material
-// reallocations during graph rendering.
+// reallocations during graph rendering. Specular metalness creates an obsidian finish.
 export const sandwichBlackMaterial = new THREE.MeshStandardMaterial({
   color: '#000000',
-  roughness: 0.9,
-  metalness: 0,
+  roughness: 0.35,
+  metalness: 0.55,
 });
 
 export const sandwichCircleGeometry = new THREE.CylinderGeometry(
@@ -109,10 +116,28 @@ export function getWireframeMaterial(colorHex: string): THREE.MeshStandardMateri
   return mat;
 }
 
-export const sandwichRoundedGeometry = new THREE.ExtrudeGeometry(
-  [createRoundedRectShape(SANDWICH_ROUNDED_SIZE, SANDWICH_ROUNDED_RADIUS)],
-  { depth: SANDWICH_ROUNDED_HEIGHT, bevelEnabled: false },
-);
+export const sandwichRoundedGeometry = (() => {
+  const geo = new THREE.ExtrudeGeometry([createRoundedRectShape(SANDWICH_ROUNDED_SIZE, SANDWICH_ROUNDED_RADIUS)], {
+    depth: SANDWICH_ROUNDED_HEIGHT,
+    bevelEnabled: true,
+    bevelThickness: 0.04,
+    bevelSize: 0.04,
+    bevelSegments: 3,
+  });
+  geo.center();
+  return geo;
+})();
+
+function createSafeExtrudeGeometry(
+  shapes: THREE.Shape | THREE.Shape[],
+  settings: THREE.ExtrudeGeometryOptions,
+): THREE.BufferGeometry {
+  try {
+    return new THREE.ExtrudeGeometry(shapes, settings);
+  } catch {
+    return new THREE.ExtrudeGeometry(shapes, { depth: settings.depth ?? 0.35, bevelEnabled: false });
+  }
+}
 
 export function SvgIcon({
   theme,
@@ -124,9 +149,11 @@ export function SvgIcon({
   shapeGap = 0,
   diffState,
   hovered = false,
+  selected = false,
   iconStyle,
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const hoverScaleRef = useRef(1);
   const [geometries, setGeometries] = useState<THREE.BufferGeometry[]>([]);
 
   useEffect(() => {
@@ -153,12 +180,19 @@ export function SvgIcon({
 
         if (allShapes.length === 0) return;
 
-        const extrudeSettings = { depth: 0.4, bevelEnabled: false };
+        const extrudeSettings: THREE.ExtrudeGeometryOptions = {
+          depth: 0.35,
+          bevelEnabled: true,
+          bevelThickness: 0.035,
+          bevelSize: 0.025,
+          bevelOffset: 0,
+          bevelSegments: 2,
+        };
 
         if (shapeGap > 0) {
           const geos: THREE.BufferGeometry[] = [];
           for (const shape of allShapes) {
-            const geo = new THREE.ExtrudeGeometry([shape], extrudeSettings);
+            const geo = createSafeExtrudeGeometry(shape, extrudeSettings);
             geo.computeBoundingBox();
             geos.push(geo);
           }
@@ -183,12 +217,13 @@ export function SvgIcon({
           for (const g of geos) {
             g.translate(-centerX, -centerY, 0);
             g.scale(normalizationScale, -normalizationScale, normalizationScale);
+            g.computeVertexNormals();
           }
 
           geometryCache.set(cacheKey, geos);
           setGeometries(geos);
         } else {
-          const geo = new THREE.ExtrudeGeometry(allShapes, extrudeSettings);
+          const geo = createSafeExtrudeGeometry(allShapes, extrudeSettings);
           geo.computeBoundingBox();
           const bb = geo.boundingBox!;
           const centerX = (bb.min.x + bb.max.x) / 2;
@@ -200,6 +235,7 @@ export function SvgIcon({
 
           geo.translate(-centerX, -centerY, 0);
           geo.scale(normalizationScale, -normalizationScale, normalizationScale);
+          geo.computeVertexNormals();
 
           const result = [geo];
           geometryCache.set(cacheKey, result);
@@ -220,12 +256,28 @@ export function SvgIcon({
 
   useFrame((_, delta) => {
     if (groupRef.current) {
-      if (settings?.rotateOrbitals === false) return;
-      const isSpeedUp = diffState === 'modified' || hovered;
-      const speedY = isSpeedUp ? 0.9 : 0.3;
-      const speedX = isSpeedUp ? 0.45 : 0.15;
-      groupRef.current.rotation.y += delta * speedY;
-      groupRef.current.rotation.x += delta * speedX;
+      if (settings?.rotateOrbitals !== false) {
+        const isSpeedUp = diffState === 'modified' || hovered || selected;
+        const speedY = isSpeedUp ? 0.9 : 0.3;
+        const speedX = isSpeedUp ? 0.45 : 0.15;
+        groupRef.current.rotation.y += delta * speedY;
+        groupRef.current.rotation.x += delta * speedX;
+      }
+
+      const targetHoverScale = hovered || selected ? 1.12 : 1.0;
+      if (Math.abs(hoverScaleRef.current - targetHoverScale) > 0.001) {
+        hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetHoverScale, Math.min(delta * 12, 1));
+        const baseScale = typeof scale === 'number' ? scale : 1;
+        if (iconStyle === 'flat') {
+          groupRef.current.scale.set(
+            baseScale * hoverScaleRef.current,
+            baseScale * hoverScaleRef.current,
+            baseScale * hoverScaleRef.current * 0.08,
+          );
+        } else {
+          groupRef.current.scale.setScalar(baseScale * hoverScaleRef.current);
+        }
+      }
     }
   });
 
@@ -285,9 +337,23 @@ export function SvgIcon({
     const backLayers =
       shapeGap > 0
         ? geometries.map((g, i) => (
-            <mesh key={`b${i}`} geometry={g} material={material} position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]} />
+            <mesh
+              key={`b${i}`}
+              geometry={g}
+              material={material}
+              position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]}
+              rotation={[0, Math.PI, 0]}
+            />
           ))
-        : [<mesh key='b' geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />];
+        : [
+            <mesh
+              key='b'
+              geometry={geometry}
+              material={material}
+              position={[0, 0, -SANDWICH_OFFSET]}
+              rotation={[0, Math.PI, 0]}
+            />,
+          ];
 
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
@@ -303,7 +369,7 @@ export function SvgIcon({
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
         <mesh geometry={sandwichBoxGeometry} material={sandwichBlackMaterial} />
-        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
+        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} rotation={[0, Math.PI, 0]} />
       </group>
     );
   }
@@ -315,7 +381,7 @@ export function SvgIcon({
         <group rotation={[0, 0, Math.PI / 3]}>
           <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichHexGeometry} material={sandwichBlackMaterial} />
         </group>
-        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
+        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} rotation={[0, Math.PI, 0]} />
       </group>
     );
   }
@@ -329,7 +395,13 @@ export function SvgIcon({
           ))}
           <mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />
           {geometries.map((g, i) => (
-            <mesh key={`b${i}`} geometry={g} material={material} position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]} />
+            <mesh
+              key={`b${i}`}
+              geometry={g}
+              material={material}
+              position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]}
+              rotation={[0, Math.PI, 0]}
+            />
           ))}
         </group>
       );
@@ -339,7 +411,7 @@ export function SvgIcon({
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
         <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
         <mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />
-        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} />
+        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} rotation={[0, Math.PI, 0]} />
       </group>
     );
   }

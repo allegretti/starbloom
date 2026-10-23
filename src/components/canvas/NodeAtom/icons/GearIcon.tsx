@@ -14,15 +14,22 @@ export function GearIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: Ic
   const groupRef = useRef<THREE.Group>(null);
 
   const bodyMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: new THREE.Color(theme.primary), roughness: 0.9, metalness: 0 }),
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(theme.primary),
+        roughness: 0.32,
+        metalness: 0.65,
+        emissive: new THREE.Color(theme.primary),
+        emissiveIntensity: 0.14,
+      }),
     [theme.primary],
   );
   const holeMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: new THREE.Color(theme.primary).multiplyScalar(0.35),
-        roughness: 1,
-        metalness: 0,
+        color: new THREE.Color(theme.primary).multiplyScalar(0.25),
+        roughness: 0.6,
+        metalness: 0.4,
       }),
     [theme.primary],
   );

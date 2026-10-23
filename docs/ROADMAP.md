@@ -20,12 +20,13 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [ ] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
   - Todo o UI/UX de todas as telas será revisado e alterado para gerar mais valor, ergonomia e intuitividade para os usuários.
   - Hierarquia visual nítida, refinamento de micro-interações, consistência de tipografia e paleta em todas as views (`/`, `/timeline`, `/settings`).
-- [ ] **2. Tecnologias e Catálogo de Bibliotecas de Ícones**:
-  - Mapeamento das principais tecnologias, frameworks, linguagens e ferramentas do ecossistema de desenvolvimento (pesquisa e curadoria baseada em soluções open-source consagradas, como o catálogo de ícones do VS Code, devicons, simple-icons, etc.).
-  - Integração de bibliotecas open-source de ícones/logos 2D para enriquecer drasticamente a cobertura e identificação visual de nós.
-- [ ] **3. Melhoria de Visualização, Gestão e Tridimensionalização dos Ícones/Logos**:
-  - Pipeline aprimorado de extrusão 3D (`SvgIcon`, materiais sandwich, shaders e bevel).
-  - Otimização do gerenciamento de assets, caching e legibilidade dos logos nos átomos orbitais em diferentes ângulos e distâncias focais.
+- [x] **2. Tecnologias e Catálogo de Bibliotecas de Ícones**:
+  - Catálogo unificado com 107 tecnologias e tipos de assets do ecossistema de desenvolvimento (Simple Icons & Devicon).
+  - Resolução declarativa em 4 níveis (pacotes npm, arquivos exatos, extensões de linguagem e pastas semânticas) com lookups indexados $O(1)$.
+- [x] **3. Melhoria de Visualização, Gestão e Tridimensionalização dos Ícones/Logos**:
+  - Chanfro suave e beveling 3D calibrado no pipeline de extrusão (`SvgIcon`).
+  - Materiais PBR acetinados com emissão luminescente da marca da tecnologia, backplates sandwich com acabamento de obsidiana metálica reflexiva.
+  - Orientação correta das faces traseiras dos nós (rotação $180^\circ$ no eixo Y) e física suave de hover/seleção táctil em 3D.
 
 ---
 

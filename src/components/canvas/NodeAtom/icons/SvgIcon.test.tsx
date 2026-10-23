@@ -25,9 +25,20 @@ describe('SvgIcon material and geometry caching', () => {
     expect(svgMaterialCache.get('#cb3837')).toBe(matOther);
   });
 
-  it('provides singleton sandwich geometries and backing material', () => {
+  it('provides high quality PBR material with emissive luminescence and specular sheen', () => {
+    const mat = getSvgMaterial('#38bdf8', true);
+    expect(mat.roughness).toBeCloseTo(0.28);
+    expect(mat.metalness).toBeCloseTo(0.32);
+    expect(mat.emissive.getHexString()).toBe('38bdf8');
+    expect(mat.emissiveIntensity).toBeCloseTo(0.16);
+    expect(mat.side).toBe(THREE.DoubleSide);
+  });
+
+  it('provides singleton sandwich geometries and backing material with specular sheen', () => {
     expect(sandwichBlackMaterial).toBeInstanceOf(THREE.MeshStandardMaterial);
     expect(sandwichBlackMaterial.color.getHexString()).toBe('000000');
+    expect(sandwichBlackMaterial.metalness).toBeCloseTo(0.55);
+    expect(sandwichBlackMaterial.roughness).toBeCloseTo(0.35);
     expect(sandwichCircleGeometry).toBeInstanceOf(THREE.CylinderGeometry);
     expect(sandwichBoxGeometry).toBeInstanceOf(THREE.BoxGeometry);
     expect(sandwichHexGeometry).toBeInstanceOf(THREE.CylinderGeometry);
@@ -40,12 +51,41 @@ describe('SvgIcon material and geometry caching', () => {
       textBackground: '#000000',
     };
 
-    // When geometries array is empty (before async svg load), SvgIcon returns null.
-    // Here we verify the component mounts cleanly without throw.
     const renderer = await ReactThreeTestRenderer.create(
       <SvgIcon theme={dummyTheme} svgPath='/icons/react.svg' variant='sandwich' onClick={() => undefined} />,
     );
     expect(renderer).toBeDefined();
     await renderer.unmount();
+  });
+
+  it('renders sandwichRounded and sandwichHex variants without throw', async () => {
+    const dummyTheme: ColorTheme = {
+      primary: '#10b981',
+      textBackground: '#000000',
+    };
+
+    const rendererRounded = await ReactThreeTestRenderer.create(
+      <SvgIcon
+        theme={dummyTheme}
+        svgPath='/logos/nodejs.svg'
+        variant='sandwichRounded'
+        hovered
+        onClick={() => undefined}
+      />,
+    );
+    expect(rendererRounded).toBeDefined();
+    await rendererRounded.unmount();
+
+    const rendererHex = await ReactThreeTestRenderer.create(
+      <SvgIcon
+        theme={dummyTheme}
+        svgPath='/logos/docker.svg'
+        variant='sandwichHex'
+        selected
+        onClick={() => undefined}
+      />,
+    );
+    expect(rendererHex).toBeDefined();
+    await rendererHex.unmount();
   });
 });
