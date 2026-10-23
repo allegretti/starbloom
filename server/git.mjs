@@ -234,6 +234,56 @@ export async function readStatus(repoPath) {
   return { remote, ahead, behind, available, user };
 }
 
+export const TIMELINE_MAX_LIMIT = 500;
+
+// Unit (0x1f) and record (0x1e) separators cannot appear in a subject line, so
+// the parse never depends on how many lines a commit body has.
+const TIMELINE_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1e';
+
+/**
+ * Commits reachable from `ref`, **oldest first** (the order a timeline plays).
+ * Follows first parents only, so a merged feature branch shows up as the one
+ * merge commit instead of interleaving its commits into the main line.
+ *
+ * `hasMore` is true when history was cut at `limit`; the newest commits are
+ * always kept.
+ *
+ * @param {string} repoPath
+ * @param {{ ref?: string, limit?: number }} [options]
+ * @returns {Promise<{ commits: Array<{ sha: string, shortSha: string, authorName: string, authorEmail: string, date: string, parents: string[], message: string }>, hasMore: boolean }>}
+ */
+export async function readTimeline(repoPath, { ref = 'HEAD', limit = 200 } = {}) {
+  assertSafeRef(ref);
+  const max = Math.min(Math.max(Math.trunc(Number(limit)) || 1, 1), TIMELINE_MAX_LIMIT);
+
+  // One extra commit tells us whether history was truncated.
+  const out = await runGit(
+    repoPath,
+    ['log', '--first-parent', `--max-count=${max + 1}`, `--format=${TIMELINE_FORMAT}`, ref, '--'],
+    { timeout: 15000 },
+  );
+
+  const commits = out
+    .split('\x1e')
+    .map((record) => record.replace(/^\n+/, ''))
+    .filter(Boolean)
+    .map((record) => {
+      const [sha = '', authorName = '', authorEmail = '', date = '', parents = '', message = ''] = record.split('\x1f');
+      return {
+        sha,
+        shortSha: sha.slice(0, 7),
+        authorName,
+        authorEmail,
+        date,
+        parents: parents.split(' ').filter(Boolean),
+        message: message.trim(),
+      };
+    });
+
+  const hasMore = commits.length > max;
+  return { commits: commits.slice(0, max).reverse(), hasMore };
+}
+
 // git writes normal progress to stderr, so only the exit status decides success.
 // These patterns refine a failed fetch; the text never reaches a client.
 const AUTH_STDERR = /permission denied|publickey|could not read (username|password)|authentication failed|terminal prompts disabled|access denied/i;

@@ -8,7 +8,17 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { scanProject } from '../scripts/scanProject.mjs';
-import { FETCH_MESSAGES, GitError, fetchRemoteOnce, isSafePath, isSafeRef, listBranches, readStatus, runGit } from './git.mjs';
+import {
+  FETCH_MESSAGES,
+  GitError,
+  fetchRemoteOnce,
+  isSafePath,
+  isSafeRef,
+  listBranches,
+  readStatus,
+  readTimeline,
+  runGit,
+} from './git.mjs';
 import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
 import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
 import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
@@ -170,6 +180,23 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json({ scan: data, ref, projectPath: absProjectPath });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
+    }
+  });
+
+  // GET /api/git/timeline?ref=<ref>&limit=<n> - first-parent history, oldest first
+  app.get('/api/git/timeline', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const rawRef = typeof req.query.ref === 'string' && req.query.ref ? req.query.ref : 'HEAD';
+    const ref = rawRef === 'WORKTREE' ? 'HEAD' : rawRef;
+    if (!isSafeRef(ref)) {
+      return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
+    }
+
+    try {
+      res.json(await readTimeline(absProjectPath, { ref, limit: Number(req.query.limit) || 200 }));
+    } catch (err) {
+      const code = err instanceof GitError ? err.code : 'GIT';
+      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read timeline', code });
     }
   });
 

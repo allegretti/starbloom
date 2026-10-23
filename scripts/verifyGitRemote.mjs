@@ -17,6 +17,7 @@ import {
   isSafeRef,
   listBranches,
   readStatus,
+  readTimeline,
   toRemoteInfo,
 } from '../server/git.mjs';
 
@@ -170,6 +171,50 @@ try {
     await assert.rejects(
       () => fetchRemote(unreachable, {}),
       (err) => err.code === 'NETWORK',
+    );
+  });
+
+  console.log('# timeline');
+
+  const history = join(root, 'history');
+  execFileSync('git', ['init', '-q', '-b', 'main', history]);
+  commit(history, 'first');
+  // A body with blank lines and a subject with the old parser's delimiter
+  // must not shift the fields of the commits around them.
+  git(history, ...identity, 'commit', '-q', '--allow-empty', '-m', 'second | with pipe', '-m', 'body line\n\nmore body');
+  commit(history, 'third');
+
+  await check('timeline is oldest first with every field aligned', async () => {
+    const { commits, hasMore } = await readTimeline(history, { ref: 'main' });
+    assert.deepEqual(
+      commits.map((c) => c.message),
+      ['first', 'second | with pipe', 'third'],
+    );
+    assert.equal(hasMore, false);
+    for (const c of commits) {
+      assert.match(c.sha, /^[0-9a-f]{40}$/);
+      assert.equal(c.shortSha, c.sha.slice(0, 7));
+      assert.equal(c.authorName, 'verify');
+      assert.equal(c.authorEmail, 'verify@example.com');
+      assert.ok(!Number.isNaN(Date.parse(c.date)), c.date);
+    }
+    assert.deepEqual(commits[0].parents, []);
+    assert.deepEqual(commits[2].parents, [commits[1].sha]);
+  });
+
+  await check('a limited timeline keeps the newest commits and reports hasMore', async () => {
+    const { commits, hasMore } = await readTimeline(history, { ref: 'main', limit: 2 });
+    assert.deepEqual(
+      commits.map((c) => c.message),
+      ['second | with pipe', 'third'],
+    );
+    assert.equal(hasMore, true);
+  });
+
+  await check('timeline rejects a ref git would read as an option', async () => {
+    await assert.rejects(
+      () => readTimeline(history, { ref: '--output=/tmp/x' }),
+      (err) => err.code === 'INVALID_REF',
     );
   });
 } finally {
