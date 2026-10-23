@@ -1354,6 +1354,16 @@ export default function Tree({
         isFrozen={isFrozen}
         enabled={settings.showDiffHalos}
       />
+
+      <PresentationMode
+        active={isPresentationActive}
+        positions={positions}
+        data={rawLayoutData}
+        scale={scale}
+        positionY={positionY}
+        onActiveChange={setIsPresentationActive}
+        onSelectNode={handleSelect}
+      />
     </group>
   );
 }
