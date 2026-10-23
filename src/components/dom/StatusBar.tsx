@@ -12,6 +12,7 @@ import {
   ZoomScrubber,
   PresetSelect,
   FitButton,
+  ViewModeButton,
   PresentationButton,
   RadarButton,
   TimeMachineButton,
@@ -26,6 +27,7 @@ import {
 import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
 import { AuditModal } from './AuditModal';
+import { useSettings } from '@/context/SettingsContext';
 import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import type { AuditReport } from '@/lib/auditTypes';
@@ -49,6 +51,7 @@ export interface CameraZoomDetail {
 }
 
 export function StatusBar() {
+  const { settings, updateSetting } = useSettings();
   const [metrics, setMetrics] = useState<GraphMetricsDetail>({
     nodesCount: 0,
     linksCount: 0,
@@ -255,12 +258,18 @@ export function StatusBar() {
       } else if (e.key === '-' || e.key === '_') {
         e.preventDefault();
         handleZoomStep(-1);
+      } else if (e.key === '2') {
+        e.preventDefault();
+        updateSetting('viewMode', '2d');
+      } else if (e.key === '3') {
+        e.preventDefault();
+        updateSetting('viewMode', '3d');
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stopRecording]);
+  }, [stopRecording, updateSetting]);
 
   const fitDist = metrics.fitDistance > 0 ? metrics.fitDistance : 25;
   const rawPercent = Math.round((fitDist / (currentDistance > 0 ? currentDistance : 25)) * 100);
@@ -522,6 +531,39 @@ export function StatusBar() {
           </svg>
           <span>Fit Screen</span>
         </FitButton>
+
+        <ViewModeButton
+          type='button'
+          $mode={settings.viewMode}
+          onClick={() => {
+            const nextMode = settings.viewMode === '2d' ? '3d' : '2d';
+            updateSetting('viewMode', nextMode);
+          }}
+          title={
+            settings.viewMode === '2d'
+              ? 'Switch to 3D Orbit Perspective (Shortcut: 3)'
+              : 'Switch to 2D Planar Mode (Gource style, Shortcut: 2)'
+          }
+          aria-label={settings.viewMode === '2d' ? 'Switch to 3D Mode' : 'Switch to 2D Mode'}
+          data-testid='view-mode-button'
+        >
+          <svg
+            width='13'
+            height='13'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' />
+            {settings.viewMode !== '2d' && <polyline points='3.27 6.96 12 12.01 20.73 6.96' />}
+            {settings.viewMode !== '2d' && <line x1='12' y1='22.08' x2='12' y2='12' />}
+          </svg>
+          <span>{settings.viewMode.toUpperCase()}</span>
+        </ViewModeButton>
 
         <PresentationButton
           type='button'

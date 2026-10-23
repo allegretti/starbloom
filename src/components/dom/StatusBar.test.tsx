@@ -2,6 +2,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import StatusBar, { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar';
 import * as physicsControl from '@/components/canvas/physicsControl';
+import { SettingsProvider } from '@/context/SettingsContext';
 
 describe('StatusBar', () => {
   it('renders status bar with metrics and controls', () => {
@@ -477,4 +478,35 @@ describe('StatusBar', () => {
 
     window.removeEventListener('grove:timemachinetoggle', toggleSpy);
   });
+
+  it('renders ViewModeButton and toggles between 3D and 2D mode', () => {
+    render(
+      <SettingsProvider>
+        <StatusBar />
+      </SettingsProvider>,
+    );
+
+    const viewBtn = screen.getByTestId('view-mode-button');
+    expect(viewBtn).toBeDefined();
+    expect(viewBtn.textContent).toContain('3D');
+
+    // Clicking button toggles to 2D
+    act(() => {
+      fireEvent.click(viewBtn);
+    });
+    expect(viewBtn.textContent).toContain('2D');
+
+    // Pressing '3' switches back to 3D
+    act(() => {
+      fireEvent.keyDown(window, { key: '3' });
+    });
+    expect(viewBtn.textContent).toContain('3D');
+
+    // Pressing '2' switches to 2D
+    act(() => {
+      fireEvent.keyDown(window, { key: '2' });
+    });
+    expect(viewBtn.textContent).toContain('2D');
+  });
 });
+
