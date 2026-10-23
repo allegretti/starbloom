@@ -9,6 +9,7 @@ import {
   IconStyle,
   LabelMode,
   BadgeMode,
+  ViewMode,
   SETTINGS_PRESETS,
   PresetKey,
 } from '@/context/SettingsContext';
@@ -371,6 +372,24 @@ export default function SettingsPage() {
                           ]}
                           value={settings.themePreset}
                           onChange={(val) => updateSetting('themePreset', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>View Mode</label>
+                        <span className='desc'>3D Perspective (default) | 2D Orthographic | Isometric</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<ViewMode>
+                          options={[
+                            { label: '3D', value: '3d' },
+                            { label: '2D', value: '2d' },
+                            { label: 'ISO', value: 'isometric' },
+                          ]}
+                          value={settings.viewMode}
+                          onChange={(val) => updateSetting('viewMode', val)}
                         />
                       </ControlWrapper>
                     </SettingRow>
