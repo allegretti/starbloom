@@ -243,4 +243,90 @@ export const EmptyState = styled.div`
   text-align: center;
   color: #64748b;
   font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 `;
+
+export const EmptyResetButton = styled.button`
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #38bdf8;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #ffffff;
+  }
+`;
+
+export const SpotlightTabsRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.22);
+  overflow-x: auto;
+  user-select: none;
+
+  &::-webkit-scrollbar {
+    height: 3px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 2px;
+  }
+`;
+
+export const SpotlightTabButton = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+  font-family: inherit;
+
+  ${({ $active }) =>
+    $active
+      ? css`
+          background: rgba(56, 189, 248, 0.18);
+          border: 1px solid rgba(56, 189, 248, 0.45);
+          color: #ffffff;
+          box-shadow: 0 0 10px rgba(56, 189, 248, 0.18);
+        `
+      : css`
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: #94a3b8;
+          &:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #f1f5f9;
+            border-color: rgba(255, 255, 255, 0.16);
+          }
+        `}
+`;
+
+export const TabCountBadge = styled.span<{ $active: boolean }>`
+  font-size: 0.65rem;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.35)' : 'rgba(255, 255, 255, 0.08)')};
+  color: ${({ $active }) => ($active ? '#ffffff' : '#94a3b8')};
+  font-family: ui-monospace, SFMono-Regular, monospace;
+`;
+
