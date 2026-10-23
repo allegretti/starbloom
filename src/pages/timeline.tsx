@@ -57,7 +57,15 @@ export default function TimelinePage() {
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
     if (activeCommit) {
-      window.dispatchEvent(new CustomEvent('grove:timelinecommit', { detail: { sha: activeCommit.sha } }));
+      window.dispatchEvent(
+        new CustomEvent('grove:timelinecommit', {
+          detail: {
+            sha: activeCommit.sha,
+            authorName: activeCommit.authorName,
+            authorEmail: activeCommit.authorEmail,
+          },
+        }),
+      );
     }
   }, [activeCommit]);
 
@@ -65,7 +73,15 @@ export default function TimelinePage() {
   useEffect(() => {
     const handler = () => {
       if (activeCommit) {
-        window.dispatchEvent(new CustomEvent('grove:timelinecommit', { detail: { sha: activeCommit.sha } }));
+        window.dispatchEvent(
+          new CustomEvent('grove:timelinecommit', {
+            detail: {
+              sha: activeCommit.sha,
+              authorName: activeCommit.authorName,
+              authorEmail: activeCommit.authorEmail,
+            },
+          }),
+        );
       }
     };
     window.addEventListener('grove:timelinerequest', handler);

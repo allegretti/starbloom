@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  hashString,
-  hslToHex,
-  getAuthorColor,
-  getAuthorInitials,
-  getAuthorAvatarUrl,
-} from './authorColorMap';
+import { hashString, hslToHex, getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from './authorColorMap';
 
 describe('authorColorMap', () => {
   describe('hashString', () => {

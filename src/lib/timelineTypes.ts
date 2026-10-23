@@ -7,6 +7,8 @@ import type { TimelineCommit } from '../../server/git.mjs';
 /** DOM → canvas: the commit the 3D tree should show. */
 export interface TimelineCommitDetail {
   sha: string;
+  authorName?: string;
+  authorEmail?: string;
 }
 
 /** Canvas → DOM: load state of the scan for `sha`. */

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TechConfig } from '@/config/techIcons';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
+import { UserParticles, AuthorInfo } from '@/components/canvas/UserParticles';
+import { diffScans } from '@/lib/gitDiff';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
 type Scan = Record<string, TechConfig>;
@@ -25,6 +27,7 @@ const emitScan = (detail: TimelineScanDetail) =>
 export function TimelineTree() {
   const cache = useRef(new Map<string, Scan>());
   const [sha, setSha] = useState<string | null>(null);
+  const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
   const [current, setCurrent] = useState<Frame | null>(null);
   const [previous, setPrevious] = useState<Frame | null>(null);
   const shown = useRef<Frame | null>(null);
@@ -32,7 +35,12 @@ export function TimelineTree() {
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<TimelineCommitDetail>).detail;
-      if (detail?.sha) setSha(detail.sha);
+      if (detail?.sha) {
+        setSha(detail.sha);
+        if (detail.authorName) {
+          setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
+        }
+      }
     };
     window.addEventListener('grove:timelinecommit', handler);
     // The canvas mounts after the DOM page (Scene is loaded dynamically), so
@@ -84,6 +92,16 @@ export function TimelineTree() {
     [previous],
   );
 
+  const diffResult = useMemo(
+    () => (previous && current ? diffScans(previous.scan, current.scan, previous.sha) : null),
+    [previous, current],
+  );
+
+  const targetNodeIds = useMemo(() => {
+    if (!diffResult) return [];
+    return [...Array.from(diffResult.added), ...Array.from(diffResult.modified)];
+  }, [diffResult]);
+
   if (!current) return null;
 
   const handleNodeClick = (id: string) => {
@@ -94,7 +112,12 @@ export function TimelineTree() {
     }
   };
 
-  return <Tree scale={0.5} positionY={-4} data={current.scan} diff={diff} onNodeClick={handleNodeClick} />;
+  return (
+    <>
+      <Tree scale={0.5} positionY={-4} data={current.scan} diff={diff} onNodeClick={handleNodeClick} />
+      <UserParticles author={currentAuthor} targetNodeIds={targetNodeIds} />
+    </>
+  );
 }
 
 export default TimelineTree;

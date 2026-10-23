@@ -9,6 +9,10 @@ vi.mock('@/components/canvas/Tree', () => ({
   ),
 }));
 
+vi.mock('@/components/canvas/UserParticles', () => ({
+  UserParticles: () => <div data-testid='mock-user-particles' />,
+}));
+
 describe('TimelineTree', () => {
   const originalFetch = globalThis.fetch;
 
