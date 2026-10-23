@@ -10,6 +10,7 @@ interface InteractionState {
 
 interface InteractionContextValue extends InteractionState {
   markInteraction: (type: InteractionType) => void;
+  resetInteractions: () => void;
 }
 
 const defaultState: InteractionContextValue = {
@@ -17,6 +18,7 @@ const defaultState: InteractionContextValue = {
   zoomed: false,
   moved: false,
   markInteraction: () => {},
+  resetInteractions: () => {},
 };
 
 const InteractionContext = createContext<InteractionContextValue>(defaultState);
@@ -31,7 +33,15 @@ export function InteractionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  return <InteractionContext.Provider value={{ ...state, markInteraction }}>{children}</InteractionContext.Provider>;
+  const resetInteractions = useCallback(() => {
+    setState({ rotated: false, zoomed: false, moved: false });
+  }, []);
+
+  return (
+    <InteractionContext.Provider value={{ ...state, markInteraction, resetInteractions }}>
+      {children}
+    </InteractionContext.Provider>
+  );
 }
 
 export function useInteractions(): InteractionContextValue {
