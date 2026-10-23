@@ -30,13 +30,17 @@ describe('scriptRunner helper', () => {
     });
 
     it('executes verify:git or echo script cleanly', async () => {
-      // package.json has 'verify:git' which runs in ~1s
-      const result = await runProjectScript(projectRoot, 'verify:git', { timeout: 15000 });
+      // package.json has 'verify:git' which creates temp git repos and runs checks
+      // Timeout 60s to accommodate CI environments (ubuntu-latest) where git operations
+      // may be slower than local dev machines
+      const result = await runProjectScript(projectRoot, 'verify:git', { timeout: 60000 });
       expect(result.script).toBe('verify:git');
       expect(typeof result.durationMs).toBe('number');
+      // Debug logging if test fails - uncomment to investigate CI issues
+      // console.error('verify:git result:', { ok: result.ok, exitCode: result.exitCode, durationMs: result.durationMs, stdout: result.stdout?.substring(0, 200), stderr: result.stderr?.substring(0, 200) });
       expect(result.ok).toBe(true);
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('ok 1 - scp-like URL');
-    }, 15000);
+    }, 60000);
   });
 });
