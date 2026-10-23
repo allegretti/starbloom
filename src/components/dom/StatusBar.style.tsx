@@ -330,6 +330,46 @@ export const ScreenshotSelect = styled.select`
   }
 `;
 
+export const RecordButton = styled.button<{ $recording?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: ${({ $recording }) =>
+    $recording ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.08)'};
+  border: 1px solid
+    ${({ $recording }) =>
+      $recording ? 'rgba(239, 68, 68, 0.5)' : 'rgba(239, 68, 68, 0.22)'};
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: ${({ $recording }) => ($recording ? '#fca5a5' : '#f87171')};
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background-color: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+
+  &:active {
+    transform: translateY(0.5px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ef4444;
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+`;
+
 export const ToastNotification = styled.div`
   position: fixed;
   bottom: 48px;

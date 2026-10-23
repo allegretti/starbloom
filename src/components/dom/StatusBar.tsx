@@ -15,9 +15,12 @@ import {
   ScreenshotGroup,
   ScreenshotButton,
   ScreenshotSelect,
+  RecordButton,
   ShutterFlash,
   ToastNotification,
 } from './StatusBar.style';
+import { RecordingHud, VideoExportModal } from './VideoExport';
+import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 
 export interface GraphMetricsDetail {
@@ -47,6 +50,11 @@ export function StatusBar() {
   const [currentDistance, setCurrentDistance] = useState<number>(25);
   const [isFlashing, setIsFlashing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const { isRecording, durationSec, startRecording, stopRecording } = useVideoRecorder();
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const isRecordingRef = React.useRef(isRecording);
+  isRecordingRef.current = isRecording;
 
   const triggerScreenshot = (options?: { highRes?: boolean; copyToClipboard?: boolean }) => {
     setIsFlashing(true);
@@ -93,17 +101,29 @@ export function StatusBar() {
       setTimeout(() => setToastMessage(null), 3000);
     };
 
+    const handleVideoExportCompleted = (event: Event) => {
+      const detail = (event as CustomEvent<VideoExportEventDetail>).detail;
+      if (detail?.ok) {
+        setToastMessage(`Video exported successfully (${detail.format.toUpperCase()})! 🎬`);
+      } else {
+        setToastMessage(`Video export failed: ${detail?.error || 'Unknown error'}`);
+      }
+      setTimeout(() => setToastMessage(null), 3500);
+    };
+
     window.addEventListener('grove:graphmetrics', handleMetrics);
     window.addEventListener('grove:cameradistance', handleDistance);
     window.addEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
+    window.addEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
     return () => {
       window.removeEventListener('grove:graphmetrics', handleMetrics);
       window.removeEventListener('grove:cameradistance', handleDistance);
       window.removeEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
+      window.removeEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
     };
   }, []);
 
-  // Keyboard navigation for zoom, fit, & screenshot: F = fit, S = 4K screenshot, + / = = zoom in, - / _ = zoom out
+  // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, + / = = zoom in, - / _ = zoom out
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -115,6 +135,13 @@ export function StatusBar() {
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
         triggerScreenshot({ highRes: true });
+      } else if (e.key === 'v' || e.key === 'V') {
+        e.preventDefault();
+        if (isRecordingRef.current) {
+          stopRecording();
+        } else {
+          setIsVideoModalOpen(true);
+        }
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         handleZoomStep(1);
@@ -126,7 +153,7 @@ export function StatusBar() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [stopRecording]);
 
   const fitDist = metrics.fitDistance > 0 ? metrics.fitDistance : 25;
   const rawPercent = Math.round((fitDist / (currentDistance > 0 ? currentDistance : 25)) * 100);
@@ -380,10 +407,55 @@ export function StatusBar() {
             <option value='copy'>Copy to Clipboard (4K)</option>
           </ScreenshotSelect>
         </ScreenshotGroup>
+
+        <RecordButton
+          type='button'
+          $recording={isRecording}
+          onClick={() => {
+            if (isRecording) {
+              stopRecording();
+            } else {
+              setIsVideoModalOpen(true);
+            }
+          }}
+          title={isRecording ? 'Stop Recording (Shortcut: V)' : 'Record Video at 60fps (Shortcut: V)'}
+          aria-label={isRecording ? 'Stop Recording' : 'Record Video'}
+          data-testid='record-video-button'
+        >
+          <svg
+            width='12'
+            height='12'
+            viewBox='0 0 24 24'
+            fill={isRecording ? '#ef4444' : 'none'}
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <polygon points='23 7 16 12 23 17 23 7' />
+            <rect x='1' y='5' width='15' height='14' rx='2' ry='2' />
+          </svg>
+          <span>{isRecording ? 'Stop REC' : 'Record'}</span>
+        </RecordButton>
       </StatusRight>
 
       {isFlashing && <ShutterFlash data-testid='shutter-flash' />}
       {toastMessage && <ToastNotification role='status'>{toastMessage}</ToastNotification>}
+
+      {isRecording && (
+        <RecordingHud
+          durationSec={durationSec}
+          fps={60}
+          onStop={stopRecording}
+        />
+      )}
+
+      <VideoExportModal
+        isOpen={isVideoModalOpen}
+        onClose={() => setIsVideoModalOpen(false)}
+        onStart={(options) => startRecording(options)}
+      />
     </StatusBarWrapper>
   );
 }
