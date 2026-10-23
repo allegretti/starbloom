@@ -12,6 +12,7 @@ import {
   ZoomScrubber,
   PresetSelect,
   FitButton,
+  PresentationButton,
   ScreenshotGroup,
   ScreenshotButton,
   ScreenshotSelect,
@@ -21,10 +22,12 @@ import {
   AuditBadgeButton,
 } from './StatusBar.style';
 import { RecordingHud, VideoExportModal } from './VideoExport';
+import { PresentationHud } from './PresentationHud';
 import { AuditModal } from './AuditModal';
 import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import type { AuditReport } from '@/lib/auditTypes';
+import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 
 export interface GraphMetricsDetail {
   nodesCount: number;
@@ -58,6 +61,11 @@ export function StatusBar() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const isRecordingRef = React.useRef(isRecording);
   isRecordingRef.current = isRecording;
+
+  const [isPresentationActive, setIsPresentationActive] = useState(false);
+  const [presentationState, setPresentationState] = useState<PresentationStateDetail | null>(null);
+  const isPresentationActiveRef = React.useRef(isPresentationActive);
+  isPresentationActiveRef.current = isPresentationActive;
 
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
@@ -140,21 +148,31 @@ export function StatusBar() {
 
     const handleOpenAuditModal = () => setIsAuditModalOpen(true);
 
+    const handlePresentationState = (event: Event) => {
+      const detail = (event as CustomEvent<PresentationStateDetail>).detail;
+      if (detail) {
+        setPresentationState(detail);
+        setIsPresentationActive(detail.active);
+      }
+    };
+
     window.addEventListener('grove:graphmetrics', handleMetrics);
     window.addEventListener('grove:cameradistance', handleDistance);
     window.addEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
     window.addEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
     window.addEventListener('grove:openauditmodal', handleOpenAuditModal);
+    window.addEventListener('grove:presentationstate', handlePresentationState);
     return () => {
       window.removeEventListener('grove:graphmetrics', handleMetrics);
       window.removeEventListener('grove:cameradistance', handleDistance);
       window.removeEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
       window.removeEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
       window.removeEventListener('grove:openauditmodal', handleOpenAuditModal);
+      window.removeEventListener('grove:presentationstate', handlePresentationState);
     };
   }, []);
 
-  // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, + / = = zoom in, - / _ = zoom out
+  // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, P = presentation tour, + / = = zoom in, - / _ = zoom out
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -173,6 +191,20 @@ export function StatusBar() {
         } else {
           setIsVideoModalOpen(true);
         }
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('grove:presentationtoggle', {
+            detail: { active: !isPresentationActiveRef.current },
+          }),
+        );
+      } else if (e.key === 'Escape' && isPresentationActiveRef.current) {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('grove:presentationtoggle', {
+            detail: { active: false },
+          }),
+        );
       } else if (e.key === 'u' || e.key === 'U') {
         e.preventDefault();
         setIsAuditModalOpen((prev) => !prev);
@@ -450,6 +482,40 @@ export function StatusBar() {
           <span>Fit Screen</span>
         </FitButton>
 
+        <PresentationButton
+          type='button'
+          $active={isPresentationActive}
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent('grove:presentationtoggle', {
+                detail: { active: !isPresentationActive },
+              }),
+            )
+          }
+          title={
+            isPresentationActive
+              ? 'Stop Presentation Auto-Tour (Shortcut: P or Esc)'
+              : 'Cinematic Presentation Auto-Tour (Shortcut: P)'
+          }
+          aria-label={isPresentationActive ? 'Stop Auto-Tour' : 'Auto-Tour'}
+          data-testid='presentation-mode-button'
+        >
+          <svg
+            width='13'
+            height='13'
+            viewBox='0 0 24 24'
+            fill={isPresentationActive ? '#818cf8' : 'none'}
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <polygon points='5 3 19 12 5 21 5 3' />
+          </svg>
+          <span>{isPresentationActive ? 'Touring' : 'Auto-Tour'}</span>
+        </PresentationButton>
+
         <ScreenshotGroup>
           <ScreenshotButton
             type='button'
@@ -530,6 +596,50 @@ export function StatusBar() {
       {toastMessage && <ToastNotification role='status'>{toastMessage}</ToastNotification>}
 
       {isRecording && <RecordingHud durationSec={durationSec} fps={60} onStop={stopRecording} />}
+
+      {isPresentationActive && (
+        <PresentationHud
+          waypoint={presentationState?.currentWaypoint ?? null}
+          index={presentationState?.currentWaypointIndex ?? 0}
+          total={presentationState?.totalWaypoints ?? 1}
+          isPaused={Boolean(presentationState?.paused)}
+          onTogglePause={() =>
+            window.dispatchEvent(
+              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
+                detail: { action: 'togglePause' },
+              }),
+            )
+          }
+          onNext={() =>
+            window.dispatchEvent(
+              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
+                detail: { action: 'next' },
+              }),
+            )
+          }
+          onPrev={() =>
+            window.dispatchEvent(
+              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
+                detail: { action: 'prev' },
+              }),
+            )
+          }
+          onJump={(idx) =>
+            window.dispatchEvent(
+              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
+                detail: { action: 'jump', index: idx },
+              }),
+            )
+          }
+          onClose={() =>
+            window.dispatchEvent(
+              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
+                detail: { action: 'stop' },
+              }),
+            )
+          }
+        />
+      )}
 
       <VideoExportModal
         isOpen={isVideoModalOpen}

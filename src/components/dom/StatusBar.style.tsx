@@ -1,4 +1,13 @@
-import styled, { keyframes } from 'styled-components';
+import styled, { keyframes, css } from 'styled-components';
+
+const pulseIndigo = keyframes`
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 2px rgba(99, 102, 241, 0.15);
+  }
+`;
 
 const pulseGlow = keyframes`
   0%, 100% {
@@ -230,6 +239,49 @@ export const FitButton = styled.button`
 
   &:focus-visible {
     outline: 2px solid #34d399;
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+`;
+
+export const PresentationButton = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: ${({ $active }) => ($active ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.08)')};
+  border: 1px solid ${({ $active }) => ($active ? 'rgba(129, 140, 248, 0.55)' : 'rgba(129, 140, 248, 0.22)')};
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: ${({ $active }) => ($active ? '#c7d2fe' : '#a5b4fc')};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  ${({ $active }) =>
+    $active &&
+    css`
+      animation: ${pulseIndigo} 2s infinite ease-in-out;
+    `}
+
+  &:hover {
+    background-color: rgba(99, 102, 241, 0.26);
+    border-color: rgba(129, 140, 248, 0.45);
+    color: #ffffff;
+  }
+
+  &:active {
+    transform: translateY(0.5px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #818cf8;
     outline-offset: 1px;
   }
 
