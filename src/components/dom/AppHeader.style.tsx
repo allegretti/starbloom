@@ -122,6 +122,57 @@ export const HeaderRight = styled.div`
   pointer-events: auto;
 `;
 
+export const SearchTriggerButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+
+  svg {
+    color: #38bdf8;
+    flex-shrink: 0;
+  }
+
+  kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.65rem;
+    padding: 1px 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 3px;
+    color: #94a3b8;
+  }
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.15);
+
+    kbd {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+  }
+
+  @media (max-width: 640px) {
+    span,
+    kbd {
+      display: none;
+    }
+    padding: 4px;
+  }
+`;
+
 export const VersionBadge = styled.span`
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.7rem;

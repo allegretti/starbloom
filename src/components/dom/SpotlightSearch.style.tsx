@@ -329,4 +329,3 @@ export const TabCountBadge = styled.span<{ $active: boolean }>`
   color: ${({ $active }) => ($active ? '#ffffff' : '#94a3b8')};
   font-family: ui-monospace, SFMono-Regular, monospace;
 `;
-

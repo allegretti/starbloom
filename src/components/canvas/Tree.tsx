@@ -147,7 +147,11 @@ export const highlightedCylinderGeometry = new THREE.CylinderGeometry(0.055, 0.0
 export const defaultLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
 export const addedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.75 });
 export const modifiedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.75 });
-export const spotlightLinkMaterial = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.95 });
+export const spotlightLinkMaterial = new THREE.MeshBasicMaterial({
+  color: '#38bdf8',
+  transparent: true,
+  opacity: 0.95,
+});
 export const dimmedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1 });
 
 export function DynamicConnectionLine({
@@ -194,12 +198,12 @@ export function DynamicConnectionLine({
     diffState === 'added'
       ? addedLinkMaterial
       : diffState === 'modified'
-      ? modifiedLinkMaterial
-      : diffState === 'spotlight'
-      ? spotlightLinkMaterial
-      : diffState === 'dimmed'
-      ? dimmedLinkMaterial
-      : defaultLinkMaterial;
+        ? modifiedLinkMaterial
+        : diffState === 'spotlight'
+          ? spotlightLinkMaterial
+          : diffState === 'dimmed'
+            ? dimmedLinkMaterial
+            : defaultLinkMaterial;
 
   return <mesh ref={meshRef} geometry={geometry} material={material} />;
 }
@@ -1542,12 +1546,12 @@ export default function Tree({
           const diffState = isSpotlightLink
             ? 'spotlight'
             : isDimmed
-            ? 'dimmed'
-            : isAddedLink
-            ? 'added'
-            : isModifiedLink
-            ? 'modified'
-            : 'default';
+              ? 'dimmed'
+              : isAddedLink
+                ? 'added'
+                : isModifiedLink
+                  ? 'modified'
+                  : 'default';
 
           return (
             <DynamicConnectionLine

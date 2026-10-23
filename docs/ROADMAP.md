@@ -153,8 +153,15 @@ Proved the visualization works on real projects (not just a mock).
 - [x] **FEAT-6. Live Watcher do Working Tree (Auto-Sync em Tempo Real)**:
   - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página. _Implantado no server/index.mjs com broadcast via WebSocket._
 
-- [ ] **FEAT-7. Busca com Spotlight 3D & Filtros de Camadas (`⌘K`)**:
-  - Command palette para buscar arquivos, dependências e scripts; câmera faz voo orbital suave até o nó selecionado com spotlight nos vizinhos.
+- [x] **FEAT-7. Busca com Spotlight 3D & Filtros de Camadas (`⌘K`) (Concluído)**:
+  - Command palette holográfica para buscar dependências, devDependencies, scripts, arquivos e pastas com filtragem por camadas (`All`, `Deps`, `DevDeps`, `Scripts`, `Files`, `Configs`, `Folders`) e contadores ao vivo.
+  - Suporte a prefixos inteligentes de busca (`@deps react`, `@scripts build`, `@files App`, etc.) e ciclagem rápida de abas via teclado (<kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>).
+  - Botão dedicado de busca no header principal (`AppHeader`) com atalho `⌘K` visível.
+  - **Spotlight 3D nos Vizinhos**:
+    - Ao focar/selecionar qualquer nó, as conexões diretas incidentes (pais e filhos) recebem destaque vibrante em ciano neon (`#38bdf8`) com material de alto brilho e geometria espessa (`spotlightLinkMaterial`).
+    - Conexões não incidentes são sutilmente atenuadas (`dimmedLinkMaterial`), isolando o ramo da árvore na percepção visual.
+    - Todos os nós vizinhos imediatos recebem anéis de halo estelares ciano via `DiffHalos`.
+    - Fonte de luz direcional/focalizada Three.js (`pointLight` 3D) posicionada logo acima do nó selecionado, projetando iluminação teatral sobre o cluster local.
 
 - [x] **FEAT-7.1. Seleção de Node 3D & Foco Cinemático de Câmera (Concluído)**:
   - Clique em um nó 3D seleciona o átomo; a câmera executa um voo orbital cinematográfico animado de 2 segundos (curva quintic ease-in-out suave, rotação e translação coordenadas) até alinhar-se perfeitamente de frente para a face do átomo selecionado na distância focal ideal (`Math.max(5.0, scale * 7.5)`).

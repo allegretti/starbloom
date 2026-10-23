@@ -6,6 +6,9 @@ import {
   SpotlightInputWrapper,
   SpotlightInput,
   ShortcutBadge,
+  SpotlightTabsRow,
+  SpotlightTabButton,
+  TabCountBadge,
   SpotlightResultsList,
   SpotlightItem,
   ItemLeft,
@@ -15,7 +18,20 @@ import {
   SpotlightFooter,
   FooterHints,
   EmptyState,
+  EmptyResetButton,
 } from './SpotlightSearch.style';
+
+export type SpotlightLayer = 'all' | 'dep' | 'devDep' | 'script' | 'config' | 'folder' | 'file';
+
+export const SPOTLIGHT_LAYERS: { id: SpotlightLayer; label: string; prefix: string }[] = [
+  { id: 'all', label: 'All', prefix: '' },
+  { id: 'dep', label: 'Deps', prefix: '@deps' },
+  { id: 'devDep', label: 'DevDeps', prefix: '@dev' },
+  { id: 'script', label: 'Scripts', prefix: '@scripts' },
+  { id: 'file', label: 'Files', prefix: '@files' },
+  { id: 'config', label: 'Configs', prefix: '@configs' },
+  { id: 'folder', label: 'Folders', prefix: '@folders' },
+];
 
 export interface SpotlightItemData {
   id: string;
@@ -28,6 +44,7 @@ export interface SpotlightItemData {
 export function SpotlightSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeLayer, setActiveLayer] = useState<SpotlightLayer>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
   const inputRef = useRef<HTMLInputElement>(null);
@@ -89,6 +106,7 @@ export function SpotlightSearch() {
     if (open) {
       setQuery('');
       setActiveIndex(0);
+      setActiveLayer('all');
       setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [open]);
@@ -151,29 +169,82 @@ export function SpotlightSearch() {
     return items;
   }, [scanData]);
 
-  // Filtragem dos resultados com ordenação por relevância
-  const filteredResults = useMemo<SpotlightItemData[]>(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) {
-      // Exibe os primeiros itens (principais dependências, scripts e configs)
-      return allItems.slice(0, 18);
+  // Contagem dinâmica por camada/tipo de nó
+  const layerCounts = useMemo<Record<SpotlightLayer, number>>(() => {
+    const counts: Record<SpotlightLayer, number> = {
+      all: allItems.length,
+      dep: 0,
+      devDep: 0,
+      script: 0,
+      config: 0,
+      folder: 0,
+      file: 0,
+    };
+    for (let i = 0; i < allItems.length; i++) {
+      const kind = allItems[i]!.kind;
+      counts[kind] = (counts[kind] || 0) + 1;
+    }
+    return counts;
+  }, [allItems]);
+
+  // Detecção de prefixos (@dep, @script, @file, etc.) digitados na query
+  const { effectiveLayer, effectiveQuery } = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    const prefixMatch = trimmed.match(/^([@#][a-z0-9_-]+)(?:\s+(.*))?$/);
+
+    if (prefixMatch) {
+      const tag = prefixMatch[1]!.replace(/^[@#]/, '');
+      const remainder = prefixMatch[2]?.trim() ?? '';
+
+      if (tag.startsWith('dep') && !tag.startsWith('dev')) {
+        return { effectiveLayer: 'dep' as SpotlightLayer, effectiveQuery: remainder };
+      }
+      if (tag.startsWith('dev')) {
+        return { effectiveLayer: 'devDep' as SpotlightLayer, effectiveQuery: remainder };
+      }
+      if (tag.startsWith('script')) {
+        return { effectiveLayer: 'script' as SpotlightLayer, effectiveQuery: remainder };
+      }
+      if (tag.startsWith('file')) {
+        return { effectiveLayer: 'file' as SpotlightLayer, effectiveQuery: remainder };
+      }
+      if (tag.startsWith('config')) {
+        return { effectiveLayer: 'config' as SpotlightLayer, effectiveQuery: remainder };
+      }
+      if (tag.startsWith('folder') || tag.startsWith('dir')) {
+        return { effectiveLayer: 'folder' as SpotlightLayer, effectiveQuery: remainder };
+      }
+      if (tag === 'all') {
+        return { effectiveLayer: 'all' as SpotlightLayer, effectiveQuery: remainder };
+      }
     }
 
-    return allItems
+    return { effectiveLayer: activeLayer, effectiveQuery: trimmed };
+  }, [query, activeLayer]);
+
+  // Filtragem dos resultados com ordenação por relevância e camada
+  const filteredResults = useMemo<SpotlightItemData[]>(() => {
+    const layerFiltered = effectiveLayer === 'all' ? allItems : allItems.filter((item) => item.kind === effectiveLayer);
+
+    if (!effectiveQuery) {
+      return layerFiltered.slice(0, 25);
+    }
+
+    return layerFiltered
       .filter((item) => {
         return (
-          item.name.toLowerCase().includes(q) ||
-          item.id.toLowerCase().includes(q) ||
-          (item.subtitle && item.subtitle.toLowerCase().includes(q))
+          item.name.toLowerCase().includes(effectiveQuery) ||
+          item.id.toLowerCase().includes(effectiveQuery) ||
+          (item.subtitle && item.subtitle.toLowerCase().includes(effectiveQuery))
         );
       })
-      .slice(0, 25);
-  }, [allItems, query]);
+      .slice(0, 30);
+  }, [allItems, effectiveLayer, effectiveQuery]);
 
   // Ajusta activeIndex se os resultados mudarem
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [effectiveQuery, effectiveLayer]);
 
   // Ação de seleção de um nó: foco cinemático 3D e inspeção
   const handleSelect = useCallback((item: SpotlightItemData) => {
@@ -223,6 +294,16 @@ export function SpotlightSearch() {
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const currentIdx = SPOTLIGHT_LAYERS.findIndex((l) => l.id === effectiveLayer);
+      const nextIdx = e.shiftKey
+        ? (currentIdx - 1 + SPOTLIGHT_LAYERS.length) % SPOTLIGHT_LAYERS.length
+        : (currentIdx + 1) % SPOTLIGHT_LAYERS.length;
+      setActiveLayer(SPOTLIGHT_LAYERS[nextIdx]!.id);
+      return;
+    }
+
     if (filteredResults.length === 0) return;
 
     if (e.key === 'ArrowDown') {
@@ -280,12 +361,36 @@ export function SpotlightSearch() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder='Search dependencies, scripts, configs, files...'
+            placeholder='Search dependencies, scripts, configs, files... (Tip: @deps, @scripts, or Tab)'
             aria-label='Search nodes in grove'
             data-testid='spotlight-input'
           />
           <ShortcutBadge>ESC</ShortcutBadge>
         </SpotlightInputWrapper>
+
+        <SpotlightTabsRow role='tablist' aria-label='Filter by node type' data-testid='spotlight-tabs'>
+          {SPOTLIGHT_LAYERS.map((layer) => {
+            const isTabActive = effectiveLayer === layer.id;
+            const count = layerCounts[layer.id];
+            return (
+              <SpotlightTabButton
+                key={layer.id}
+                type='button'
+                role='tab'
+                $active={isTabActive}
+                aria-selected={isTabActive}
+                onClick={() => {
+                  setActiveLayer(layer.id);
+                  inputRef.current?.focus();
+                }}
+                data-testid={`spotlight-tab-${layer.id}`}
+              >
+                <span>{layer.label}</span>
+                <TabCountBadge $active={isTabActive}>{count}</TabCountBadge>
+              </SpotlightTabButton>
+            );
+          })}
+        </SpotlightTabsRow>
 
         {filteredResults.length > 0 ? (
           <SpotlightResultsList ref={listRef} data-testid='spotlight-results-list' role='listbox'>
@@ -311,11 +416,30 @@ export function SpotlightSearch() {
             })}
           </SpotlightResultsList>
         ) : (
-          <EmptyState data-testid='spotlight-empty-state'>No matching nodes found for &ldquo;{query}&rdquo;</EmptyState>
+          <EmptyState data-testid='spotlight-empty-state'>
+            <span>
+              No {effectiveLayer !== 'all' ? effectiveLayer : 'matching'} nodes found for &ldquo;{query}&rdquo;
+            </span>
+            {effectiveLayer !== 'all' && (
+              <EmptyResetButton
+                type='button'
+                onClick={() => {
+                  setActiveLayer('all');
+                  inputRef.current?.focus();
+                }}
+                data-testid='spotlight-reset-filter'
+              >
+                Reset layer filter to All
+              </EmptyResetButton>
+            )}
+          </EmptyState>
         )}
 
         <SpotlightFooter>
           <FooterHints>
+            <span>
+              <ShortcutBadge>Tab</ShortcutBadge> Filter Layer
+            </span>
             <span>
               <ShortcutBadge>↑</ShortcutBadge> <ShortcutBadge>↓</ShortcutBadge> Navigate
             </span>
@@ -326,7 +450,7 @@ export function SpotlightSearch() {
               <ShortcutBadge>ESC</ShortcutBadge> Close
             </span>
           </FooterHints>
-          <span>{filteredResults.length} items</span>
+          <span data-testid='spotlight-count'>{filteredResults.length} items</span>
         </SpotlightFooter>
       </SpotlightContainer>
     </SpotlightOverlay>

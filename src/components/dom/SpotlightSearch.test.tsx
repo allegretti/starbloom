@@ -143,4 +143,83 @@ describe('SpotlightSearch', () => {
     expect(screen.getByTestId('spotlight-empty-state')).toBeDefined();
     expect(screen.getByText(/No matching nodes found for/)).toBeDefined();
   });
+
+  it('filters items when clicking category tabs', () => {
+    render(<SpotlightSearch />);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+    });
+
+    // Check tabs exist
+    expect(screen.getByTestId('spotlight-tab-all')).toBeDefined();
+    expect(screen.getByTestId('spotlight-tab-dep')).toBeDefined();
+    expect(screen.getByTestId('spotlight-tab-script')).toBeDefined();
+
+    // Click Scripts tab
+    const scriptsTab = screen.getByTestId('spotlight-tab-script');
+    fireEvent.click(scriptsTab);
+
+    // Only scripts should be visible
+    expect(screen.getByTestId('spotlight-item-script:build')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-react')).toBeNull();
+    expect(screen.queryByTestId('spotlight-item-typescript')).toBeNull();
+
+    // Click All tab
+    const allTab = screen.getByTestId('spotlight-tab-all');
+    fireEvent.click(allTab);
+
+    expect(screen.getByTestId('spotlight-item-react')).toBeDefined();
+    expect(screen.getByTestId('spotlight-item-script:build')).toBeDefined();
+  });
+
+  it('filters items via @ prefix in query and cycles layers on Tab key', () => {
+    render(<SpotlightSearch />);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+    });
+
+    const input = screen.getByTestId('spotlight-input');
+
+    // Type prefix "@deps"
+    fireEvent.change(input, { target: { value: '@deps react' } });
+
+    expect(screen.getByTestId('spotlight-item-react')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-typescript')).toBeNull();
+    expect(screen.queryByTestId('spotlight-item-script:build')).toBeNull();
+
+    // Clear and press Tab to cycle layers
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.keyDown(input, { key: 'Tab' });
+
+    // Next layer after 'all' is 'dep'
+    expect(screen.getByTestId('spotlight-tab-dep').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('resets layer filter from empty state reset button', () => {
+    render(<SpotlightSearch />);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+    });
+
+    // Click Configs tab
+    const configsTab = screen.getByTestId('spotlight-tab-config');
+    fireEvent.click(configsTab);
+
+    const input = screen.getByTestId('spotlight-input');
+    fireEvent.change(input, { target: { value: 'not-a-config' } });
+
+    const resetButton = screen.getByTestId('spotlight-reset-filter');
+    expect(resetButton).toBeDefined();
+
+    fireEvent.click(resetButton);
+
+    // Should reset active layer to 'all'
+    expect(screen.getByTestId('spotlight-tab-all').getAttribute('aria-selected')).toBe('true');
+  });
 });

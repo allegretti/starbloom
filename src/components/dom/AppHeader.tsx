@@ -9,6 +9,7 @@ import {
   NavItem,
   ActivePip,
   HeaderRight,
+  SearchTriggerButton,
   VersionBadge,
 } from './AppHeader.style';
 import { NodeGroveLogo } from './NodeGroveLogo';
@@ -59,6 +60,30 @@ export function AppHeader() {
       </NavContainer>
 
       <HeaderRight>
+        <SearchTriggerButton
+          type='button'
+          onClick={() => window.dispatchEvent(new CustomEvent('grove:openspotlight'))}
+          title='Search nodes, scripts, configs (Shortcut: ⌘K)'
+          aria-label='Search nodes, scripts, configs'
+          data-testid='header-search-button'
+        >
+          <svg
+            width='12'
+            height='12'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2.2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <circle cx='11' cy='11' r='8' />
+            <line x1='21' y1='21' x2='16.65' y2='16.65' />
+          </svg>
+          <span>Search</span>
+          <kbd>⌘K</kbd>
+        </SearchTriggerButton>
         <VersionBadge title='Node Grove version'>v0.2.1</VersionBadge>
       </HeaderRight>
     </HeaderBar>

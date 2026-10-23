@@ -46,4 +46,20 @@ describe('AppHeader navigation', () => {
     const settingsLink = screen.getByText('Settings').closest('a');
     expect(settingsLink?.getAttribute('aria-current')).toBe('page');
   });
+
+  it('renders search trigger button and dispatches grove:openspotlight on click', () => {
+    mockUseRouter.mockReturnValue({ pathname: '/' });
+    const openSpotlightSpy = vi.fn();
+    window.addEventListener('grove:openspotlight', openSpotlightSpy);
+
+    render(<AppHeader />);
+
+    const searchBtn = screen.getByTestId('header-search-button');
+    expect(searchBtn).toBeDefined();
+
+    searchBtn.click();
+    expect(openSpotlightSpy).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener('grove:openspotlight', openSpotlightSpy);
+  });
 });
