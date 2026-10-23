@@ -650,6 +650,7 @@ export default function Tree({
     springRestLength: settings.springRestLength,
     damping: settings.damping,
     centerForce: settings.centerForce,
+    sproutStrength: settings.sproutStrength,
     activeIds,
   });
 
