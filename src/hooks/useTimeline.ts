@@ -1,158 +1,94 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { TimelineCommit } from '@/lib/timelineTypes';
+
+/** Base step duration at 1×; playback speed divides it. */
+export const TIMELINE_STEP_MS = 1600;
+export const TIMELINE_SPEEDS = [0.5, 1, 2, 4] as const;
+export type TimelineSpeed = (typeof TIMELINE_SPEEDS)[number];
 
 /**
- * useTimeline - Hook for temporal navigation of project scans.
- *
- * Fetches git log commits from /api/git/timeline and provides
- * lazy scan loading via /api/git/scan?ref=sha.
- *
- * @param {object} options - Initialization options
- * @param {string} options.ref - Git ref (default: 'HEAD')
- * @param {object} options.initialFilters - Date/author filters
- * @param {number} options.initialLimit - Page size (default: 50)
- * @param {number} options.initialOffset - Offset (default: 0)
- * @returns {object} State and actions for timeline navigation
+ * Loads the first-parent history of `ref` (oldest first) from
+ * `/api/git/timeline`. A new ref aborts the previous request.
  */
-export function useTimeline(options?: {
-  ref?: string;
-  initialFilters?: {
-    since?: string;
-    until?: string;
-    author?: string;
-  };
-  initialLimit?: number;
-  initialOffset?: number;
-}) {
-  const ref = options?.ref || 'HEAD';
-  const since = options?.initialFilters?.since;
-  const until = options?.initialFilters?.until;
-  const author = options?.initialFilters?.author;
-  const limit = options?.initialLimit ?? 50;
-  const offset = options?.initialOffset ?? 0;
-
-  // State
-  const [commits, setCommits] = useState<any[]>([]);
-  const [dateRange, setDateRange] = useState({
-    earliest: new Date().toISOString(),
-    latest: new Date().toISOString(),
-  });
-  const [total, setTotal] = useState(0);
+export function useTimeline(ref: string, limit = 300) {
+  const [commits, setCommits] = useState<TimelineCommit[]>([]);
   const [hasMore, setHasMore] = useState(false);
-  const [selectedCommit, setSelectedCommit] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState({
-    since,
-    until,
-    author,
-  });
-  const [scanCache, setScanCache] = useState<Map<string, any>>(new Map());
-  const [loadingScan, setLoadingScan] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
 
-  // Fetch commits from /api/git/timeline
-  const fetchCommits = useCallback(async () => {
+  useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
 
-    try {
-      const url = new URL(`/api/git/timeline`, window.location.origin);
-      url.searchParams.set('ref', ref);
-      if (since) url.searchParams.set('since', since);
-      if (until) url.searchParams.set('until', until);
-      if (author) url.searchParams.set('author', author);
-      url.searchParams.set('limit', String(limit));
-      url.searchParams.set('offset', String(offset));
+    fetch(`/api/git/timeline?ref=${encodeURIComponent(ref)}&limit=${limit}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
+        setCommits(body.commits ?? []);
+        setHasMore(Boolean(body.hasMore));
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setError(err instanceof Error ? err.message : 'failed to load timeline');
+        setCommits([]);
+        setHasMore(false);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-      const response = await fetch(url.toString(), { cache: 'no-store' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return () => controller.abort();
+  }, [ref, limit, revision]);
 
-      const data = await response.json();
+  const refetch = useCallback(() => setRevision((r) => r + 1), []);
 
-      // Simple handling - assign to state
-      setCommits(data.commits || []);
-      setDateRange(
-        data.dateRange || {
-          earliest: new Date().toISOString(),
-          latest: new Date().toISOString(),
-        },
-      );
-      setTotal(data.total ?? 0);
-      setHasMore(data.hasMore ?? false);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch timeline');
-      setCommits([]);
-      setTotal(0);
-      setHasMore(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [ref, since, until, author, limit, offset]);
+  return { commits, hasMore, loading, error, refetch };
+}
 
-  // Initial fetch on mount
+/**
+ * Cursor + playback over `count` commits.
+ *
+ * Playback only advances once the canvas reports the current commit as
+ * rendered (`readyIndex === index`), so a slow scan holds the frame instead of
+ * being skipped. It stops by itself on the last commit.
+ */
+export function useTimelinePlayback(count: number, readyIndex: number | null) {
+  const [index, setIndexState] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<TimelineSpeed>(1);
+
+  const clamp = useCallback((i: number) => Math.min(Math.max(i, 0), Math.max(count - 1, 0)), [count]);
+  const setIndex = useCallback((i: number) => setIndexState(clamp(i)), [clamp]);
+  const step = useCallback((delta: number) => setIndexState((i) => clamp(i + delta)), [clamp]);
+
+  // Keep the cursor valid when the list shrinks (filters, another branch).
   useEffect(() => {
-    fetchCommits();
-  }, [fetchCommits]);
+    setIndexState((i) => clamp(i));
+  }, [clamp]);
 
-  // Load scan data for a specific commit SHA
-  const loadScans = useCallback(
-    async (sha: string): Promise<any> => {
-      // Check cache first
-      if (scanCache.has(sha)) {
-        return scanCache.get(sha);
-      }
+  const togglePlay = useCallback(() => {
+    // Replaying from the end restarts from the first commit.
+    if (!isPlaying && index >= count - 1) setIndexState(0);
+    setIsPlaying(!isPlaying);
+  }, [isPlaying, index, count]);
 
-      setLoadingScan(sha);
-      setError(null);
+  useEffect(() => {
+    if (!isPlaying) return;
+    if (index >= count - 1) {
+      setIsPlaying(false);
+      return;
+    }
+    if (readyIndex !== index) return;
+    const timer = setTimeout(() => setIndexState((i) => clamp(i + 1)), TIMELINE_STEP_MS / speed);
+    return () => clearTimeout(timer);
+  }, [isPlaying, index, readyIndex, count, speed, clamp]);
 
-      try {
-        const response = await fetch(`/api/git/scan?ref=${sha}`, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const scanData = await response.json();
-
-        // Add to cache
-        const now = Date.now();
-        setScanCache((prev) => {
-          const newMap = new Map(prev);
-          newMap.set(sha, { ...scanData, fetchedAt: now });
-          return newMap;
-        });
-
-        setLoadingScan(null);
-        return scanData;
-      } catch (err: any) {
-        setError(err.message || `Failed to load scan for ${sha}`);
-        setLoadingScan(null);
-        return null;
-      }
-    },
-    [scanCache],
-  );
-
-  // Refetch commits (e.g., after filter change)
-  const refetch = useCallback(() => {
-    fetchCommits();
-  }, [fetchCommits]);
-
-  return {
-    // State
-    commits,
-    dateRange,
-    total,
-    hasMore,
-    selectedCommit,
-    loading,
-    error,
-    filters,
-    scanCache,
-    loadingScan,
-
-    // Actions
-    setSelectedCommit,
-    setFilters,
-    loadScans,
-    refetch,
-  };
+  return { index, setIndex, step, isPlaying, setIsPlaying, togglePlay, speed, setSpeed };
 }
 
 export default useTimeline;
