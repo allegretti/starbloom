@@ -1,6 +1,7 @@
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import { TechConfig } from '@/config/techIcons';
+import { useLiveScan } from '@/hooks/useLiveScan';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans } from '@/lib/gitDiff';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
@@ -29,6 +30,13 @@ export function HomeTree() {
   const [diffBase, setDiffBase] = useState<string | null>(null);
   const [diffBaseData, setDiffBaseData] = useState<Record<string, TechConfig> | null>(null);
   const [revision, setRevision] = useState(0);
+  const { lastScan } = useLiveScan(3042);
+
+  useEffect(() => {
+    if (lastScan) {
+      window.dispatchEvent(new CustomEvent('grove:livescandata', { detail: lastScan }));
+    }
+  }, [lastScan]);
 
   useEffect(() => {
     const urlRef = router.query['ref'] as string | undefined;
@@ -136,6 +144,17 @@ export function HomeTree() {
       }),
     );
   }, [diff, data]);
+  // Live Watcher: atualizar data a partir do WebSocket do servidor
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<Record<string, TechConfig>>).detail;
+      if (detail) {
+        setData(detail);
+      }
+    };
+    window.addEventListener("grove:livescandata", handler);
+    return () => window.removeEventListener("grove:livescandata", handler);
+  }, [data]);
 
   const handleNodeClick = (id: string) => {
     const config = data?.[id];
