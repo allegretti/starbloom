@@ -84,7 +84,7 @@ export function AppHeader() {
           <span>Search</span>
           <kbd>⌘K</kbd>
         </SearchTriggerButton>
-        <VersionBadge title='Node Grove version'>v0.2.25</VersionBadge>
+        <VersionBadge title='Node Grove version'>v0.2.26</VersionBadge>
       </HeaderRight>
     </HeaderBar>
   );

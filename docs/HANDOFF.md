@@ -19,7 +19,7 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 | **Git Plumbing**     | ✅ **18 / 18 Passed**    | `yarn verify:git` assert suite                                               |
 | **Production Build** | ✅ **Clean**             | Next.js SSG + API routes compiled successfully                               |
 | **Git Remote**       | ✅ **Synchronized**      | Branch `main` up to date with `origin/main`                                  |
-| **Version**          | **v0.2.25**              | Synchronized across `package.json`, `AppHeader`, and CLI                     |
+| **Version**          | **v0.2.26**              | Synchronized across `package.json`, `AppHeader`, and CLI                     |
 
 ---
 
