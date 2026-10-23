@@ -258,6 +258,44 @@ export const FitButton = styled.button`
   }
 `;
 
+export const ViewModeButton = styled.button<{ $mode?: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: ${({ $mode }) => ($mode === '2d' ? 'rgba(52, 211, 153, 0.16)' : 'rgba(255, 255, 255, 0.04)')};
+  border: 1px solid ${({ $mode }) => ($mode === '2d' ? 'rgba(52, 211, 153, 0.45)' : 'rgba(255, 255, 255, 0.08)')};
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: ${({ $mode }) => ($mode === '2d' ? '#6ee7b7' : 'rgba(255, 255, 255, 0.75)')};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: ${({ $mode }) => ($mode === '2d' ? 'rgba(52, 211, 153, 0.25)' : 'rgba(255, 255, 255, 0.09)')};
+    border-color: ${({ $mode }) => ($mode === '2d' ? 'rgba(52, 211, 153, 0.65)' : 'rgba(255, 255, 255, 0.2)')};
+    color: #ffffff;
+  }
+
+  &:active {
+    transform: translateY(0.5px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+`;
+
 export const PresentationButton = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
