@@ -51,8 +51,8 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] Publish to npm + test global install
 - [ ] Dogfooding via published CLI
 - [ ] Security audit (gitleaks/trufflehog)
-- [ ] CODE_OF_CONDUCT.md + SECURITY.md
-- [ ] GitHub Actions CI passing (Node 22+)
+- [x] CODE_OF_CONDUCT.md + SECURITY.md (Contributor Covenant v2.0 + política de segurança e modelo de isolamento local)
+- [x] GitHub Actions CI passing (Node 18, 20 e 22+)
 
 ### 🚨 Prioridade Máxima — Bug Fixes & Working Tree Visual Diff
 
