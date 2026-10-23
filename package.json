@@ -44,7 +44,8 @@
     "express": "^4.19.0",
     "framer-motion": "^14.2.0",
     "open": "^8.4.2",
-    "simple-git": "^3.24.0"
+    "simple-git": "^3.24.0",
+    "ws": "^8.22.0"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "13.1.6",

@@ -2,8 +2,8 @@
 // that scans the target project at runtime. Usable programmatically or via
 // bin/node-grove.mjs.
 
-import express from 'express';
-import { existsSync, readFileSync } from 'node:fs';
+import WS from 'ws';
+import { existsSync, readFileSync, watch } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
@@ -52,17 +52,52 @@ function findPort(start = PORT_START, host = HOST) {
  * Does not listen; call the returned server's listen() or use startGrove().
  *
  * @param {{ projectPath: string, outDir?: string }} options
- * @returns {{ app: import('express').Express, server: import('node:http').Server, rescan: () => object }}
+ * @returns {{ app: import('express').Express, server: import('node:http').Server, rescan: () => object, wss: WS.Server, fsWatch: FSWatcher | null }}
  */
 export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const app = express();
   const absProjectPath = resolve(projectPath);
 
   let cachedScan = null;
+  let wss;
+  const clients = new Set();
   const rescan = () => {
     cachedScan = scanProject(absProjectPath);
+    // Broadcast new scan to all connected WebSocket clients
+    const payload = JSON.stringify({ type: 'scan-updated', data: cachedScan });
+    for (const client of clients) {
+      if (client.readyState === WS.OPEN) {
+        client.send(payload);
+      }
+    }
     return cachedScan;
   };
+
+  // Watch for file system changes in the project directory
+  // When files change, trigger a rescan
+  let fsWatch = null;
+  try {
+    fsWatch = watch(absProjectPath, { recursive: true }, (eventType, filename) => {
+      if (filename && (eventType === 'change' || eventType === 'rename')) {
+        // Debounce: wait a bit before rescan to avoid too many triggers
+        setTimeout(() => {
+          rescan();
+        }, 300);
+      }
+    });
+  } catch (e) {
+    // watch is not supported in all environments; ignore silently
+    fsWatch = null;
+  }
+
+  // WebSocket server for live updates
+  wss = new WS.Server({ noServer: true });
+  wss.on('connection', (ws) => {
+    clients.add(ws);
+    ws.on('close', () => {
+      clients.delete(ws);
+    });
+  });
 
   app.get('/api/scan', (_req, res) => {
     try {
@@ -216,7 +251,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   });
 
   const server = createServer(app);
-  return { app, server, rescan, projectPath: absProjectPath, outDir };
+  return { app, server, rescan, wss, fsWatch, projectPath: absProjectPath, outDir };
 }
 
 /**
@@ -237,7 +272,10 @@ export async function startGrove({ projectPath, port, outDir }) {
         port: foundPort,
         server: grove.server,
         rescan: grove.rescan,
+        wss: grove.wss,
+        fsWatch: grove.fsWatch,
         projectPath: grove.projectPath,
+        outDir: grove.outDir,
       });
     });
   });
