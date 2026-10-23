@@ -8,6 +8,7 @@ import { useInteractions } from '@/context/InteractionContext';
 import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
 import { AuditHalos } from './AuditHalos';
+import { PresentationMode } from './PresentationMode';
 import { useDiffPlayback } from './useDiffPlayback';
 import type { AuditReport } from '@/lib/auditTypes';
 import { diffScans } from '@/lib/gitDiff';
@@ -236,6 +237,19 @@ export default function Tree({
     return () => window.removeEventListener('grove:auditreport', handleAudit);
   }, []);
 
+  const [isPresentationActive, setIsPresentationActive] = useState(false);
+  const isPresentationActiveRef = useRef(false);
+  isPresentationActiveRef.current = isPresentationActive;
+
+  useEffect(() => {
+    const handleToggle = (e: Event) => {
+      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+      setIsPresentationActive((prev) => (detail?.active !== undefined ? detail.active : !prev));
+    };
+    window.addEventListener('grove:presentationtoggle', handleToggle);
+    return () => window.removeEventListener('grove:presentationtoggle', handleToggle);
+  }, []);
+
   const [internalCollapsedFolders, setInternalCollapsedFolders] = useState<Set<string>>(() => new Set());
   const collapsedFolders = collapsedFolderIdsProp !== undefined ? collapsedFolderIdsProp : internalCollapsedFolders;
 
@@ -362,6 +376,11 @@ export default function Tree({
           },
         }),
       );
+    }
+
+    if (isPresentationActiveRef.current) {
+      setIsPresentationActive(false);
+      window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
     }
 
     const nextId = selectedId === nodeId ? null : nodeId;
@@ -893,6 +912,11 @@ export default function Tree({
           },
         }),
       );
+    }
+
+    // Yield camera framing and controls completely to PresentationMode when active
+    if (isPresentationActiveRef.current) {
+      return;
     }
 
     // Halt auto-framing if user has interacted, unless we're tracking a selected node
