@@ -43,10 +43,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
   };
 
   return (
-    <ModalBackdrop
-      data-testid='video-export-backdrop'
-      onClick={onClose}
-    >
+    <ModalBackdrop data-testid='video-export-backdrop' onClick={onClose}>
       <ModalDialog
         data-testid='video-export-dialog'
         role='dialog'
@@ -130,7 +127,8 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
         </FormGroup>
 
         <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.4 }}>
-          Recording captures the WebGL Canvas directly in real-time. You can rotate the 3D scene, inspect nodes, or play commits while recording.
+          Recording captures the WebGL Canvas directly in real-time. You can rotate the 3D scene, inspect nodes, or play
+          commits while recording.
         </p>
 
         <ModalFooter>
@@ -138,13 +136,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
             Cancel
           </CancelButton>
           <StartRecordButton type='button' onClick={handleStart} data-testid='confirm-start-record-button'>
-            <svg
-              width='12'
-              height='12'
-              viewBox='0 0 24 24'
-              fill='currentColor'
-              aria-hidden='true'
-            >
+            <svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
               <circle cx='12' cy='12' r='10' />
             </svg>
             Start Recording
