@@ -374,4 +374,71 @@ describe('StatusBar', () => {
     });
     expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
   });
+
+  it('renders presentation mode Auto-Tour button and dispatches toggle event on click', () => {
+    const toggleSpy = vi.fn();
+    window.addEventListener('grove:presentationtoggle', toggleSpy);
+
+    render(<StatusBar />);
+
+    const presentationBtn = screen.getByTestId('presentation-mode-button');
+    expect(presentationBtn).toBeDefined();
+    expect(presentationBtn.textContent).toContain('Auto-Tour');
+
+    fireEvent.click(presentationBtn);
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    expect(toggleSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { active: true },
+      }),
+    );
+
+    window.removeEventListener('grove:presentationtoggle', toggleSpy);
+  });
+
+  it('toggles presentation mode on P key press and stops on Escape', () => {
+    const toggleSpy = vi.fn();
+    window.addEventListener('grove:presentationtoggle', toggleSpy);
+
+    render(<StatusBar />);
+
+    // Press P to toggle on
+    fireEvent.keyDown(window, { key: 'p' });
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    expect(toggleSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { active: true },
+      }),
+    );
+
+    // Simulate presentation mode being active
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:presentationstate', {
+          detail: {
+            active: true,
+            paused: false,
+            currentWaypointIndex: 0,
+            totalWaypoints: 4,
+            currentWaypoint: { id: 'root', label: 'Project Root', kind: 'root', description: 'Central hub' },
+            phase: 'dwell',
+            progress: 0,
+          },
+        }),
+      );
+    });
+
+    expect(screen.getByTestId('presentation-hud')).toBeDefined();
+    expect(screen.getByTestId('presentation-mode-button').textContent).toContain('Touring');
+
+    // Press Escape to toggle off
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(toggleSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { active: false },
+      }),
+    );
+
+    window.removeEventListener('grove:presentationtoggle', toggleSpy);
+  });
 });
