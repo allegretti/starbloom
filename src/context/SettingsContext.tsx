@@ -41,6 +41,7 @@ export interface GroveSettings {
   highQualityMaterials: boolean;
   rotateOrbitals: boolean;
   cameraFov: number;
+  harmonicPalette: boolean;
 
   // Camera View Mode
   viewMode: ViewMode;
@@ -76,6 +77,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   highQualityMaterials: true,
   rotateOrbitals: true,
   cameraFov: 45,
+  harmonicPalette: true,
 
   viewMode: '3d',
 };

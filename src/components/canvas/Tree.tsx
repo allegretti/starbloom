@@ -22,6 +22,7 @@ import {
 } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
+import { resolveHarmonicColors } from '@/lib/colorHarmony';
 
 export interface TreeDiff {
   baseRef: string;
@@ -459,6 +460,11 @@ export default function Tree({
 
   const links = useMemo(() => buildLinks(rawLayoutData), [rawLayoutData]);
   const parentOf = useMemo(() => buildParentMap(links), [links]);
+
+  const effectiveLayoutData = useMemo(() => {
+    if (settings.harmonicPalette === false) return rawLayoutData;
+    return resolveHarmonicColors(rawLayoutData, links);
+  }, [rawLayoutData, links, settings.harmonicPalette]);
 
   const allNodeIds = useMemo(() => Object.keys(rawLayoutData), [rawLayoutData]);
   const { hiddenIds: folderHiddenIds, folderCounts } = useMemo(
@@ -921,7 +927,7 @@ export default function Tree({
         z: (pos.z ?? 0) * s,
         kind: node.kind ?? 'dep',
         label: node.label ?? node.id,
-        scale: rawLayoutData[node.id]?.scale ?? 1,
+        scale: effectiveLayoutData[node.id]?.scale ?? 1,
       });
     }
 
@@ -930,7 +936,7 @@ export default function Tree({
         detail: { nodes: items },
       }),
     );
-  }, [visibleNodes, positions, scale, positionY, rawLayoutData]);
+  }, [visibleNodes, positions, scale, positionY, effectiveLayoutData]);
 
   // Broadcast minimap nodes on visible nodes change
   useEffect(() => {
@@ -1347,7 +1353,7 @@ export default function Tree({
         })}
 
       {visibleNodes.map((node) => {
-        const config = rawLayoutData[node.id];
+        const config = effectiveLayoutData[node.id];
         if (!config) return null;
         const iconKey = effectiveIcons.get(node.id);
         const Icon = iconKey ? iconRegistry[iconKey] : undefined;

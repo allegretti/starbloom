@@ -134,16 +134,16 @@ Choose from the prioritized roadmap items below:
 - **Goal**: Prepare Node Grove for global npm distribution.
 - **Tasks**: Test isolated global installation (`npm pack` / `npm link`), audit binary startup latency on large monorepos, and complete `README.md` media demos.
 
-### Option D: Harmonic Complementary Palette Distribution
+### Option D: Harmonic Complementary Palette Distribution — ✅ COMPLETED
 
-- **Goal**: Procedurally distributed harmonic color palettes for deeply nested child modules and leaf packages.
+- **Implemented**: `src/lib/colorHarmony.ts` with golden-angle phyllotaxis dispersion for sibling modules, analogous parent-relative hue derivations for deeply nested child leaves, calibrated depth luminescence, high-contrast dark tinted plate backgrounds, setting toggle in `SettingsContext` and `pages/settings.tsx`, and sync with `scan.api.ts` and `Tree.tsx`.
 
 ---
 
 ## 6. Quick Start & Verification Commands
 
 ```bash
-# 1. Run full test suite (286 tests across 44 files)
+# 1. Run full test suite (298 tests across 45 files)
 yarn test
 
 # 2. Check git plumbing & security checks (18 checks)

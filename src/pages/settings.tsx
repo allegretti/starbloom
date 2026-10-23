@@ -864,6 +864,22 @@ export default function SettingsPage() {
                         />
                       </ControlWrapper>
                     </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Harmonic Color Palette</label>
+                        <span className='desc'>
+                          Procedurally distribute harmonic complementary palettes for leaf nodes and modules
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.harmonicPalette}
+                          ariaLabel='Harmonic color palette'
+                          onChange={(checked) => updateSetting('harmonicPalette', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
                   </SectionCard>
                 </>
               )}

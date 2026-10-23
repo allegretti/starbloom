@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { gitOrNull, isSafeRef, runGit } from '../../../../server/git.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { LOCKFILES } from '@/lib/treeGraph';
+import { generateHarmonicChildColor } from '@/lib/colorHarmony';
 
 export type ScanResponse =
   | {
@@ -312,7 +313,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     // Add dependencies from package.json at this ref (with versions for diffing)
     if (pkg.dependencies) {
-      for (const [name, version] of Object.entries(pkg.dependencies)) {
+      const depEntries = Object.entries(pkg.dependencies);
+      for (let i = 0; i < depEntries.length; i++) {
+        const [name, version] = depEntries[i]!;
         const tech = KNOWN_TECH[name];
         if (tech) {
           scan[name] = {
@@ -325,10 +328,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             version: String(version),
           };
         } else {
+          const harmonic = generateHarmonicChildColor('#10b981', i, depEntries.length, 2, name);
           scan[name] = {
             icon: null,
-            color: '#8b7355',
-            textBgColor: '#a08060',
+            color: harmonic.color,
+            textBgColor: harmonic.textBgColor,
             label: name,
             kind: 'dep',
             scale: 1,
@@ -338,7 +342,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
     if (pkg.devDependencies) {
-      for (const [name, version] of Object.entries(pkg.devDependencies)) {
+      const devDepEntries = Object.entries(pkg.devDependencies);
+      for (let i = 0; i < devDepEntries.length; i++) {
+        const [name, version] = devDepEntries[i]!;
         const tech = KNOWN_TECH[name];
         if (tech) {
           scan[name] = {
@@ -351,10 +357,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             version: String(version),
           };
         } else {
+          const harmonic = generateHarmonicChildColor('#8b5cf6', i, devDepEntries.length, 2, name);
           scan[name] = {
             icon: null,
-            color: '#5d4e37',
-            textBgColor: '#7a6a50',
+            color: harmonic.color,
+            textBgColor: harmonic.textBgColor,
             label: name,
             kind: 'devDep',
             scale: 1,
