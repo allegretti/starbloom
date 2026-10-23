@@ -15,7 +15,7 @@ const SECRET_PATTERNS = [
   { name: 'NPM Access Token', regex: /npm_[A-Za-z0-9]{36,}/ },
   { name: 'NPM Auth Token (.npmrc)', regex: /_authToken\s*=\s*['"]?[a-zA-Z0-9_-]{20,}['"]?/ },
   { name: 'AWS Access Key ID', regex: /(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}/ },
-  { name: 'AWS Secret Access Key', regex: /(?i)aws_secret_access_key\s*=\s*['"]?[A-Za-z0-9/+=]{40}['"]?/ },
+  { name: 'AWS Secret Access Key', regex: /aws_secret_access_key\s*=\s*['"]?[A-Za-z0-9/+=]{40}['"]?/i },
   { name: 'Slack Token', regex: /xox[baprs]-[0-9a-zA-Z]{10,48}/ },
   { name: 'Stripe Secret Key', regex: /(?:sk|rk)_live_[0-9a-zA-Z]{24,}/ },
   { name: 'Google API Key', regex: /AIza[0-9A-Za-z-_]{35}/ },
