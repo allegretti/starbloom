@@ -7,7 +7,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ---
 
-### [x] `v0.2.26` — Sincronização & Architecture Mesh (Versão Atual)
+### [x] `v0.2.26` — Sincronização & Architecture Mesh
 
 - [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`docs/HANDOFF.md`, etc.).
 - [x] **FEAT-8 Architecture Mesh**: Análise estática de imports em 3D, conexões arquiteturais reais via arcos aditivos, painel no `InspectorSidebar` (Imports & Dependentes), botão Mesh na `StatusBar` (<kbd>A</kbd>) e configurações.
@@ -15,11 +15,12 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ---
 
-### [ ] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones
+### [x] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones (Versão Atual)
 
-- [ ] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
-  - Todo o UI/UX de todas as telas será revisado e alterado para gerar mais valor, ergonomia e intuitividade para os usuários.
+- [x] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
+  - Todo o UI/UX de todas as telas foi revisado e polido para gerar mais valor, ergonomia e intuitividade para os usuários.
   - Hierarquia visual nítida, refinamento de micro-interações, consistência de tipografia e paleta em todas as views (`/`, `/timeline`, `/settings`).
+  - Header & Toolbar em ilha flutuante (`FloatingHUD`), controles de zoom/câmera ergonômicos e sidebars de alta densidade sem scroll horizontal indesejado.
 - [x] **2. Tecnologias e Catálogo de Bibliotecas de Ícones**:
   - Catálogo unificado com 107 tecnologias e tipos de assets do ecossistema de desenvolvimento (Simple Icons & Devicon).
   - Resolução declarativa em 4 níveis (pacotes npm, arquivos exatos, extensões de linguagem e pastas semânticas) com lookups indexados $O(1)$.

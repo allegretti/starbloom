@@ -13,13 +13,13 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 
 | Check                | Result                   | Details                                                                      |
 | -------------------- | ------------------------ | ---------------------------------------------------------------------------- |
-| **Test Suite**       | ✅ **264 / 264 Passed**  | 41 test files (Vitest + RTL + `@react-three/test-renderer`)                  |
+| **Test Suite**       | ✅ **355 / 355 Passed**  | 52 test files (Vitest + RTL + `@react-three/test-renderer`)                  |
 | **Type Check**       | ✅ **0 Errors**          | Strict TS + `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature` |
 | **Linter**           | ✅ **0 Warnings/Errors** | ESLint + Prettier                                                            |
 | **Git Plumbing**     | ✅ **18 / 18 Passed**    | `yarn verify:git` assert suite                                               |
 | **Production Build** | ✅ **Clean**             | Next.js SSG + API routes compiled successfully                               |
 | **Git Remote**       | ✅ **Synchronized**      | Branch `main` up to date with `origin/main`                                  |
-| **Version**          | **v0.2.26**              | Synchronized across `package.json`, `AppHeader`, and CLI                     |
+| **Version**          | **v0.2.28**              | Synchronized across `package.json`, `AppHeader`, and CLI                     |
 
 ---
 
@@ -143,7 +143,7 @@ Choose from the prioritized roadmap items below:
 ## 6. Quick Start & Verification Commands
 
 ```bash
-# 1. Run full test suite (298 tests across 45 files)
+# 1. Run full test suite (355 tests across 52 files)
 yarn test
 
 # 2. Check git plumbing & security checks (18 checks)
