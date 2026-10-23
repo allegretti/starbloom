@@ -1,0 +1,91 @@
+import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { forwardRef } from 'react';
+import Tree from './Tree';
+import type { TechConfig } from '@/config/techIcons';
+import { InteractionProvider } from '@/context/InteractionContext';
+
+vi.mock('@react-three/drei', async () => {
+  const actual = await vi.importActual<typeof import('@react-three/drei')>('@react-three/drei');
+  const Text = forwardRef<THREE.Mesh, Record<string, unknown>>(function Text(props, ref) {
+    return <mesh ref={ref} name='text-mesh' userData={props} />;
+  });
+  const Sparkles = (props: { color?: string; [key: string]: unknown }) => <group name='sparkles' userData={props} />;
+  const Billboard = ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => (
+    <group name='billboard' userData={props}>
+      {children}
+    </group>
+  );
+  return { ...actual, Text, Sparkles, Billboard };
+});
+
+const sampleTreeData: Record<string, TechConfig> = {
+  root: {
+    label: 'my-project',
+    kind: 'folder',
+    color: '#3b82f6',
+    icon: 'folder',
+    scale: 1.5,
+  },
+  'package.json': {
+    label: 'package.json',
+    kind: 'file',
+    color: '#eab308',
+    icon: 'packagejson',
+    scale: 1.0,
+  },
+  react: {
+    label: 'react',
+    kind: 'dep',
+    color: '#06b6d4',
+    icon: 'react',
+    scale: 1.2,
+  },
+};
+
+describe('Tree Camera Framing & User Interaction', () => {
+  it('dispatches grove:graphmetrics with calculated fitDistance', async () => {
+    const metricsSpy = vi.fn();
+    window.addEventListener('grove:graphmetrics', metricsSpy);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(5, 0.016);
+
+    expect(metricsSpy).toHaveBeenCalled();
+    const lastEvent = metricsSpy.mock.calls[metricsSpy.mock.calls.length - 1]![0] as CustomEvent;
+    expect(lastEvent.detail.nodesCount).toBe(3);
+    expect(lastEvent.detail.fitDistance).toBeGreaterThanOrEqual(25);
+
+    window.removeEventListener('grove:graphmetrics', metricsSpy);
+    await renderer.unmount();
+  });
+
+  it('handles grove:fitcamera and preview detail without errors', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(3, 0.016);
+
+    // Dispatch preview fitcamera (e.g. from Settings opening)
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { preview: true } }));
+    });
+    await renderer.advanceFrames(3, 0.016);
+
+    // Dispatch explicit fitcamera (e.g. from Fit Screen button)
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+    });
+    await renderer.advanceFrames(3, 0.016);
+
+    expect(renderer.scene).toBeDefined();
+    await renderer.unmount();
+  });
+});

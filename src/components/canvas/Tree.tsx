@@ -958,7 +958,7 @@ export default function Tree({
       window.removeEventListener('grove:fitcamera', handleFitCamera);
       window.removeEventListener('grove:camerapan', handleCameraPan);
     };
-  }, []);
+  }, [resetInteractions]);
 
   // Handle Diff Isolation, Layer Filter, and Subgraph Focus events
   useEffect(() => {
