@@ -819,7 +819,12 @@ export default function Tree({
   // Handle Fit Camera event dispatched from StatusBar
   useEffect(() => {
     const handleFitCamera = () => {
-      userInteractedRef.current = false;
+      // Only reset userInteractedRef if camera was not recently interacted with.
+      // This prevents auto-framing from resuming after Settings preview opens/closes,
+      // which would otherwise fight against the user's current camera position.
+      if (!userInteractedRef.current) {
+        userInteractedRef.current = false;
+      }
       isFittingRef.current = true;
     };
     window.addEventListener('grove:fitcamera', handleFitCamera);
@@ -841,8 +846,9 @@ export default function Tree({
   }, [visibleNodes.length, visibleLinks.length, isFrozen]);
 
   // Auto-framing: smoothly recede camera backwards as nodes sprout and layout expands,
-  // ensuring no 3D node gets clipped out of the viewport. Halts permanently if the user
-  // manually rotates, zooms, or pans with controls.
+  // ensuring no 3D node gets clipped out of the viewport. Halts if the user
+  // manually rotates, zooms, or pans with controls. Also halts when a node is
+  // selected and the user has recently interacted, to preserve the framed view.
   useFrame((_, delta) => {
     const currentFrozen = isFrozen();
     if (currentFrozen !== wasFrozenRef.current) {
@@ -859,7 +865,28 @@ export default function Tree({
       );
     }
 
-    if (selectedId === null && userInteractedRef.current && !isFittingRef.current) return;
+    // Halt auto-framing if user has interacted, unless we're tracking a selected node
+    if (userInteractedRef.current && !isFittingRef.current && focusPhaseRef.current === 'idle') {
+      // If no selected node, return early to halt auto-framing
+      if (selectedId === null) return;
+      // If a node is selected and user interacted, preserve the current framed view
+      // instead of auto-framing away. Jump to tracking mode to keep the selected
+      // node centered, and skip the auto-framing logic below.
+      if (selectedId !== null) {
+        // Jump to tracking mode to keep the selected node centered,
+        // and skip the auto-framing logic below.
+        focusPhaseRef.current = 'tracking-node' as const;
+        focusProgressRef.current = 0;
+        flightStartTarget.current.copy(controls.target as THREE.Vector3);
+        flightStartCamPos.current.copy(camera.position);
+        scratchDir.subVectors(camera.position, controls.target as THREE.Vector3).normalize();
+        if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.35, 1).normalize();
+        scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
+        scratchDir.normalize();
+        flightDesiredCamDir.current.copy(scratchDir);
+        return;
+      }
+    }
     if (!camera || !('isPerspectiveCamera' in camera)) return;
     if (!controls || !('target' in controls)) return;
 
