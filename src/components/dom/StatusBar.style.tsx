@@ -43,10 +43,11 @@ export const StatusBarWrapper = styled.footer`
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0 1rem;
-  background-color: rgba(18, 18, 22, 0.85);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background-color: rgba(13, 14, 18, 0.88);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.35);
   user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 `;
@@ -54,7 +55,7 @@ export const StatusBarWrapper = styled.footer`
 export const StatusLeft = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
   overflow-x: auto;
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -65,18 +66,63 @@ export const StatusLeft = styled.div`
 export const StatusRight = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-shrink: 0;
+`;
+
+export const StatusPillGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background-color: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 2px 3px;
+  border-radius: 8px;
+`;
+
+export const ShortcutKbd = styled.kbd`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  margin-left: 3px;
+  line-height: 1;
+  pointer-events: none;
+  transition: all 0.15s ease;
+
+  button:hover & {
+    color: rgba(255, 255, 255, 0.85);
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  @media (max-width: 900px) {
+    display: none;
+  }
 `;
 
 export const MetricBadge = styled.div`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: rgba(255, 255, 255, 0.6);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   white-space: nowrap;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  padding: 2px 7px;
+  transition: all 0.15s ease;
 
   strong {
     color: #f1f5f9;
@@ -87,13 +133,18 @@ export const MetricBadge = styled.div`
     opacity: 0.7;
     flex-shrink: 0;
   }
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
 `;
 
 export const StatusDivider = styled.span`
   width: 1px;
-  height: 14px;
-  background-color: rgba(255, 255, 255, 0.12);
-  margin: 0 0.1rem;
+  height: 16px;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin: 0 0.15rem;
   flex-shrink: 0;
 `;
 
@@ -101,7 +152,8 @@ export const PhysicsButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 3px 8px;
+  height: 25px;
+  padding: 0 8px;
   border-radius: 9999px;
   background-color: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -140,12 +192,12 @@ export const ZoomGroup = styled.div`
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 6px;
   overflow: hidden;
-  height: 26px;
+  height: 25px;
 `;
 
 export const ZoomButton = styled.button`
-  width: 26px;
-  height: 26px;
+  width: 25px;
+  height: 25px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -176,7 +228,7 @@ export const ZoomScrubber = styled.div`
   align-items: center;
   justify-content: center;
   padding: 0 8px;
-  height: 26px;
+  height: 25px;
   font-size: 0.75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 500;
@@ -185,7 +237,7 @@ export const ZoomScrubber = styled.div`
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   transition: background-color 0.12s ease;
-  min-width: 54px;
+  min-width: 52px;
 
   &:hover {
     background-color: rgba(255, 255, 255, 0.08);
@@ -194,7 +246,7 @@ export const ZoomScrubber = styled.div`
 `;
 
 export const PresetSelect = styled.select`
-  height: 26px;
+  height: 25px;
   padding: 0 6px;
   font-size: 0.72rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -225,7 +277,7 @@ export const FitButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: rgba(255, 255, 255, 0.04);
@@ -262,7 +314,7 @@ export const ViewModeButton = styled.button<{ $mode?: string }>`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: ${({ $mode }) => ($mode === '2d' ? 'rgba(52, 211, 153, 0.16)' : 'rgba(255, 255, 255, 0.04)')};
@@ -300,7 +352,7 @@ export const PresentationButton = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: ${({ $active }) => ($active ? 'rgba(99, 102, 241, 0.22)' : 'rgba(99, 102, 241, 0.08)')};
@@ -343,7 +395,7 @@ export const MeshButton = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: ${({ $active }) => ($active ? 'rgba(192, 132, 252, 0.22)' : 'rgba(255, 255, 255, 0.04)')};
@@ -381,7 +433,7 @@ export const RadarButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: rgba(56, 189, 248, 0.08);
@@ -419,7 +471,7 @@ export const TimeMachineButton = styled.button<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: ${({ $active }) => ($active ? 'rgba(245, 158, 11, 0.22)' : 'rgba(245, 158, 11, 0.08)')};
@@ -489,7 +541,7 @@ export const ScreenshotButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px 0 0 6px;
   background-color: rgba(56, 189, 248, 0.08);
@@ -529,7 +581,7 @@ export const ScreenshotSelect = styled.select`
   border: 1px solid rgba(56, 189, 248, 0.22);
   border-radius: 0 6px 6px 0;
   color: #7dd3fc;
-  height: 26px;
+  height: 25px;
   padding: 0 6px;
   font-size: 0.7rem;
   cursor: pointer;
@@ -552,7 +604,7 @@ export const RecordButton = styled.button<{ $recording?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  height: 26px;
+  height: 25px;
   padding: 0 8px;
   border-radius: 6px;
   background-color: ${({ $recording }) => ($recording ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.08)')};
@@ -613,7 +665,8 @@ export const AuditBadgeButton = styled.button<{ $severity?: string }>`
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.2rem 0.6rem;
+  height: 25px;
+  padding: 0 8px;
   background-color: ${({ $severity }) =>
     $severity === 'critical'
       ? 'rgba(239, 68, 68, 0.16)'
