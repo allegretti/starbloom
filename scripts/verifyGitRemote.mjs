@@ -181,7 +181,17 @@ try {
   commit(history, 'first');
   // A body with blank lines and a subject with the old parser's delimiter
   // must not shift the fields of the commits around them.
-  git(history, ...identity, 'commit', '-q', '--allow-empty', '-m', 'second | with pipe', '-m', 'body line\n\nmore body');
+  git(
+    history,
+    ...identity,
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'second | with pipe',
+    '-m',
+    'body line\n\nmore body',
+  );
   commit(history, 'third');
 
   await check('timeline is oldest first with every field aligned', async () => {

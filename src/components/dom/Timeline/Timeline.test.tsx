@@ -1,0 +1,142 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import CommitList from './CommitList';
+import TimelineSlider from './TimelineSlider';
+import { filterCommits, listAuthors, type TimelineCommit } from '@/lib/timelineTypes';
+
+const mockCommits: TimelineCommit[] = [
+  {
+    sha: '1111111111111111111111111111111111111111',
+    shortSha: '1111111',
+    message: 'Initial commit',
+    authorName: 'Alice',
+    authorEmail: 'alice@example.com',
+    date: '2026-01-01T12:00:00Z',
+    parents: [],
+  },
+  {
+    sha: '2222222222222222222222222222222222222222',
+    shortSha: '2222222',
+    message: 'Add features',
+    authorName: 'Bob',
+    authorEmail: 'bob@example.com',
+    date: '2026-01-02T12:00:00Z',
+    parents: ['1111111111111111111111111111111111111111'],
+  },
+  {
+    sha: '3333333333333333333333333333333333333333',
+    shortSha: '3333333',
+    message: 'Fix styling bug',
+    authorName: 'Alice',
+    authorEmail: 'alice@example.com',
+    date: '2026-01-03T12:00:00Z',
+    parents: ['2222222222222222222222222222222222222222'],
+  },
+];
+
+describe('Timeline Helpers', () => {
+  it('filterCommits filters by query and author', () => {
+    expect(filterCommits(mockCommits, { author: null, query: '' })).toHaveLength(3);
+
+    // Filter by query
+    expect(filterCommits(mockCommits, { author: null, query: 'styling' })).toHaveLength(1);
+    expect(filterCommits(mockCommits, { author: null, query: 'styling' })[0]?.shortSha).toBe('3333333');
+
+    // Filter by author
+    expect(filterCommits(mockCommits, { author: 'Alice', query: '' })).toHaveLength(2);
+    expect(filterCommits(mockCommits, { author: 'Bob', query: '' })).toHaveLength(1);
+  });
+
+  it('listAuthors aggregates author counts sorted by activity', () => {
+    const authors = listAuthors(mockCommits);
+    expect(authors).toEqual([
+      { name: 'Alice', count: 2 },
+      { name: 'Bob', count: 1 },
+    ]);
+  });
+});
+
+describe('CommitList', () => {
+  it('renders commit items and triggers onSelectCommit', () => {
+    const onSelect = vi.fn();
+    const onFilter = vi.fn();
+    render(
+      <CommitList
+        commits={mockCommits}
+        filteredCommits={mockCommits}
+        activeSha='2222222222222222222222222222222222222222'
+        activeOrderIndex={1}
+        onSelectCommit={onSelect}
+        filter={{ author: null, query: '' }}
+        onFilterChange={onFilter}
+        authors={[
+          { name: 'Alice', count: 2 },
+          { name: 'Bob', count: 1 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Add features')).toBeDefined();
+    expect(screen.getByText('Initial commit')).toBeDefined();
+
+    const commitRow = screen.getByText('Add features');
+    fireEvent.click(commitRow);
+    expect(onSelect).toHaveBeenCalledWith('2222222222222222222222222222222222222222');
+  });
+});
+
+describe('TimelineSlider', () => {
+  it('renders transport controls and handles clicks & keyboard navigation', () => {
+    const onTogglePlay = vi.fn();
+    const onStep = vi.fn();
+    const onSeek = vi.fn();
+    const onSpeed = vi.fn();
+
+    render(
+      <TimelineSlider
+        currentCommit={mockCommits[1] ?? null}
+        currentIndex={1}
+        totalCount={3}
+        scanStatus='ready'
+        isPlaying={false}
+        speed={1}
+        onTogglePlay={onTogglePlay}
+        onStep={onStep}
+        onSeek={onSeek}
+        onSpeedChange={onSpeed}
+      />,
+    );
+
+    expect(screen.getByText('Add features')).toBeDefined();
+    expect(screen.getByText('2222222')).toBeDefined();
+
+    // Transport buttons
+    const playBtn = screen.getByLabelText('Play');
+    fireEvent.click(playBtn);
+    expect(onTogglePlay).toHaveBeenCalledTimes(1);
+
+    const prevBtn = screen.getByLabelText('Previous commit');
+    fireEvent.click(prevBtn);
+    expect(onStep).toHaveBeenCalledWith(-1);
+
+    const nextBtn = screen.getByLabelText('Next commit');
+    fireEvent.click(nextBtn);
+    expect(onStep).toHaveBeenCalledWith(1);
+
+    // Keyboard shortcuts
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(onTogglePlay).toHaveBeenCalledTimes(2);
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(onStep).toHaveBeenCalledWith(-1);
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onStep).toHaveBeenCalledWith(1);
+
+    fireEvent.keyDown(window, { key: 'Home' });
+    expect(onSeek).toHaveBeenCalledWith(0);
+
+    fireEvent.keyDown(window, { key: 'End' });
+    expect(onSeek).toHaveBeenCalledWith(2);
+  });
+});

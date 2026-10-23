@@ -12,9 +12,7 @@ export const DEFAULT_TIMEOUT_MS = 5000;
 const REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/@{}~^-]*$/;
 
 export function isSafeRef(ref) {
-  return (
-    typeof ref === 'string' && ref.length > 0 && ref.length <= 255 && REF_PATTERN.test(ref) && !ref.includes('..')
-  );
+  return typeof ref === 'string' && ref.length > 0 && ref.length <= 255 && REF_PATTERN.test(ref) && !ref.includes('..');
 }
 
 export function assertSafeRef(ref) {
@@ -220,10 +218,7 @@ export async function readAheadBehind(repoPath) {
 export async function readUser(repoPath) {
   const name = (await gitOrNull(repoPath, ['config', '--get', 'user.name']))?.trim() || null;
   const email = (await gitOrNull(repoPath, ['config', '--get', 'user.email']))?.trim() || null;
-  const username =
-    (await gitOrNull(repoPath, ['config', '--get', 'github.user']))?.trim() ||
-    name ||
-    null;
+  const username = (await gitOrNull(repoPath, ['config', '--get', 'github.user']))?.trim() || name || null;
   return { name, email, username };
 }
 
@@ -286,8 +281,10 @@ export async function readTimeline(repoPath, { ref = 'HEAD', limit = 200 } = {})
 
 // git writes normal progress to stderr, so only the exit status decides success.
 // These patterns refine a failed fetch; the text never reaches a client.
-const AUTH_STDERR = /permission denied|publickey|could not read (username|password)|authentication failed|terminal prompts disabled|access denied/i;
-const NETWORK_STDERR = /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|network is unreachable|no route to host|unable to access|operation timed out|ssl|tls/i;
+const AUTH_STDERR =
+  /permission denied|publickey|could not read (username|password)|authentication failed|terminal prompts disabled|access denied/i;
+const NETWORK_STDERR =
+  /could not resolve host|failed to connect|couldn't connect|connection (refused|timed out|reset)|network is unreachable|no route to host|unable to access|operation timed out|ssl|tls/i;
 
 /** Fixed, user-facing text per failure code. Both backends read this table. */
 export const FETCH_MESSAGES = {
@@ -326,11 +323,10 @@ export async function fetchRemote(repoPath, { remote } = {}) {
 
   const started = Date.now();
   try {
-    await runGit(
-      repoPath,
-      ['-c', 'gc.auto=0', '-c', 'credential.interactive=false', 'fetch', target],
-      { timeout: 15000, env: fetchEnv() },
-    );
+    await runGit(repoPath, ['-c', 'gc.auto=0', '-c', 'credential.interactive=false', 'fetch', target], {
+      timeout: 15000,
+      env: fetchEnv(),
+    });
   } catch (err) {
     if (err instanceof GitError && err.code === 'GIT') {
       const code = AUTH_STDERR.test(err.stderr) ? 'AUTH' : NETWORK_STDERR.test(err.stderr) ? 'NETWORK' : 'GIT';
