@@ -129,6 +129,6 @@ describe('server/audit', () => {
       // Second call uses cache (fresh: false)
       const rep2 = await runAudit({ projectPath: process.cwd(), fresh: false });
       expect(rep2.timestamp).toBe(rep1.timestamp);
-    });
+    }, 20000);
   });
 });

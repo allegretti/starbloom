@@ -30,52 +30,75 @@ src/
 ├── components/
 │   ├── canvas/
 │   │   ├── Scene.tsx            # Persistent <Canvas>: lights, controls, stars
-│   │   ├── Camera.tsx
-│   │   ├── Tree.tsx            # Generic consumer of Record<nodeId, TechConfig>
-│   │   ├── DiffHalos.tsx       # instanced ring/glow for added & removed nodes
-│   │   ├── useDiffPlayback.ts  # staggers the diff enter/exit sequence
-│   │   ├── physicsControl.ts   # registerUnfreeze / unfreezePhysics bridge
+│   │   ├── Camera.tsx           # Perspective camera with auto-framing
+│   │   ├── Camera2D.tsx         # Orthographic camera for 2D mode
+│   │   ├── Tree.tsx             # Generic consumer of Record<nodeId, TechConfig>
+│   │   ├── TimelineTree.tsx     # 3D canvas for commit replay with continuous diff
+│   │   ├── UserParticles.tsx    # Gource-style 3D author particles & additive lasers
+│   │   ├── AuditHalos.tsx       # Instanced 3D vulnerability rings (critical/high/moderate)
+│   │   ├── DiffHalos.tsx        # Instanced ring/glow for added, removed & modified nodes
+│   │   ├── useDiffPlayback.ts   # Staggers the diff enter/exit sequence
+│   │   ├── physicsControl.ts    # registerUnfreeze / unfreezePhysics bridge
 │   │   └── NodeAtom/
-│   │       ├── NodeAtom.tsx    # One atom: hitbox + plates + icon + badge
-│   │       ├── types.ts        # ColorTheme, IconComponentProps, NodeAtomProps
+│   │       ├── NodeAtom.tsx     # One atom: hitbox + plates + icon + badge
+│   │       ├── types.ts         # ColorTheme, IconComponentProps, NodeAtomProps
 │   │       ├── useForceLayout.ts
-│   │       ├── parts/          # Plate, Orbitals, Nucleus
-│   │       ├── hooks/          # usePlateVisibility, useIconMaterials,
-│   │       │                   #   useProgressiveCount, updateMaterialsOnHover
-│   │       ├── icons/          # registry + one file per icon + materials/
-│   │       └── index.ts        # barrel
+│   │       ├── parts/           # Plate, Orbitals, Nucleus
+│   │       ├── hooks/           # usePlateVisibility, useIconMaterials,
+│   │       │                    #   useProgressiveCount, updateMaterialsOnHover
+│   │       ├── icons/           # registry + one file per icon + materials/
+│   │       └── index.ts         # barrel
 │   └── dom/
-│       ├── Layout.tsx          # forwardRef → Canvas eventSource
-│       ├── AppHeader.tsx       # persistent chrome: brand, remote chip, selectors
-│       ├── GitToolbar.tsx      # branch selector, diff selector, remote & user chip
-│       ├── StatusBar.tsx       # bottom fixed status bar: graph metrics, physics, hybrid zoom
-│       ├── RemoteChip.tsx      # remote label + ahead/behind + fetch button
-│       ├── BranchSelector.tsx  # git branch dropdown
-│       ├── DiffSelector.tsx    # base-ref dropdown + +/- counts
-│       ├── NodeGroveLogo.tsx   # brand mark (inline SVG)
-│       ├── Instructions.tsx    # transient control hints (dismisses)
-│       └── FileSidebar.tsx     # file contents at a git ref
+│       ├── Layout.tsx           # forwardRef → Canvas eventSource
+│       ├── AppHeader.tsx        # persistent chrome: brand, navigation, remote chip
+│       ├── GitToolbar.tsx       # branch selector, diff selector, remote & user menu
+│       ├── StatusBar.tsx        # bottom fixed bar: metrics, zoom, record, screenshot, audit
+│       ├── RemoteChip.tsx       # remote label + ahead/behind + fetch button
+│       ├── BranchSelector.tsx   # git branch dropdown (with Working Tree support)
+│       ├── DiffSelector.tsx     # base-ref dropdown + +/-/~ counts
+│       ├── SpotlightSearch/     # ⌘K Command Palette: real-time search & 3D cinematic focus
+│       ├── AuditModal/          # Security CVE inspection, severity filters & 3D focus
+│       ├── VideoExport/         # Recording HUD & 60fps MP4/WebM export modal
+│       ├── Timeline/            # CommitList, TimelineSlider & playback controls
+│       ├── InspectorSidebar.tsx # Package metadata, CVEs, terminal script runner
+│       ├── FileSidebar.tsx      # File contents at a git ref
+│       ├── Instructions.tsx     # Transient control hints (dismisses)
+│       └── NodeGroveLogo.tsx    # Brand mark (inline SVG)
 ├── lib/
-│   ├── treeGraph.ts            # buildLinks / buildParentMap / resolveEffectiveIcons (pure)
-│   ├── gitDiff.ts              # presence diff between two scans
-│   ├── diffTiming.ts           # playback timings shared by DOM/canvas
-│   ├── apiError.ts             # error → HTTP status (never leaks stderr)
-│   └── motion.ts               # prefers-reduced-motion helper
+│   ├── treeGraph.ts             # buildLinks / buildParentMap / resolveEffectiveIcons (pure)
+│   ├── gitDiff.ts               # presence & content diff (added, removed, modified)
+│   ├── auditTypes.ts            # AuditReport, CVE, advisory & severity types
+│   ├── authorColorMap.ts        # Deterministic author palette & initials
+│   ├── diffTiming.ts            # Playback timings shared by DOM/canvas
+│   ├── apiError.ts              # Error → HTTP status (never leaks stderr)
+│   └── motion.ts                # prefers-reduced-motion helper
 ├── pages/
-│   ├── _app.tsx                # DOM + persistent Canvas + <AppHeader>
-│   ├── index.tsx               # Home: DOM shell + HomeTree canvas
-│   └── api/git/                # branches | fetch | log | scan | show | status
+│   ├── _app.tsx                 # DOM + persistent Canvas + <AppHeader>
+│   ├── index.tsx                # Home: DOM shell + HomeTree canvas
+│   ├── timeline.tsx             # Timeline: DOM replay dock + TimelineTree canvas
+│   ├── settings.tsx             # Settings: preferences, theme, 2D/3D toggle
+│   └── api/
+│       ├── git/                 # branches | fetch | log | scan | show | status | timeline
+│       ├── video/               # capabilities | export | status | download
+│       ├── audit/               # report (yarn audit --json streaming)
+│       └── script/              # run (interactive npm script executor)
 ├── config/
-│   ├── techIcons.ts            # TechConfig type
-│   └── config.tsx              # <Header> SEO/meta
-├── context/InteractionContext.tsx
-└── templates/                  # copy-paste templates (Scroll, Shader, postprocess)
+│   ├── techIcons.ts             # TechConfig type
+│   └── config.tsx               # <Header> SEO/meta
+├── context/
+│   ├── InteractionContext.tsx
+│   └── SettingsContext.tsx
+└── templates/                   # copy-paste templates (Scroll, Shader, postprocess)
 
 scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
            verifyGitRemote.mjs (yarn verify:git)
-server/    git.mjs (+ .d.mts)   shared git runner, branch/status/fetch helpers
-           requestGuard.mjs     same-origin + JSON checks for POST
-           index.mjs            Express server + /api/git/* routes
+server/    git.mjs (+ .d.mts)    shared git runner, branch/status/fetch/timeline helpers
+           audit.mjs (+ .d.mts)  yarn audit parser, CVE grouping, memory TTL cache
+           videoExport.mjs       job queue, WebM buffer processor, disk cleanup
+           ffmpegWrapper.mjs     ffmpeg discovery, MP4 H.264/yuv420p transcode
+           scriptRunner.mjs      safe package.json script executor
+           requestGuard.mjs      same-origin + JSON checks for POST
+           index.mjs             Express server + /api/* parity routes
 bin/       node-grove.mjs (CLI entry)
 docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, HANDOFF, OPEN_SOURCE
 ```
@@ -231,23 +254,36 @@ refs, so a ref starting with `-` cannot become an option.
 | `/api/git/fetch` (POST)    | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |
 | `/api/git/log?ref=`        | commit list                                                             |
 | `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text)                  |
+| `/api/git/timeline`        | `{ commits: TimelineCommit[], hasMore, totalCount }` — commit stream    |
+| `/api/video/capabilities`  | `{ formats: ['mp4', 'webm'], hasFfmpeg, ffmpegPath }`                   |
+| `/api/video/export` (POST) | `{ jobId, status, progress, downloadUrl }` — starts encoding            |
+| `/api/video/status?jobId=` | `{ jobId, status, progress, downloadUrl }` — poll transcode job         |
+| `/api/video/download?jobId=` | video stream (`video/mp4` or `video/webm`) as file download           |
+| `/api/audit/report?fresh=` | `{ summary, packages }` — parsed `yarn audit` vulnerability report       |
+| `/api/script/run` (POST)   | streams real-time stdout/stderr of npm script execution                 |
 
 Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
 client because it can contain a remote URL with a token.
 
 Cross-component communication uses `window` CustomEvents:
 
-| Event                  | From → to                          | Payload                                      |
-| ---------------------- | ---------------------------------- | -------------------------------------------- |
-| `grove:branchchange`   | `BranchSelector` → `HomeTree`      | `{ ref }`; clears the diff                   |
-| `grove:diffbasechange` | `DiffSelector` → `HomeTree`        | `{ base: string \| null }`                   |
-| `grove:diffresult`     | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed } \| null`        |
-| `grove:fileopen`       | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`      |
-| `grove:gitrefresh`     | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans |
-| `grove:graphmetrics`   | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
-| `grove:cameradistance` | `Scene` / `Tree` → `StatusBar`     | `{ distance }`                               |
-| `grove:camerazoom`     | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }` |
-| `grove:fitcamera`      | `StatusBar` → `Tree`               | none; resets user interaction & triggers fit |
+| Event                       | From → to                          | Payload                                                     |
+| --------------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| `grove:branchchange`        | `BranchSelector` → `HomeTree`      | `{ ref }`; clears the diff                                  |
+| `grove:diffbasechange`      | `DiffSelector` → `HomeTree`        | `{ base: string \| null }`                                  |
+| `grove:diffresult`          | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed, modified } \| null`              |
+| `grove:fileopen`            | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`                     |
+| `grove:gitrefresh`          | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans                |
+| `grove:graphmetrics`        | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
+| `grove:cameradistance`      | `Scene` / `Tree` → `StatusBar`     | `{ distance }`                                              |
+| `grove:camerazoom`          | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
+| `grove:fitcamera`           | `StatusBar` → `Tree`               | none; resets user interaction & triggers fit                |
+| `grove:selectnode`          | Spotlight / Audit / DOM → `Tree`   | `{ nodeId, source? }` (triggers 2s orbital flight & halo)   |
+| `grove:scandata`            | `HomeTree` → `SpotlightSearch`     | `{ scan, ref }` (indexes graph for ⌘K instant search)       |
+| `grove:screenshotcompleted` | `Scene` / `Tree` → `StatusBar`     | `{ success, isClipboard }` (triggers shutter flash & toast) |
+| `grove:videoexportcompleted`| `VideoExport` → `StatusBar`        | `{ success, jobId, downloadUrl }` (triggers toast)          |
+| `grove:auditreport`         | `StatusBar` → `Tree` / Canvas      | `AuditReport` (updates instanced 3D audit halos)            |
+| `grove:openauditmodal`      | `InspectorSidebar` → `StatusBar`   | none (opens the audit modal overlay)                        |
 
 ### Git online (remote + manual fetch)
 
