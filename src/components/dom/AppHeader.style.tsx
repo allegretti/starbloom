@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 
 /**
  * Persistent application chrome. It sits above the canvas and must never be
@@ -212,7 +212,9 @@ export const ControlGroup = styled.div`
 
   &:focus-within {
     border-color: #38bdf8;
-    box-shadow: 0 0 0 1px #38bdf8, 0 0 10px rgba(56, 189, 248, 0.15);
+    box-shadow:
+      0 0 0 1px #38bdf8,
+      0 0 10px rgba(56, 189, 248, 0.15);
   }
 `;
 
@@ -317,6 +319,11 @@ export const AheadBehind = styled.span`
   white-space: nowrap;
 `;
 
+const spinAnimation = keyframes`
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+`;
+
 export const FetchButton = styled.button`
   display: inline-flex;
   align-items: center;
@@ -330,6 +337,10 @@ export const FetchButton = styled.button`
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+
+  svg.spinning {
+    animation: ${spinAnimation} 0.8s linear infinite;
+  }
 
   &:hover:not(:disabled) {
     background-color: rgba(56, 189, 248, 0.18);

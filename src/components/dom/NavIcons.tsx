@@ -222,4 +222,3 @@ export function RefreshCwIcon({ size = 11, className }: IconProps) {
     </svg>
   );
 }
-

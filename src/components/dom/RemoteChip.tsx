@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ControlGroup, ControlStatus, RemoteLabel, RemoteLink, AheadBehind, FetchButton } from './AppHeader.style';
+import { RefreshCwIcon } from './NavIcons';
 import type { GitStatus } from '../../../server/git.mjs';
 
 // Type-only import on purpose: `server/` touches node:child_process and must
@@ -85,6 +86,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
         aria-busy={state === 'busy'}
         title={message ?? 'git fetch'}
       >
+        <RefreshCwIcon size={11} className={state === 'busy' ? 'spinning' : undefined} />
         {LABELS[state]}
       </FetchButton>
       {state === 'error' && <ControlStatus title={message ?? undefined}>failed</ControlStatus>}

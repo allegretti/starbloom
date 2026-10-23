@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect } from './AppHeader.style';
+import { GitCompareIcon } from './NavIcons';
 import {
   DiffBadgesContainer,
   DiffBadgeButton,
@@ -171,7 +172,10 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   return (
     <>
       <ControlGroup>
-        <ControlLabel htmlFor='diff-select'>Diff</ControlLabel>
+        <ControlLabel htmlFor='diff-select'>
+          <GitCompareIcon size={12} />
+          Diff
+        </ControlLabel>
         <ControlSelect id='diff-select' value={base} onChange={handleChange} disabled={empty}>
           <option value=''>off</option>
           {offersWorktree && <option value='WORKTREE'>Working Tree</option>}
