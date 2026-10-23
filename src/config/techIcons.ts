@@ -14,4 +14,6 @@ export interface TechConfig {
   hash?: string;
   /** Executable command string from package.json for script nodes */
   command?: string;
+  /** Resolved target node IDs imported by this file (e.g. ['src/lib/gitDiff.ts', 'react']) */
+  imports?: string[];
 }
