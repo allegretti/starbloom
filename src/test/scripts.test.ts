@@ -200,4 +200,3 @@ describe('buildRootTreeFromGitFiles', () => {
     expect(output).toContain('Security Audit Passed');
   });
 });
-
