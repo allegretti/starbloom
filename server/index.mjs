@@ -22,6 +22,8 @@ import {
 import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
 import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
 import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
+import { hasFfmpeg } from './ffmpegWrapper.mjs';
+import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } from './videoExport.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -275,6 +277,54 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     } else {
       res.status(404).send('Not found');
     }
+  });
+
+  // GET /api/video/capabilities - video export formats and ffmpeg status
+  app.get('/api/video/capabilities', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ffmpeg = await hasFfmpeg();
+    res.json({
+      hasFfmpeg: ffmpeg,
+      formats: ffmpeg ? ['mp4', 'webm'] : ['webm'],
+    });
+  });
+
+  // POST /api/video/export - upload recording buffer or create export job
+  app.post('/api/video/export', express.raw({ type: '*/*', limit: '150mb' }), async (req, res) => {
+    try {
+      const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
+      const fps = Number(req.query.fps) || 60;
+      const jobId = createExportJob({ format, fps });
+
+      if (Buffer.isBuffer(req.body) && req.body.length > 0) {
+        await processVideoUpload(jobId, req.body);
+        const status = getExportJob(jobId);
+        return res.json({ jobId, ...status, downloadUrl: `/api/video/download?jobId=${jobId}` });
+      }
+
+      res.json({ jobId, status: 'queued' });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
+    }
+  });
+
+  // GET /api/video/status?jobId=<id>
+  app.get('/api/video/status', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const jobId = typeof req.query.jobId === 'string' ? req.query.jobId : '';
+    const job = getExportJob(jobId);
+    if (!job) return res.status(404).json({ error: 'job not found' });
+    res.json({ ...job, downloadUrl: job.hasOutput ? `/api/video/download?jobId=${jobId}` : null });
+  });
+
+  // GET /api/video/download?jobId=<id>
+  app.get('/api/video/download', (req, res) => {
+    const jobId = typeof req.query.jobId === 'string' ? req.query.jobId : '';
+    const outputPath = getJobOutputPath(jobId);
+    if (!outputPath) return res.status(404).json({ error: 'video not found or still processing' });
+    const isMp4 = outputPath.endsWith('.mp4');
+    const filename = `node-grove-${jobId}.${isMp4 ? 'mp4' : 'webm'}`;
+    res.download(outputPath, filename);
   });
 
   const server = createServer(app);
