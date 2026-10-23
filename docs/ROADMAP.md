@@ -126,8 +126,8 @@ Proved the visualization works on real projects (not just a mock).
   - Animação tátil 3D na aba da pasta e sprouting physics na re-expansão.
 
 
-- [ ] **FEAT-6. Live Watcher do Working Tree (Auto-Sync em Tempo Real)**:
-  - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página.
+- [x] **FEAT-6. Live Watcher do Working Tree (Auto-Sync em Tempo Real)**:
+  - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página. *Implantado no server/index.mjs com broadcast via WebSocket.*
 
 - [ ] **FEAT-7. Busca com Spotlight 3D & Filtros de Camadas (`⌘K`)**:
   - Command palette para buscar arquivos, dependências e scripts; câmera faz voo orbital suave até o nó selecionado com spotlight nos vizinhos.
