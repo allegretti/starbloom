@@ -179,3 +179,21 @@ export function getNodeArchitectureLinks(nodeId: string, scan: Record<string, Te
     dependents: Array.from(new Set(dependents)).sort(),
   };
 }
+
+/**
+ * Extracts and resolves all import dependencies for a single code file.
+ * Returns an array of target node IDs.
+ */
+export function scanFileImports(filePath: string, fileContent: string, knownNodes: Set<string>): string[] {
+  const specifiers = extractImportSpecifiers(fileContent);
+  const resolvedTargets = new Set<string>();
+
+  for (const spec of specifiers) {
+    const resolved = resolveImportTarget(filePath, spec, knownNodes);
+    if (resolved && resolved.target !== filePath) {
+      resolvedTargets.add(resolved.target);
+    }
+  }
+
+  return Array.from(resolvedTargets).sort();
+}

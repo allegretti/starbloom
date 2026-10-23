@@ -1,10 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gitOrNull, isSafeRef, runGit } from '../../../../server/git.mjs';
+import { gitOrNull, isSafeRef, runGit, readBlobsBatch } from '../../../../server/git.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { LOCKFILES } from '@/lib/treeGraph';
 import { generateHarmonicChildColor } from '@/lib/colorHarmony';
+import { scanFileImports } from '@/lib/architectureMesh';
 
 export type ScanResponse =
   | {
@@ -539,6 +540,40 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           scale,
         };
       });
+
+      // Feature FEAT-8: Architecture Mesh - scan static imports for code files
+      try {
+        const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
+        const knownNodes = new Set(Object.keys(scan));
+        const codeFiles = trackedFiles.filter((f) => codeExtensions.some((ext) => f.endsWith(ext)));
+
+        if (codeFiles.length > 0) {
+          if (ref === 'WORKTREE') {
+            for (const file of codeFiles) {
+              try {
+                const content = readFileSync(join(projectPath, file), 'utf8');
+                const resolved = scanFileImports(file, content, knownNodes);
+                if (resolved.length > 0 && scan[file]) {
+                  scan[file].imports = resolved;
+                }
+              } catch {}
+            }
+          } else {
+            const blobList = codeFiles
+              .map((f) => ({ path: f, sha: fileHashMap.get(f) ?? '' }))
+              .filter((item) => Boolean(item.sha));
+            const blobMap = await readBlobsBatch(projectPath, blobList);
+            blobMap.forEach((content, file) => {
+              try {
+                const resolved = scanFileImports(file, content, knownNodes);
+                if (resolved.length > 0 && scan[file]) {
+                  scan[file].imports = resolved;
+                }
+              } catch {}
+            });
+          }
+        }
+      } catch {}
     } catch {}
 
     return res.status(200).json({ scan, ref, projectPath });

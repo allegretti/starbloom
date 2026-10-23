@@ -513,3 +513,66 @@ export const BackButton = styled.button`
     color: #93c5fd;
   }
 `;
+
+export const MeshSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+`;
+
+export const MeshSubTitle = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+`;
+
+export const MeshChipsGrid = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 0.2rem 0;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+  }
+`;
+
+export const MeshChip = styled.button<{ $variant?: 'inbound' | 'outbound' }>`
+  background: ${({ $variant }) => ($variant === 'inbound' ? 'rgba(251, 191, 36, 0.08)' : 'rgba(56, 189, 248, 0.08)')};
+  border: 1px solid
+    ${({ $variant }) => ($variant === 'inbound' ? 'rgba(251, 191, 36, 0.25)' : 'rgba(56, 189, 248, 0.25)')};
+  color: ${({ $variant }) => ($variant === 'inbound' ? '#fde047' : '#7dd3fc')};
+  border-radius: 6px;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.73rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: all 0.16s ease;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &:hover {
+    background: ${({ $variant }) => ($variant === 'inbound' ? 'rgba(251, 191, 36, 0.18)' : 'rgba(56, 189, 248, 0.18)')};
+    border-color: ${({ $variant }) => ($variant === 'inbound' ? '#fbbf24' : '#38bdf8')};
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px
+      ${({ $variant }) => ($variant === 'inbound' ? 'rgba(251, 191, 36, 0.25)' : 'rgba(56, 189, 248, 0.25)')};
+  }
+`;

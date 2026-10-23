@@ -105,3 +105,8 @@ export declare function fetchRemoteOnce(
 ): Promise<FetchResult>;
 
 export declare const FETCH_MESSAGES: Record<string, string>;
+
+export declare function readBlobsBatch(
+  repoPath: string,
+  list: Array<{ path: string; sha: string }>,
+): Promise<Map<string, string>>;

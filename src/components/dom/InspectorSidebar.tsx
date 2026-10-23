@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import {
   SidebarWrapper,
   SidebarHeader,
@@ -36,8 +36,14 @@ import {
   SmallPlayButton,
   SearchInput,
   BackButton,
+  MeshSection,
+  MeshSubTitle,
+  MeshChipsGrid,
+  MeshChip,
 } from './InspectorSidebar.style';
 import type { AuditReport } from '@/lib/auditTypes';
+import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
+import type { TechConfig } from '@/config/techIcons';
 
 export type InspectorItem =
   | { type: 'file'; path: string; ref: string }
@@ -110,6 +116,55 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
     window.addEventListener('grove:auditreport', handleAudit);
     return () => window.removeEventListener('grove:auditreport', handleAudit);
   }, []);
+
+  // --- Scan Data State for Architecture Mesh ---
+  const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
+
+  useEffect(() => {
+    const handleScanData = (e: Event) => {
+      const raw = (e as CustomEvent<any>).detail;
+      if (!raw) return;
+      const data = (raw.scan ? raw.scan : raw) as Record<string, TechConfig>;
+      if (data && typeof data === 'object') {
+        setScanData(data);
+      }
+    };
+    window.addEventListener('grove:scandata', handleScanData);
+    return () => window.removeEventListener('grove:scandata', handleScanData);
+  }, []);
+
+  const nodeDeps = useMemo(() => {
+    const nodeId = item.type === 'file' ? item.path : item.type === 'package' ? item.name : null;
+    if (!nodeId || !scanData || Object.keys(scanData).length === 0) return { imports: [], dependents: [] };
+    return getNodeArchitectureLinks(nodeId, scanData);
+  }, [item, scanData]);
+
+  const handleNavigateToNode = (targetId: string) => {
+    window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: targetId } }));
+    const targetConfig = scanData[targetId];
+    if (targetConfig) {
+      if (targetConfig.kind === 'dep' || targetConfig.kind === 'devDep') {
+        window.dispatchEvent(
+          new CustomEvent('grove:inspect', {
+            detail: {
+              type: 'package',
+              name: targetId,
+              kind: targetConfig.kind,
+              version: targetConfig.version,
+              label: targetConfig.label,
+            },
+          }),
+        );
+      } else if (targetConfig.kind === 'file' || targetConfig.kind === 'config') {
+        const ref = item.type === 'file' ? item.ref : 'HEAD';
+        window.dispatchEvent(
+          new CustomEvent('grove:inspect', {
+            detail: { type: 'file', path: targetId, ref },
+          }),
+        );
+      }
+    }
+  };
 
   // Close on Escape key
   useEffect(() => {
@@ -393,6 +448,33 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 </ContentCard>
               )}
 
+              {nodeDeps.dependents.length > 0 && (
+                <ContentCard style={{ borderColor: 'rgba(251, 191, 36, 0.3)' }}>
+                  <MeshSection>
+                    <MeshSubTitle>
+                      <span>🕸️ Architecture Mesh — Imported By</span>
+                      <Badge bg='rgba(251, 191, 36, 0.2)' color='#fbbf24'>
+                        {nodeDeps.dependents.length} files
+                      </Badge>
+                    </MeshSubTitle>
+                    <MeshChipsGrid>
+                      {nodeDeps.dependents.map((dep) => (
+                        <MeshChip
+                          key={dep}
+                          type='button'
+                          $variant='inbound'
+                          onClick={() => handleNavigateToNode(dep)}
+                          title={`Focus ${dep} in 3D`}
+                        >
+                          <span>📄</span>
+                          <span>{dep.split('/').pop()}</span>
+                        </MeshChip>
+                      ))}
+                    </MeshChipsGrid>
+                  </MeshSection>
+                </ContentCard>
+              )}
+
               <ContentCard>
                 <SpecLabel>Install Command</SpecLabel>
                 <CodeBlock>
@@ -583,6 +665,60 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               File
             </Badge>
           </BadgeRow>
+
+          {(nodeDeps.imports.length > 0 || nodeDeps.dependents.length > 0) && (
+            <ContentCard style={{ borderColor: 'rgba(56, 189, 248, 0.25)' }}>
+              {nodeDeps.imports.length > 0 && (
+                <MeshSection>
+                  <MeshSubTitle>
+                    <span>🕸️ Imports ({nodeDeps.imports.length})</span>
+                    <Badge bg='rgba(56, 189, 248, 0.15)' color='#38bdf8'>
+                      Outbound
+                    </Badge>
+                  </MeshSubTitle>
+                  <MeshChipsGrid>
+                    {nodeDeps.imports.map((imp) => (
+                      <MeshChip
+                        key={imp}
+                        type='button'
+                        $variant='outbound'
+                        onClick={() => handleNavigateToNode(imp)}
+                        title={`Focus ${imp} in 3D`}
+                      >
+                        <span>{imp.includes('/') ? '📄' : '📦'}</span>
+                        <span>{imp.split('/').pop()}</span>
+                      </MeshChip>
+                    ))}
+                  </MeshChipsGrid>
+                </MeshSection>
+              )}
+
+              {nodeDeps.dependents.length > 0 && (
+                <MeshSection style={{ marginTop: nodeDeps.imports.length > 0 ? '0.75rem' : 0 }}>
+                  <MeshSubTitle>
+                    <span>🕸️ Imported By ({nodeDeps.dependents.length})</span>
+                    <Badge bg='rgba(251, 191, 36, 0.15)' color='#fbbf24'>
+                      Inbound
+                    </Badge>
+                  </MeshSubTitle>
+                  <MeshChipsGrid>
+                    {nodeDeps.dependents.map((dep) => (
+                      <MeshChip
+                        key={dep}
+                        type='button'
+                        $variant='inbound'
+                        onClick={() => handleNavigateToNode(dep)}
+                        title={`Focus ${dep} in 3D`}
+                      >
+                        <span>📄</span>
+                        <span>{dep.split('/').pop()}</span>
+                      </MeshChip>
+                    ))}
+                  </MeshChipsGrid>
+                </MeshSection>
+              )}
+            </ContentCard>
+          )}
 
           {fileLoading ? (
             <ContentCard>

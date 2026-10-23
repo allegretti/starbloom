@@ -9,10 +9,12 @@ import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
 import { AuditHalos } from './AuditHalos';
 import { PresentationMode } from './PresentationMode';
+import { ArchitectureMesh } from './ArchitectureMesh';
 import { useDiffPlayback } from './useDiffPlayback';
 import type { AuditReport } from '@/lib/auditTypes';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
+import { buildArchitectureLinks } from '@/lib/architectureMesh';
 import {
   buildLinks,
   buildParentMap,
@@ -245,7 +247,7 @@ export default function Tree({
 }: TreeProps) {
   const { camera, size } = useThree();
   const controls = useThree((state) => (state as { controls?: any }).controls);
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
 
@@ -446,13 +448,32 @@ export default function Tree({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || (document.activeElement as HTMLElement)?.isContentEditable) {
+        return;
+      }
       if (e.key === 'Escape') {
         handleSelect(null);
+      } else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSelect]);
+  }, [handleSelect, settings.showArchitectureMesh, updateSetting]);
+
+  useEffect(() => {
+    const handleToggleMesh = (event: Event) => {
+      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail;
+      if (detail && detail.enabled !== undefined) {
+        updateSetting('showArchitectureMesh', detail.enabled);
+      } else {
+        updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
+      }
+    };
+    window.addEventListener('grove:togglemesh', handleToggleMesh);
+    return () => window.removeEventListener('grove:togglemesh', handleToggleMesh);
+  }, [settings.showArchitectureMesh, updateSetting]);
 
   useEffect(() => {
     const handleSelectNode = (event: Event) => {
@@ -482,6 +503,7 @@ export default function Tree({
     return merged;
   }, [data, diff, removedIds]);
 
+  const architectureLinks = useMemo(() => buildArchitectureLinks(rawLayoutData), [rawLayoutData]);
   const links = useMemo(() => buildLinks(rawLayoutData), [rawLayoutData]);
   const parentOf = useMemo(() => buildParentMap(links), [links]);
 
@@ -1568,6 +1590,15 @@ export default function Tree({
             />
           );
         })}
+
+      <ArchitectureMesh
+        links={architectureLinks}
+        positions={positions}
+        isFrozen={isFrozen}
+        selectedNodeId={selectedId}
+        enabled={settings.showArchitectureMesh}
+        intensity={settings.architectureMeshIntensity}
+      />
 
       {visibleNodes.map((node) => {
         const config = effectiveLayoutData[node.id];

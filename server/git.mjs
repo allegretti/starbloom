@@ -2,7 +2,7 @@
 // Express server that ships with the CLI. Every call goes through execFile with
 // an argument array -- no shell, no string interpolation, no option injection.
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 
 export const DEFAULT_TIMEOUT_MS = 5000;
 
@@ -347,4 +347,66 @@ export function fetchRemoteOnce(repoPath, options) {
   const task = fetchRemote(repoPath, options).finally(() => inflight.delete(repoPath));
   inflight.set(repoPath, task);
   return task;
+}
+
+/**
+ * Batched reader for git blob objects via `git cat-file --batch`.
+ * Reads multiple files in a single streaming child process.
+ *
+ * @param {string} repoPath
+ * @param {Array<{ path: string, sha: string }>} list
+ * @returns {Promise<Map<string, string>>}
+ */
+export function readBlobsBatch(repoPath, list) {
+  return new Promise((resolve, reject) => {
+    if (!list || list.length === 0) return resolve(new Map());
+
+    const cp = spawn('git', ['-C', repoPath, 'cat-file', '--batch'], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    const results = new Map();
+    let stdoutBuffer = Buffer.alloc(0);
+    let itemIndex = 0;
+
+    cp.stdout.on('data', (chunk) => {
+      stdoutBuffer = Buffer.concat([stdoutBuffer, chunk]);
+      while (itemIndex < list.length) {
+        const headerEnd = stdoutBuffer.indexOf('\n');
+        if (headerEnd === -1) break;
+        const header = stdoutBuffer.slice(0, headerEnd).toString('utf8');
+        const parts = header.split(' ');
+        if (parts[1] === 'missing') {
+          stdoutBuffer = stdoutBuffer.slice(headerEnd + 1);
+          itemIndex++;
+          continue;
+        }
+        const size = parseInt(parts[2], 10);
+        if (isNaN(size)) {
+          stdoutBuffer = stdoutBuffer.slice(headerEnd + 1);
+          itemIndex++;
+          continue;
+        }
+        if (stdoutBuffer.length < headerEnd + 1 + size + 1) {
+          break; // wait for remaining data
+        }
+        const content = stdoutBuffer.slice(headerEnd + 1, headerEnd + 1 + size).toString('utf8');
+        results.set(list[itemIndex].path, content);
+        stdoutBuffer = stdoutBuffer.slice(headerEnd + 1 + size + 1);
+        itemIndex++;
+      }
+    });
+
+    cp.on('close', (code) => {
+      if (code === 0) resolve(results);
+      else reject(new GitError('GIT', `git cat-file exited with code ${code}`));
+    });
+
+    cp.on('error', (err) => reject(toGitError(err, '')));
+
+    for (const item of list) {
+      cp.stdin.write(item.sha + '\n');
+    }
+    cp.stdin.end();
+  });
 }

@@ -168,8 +168,13 @@ Proved the visualization works on real projects (not just a mock).
   - Clicar novamente no nó selecionado, no fundo escuro do cosmos 3D (`onPointerMissed`) ou teclar `Escape` desfaz a seleção e aciona um voo suave de retorno (~1.8s) para a visão geral da árvore.
   - Halo neon ciano pulsante (`#38bdf8`) e partículas estelares cintilantes (`Sparkles`) no nó selecionado; pausa de auto-framing global durante o foco.
 
-- [ ] **FEAT-8. Grafo de Imports & Dependências Internas (Architecture Mesh)**:
-  - Análise estática de `import ... from ...` revelando conexões arquiteturais reais entre arquivos de código além da árvore de pastas.
+- [x] **FEAT-8. Grafo de Imports & Dependências Internas (Architecture Mesh) (Concluído)**:
+  - Análise estática de `import ... from ...`, `export ... from ...` e `require(...)` mapeando links de arquitetura reais entre arquivos de código e dependências externas além da árvore de pastas.
+  - Renderização 3D de alta performance (`ArchitectureMesh.tsx`) via arcos parabólicos aditivos em lote único (`THREE.LineSegments` com blending aditivo):
+    - Conexões internas em cyber-ametista luminescente (`#c084fc`) e pacotes externos em neon teal (`#2dd4bf`).
+    - Foco cinematográfico ao selecionar nós: lasers de imports de saída em ciano brilhante (`#38bdf8`), dependentes de entrada em âmbar dourado (`#fbbf24`), e links não incidentes atenuados com alto contraste.
+  - Integração no `InspectorSidebar` exibindo seções clicáveis de **Imports** (outbound) e **Imported By / Dependents** (inbound) com voo de câmera e seleção 3D instantânea.
+  - Controles integrados: botão dedicado `[ 🕸️ Mesh ]` na `StatusBar` com atalho de teclado global <kbd>A</kbd>, e opções de intensidade/visibilidade nas preferências de _Visualization_ (`SettingsContext`).
 
 - [x] **FEAT-9. Time Machine / Slider de Commits Git (Concluído)**:
   - Dock holográfico âmbar no rodapé (`TimeMachineDock`) para passear pelos commits históricos da branch ativa em tempo real.

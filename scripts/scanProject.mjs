@@ -19,6 +19,7 @@ import {
   techIconFor,
   detectFolderTech,
 } from './configFilePatterns.mjs';
+import { scanFileImports } from './scanImports.mjs';
 
 // When ref is provided, we build the tree from git data.
 // The frontend will fetch config data via /api/git/scan?ref=<ref> server endpoint.
@@ -150,6 +151,36 @@ function nodeForPackage(name, kind) {
   };
 }
 
+async function attachImportsToData(data, rootDir, files, gitInstance, ref) {
+  try {
+    const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
+    const knownNodes = new Set(Object.keys(data));
+    const codeFiles = files.filter((f) => codeExtensions.some((ext) => f.endsWith(ext)));
+
+    if (!ref || ref === 'WORKTREE') {
+      for (const file of codeFiles) {
+        try {
+          const content = readFileSync(join(rootDir, file), 'utf8');
+          const resolved = scanFileImports(file, content, knownNodes);
+          if (resolved.length > 0 && data[file]) {
+            data[file].imports = resolved;
+          }
+        } catch {}
+      }
+    } else if (gitInstance) {
+      for (const file of codeFiles) {
+        try {
+          const content = await gitInstance.raw(['show', `${ref}:${file}`]);
+          const resolved = scanFileImports(file, content, knownNodes);
+          if (resolved.length > 0 && data[file]) {
+            data[file].imports = resolved;
+          }
+        } catch {}
+      }
+    }
+  } catch {}
+}
+
 /**
  * Scans a project directory and returns the full node data map for the Tree.
  * If `ref` is provided, scans at that git ref (branch/tag/commit) instead of cwd.
@@ -237,6 +268,7 @@ export async function scanProject(rootDir, ref) {
       }
     }
 
+    await attachImportsToData(data, rootDir, trackedFiles, git, ref);
     return data;
   } else {
     // Default mode: scan current working directory (existing behavior)
@@ -272,6 +304,8 @@ export async function scanProject(rootDir, ref) {
     Object.assign(data, scanRootTree(rootDir));
     Object.assign(data, scanConfigFiles(rootDir));
 
+    const files = Object.keys(data);
+    await attachImportsToData(data, rootDir, files, null, null);
     return data;
   }
 }

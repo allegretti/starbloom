@@ -826,6 +826,42 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
+                        <label>Architecture Mesh (Imports)</label>
+                        <span className='desc'>
+                          Render real-time dependency laser arcs between imported code modules
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.showArchitectureMesh}
+                          ariaLabel='Show architecture mesh'
+                          onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    {settings.showArchitectureMesh && (
+                      <SettingRow>
+                        <SettingLabelGroup>
+                          <label>Mesh Glow & Intensity</label>
+                          <span className='desc'>Base luminescence opacity for architectural import curves</span>
+                        </SettingLabelGroup>
+                        <ControlWrapper>
+                          <SliderControl
+                            min={0.05}
+                            max={1.0}
+                            step={0.05}
+                            value={settings.architectureMeshIntensity}
+                            unit=''
+                            ariaLabel='Architecture mesh intensity'
+                            onChange={(val) => updateSetting('architectureMeshIntensity', val)}
+                          />
+                        </ControlWrapper>
+                      </SettingRow>
+                    )}
+
+                    <SettingRow>
+                      <SettingLabelGroup>
                         <label>Atom Badges Mode</label>
                         <span className='desc'>Display secondary icons or mini indicator tags on node plates</span>
                       </SettingLabelGroup>

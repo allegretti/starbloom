@@ -339,6 +339,44 @@ export const PresentationButton = styled.button<{ $active?: boolean }>`
   }
 `;
 
+export const MeshButton = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: ${({ $active }) => ($active ? 'rgba(192, 132, 252, 0.22)' : 'rgba(255, 255, 255, 0.04)')};
+  border: 1px solid ${({ $active }) => ($active ? 'rgba(192, 132, 252, 0.55)' : 'rgba(255, 255, 255, 0.08)')};
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: ${({ $active }) => ($active ? '#e9d5ff' : 'rgba(255, 255, 255, 0.7)')};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: ${({ $active }) => ($active ? 'rgba(192, 132, 252, 0.3)' : 'rgba(255, 255, 255, 0.09)')};
+    border-color: rgba(192, 132, 252, 0.6);
+    color: #ffffff;
+  }
+
+  &:active {
+    transform: translateY(0.5px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #c084fc;
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+`;
+
 export const RadarButton = styled.button`
   display: inline-flex;
   align-items: center;

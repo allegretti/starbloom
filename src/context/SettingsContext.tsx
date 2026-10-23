@@ -38,6 +38,8 @@ export interface GroveSettings {
   // Visualization & Render Quality
   labelMode: LabelMode;
   showLines: boolean;
+  showArchitectureMesh: boolean;
+  architectureMeshIntensity: number;
   badgeMode: BadgeMode;
   highQualityMaterials: boolean;
   rotateOrbitals: boolean;
@@ -75,6 +77,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
 
   labelMode: 'always',
   showLines: true,
+  showArchitectureMesh: true,
+  architectureMeshIntensity: 0.25,
   badgeMode: 'full',
   highQualityMaterials: true,
   rotateOrbitals: true,
