@@ -261,7 +261,7 @@ export function PresentationMode({
 
   const initTransitToWaypoint = useCallback(
     (nextIndex: number) => {
-      if (!camera || !controls || !('target' in controls) || waypoints.length === 0) return;
+      if (!camera || waypoints.length === 0) return;
 
       const targetWp = waypoints[nextIndex];
       if (!targetWp) return;
@@ -271,7 +271,11 @@ export function PresentationMode({
 
       // Start position is the camera's current actual position
       scratchStartCam.copy(camera.position);
-      scratchStartLookAt.copy(controls.target as THREE.Vector3);
+      if (controls && 'target' in controls) {
+        scratchStartLookAt.copy(controls.target as THREE.Vector3);
+      } else {
+        scratchStartLookAt.set(0, 0, 0);
+      }
 
       // Destination target and orbital radius
       const { target: destTarget, radius: destRadius } = calculateWaypointWorldTarget(targetWp, scratchEndLookAt);
@@ -376,6 +380,18 @@ export function PresentationMode({
     },
     [controlledActive, onActiveChange, waypoints.length, initTransitToWaypoint],
   );
+
+  const prevActiveRef = useRef(false);
+  const initializedMountRef = useRef(false);
+  useEffect(() => {
+    if (isActive && (!initializedMountRef.current || !prevActiveRef.current)) {
+      initializedMountRef.current = true;
+      initTransitToWaypoint(0);
+    } else if (!isActive && prevActiveRef.current) {
+      setActiveBeaconPos(null);
+    }
+    prevActiveRef.current = isActive;
+  }, [isActive, initTransitToWaypoint]);
 
   // Listen to external toggle events (e.g. shortcut P or StatusBar button)
   useEffect(() => {
