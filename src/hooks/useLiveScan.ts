@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { TechConfig } from '@/config/techIcons';
 
 // Type para o payload que o servidor envia
@@ -36,8 +36,8 @@ export function useLiveScan(port: number = 3042) {
 
   const wsRef = useRef<WebSocket | null>(null);
 
-  // Tenta reconectar usando backoff exponencial
-  const connect = () => {
+  // Cria a conexão WebSocket usando useCallback para evitar re-criação desnecessária
+  const connect = useCallback(() => {
     const ws = new WebSocket(`ws://localhost:${port}/`);
     wsRef.current = ws;
 
@@ -65,7 +65,7 @@ export function useLiveScan(port: number = 3042) {
       // Agenda reconexão após 1s, dobrando o timeout a cada falha
       const delay = Math.min(1000 * 2 ** retryCount, 30000);
       setTimeout(() => {
-        setRetryCount(prev => prev + 1);
+        setRetryCount((prev) => prev + 1);
         connect();
       }, delay);
     };
@@ -73,7 +73,7 @@ export function useLiveScan(port: number = 3042) {
     ws.onerror = (event) => {
       setError('Erro de conexão WebSocket');
     };
-  };
+  }, [port, retryCount]);
 
   useEffect(() => {
     connect();
@@ -82,7 +82,7 @@ export function useLiveScan(port: number = 3042) {
         wsRef.current.close();
       }
     };
-  }, [port, wsRef]);
+  }, [connect]);
 
   return { connected, lastScan, error, retryCount };
 }
