@@ -9,9 +9,9 @@ import {
 import { iconRegistry } from '@/components/canvas/NodeAtom/icons';
 
 describe('TECH_CATALOG', () => {
-  it('covers more than 50 technologies', () => {
+  it('covers more than 100 technologies and asset types', () => {
     const techKeys = Object.keys(TECH_CATALOG);
-    expect(techKeys.length).toBeGreaterThanOrEqual(50);
+    expect(techKeys.length).toBeGreaterThanOrEqual(100);
   });
 
   it('validates that every technology definition has valid colors, scales, and labels', () => {
@@ -41,6 +41,10 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('redis')?.key).toBe('redis');
       expect(findTechForPackage('mongodb')?.key).toBe('mongodb');
       expect(findTechForPackage('graphql')?.key).toBe('graphql');
+      expect(findTechForPackage('zod')?.key).toBe('zod');
+      expect(findTechForPackage('axios')?.key).toBe('axios');
+      expect(findTechForPackage('pinia')?.key).toBe('pinia');
+      expect(findTechForPackage('openai')?.key).toBe('openai');
     });
 
     it('matches scoped packages and prefixes', () => {
@@ -50,6 +54,10 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@angular/core')?.key).toBe('angular');
       expect(findTechForPackage('@tanstack/react-query')?.key).toBe('tanstack');
       expect(findTechForPackage('@playwright/test')?.key).toBe('playwright');
+      expect(findTechForPackage('@radix-ui/react-dialog')?.key).toBe('radixui');
+      expect(findTechForPackage('@sentry/nextjs')?.key).toBe('sentry');
+      expect(findTechForPackage('lucide-react')?.key).toBe('lucide');
+      expect(findTechForPackage('posthog-js')?.key).toBe('posthog');
     });
 
     it('returns undefined for unknown package', () => {
@@ -70,6 +78,9 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('playwright.config.ts')?.key).toBe('playwright');
       expect(findTechForFile('cypress.config.ts')?.key).toBe('cypress');
       expect(findTechForFile('drizzle.config.ts')?.key).toBe('drizzle');
+      expect(findTechForFile('tauri.conf.json')?.key).toBe('tauri');
+      expect(findTechForFile('components.json')?.key).toBe('shadcnui');
+      expect(findTechForFile('wrangler.toml')?.key).toBe('cloudflare');
     });
 
     it('matches language extensions', () => {
@@ -83,6 +94,14 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('global.css')?.key).toBe('css');
       expect(findTechForFile('style.scss')?.key).toBe('sass');
       expect(findTechForFile('schema.graphql')?.key).toBe('graphql');
+      expect(findTechForFile('script.sh')?.key).toBe('bash');
+      expect(findTechForFile('vector.svg')?.key).toBe('svg');
+      expect(findTechForFile('inter.woff2')?.key).toBe('font');
+      expect(findTechForFile('main.cpp')?.key).toBe('cpp');
+      expect(findTechForFile('Main.java')?.key).toBe('java');
+      expect(findTechForFile('App.swift')?.key).toBe('swift');
+      expect(findTechForFile('index.php')?.key).toBe('php');
+      expect(findTechForFile('infra.tf')?.key).toBe('terraform');
     });
 
     it('returns undefined for generic unmatched files', () => {
@@ -97,6 +116,8 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFolder('.github')?.key).toBe('github');
       expect(findTechForFolder('.storybook')?.key).toBe('storybook');
       expect(findTechForFolder('supabase')?.key).toBe('supabase');
+      expect(findTechForFolder('src-tauri')?.key).toBe('tauri');
+      expect(findTechForFolder('public/fonts')?.key).toBe('font');
     });
 
     it('infers technology from contained file extensions', () => {

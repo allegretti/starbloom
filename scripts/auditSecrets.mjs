@@ -20,15 +20,14 @@ const SECRET_PATTERNS = [
   { name: 'Stripe Secret Key', regex: /(?:sk|rk)_live_[0-9a-zA-Z]{24,}/ },
   { name: 'Google API Key', regex: /AIza[0-9A-Za-z-_]{35}/ },
   { name: 'Discord Bot Token', regex: /[MN][A-Za-z\d]{23}\.[\w-]{6}\.[\w-]{27}/ },
-  { name: 'Generic Hardcoded Password/Secret', regex: /(?:password|passwd|api_key|apikey|secret)\s*[:=]\s*['"][A-Za-z0-9!@#$%^&*()_+=-]{8,}['"]/i },
+  {
+    name: 'Generic Hardcoded Password/Secret',
+    regex: /(?:password|passwd|api_key|apikey|secret)\s*[:=]\s*['"][A-Za-z0-9!@#$%^&*()_+=-]{8,}['"]/i,
+  },
 ];
 
 // Files and paths allowed to contain mock or documentation references
-const ALLOWED_FILES = new Set([
-  'scripts/auditSecrets.mjs',
-  'docs/ROADMAP.md',
-  'docs/OPEN_SOURCE.md',
-]);
+const ALLOWED_FILES = new Set(['scripts/auditSecrets.mjs', 'docs/ROADMAP.md', 'docs/OPEN_SOURCE.md']);
 
 const ALLOWED_MATCHES = [
   'password',
@@ -135,7 +134,9 @@ try {
       for (const pattern of SECRET_PATTERNS) {
         if (pattern.regex.test(line)) {
           if (!isAllowlisted(currentFile, line)) {
-            console.error(`❌ Secret Found in commit history: [${pattern.name}] in commit ${currentCommit} (${currentFile})`);
+            console.error(
+              `❌ Secret Found in commit history: [${pattern.name}] in commit ${currentCommit} (${currentFile})`,
+            );
             console.error(`   Line: ${line.trim().slice(0, 80)}`);
             issuesFound++;
           }
