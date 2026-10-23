@@ -1,16 +1,12 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import PresentationMode, {
-  getTourWaypoints,
-  quinticEaseInOut,
-  PresentationStateDetail,
-} from './PresentationMode';
+import PresentationMode, { getTourWaypoints, quinticEaseInOut, PresentationStateDetail } from './PresentationMode';
 import type { TechConfig } from '@/config/techIcons';
 
 describe('PresentationMode', () => {
   const mockData: Record<string, TechConfig> = {
-    root: { label: 'My Project', kind: 'root', color: '#ffffff', icon: 'root' },
+    root: { label: 'My Project', kind: 'group', color: '#ffffff', icon: 'root' },
     deps: { label: 'Dependencies', kind: 'group', color: '#38bdf8', icon: null },
     devDeps: { label: 'Dev Dependencies', kind: 'group', color: '#818cf8', icon: null },
     configs: { label: 'Configs', kind: 'group', color: '#94a3b8', icon: null },
@@ -45,7 +41,7 @@ describe('PresentationMode', () => {
 
   it('gracefully handles missing optional cluster nodes', () => {
     const minimalData: Record<string, TechConfig> = {
-      root: { label: 'Single Root', kind: 'root', color: '#ffffff', icon: 'root' },
+      root: { label: 'Single Root', kind: 'group', color: '#ffffff', icon: 'root' },
     };
     const minimalPositions = new Map<string, THREE.Vector3>([['root', new THREE.Vector3(0, 0, 0)]]);
 
@@ -65,11 +61,7 @@ describe('PresentationMode', () => {
 
   it('renders null when not active', async () => {
     const renderer = await ReactThreeTestRenderer.create(
-      <PresentationMode
-        active={false}
-        positions={mockPositions}
-        data={mockData}
-      />,
+      <PresentationMode active={false} positions={mockPositions} data={mockData} />,
     );
 
     expect(renderer.scene.children).toHaveLength(0);
@@ -81,11 +73,7 @@ describe('PresentationMode', () => {
     window.addEventListener('grove:presentationstate', stateSpy);
 
     const renderer = await ReactThreeTestRenderer.create(
-      <PresentationMode
-        active={true}
-        positions={mockPositions}
-        data={mockData}
-      />,
+      <PresentationMode active={true} positions={mockPositions} data={mockData} />,
     );
 
     await renderer.advanceFrames(2, 0.016);
@@ -102,12 +90,7 @@ describe('PresentationMode', () => {
   it('handles navigation events (pause, next, prev, stop)', async () => {
     const onActiveChange = vi.fn();
     const renderer = await ReactThreeTestRenderer.create(
-      <PresentationMode
-        active={true}
-        positions={mockPositions}
-        data={mockData}
-        onActiveChange={onActiveChange}
-      />,
+      <PresentationMode active={true} positions={mockPositions} data={mockData} onActiveChange={onActiveChange} />,
     );
 
     await renderer.advanceFrames(1, 0.016);

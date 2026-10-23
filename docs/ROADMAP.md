@@ -31,6 +31,7 @@ Proved the visualization works on real projects (not just a mock).
 ### 🎯 MVP Launch Checklist (Bloqueadores para v1.0.0)
 
 #### Core Polish
+
 - [ ] **Gource Attribution** no README.md + docs (inspiração declarada)
 - [ ] **Bugfix Camera Auto-Zoom** - auto-framing respeita interação do usuário + Settings preview
 - [ ] **Feature Tree View** - documentar e polish da árvore expansível/colapsável
@@ -38,6 +39,7 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **Camera Zoom Out Bug** - zoom out automático não buga com interações + Settings preview
 
 #### Gource-Inspired Features (Gap Analysis)
+
 - [x] **2D View Mode** - vista ortográfica estilo Gource (toggle 3D/2D)
 - [x] **Timeline Page** - slider temporal de commits + exportação de vídeo
 - [x] **Git User Visualization** - usuários do git alterando arquivos na árvore (color-coded por autor)
@@ -45,6 +47,7 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **Bloom/Physics Parity** - comparar parâmetros Gource (gravity, friction, bloom) com nossos physics
 
 #### Release Prep
+
 - [ ] Publish to npm + test global install
 - [ ] Dogfooding via published CLI
 - [ ] Security audit (gitleaks/trufflehog)
@@ -86,7 +89,7 @@ Proved the visualization works on real projects (not just a mock).
   - **Comportamento Implementado**:
     - Todo nó filho recém-nascido é instanciado na **mesma posição 3D atual do seu nó pai** (`positions.get(parentId)`), com um leve jitter direcional ($\epsilon \approx 0.05$) em 3D.
     - Nós filhos não revelados permanecem ancorados à posição atual do pai com velocidade zero até o momento em que são montados.
-    - No instante em que brotam, recebem um impulso vetorial inicial (`sprout velocity`) e as forças físicas de repulsão e molas espalham suavemente os nós filhos para fora, gerando uma explosão orgânica de florescimento (*bloom / sprouting effect*).
+    - No instante em que brotam, recebem um impulso vetorial inicial (`sprout velocity`) e as forças físicas de repulsão e molas espalham suavemente os nós filhos para fora, gerando uma explosão orgânica de florescimento (_bloom / sprouting effect_).
     - O motor físico acorda a cada novo lote revelado via `unfreeze()`, e o auto-freeze aguarda a conclusão e acomodação de todos os lotes antes de adormecer.
     - Animação suave de escala e fade de 0 a 1 via cubic ease-out acompanha a dispersão física.
 
@@ -148,9 +151,8 @@ Proved the visualization works on real projects (not just a mock).
   - Badge numérico no nó fechado indicando quantidade de arquivos recolhidos (`📁 src (+24)`).
   - Animação tátil 3D na aba da pasta e sprouting physics na re-expansão.
 
-
 - [x] **FEAT-6. Live Watcher do Working Tree (Auto-Sync em Tempo Real)**:
-  - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página. *Implantado no server/index.mjs com broadcast via WebSocket.*
+  - Sincronização automática via `fs.watch` / WebSocket: edições salvas no VS Code refletem imediatamente na cena 3D sem recarregar a página. _Implantado no server/index.mjs com broadcast via WebSocket._
 
 - [ ] **FEAT-7. Busca com Spotlight 3D & Filtros de Camadas (`⌘K`)**:
   - Command palette para buscar arquivos, dependências e scripts; câmera faz voo orbital suave até o nó selecionado com spotlight nos vizinhos.
@@ -159,7 +161,6 @@ Proved the visualization works on real projects (not just a mock).
   - Clique em um nó 3D seleciona o átomo; a câmera executa um voo orbital cinematográfico animado de 2 segundos (curva quintic ease-in-out suave, rotação e translação coordenadas) até alinhar-se perfeitamente de frente para a face do átomo selecionado na distância focal ideal (`Math.max(5.0, scale * 7.5)`).
   - Clicar novamente no nó selecionado, no fundo escuro do cosmos 3D (`onPointerMissed`) ou teclar `Escape` desfaz a seleção e aciona um voo suave de retorno (~1.8s) para a visão geral da árvore.
   - Halo neon ciano pulsante (`#38bdf8`) e partículas estelares cintilantes (`Sparkles`) no nó selecionado; pausa de auto-framing global durante o foco.
-
 
 - [ ] **FEAT-8. Grafo de Imports & Dependências Internas (Architecture Mesh)**:
   - Análise estática de `import ... from ...` revelando conexões arquiteturais reais entre arquivos de código além da árvore de pastas.
@@ -171,8 +172,7 @@ Proved the visualization works on real projects (not just a mock).
   - Minimap no canto da tela com a visão ortográfica de topo do grafo e a pirâmide de visão da câmera atual.
 
 - [x] **FEAT-11. Settings Page & Configuration Suite (Concluído)**:
-  - Central de configurações com 6 subpáginas/abas: *Theme & Cosmos* (paleta, accent color, densidade/velocidade de estrelas, blur), *Icons/Logos* (estilos 3D sandwich/extrude/flat/wireframe, escala e herança), *Physics Engine* (repulsão, molas, amortecimento, centro, auto-freeze e wake simulation), *Animation & Delays* (voo orbital cinemático, transição e stagger de diff, sparkles e halos), *Visualization* (visibilidade de labels, conexões 3D, badges, materiais HD, rotação de orbitais e FOV da câmera) e *Presets/Backup* (perfis rápidos, persistência localStorage, reset e export/import JSON).
-
+  - Central de configurações com 6 subpáginas/abas: _Theme & Cosmos_ (paleta, accent color, densidade/velocidade de estrelas, blur), _Icons/Logos_ (estilos 3D sandwich/extrude/flat/wireframe, escala e herança), _Physics Engine_ (repulsão, molas, amortecimento, centro, auto-freeze e wake simulation), _Animation & Delays_ (voo orbital cinemático, transição e stagger de diff, sparkles e halos), _Visualization_ (visibilidade de labels, conexões 3D, badges, materiais HD, rotação de orbitais e FOV da câmera) e _Presets/Backup_ (perfis rápidos, persistência localStorage, reset e export/import JSON).
 
 - [x] **FEAT-12. Timeline Page (Evolução Temporal do Repositório - Concluído)**:
   - Navegação e visualização interativa da evolução cronológica dos commits do repositório em 3D.
@@ -201,7 +201,7 @@ Proved the visualization works on real projects (not just a mock).
 
 - [x] Export video (ffmpeg transcode + WebM MediaRecorder 60fps canvas capture)
 - [x] Export screenshot (4K Ultra HD, 1x Standard HD, & clipboard copy directly from WebGL canvas in StatusBar with S shortcut and camera shutter flash)
-- [ ] Presentation mode (auto-rotate + cinematic camera)
+- [x] Presentation mode (smooth Catmull-Rom spline camera tracks + orbital tour + glassmorphic HUD + shortcut P)
 
 ### Fase 4 — Library
 

@@ -11,15 +11,15 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 
 ### Repository Vitals (As of this Handoff)
 
-| Check | Result | Details |
-|---|---|---|
-| **Test Suite** | ✅ **264 / 264 Passed** | 41 test files (Vitest + RTL + `@react-three/test-renderer`) |
-| **Type Check** | ✅ **0 Errors** | Strict TS + `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature` |
-| **Linter** | ✅ **0 Warnings/Errors** | ESLint + Prettier |
-| **Git Plumbing** | ✅ **18 / 18 Passed** | `yarn verify:git` assert suite |
-| **Production Build** | ✅ **Clean** | Next.js SSG + API routes compiled successfully |
-| **Git Remote** | ✅ **Synchronized** | Branch `main` up to date with `origin/main` |
-| **Version** | **v0.2.1** | Synchronized across `package.json`, `AppHeader`, and CLI |
+| Check                | Result                   | Details                                                                      |
+| -------------------- | ------------------------ | ---------------------------------------------------------------------------- |
+| **Test Suite**       | ✅ **264 / 264 Passed**  | 41 test files (Vitest + RTL + `@react-three/test-renderer`)                  |
+| **Type Check**       | ✅ **0 Errors**          | Strict TS + `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature` |
+| **Linter**           | ✅ **0 Warnings/Errors** | ESLint + Prettier                                                            |
+| **Git Plumbing**     | ✅ **18 / 18 Passed**    | `yarn verify:git` assert suite                                               |
+| **Production Build** | ✅ **Clean**             | Next.js SSG + API routes compiled successfully                               |
+| **Git Remote**       | ✅ **Synchronized**      | Branch `main` up to date with `origin/main`                                  |
+| **Version**          | **v0.2.1**               | Synchronized across `package.json`, `AppHeader`, and CLI                     |
 
 ---
 
@@ -67,14 +67,17 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 ## 3. Strict Architectural Rules (DO NOT BREAK)
 
 ### 1. Package Manager: STRICTLY `yarn`
+
 - **Rule**: Never run `npm` or create `package-lock.json`.
 - **Enforcement**: If a `package-lock.json` file is detected anywhere, delete it immediately and run `yarn`.
 
 ### 2. Page vs Canvas Split
+
 - **Rule**: In Next.js Pages router (`src/pages/*.tsx`), the default export MUST render DOM elements only. All 3D R3F components MUST be exported via `Page.canvas = () => <TreeComponent />`.
 - **Reason**: `_app.tsx` mounts a single persistent `<Scene>` canvas that never unmounts between route changes. DOM placed inside `Page.canvas` will crash R3F.
 
 ### 3. Render Loop Zero-Allocation (60 FPS Performance)
+
 - **Rule**: NEVER call `setState` inside `useFrame`.
 - **Rule**: NEVER instantiate vectors, quaternions, or matrices inside `useFrame` (`new Vector3()`, `.clone()`).
 - **Implementation**: Scratch objects must be allocated at module scope or via `useRef`.
@@ -82,11 +85,13 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 - **Rule**: Use `InstancedMesh` for repeated 3D objects (e.g., `DiffHalos`, `AuditHalos`).
 
 ### 4. Strict TypeScript Flags
+
 - TypeScript runs with `noPropertyAccessFromIndexSignature`. Accessing indexed properties must use bracket notation (e.g. `SEVERITY_COLORS['critical']`, not `.critical`).
 - `noUncheckedIndexedAccess` is active. Array/record lookups can return `undefined`; always check or default them safely.
 - Drei intrinsics (`<Text>`, `<Box>`, `<Billboard>`, `<Line>`, `<Sparkles>`) require `@ts-ignore` due to JSX namespace limits in the pinned Drei version.
 
 ### 5. Backend Parity (Next.js vs CLI Express)
+
 - Every `/api/*` endpoint implemented in Next.js (`src/pages/api/*`) MUST have an identical counterpart in `server/index.mjs` for the CLI `node-grove`.
 - Express static middleware (`app.use(express.static(...))`) and the SPA 404 fallback MUST stay strictly at the bottom of `server/index.mjs`, after all `/api/*` route registrations.
 - Never use raw string concatenation to run git commands. Always use `runGit(args)` from `server/git.mjs` to prevent command injection and option hijacking.
@@ -95,17 +100,20 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 
 ## 4. Key Cross-Component Events (`window` CustomEvents)
 
-| Event | Origin → Target | Payload | Function |
-|---|---|---|---|
-| `grove:selectnode` | Spotlight / Audit / DOM → `Tree` | `{ nodeId: string, source?: string }` | Triggers 2s quintic camera flight, spotlight halo, and lockstep tracking. |
-| `grove:auditreport` | StatusBar / AuditModal → `Tree` | `AuditReport` | Re-renders instanced 3D vulnerability halos on affected package nodes. |
-| `grove:openauditmodal` | StatusBar / Sidebar → StatusBar | `none` | Opens the dark glassmorphism security audit overlay. |
-| `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed, modified }` | Updates badge counters in the GitToolbar. |
-| `grove:scandata` | `HomeTree` → `SpotlightSearch` | `{ scan, ref }` | Provides live node registry for instant ⌘K search. |
-| `grove:screenshotcompleted` | Canvas → `StatusBar` | `{ success: boolean, isClipboard: boolean }` | Displays shutter animation and feedback toast. |
-| `grove:videoexportcompleted` | Recorder → `StatusBar` | `{ success: boolean, jobId, downloadUrl }` | Notifies user that transcode completed with download link. |
-| `grove:graphmetrics` | `Tree` → `StatusBar` | `{ nodesCount, linksCount, isPhysicsFrozen }` | Drives node/link counter and physics heartbeat pip. |
-| `grove:camerazoom` | `StatusBar` → `Scene` | `{ type: 'fit' \| 'preset' \| 'step', value? }` | Adjusts camera zoom smoothly. |
+| Event                        | Origin → Target                    | Payload                                         | Function                                                                  |
+| ---------------------------- | ---------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`   | `{ nodeId: string, source?: string }`           | Triggers 2s quintic camera flight, spotlight halo, and lockstep tracking. |
+| `grove:auditreport`          | StatusBar / AuditModal → `Tree`    | `AuditReport`                                   | Re-renders instanced 3D vulnerability halos on affected package nodes.    |
+| `grove:openauditmodal`       | StatusBar / Sidebar → StatusBar    | `none`                                          | Opens the dark glassmorphism security audit overlay.                      |
+| `grove:diffresult`           | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed, modified }`         | Updates badge counters in the GitToolbar.                                 |
+| `grove:scandata`             | `HomeTree` → `SpotlightSearch`     | `{ scan, ref }`                                 | Provides live node registry for instant ⌘K search.                        |
+| `grove:screenshotcompleted`  | Canvas → `StatusBar`               | `{ success: boolean, isClipboard: boolean }`    | Displays shutter animation and feedback toast.                            |
+| `grove:videoexportcompleted` | Recorder → `StatusBar`             | `{ success: boolean, jobId, downloadUrl }`      | Notifies user that transcode completed with download link.                |
+| `grove:graphmetrics`         | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen }`   | Drives node/link counter and physics heartbeat pip.                       |
+| `grove:camerazoom`           | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'step', value? }` | Adjusts camera zoom smoothly.                                             |
+| `grove:presentationtoggle`   | StatusBar / Key P → Canvas / HUD   | `{ active?: boolean }`                          | Toggles cinematic auto-tour orbital flight.                               |
+| `grove:presentationstate`    | PresentationMode → StatusBar / HUD | `PresentationStateDetail`                       | Transmits current waypoint, progress, and dwell state.                    |
+| `grove:presentationnav`      | PresentationHud → Canvas           | `{ action: 'next'\|'prev'                       | 'pause'                                                                   | 'resume' | 'jump' | 'stop' }` | Steers orbital tour navigation & step jumps. |
 
 ---
 
@@ -113,24 +121,30 @@ Node Grove is an interactive 3D "atomic" visualization tool that maps any Node.j
 
 Choose from the prioritized roadmap items below:
 
-### Option A: Modo Apresentação Cinemático (Presentation Mode / Auto-tour 3D)
-- **Goal**: Autonomous orbital camera tour continuously gliding between the grove's main clusters (`Root`, `Dependencies`, `DevDependencies`, `Configs`, `Directories`), ideal for conference talks and ambient displays.
-- **Components to add**: `src/components/canvas/PresentationMode.tsx` with smooth spline camera tracks, activation toggle in `StatusBar`, and keyboard shortcut <kbd>P</kbd>.
+### Option A: Modo Apresentação Cinemático (Presentation Mode / Auto-tour 3D) — ✅ COMPLETED
+
+- **Implemented**: `src/components/canvas/PresentationMode.tsx` with high-arc 3D Catmull-Rom spline camera tracks, quintic ease-in-out transitions, smooth orbital dwell, glassmorphic `PresentationHud`, holographic cluster beacons, activation toggle in `StatusBar`, and keyboard shortcuts <kbd>P</kbd>, <kbd>Space</kbd>, <kbd>←</kbd>, <kbd>→</kbd>, and <kbd>Esc</kbd>.
 
 ### Option B: Minimap / Radar 2D de Navegação Espacial
+
 - **Goal**: Holographic HUD in the bottom-right corner displaying node cluster spatial density and current camera frustum vector, with click-to-pan / jump-to-location capability.
 - **Components to add**: `src/components/dom/Minimap/` with projected 2D coordinates from 3D node positions.
 
 ### Option C: Release v0.3.0 & CLI Packaging Readiness
+
 - **Goal**: Prepare Node Grove for global npm distribution.
 - **Tasks**: Test isolated global installation (`npm pack` / `npm link`), audit binary startup latency on large monorepos, and complete `README.md` media demos.
+
+### Option D: Harmonic Complementary Palette Distribution
+
+- **Goal**: Procedurally distributed harmonic color palettes for deeply nested child modules and leaf packages.
 
 ---
 
 ## 6. Quick Start & Verification Commands
 
 ```bash
-# 1. Run full test suite (264 tests across 41 files)
+# 1. Run full test suite (278 tests across 43 files)
 yarn test
 
 # 2. Check git plumbing & security checks (18 checks)

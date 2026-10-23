@@ -298,7 +298,11 @@ export function PresentationMode({
       const groundRadius = destRadius * Math.cos(elevRad);
       const height = destRadius * Math.sin(elevRad);
 
-      scratchEndCam.set(destTarget.x + scratchDir.x * groundRadius, destTarget.y + height, destTarget.z + scratchDir.z * groundRadius);
+      scratchEndCam.set(
+        destTarget.x + scratchDir.x * groundRadius,
+        destTarget.y + height,
+        destTarget.z + scratchDir.z * groundRadius,
+      );
 
       orbitalAngleRef.current = Math.atan2(scratchDir.x, scratchDir.z);
 
@@ -348,7 +352,7 @@ export function PresentationMode({
         }),
       );
     },
-    [camera, controls, waypoints, calculateWaypointWorldTarget, onSelectNode],
+    [camera, controls, waypoints, calculateWaypointWorldTarget, onSelectNode, positions],
   );
 
   // Toggle or stop active state
@@ -435,12 +439,12 @@ export function PresentationMode({
 
   // Main 60fps cinematic animation loop
   useFrame((_, delta) => {
-    if (!isActive || !camera || !controls || !('target' in controls)) return;
+    if (!isActive || !camera) return;
 
     const currentWp = waypoints[waypointIndexRef.current];
     if (!currentWp) return;
 
-    const targetVector = controls.target as THREE.Vector3;
+    const targetVector = (controls && 'target' in controls ? controls.target : scratchLookAt) as THREE.Vector3;
 
     // Handle Paused State (slow micro-orbiting around current target)
     if (isPausedRef.current) {
@@ -457,11 +461,13 @@ export function PresentationMode({
       );
       targetVector.copy(destTarget);
 
-      setProgrammaticCamera(true);
-      try {
-        controls.update?.();
-      } finally {
-        setProgrammaticCamera(false);
+      if (controls && typeof controls.update === 'function') {
+        setProgrammaticCamera(true);
+        try {
+          controls.update();
+        } finally {
+          setProgrammaticCamera(false);
+        }
       }
       return;
     }
@@ -478,7 +484,7 @@ export function PresentationMode({
       scratchLookAt.lerpVectors(scratchStartLookAt, scratchEndLookAt, t);
       targetVector.copy(scratchLookAt);
 
-      if (typeof controls.update === 'function') {
+      if (controls && typeof controls.update === 'function') {
         setProgrammaticCamera(true);
         try {
           controls.update();
@@ -533,7 +539,7 @@ export function PresentationMode({
       // Follow cluster target in real-time (even if forces are settling)
       targetVector.lerp(destTarget, Math.min(1, delta * 6));
 
-      if (typeof controls.update === 'function') {
+      if (controls && typeof controls.update === 'function') {
         setProgrammaticCamera(true);
         try {
           controls.update();

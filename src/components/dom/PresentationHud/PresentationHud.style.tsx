@@ -168,8 +168,7 @@ export const HudButton = styled.button<{ $variant?: 'primary' | 'danger' }>`
   padding: 0;
 
   &:hover {
-    background: ${({ $variant }) =>
-      $variant === 'danger' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(129, 140, 248, 0.35)'};
+    background: ${({ $variant }) => ($variant === 'danger' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(129, 140, 248, 0.35)')};
     color: #ffffff;
     transform: scale(1.05);
   }

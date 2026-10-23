@@ -246,44 +246,47 @@ Express) call the same helpers in `server/git.mjs`; never build a git command
 string by hand — `runGit` spawns `execFile` with an argument array and validates
 refs, so a ref starting with `-` cannot become an option.
 
-| Route                      | Returns                                                                 |
-| -------------------------- | ----------------------------------------------------------------------- |
-| `/api/git/scan?ref=`       | `{ scan, ref, projectPath }` — node map at a ref                        |
-| `/api/git/branches`        | `{ local, remote }` — from `for-each-ref`, no bare `origin`             |
-| `/api/git/status`          | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
-| `/api/git/fetch` (POST)    | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |
-| `/api/git/log?ref=`        | commit list                                                             |
-| `/api/git/show?path=&ref=` | `{ content }` — raw file at a ref (**JSON**, not text)                  |
-| `/api/git/timeline`        | `{ commits: TimelineCommit[], hasMore, totalCount }` — commit stream    |
-| `/api/video/capabilities`  | `{ formats: ['mp4', 'webm'], hasFfmpeg, ffmpegPath }`                   |
-| `/api/video/export` (POST) | `{ jobId, status, progress, downloadUrl }` — starts encoding            |
-| `/api/video/status?jobId=` | `{ jobId, status, progress, downloadUrl }` — poll transcode job         |
-| `/api/video/download?jobId=` | video stream (`video/mp4` or `video/webm`) as file download           |
-| `/api/audit/report?fresh=` | `{ summary, packages }` — parsed `yarn audit` vulnerability report       |
-| `/api/script/run` (POST)   | streams real-time stdout/stderr of npm script execution                 |
+| Route                        | Returns                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `/api/git/scan?ref=`         | `{ scan, ref, projectPath }` — node map at a ref                        |
+| `/api/git/branches`          | `{ local, remote }` — from `for-each-ref`, no bare `origin`             |
+| `/api/git/status`            | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
+| `/api/git/fetch` (POST)      | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |
+| `/api/git/log?ref=`          | commit list                                                             |
+| `/api/git/show?path=&ref=`   | `{ content }` — raw file at a ref (**JSON**, not text)                  |
+| `/api/git/timeline`          | `{ commits: TimelineCommit[], hasMore, totalCount }` — commit stream    |
+| `/api/video/capabilities`    | `{ formats: ['mp4', 'webm'], hasFfmpeg, ffmpegPath }`                   |
+| `/api/video/export` (POST)   | `{ jobId, status, progress, downloadUrl }` — starts encoding            |
+| `/api/video/status?jobId=`   | `{ jobId, status, progress, downloadUrl }` — poll transcode job         |
+| `/api/video/download?jobId=` | video stream (`video/mp4` or `video/webm`) as file download             |
+| `/api/audit/report?fresh=`   | `{ summary, packages }` — parsed `yarn audit` vulnerability report      |
+| `/api/script/run` (POST)     | streams real-time stdout/stderr of npm script execution                 |
 
 Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
 client because it can contain a remote URL with a token.
 
 Cross-component communication uses `window` CustomEvents:
 
-| Event                       | From → to                          | Payload                                                     |
-| --------------------------- | ---------------------------------- | ----------------------------------------------------------- |
-| `grove:branchchange`        | `BranchSelector` → `HomeTree`      | `{ ref }`; clears the diff                                  |
-| `grove:diffbasechange`      | `DiffSelector` → `HomeTree`        | `{ base: string \| null }`                                  |
-| `grove:diffresult`          | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed, modified } \| null`              |
-| `grove:fileopen`            | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`                     |
-| `grove:gitrefresh`          | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans                |
-| `grove:graphmetrics`        | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
-| `grove:cameradistance`      | `Scene` / `Tree` → `StatusBar`     | `{ distance }`                                              |
-| `grove:camerazoom`          | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
-| `grove:fitcamera`           | `StatusBar` → `Tree`               | none; resets user interaction & triggers fit                |
-| `grove:selectnode`          | Spotlight / Audit / DOM → `Tree`   | `{ nodeId, source? }` (triggers 2s orbital flight & halo)   |
-| `grove:scandata`            | `HomeTree` → `SpotlightSearch`     | `{ scan, ref }` (indexes graph for ⌘K instant search)       |
-| `grove:screenshotcompleted` | `Scene` / `Tree` → `StatusBar`     | `{ success, isClipboard }` (triggers shutter flash & toast) |
-| `grove:videoexportcompleted`| `VideoExport` → `StatusBar`        | `{ success, jobId, downloadUrl }` (triggers toast)          |
-| `grove:auditreport`         | `StatusBar` → `Tree` / Canvas      | `AuditReport` (updates instanced 3D audit halos)            |
-| `grove:openauditmodal`      | `InspectorSidebar` → `StatusBar`   | none (opens the audit modal overlay)                        |
+| Event                        | From → to                          | Payload                                                     |
+| ---------------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| `grove:branchchange`         | `BranchSelector` → `HomeTree`      | `{ ref }`; clears the diff                                  |
+| `grove:diffbasechange`       | `DiffSelector` → `HomeTree`        | `{ base: string \| null }`                                  |
+| `grove:diffresult`           | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed, modified } \| null`             |
+| `grove:fileopen`             | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`                     |
+| `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans                |
+| `grove:graphmetrics`         | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
+| `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`     | `{ distance }`                                              |
+| `grove:camerazoom`           | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
+| `grove:fitcamera`            | `StatusBar` → `Tree`               | none; resets user interaction & triggers fit                |
+| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`   | `{ nodeId, source? }` (triggers 2s orbital flight & halo)   |
+| `grove:scandata`             | `HomeTree` → `SpotlightSearch`     | `{ scan, ref }` (indexes graph for ⌘K instant search)       |
+| `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`     | `{ success, isClipboard }` (triggers shutter flash & toast) |
+| `grove:videoexportcompleted` | `VideoExport` → `StatusBar`        | `{ success, jobId, downloadUrl }` (triggers toast)          |
+| `grove:auditreport`          | `StatusBar` → `Tree` / Canvas      | `AuditReport` (updates instanced 3D audit halos)            |
+| `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`   | none (opens the audit modal overlay)                        |
+| `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD | `{ active?: boolean }` (toggles 3D orbital tour)            |
+| `grove:presentationstate`    | `PresentationMode` → `StatusBar`   | `PresentationStateDetail` (drives HUD step & waypoint data) |
+| `grove:presentationnav`      | `PresentationHud` → `Canvas`       | `{ action: 'next'                                           | 'prev' | 'pause' | 'resume' | 'jump' | 'stop' }` |
 
 ### Git online (remote + manual fetch)
 
