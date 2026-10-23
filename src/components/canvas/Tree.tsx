@@ -390,6 +390,17 @@ export default function Tree({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSelect]);
 
+  useEffect(() => {
+    const handleSelectNode = (event: Event) => {
+      const detail = (event as CustomEvent<{ nodeId: string | null }>).detail;
+      if (detail && detail.nodeId !== undefined) {
+        handleSelect(detail.nodeId);
+      }
+    };
+    window.addEventListener('grove:selectnode', handleSelectNode);
+    return () => window.removeEventListener('grove:selectnode', handleSelectNode);
+  }, [handleSelect]);
+
   const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
   const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
   const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);

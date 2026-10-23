@@ -64,6 +64,29 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     await renderer.unmount();
   });
 
+  it('dispatches grove:nodeselect when receiving grove:selectnode event', async () => {
+    const events: Array<string | null> = [];
+    const listener = (e: Event) => {
+      const custom = e as CustomEvent<{ nodeId: string | null }>;
+      events.push(custom.detail.nodeId);
+    };
+    window.addEventListener('grove:nodeselect', listener);
+
+    const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} />);
+    await renderer.advanceFrames(2, 0.016);
+
+    window.dispatchEvent(
+      new CustomEvent('grove:selectnode', {
+        detail: { nodeId: 'react' },
+      }),
+    );
+
+    expect(events).toContain('react');
+
+    window.removeEventListener('grove:nodeselect', listener);
+    await renderer.unmount();
+  });
+
   it('dispatches grove:nodeselect event with null on Escape key press', async () => {
     const events: Array<string | null> = [];
     const listener = (e: Event) => {

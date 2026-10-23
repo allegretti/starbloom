@@ -52,7 +52,10 @@ export function HomeTree() {
         return res.json();
       })
       .then((result) => {
-        if (!cancelled) setData(result.scan);
+        if (!cancelled) {
+          setData(result.scan);
+          window.dispatchEvent(new CustomEvent('grove:scandata', { detail: result.scan }));
+        }
       })
       .catch((err) => {
         if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
