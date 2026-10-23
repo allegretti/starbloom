@@ -1,6 +1,96 @@
 # Roadmap
 
-## MVP
+## 🚀 Trilha de Lançamento do MVP (v0.3.0)
+
+O lançamento oficial do **MVP do Node Grove será na versão 0.3.0**.
+Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
+
+---
+
+### [x] `v0.2.26` — Sincronização & Architecture Mesh (Versão Atual)
+
+- [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`docs/HANDOFF.md`, etc.).
+- [x] **FEAT-8 Architecture Mesh**: Análise estática de imports em 3D, conexões arquiteturais reais via arcos aditivos, painel no `InspectorSidebar` (Imports & Dependentes), botão Mesh na `StatusBar` (<kbd>A</kbd>) e configurações.
+- [x] **Auditoria de Segurança Local**: `yarn verify:security` com zero segredos/tokens no histórico e CI.
+
+---
+
+### [ ] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones
+
+- [ ] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
+  - Todo o UI/UX de todas as telas será revisado e alterado para gerar mais valor, ergonomia e intuitividade para os usuários.
+  - Hierarquia visual nítida, refinamento de micro-interações, consistência de tipografia e paleta em todas as views (`/`, `/timeline`, `/settings`).
+- [ ] **2. Tecnologias e Catálogo de Bibliotecas de Ícones**:
+  - Mapeamento das principais tecnologias, frameworks, linguagens e ferramentas do ecossistema de desenvolvimento (pesquisa e curadoria baseada em soluções open-source consagradas, como o catálogo de ícones do VS Code, devicons, simple-icons, etc.).
+  - Integração de bibliotecas open-source de ícones/logos 2D para enriquecer drasticamente a cobertura e identificação visual de nós.
+- [ ] **3. Melhoria de Visualização, Gestão e Tridimensionalização dos Ícones/Logos**:
+  - Pipeline aprimorado de extrusão 3D (`SvgIcon`, materiais sandwich, shaders e bevel).
+  - Otimização do gerenciamento de assets, caching e legibilidade dos logos nos átomos orbitais em diferentes ângulos e distâncias focais.
+
+---
+
+### [ ] `v0.2.30` — Bug Hunt & Testes E2E Determinísticos (Playwright)
+
+- [ ] **1. Catalogação dos Bugs Existentes**:
+  - Catalogação estruturada de todos os bugs e inconsistências que acontecem nas animações e interações em 3D (conduzido por humano).
+- [ ] **2. Reprodução 100% via Playwright**:
+  - Desenvolvimento conjunto de cenários automatizados em Playwright capazes de reproduzir cada bug em 100% das execuções (validado por humano).
+- [ ] **3. Testes de Regressão Determinísticos**:
+  - Criação de asserções que quebram enquanto o bug estiver presente e passam de forma consistente quando corrigido.
+- [ ] **4. Correção Definitiva dos Bugs**:
+  - Resolução dos bugs de animação, física, transições de câmera e estado no motor 3D.
+
+---
+
+### [ ] `v0.2.32` — Autores/Users com Avatares 3D Voadores (Gource Style 3D)
+
+- [ ] Implementação de avatares 3D dos usuários/autores do Git com movimentação dinâmica inspirada no Gource.
+- [ ] Os avatares "voam" em volta da árvore/grafo pelo espaço tridimensional quando participam de alguma alteração no projeto, emitindo feixes de laser e manipulando nós no espaço 3D.
+
+---
+
+### [ ] `v0.2.34` — Opções Avançadas de Timeline
+
+- [ ] Opções aprofundadas de customização da timeline:
+  - Filtros avançados por autores, pastas, escopos e commits semânticos.
+  - Marcadores de marcos históricos, branches e tags na régua temporal.
+  - Agrupamento temporal inteligente e personalização da velocidade de scrub.
+
+---
+
+### [ ] `v0.2.36` — Opções e Interface Avançada para Geração de Vídeos
+
+- [ ] Interface avançada com amplas opções de customização para geração e exportação de vídeos da timeline (além de todas as capacidades do Gource):
+  - Ajustes de resolução (1080p, 4K), framerate (60fps, 120fps), bitrate e render quality.
+  - Dinâmica de câmera personalizável durante o vídeo (slow-motion em picos de atividade, aceleração em períodos estáticos).
+  - Overlays de dados configuráveis (título do projeto, estatísticas em tempo real, leaderboard de autores).
+
+---
+
+### [ ] `v0.2.38` — Graceful Degradation / Progressive Enhancement
+
+- [ ] Sistema adaptativo de ajuste automático de performance:
+  - Monitoramento contínuo de framerate e tempo de quadro.
+  - Ativação ou desativação inteligente de recursos pesados (densidade de estrelas, partículas estelares, subdivisões da Architecture Mesh, rotação contínua de orbitais) para assegurar fluidez e 60 FPS contínuos em qualquer máquina ou repositório.
+
+---
+
+### [ ] `v0.2.75` — Demo Pré-Lançamento do MVP
+
+- [ ] Sessão consolidada de testes e demonstração pré-lançamento do MVP com projetos massivos do mundo real.
+- [ ] Gravação de showcases oficiais, dogfooding intensivo e validação final de todos os fluxos.
+
+---
+
+### 🏆 `v0.3.0` — Lançamento Oficial do MVP (MVP Launch)
+
+- [ ] Publicação do pacote `node-grove` no registro público do npm.
+- [ ] Teste e validação de instalação global (`npm install -g node-grove` e `npx node-grove`).
+- [ ] Divulgação pública, documentação oficial e release notes de lançamento.
+
+---
+
+## Histórico & Fases de Desenvolvimento Concluídas
 
 ### Fase 0 — Validation (done)
 
