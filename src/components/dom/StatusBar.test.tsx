@@ -509,4 +509,3 @@ describe('StatusBar', () => {
     expect(viewBtn.textContent).toContain('2D');
   });
 });
-
