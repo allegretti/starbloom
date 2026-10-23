@@ -38,10 +38,10 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **Camera Zoom Out Bug** - zoom out automático não buga com interações + Settings preview
 
 #### Gource-Inspired Features (Gap Analysis)
-- [ ] **2D View Mode** - vista ortográfica estilo Gource (toggle 3D/2D)
-- [ ] **Timeline Page** - slider temporal de commits + exportação de vídeo
-- [ ] **Git User Visualization** - usuários do git alterando arquivos na árvore (color-coded por autor)
-- [ ] **Video Export** - headless browser + ffmpeg para Timeline
+- [x] **2D View Mode** - vista ortográfica estilo Gource (toggle 3D/2D)
+- [x] **Timeline Page** - slider temporal de commits + exportação de vídeo
+- [x] **Git User Visualization** - usuários do git alterando arquivos na árvore (color-coded por autor)
+- [x] **Video Export** - ffmpeg + WebM MediaRecorder para Timeline e 3D Canvas
 - [ ] **Bloom/Physics Parity** - comparar parâmetros Gource (gravity, friction, bloom) com nossos physics
 
 #### Release Prep
@@ -192,14 +192,14 @@ Proved the visualization works on real projects (not just a mock).
 - [x] Git online: remote label + ahead/behind in the header
 - [x] Manual fetch with the user's credentials (`POST /api/git/fetch`)
 - [ ] Visual diff between branches (file tree + package.json deps)
-- [ ] Commit timeline (click a commit → structure at that point)
+- [x] Commit timeline (click a commit → structure at that point)
 - [ ] Fetch: opt-in `--prune` toggle and a "fetch all remotes" action
 - [ ] Ahead/behind when the branch has no upstream: compare with the remote's
       default branch (intentionally omitted — it was misleading when guessed)
 
 ### Fase 3 — Extras
 
-- [ ] Export video (headless browser + ffmpeg)
+- [x] Export video (ffmpeg transcode + WebM MediaRecorder 60fps canvas capture)
 - [x] Export screenshot (4K Ultra HD, 1x Standard HD, & clipboard copy directly from WebGL canvas in StatusBar with S shortcut and camera shutter flash)
 - [ ] Presentation mode (auto-rotate + cinematic camera)
 
