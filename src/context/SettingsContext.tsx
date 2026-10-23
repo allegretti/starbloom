@@ -25,6 +25,7 @@ export interface GroveSettings {
   springRestLength: number;
   damping: number;
   centerForce: number;
+  sproutStrength: number;
   autoFreeze: boolean;
 
   // Visual Animation & Timing
@@ -63,6 +64,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   springRestLength: 5,
   damping: 0.92,
   centerForce: 0.02,
+  sproutStrength: 1.6,
   autoFreeze: true,
 
   cinematicFlightDuration: 2.0,
@@ -82,7 +84,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   viewMode: '3d',
 };
 
-export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal';
+export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gource';
 
 export const SETTINGS_PRESETS: Record<
   PresetKey,
@@ -129,6 +131,21 @@ export const SETTINGS_PRESETS: Record<
       uiGlassBlur: 8,
       badgeMode: 'simple',
       showSparkles: false,
+    },
+  },
+  gource: {
+    name: 'Gource Heritage',
+    description: 'Calibrated Gource-style physics, fluid damping, spring elasticity, and continuous organic blossom.',
+    settings: {
+      repulsionStrength: 45,
+      springStrength: 0.65,
+      springRestLength: 4.5,
+      damping: 0.88,
+      centerForce: 0.035,
+      sproutStrength: 2.0,
+      autoFreeze: false,
+      showDiffHalos: true,
+      showSparkles: true,
     },
   },
 };
