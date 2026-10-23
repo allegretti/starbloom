@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  RecordingHudWrapper,
-  RedDot,
-  RecordTimer,
-  FpsBadge,
-  StopRecordButton,
-} from './VideoExport.style';
+import { RecordingHudWrapper, RedDot, RecordTimer, FpsBadge, StopRecordButton } from './VideoExport.style';
 
 export interface RecordingHudProps {
   durationSec: number;
@@ -23,18 +17,10 @@ export function RecordingHud({ durationSec, fps = 60, onStop }: RecordingHudProp
   return (
     <RecordingHudWrapper data-testid='recording-hud' role='status' aria-label='Recording in progress'>
       <RedDot aria-hidden='true' />
-      <RecordTimer data-testid='recording-timer'>
-        REC {formatDuration(durationSec)}
-      </RecordTimer>
+      <RecordTimer data-testid='recording-timer'>REC {formatDuration(durationSec)}</RecordTimer>
       <FpsBadge>{fps} FPS</FpsBadge>
       <StopRecordButton type='button' onClick={onStop} aria-label='Stop recording' data-testid='stop-recording-button'>
-        <svg
-          width='10'
-          height='10'
-          viewBox='0 0 24 24'
-          fill='currentColor'
-          aria-hidden='true'
-        >
+        <svg width='10' height='10' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
           <rect x='4' y='4' width='16' height='16' rx='2' />
         </svg>
         <span>Stop</span>
