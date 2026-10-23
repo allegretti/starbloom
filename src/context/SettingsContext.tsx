@@ -4,6 +4,7 @@ export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'mini
 export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
 export type LabelMode = 'always' | 'hover' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
+export type ViewMode = '3d' | '2d' | 'isometric';
 
 export interface GroveSettings {
   // Theme & Cosmos
@@ -40,6 +41,9 @@ export interface GroveSettings {
   highQualityMaterials: boolean;
   rotateOrbitals: boolean;
   cameraFov: number;
+
+  // Camera View Mode
+  viewMode: ViewMode;
 }
 
 export const DEFAULT_SETTINGS: GroveSettings = {
@@ -72,6 +76,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   highQualityMaterials: true,
   rotateOrbitals: true,
   cameraFov: 45,
+
+  viewMode: '3d',
 };
 
 export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal';
