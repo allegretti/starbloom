@@ -1,10 +1,12 @@
 import { useRouter } from 'next/router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TechConfig } from '@/config/techIcons';
 import { useLiveScan } from '@/hooks/useLiveScan';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans } from '@/lib/gitDiff';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
+import { UserParticles, AuthorInfo } from '@/components/canvas/UserParticles';
+import type { TimeMachineCommitDetail, TimeMachineScanDetail } from '@/components/dom/TimeMachine';
 
 interface DiffResultDetail {
   baseRef: string;
@@ -31,6 +33,16 @@ export function HomeTree() {
   const [diffBaseData, setDiffBaseData] = useState<Record<string, TechConfig> | null>(null);
   const [revision, setRevision] = useState(0);
   const { lastScan } = useLiveScan(3042);
+
+  // Time Machine historical playback state
+  const isTimeMachineActiveRef = useRef(false);
+  const presentDataRef = useRef<Record<string, TechConfig> | null>(null);
+  const commitScansCache = useRef<Map<string, Record<string, TechConfig>>>(new Map());
+  const currentFrameRef = useRef<{ sha: string; scan: Record<string, TechConfig> } | null>(null);
+  const [timeMachineData, setTimeMachineData] = useState<Record<string, TechConfig> | null>(null);
+  const [timeMachineDiff, setTimeMachineDiff] = useState<TreeDiff | null>(null);
+  const [timeMachineAuthor, setTimeMachineAuthor] = useState<AuthorInfo | null>(null);
+  const [timeMachineTargetIds, setTimeMachineTargetIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (lastScan) {
@@ -83,6 +95,14 @@ export function HomeTree() {
       if (detail?.ref) setRef(detail.ref);
       setDiffBase(null);
       setDiffBaseData(null);
+      if (isTimeMachineActiveRef.current) {
+        isTimeMachineActiveRef.current = false;
+        currentFrameRef.current = null;
+        setTimeMachineData(null);
+        setTimeMachineDiff(null);
+        setTimeMachineAuthor(null);
+        setTimeMachineTargetIds([]);
+      }
     };
     window.addEventListener('grove:branchchange', handler);
     return () => window.removeEventListener('grove:branchchange', handler);
@@ -113,9 +133,6 @@ export function HomeTree() {
       })
       .catch((err) => {
         if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
-        // Keep the previous base scan: a failed refetch (a remote that went
-        // away, a ref deleted upstream) must not tear down a working diff.
-        // With no previous scan the diff stays null and the badge stays hidden.
         console.error('Failed to fetch diff scan:', err);
       });
     return () => {
@@ -124,6 +141,112 @@ export function HomeTree() {
     };
   }, [diffBase, revision]);
 
+  // Handle Time Machine scrubbing and playback
+  useEffect(() => {
+    let abortController: AbortController | null = null;
+
+    const handleCommit = (event: Event) => {
+      const detail = (event as CustomEvent<TimeMachineCommitDetail>).detail;
+      if (!detail?.sha) return;
+
+      if (!isTimeMachineActiveRef.current) {
+        isTimeMachineActiveRef.current = true;
+        presentDataRef.current = data;
+      }
+
+      if (detail.authorName) {
+        setTimeMachineAuthor({ name: detail.authorName, email: detail.authorEmail });
+      }
+
+      const applyCommitScan = (sha: string, scan: Record<string, TechConfig>) => {
+        const previousFrame = currentFrameRef.current;
+        const nextFrame = { sha, scan };
+        currentFrameRef.current = nextFrame;
+
+        if (previousFrame && previousFrame.sha !== sha) {
+          const diffResult = diffScans(previousFrame.scan, scan, previousFrame.sha);
+          setTimeMachineDiff({ baseRef: previousFrame.sha, base: previousFrame.scan });
+          setTimeMachineTargetIds([...Array.from(diffResult.added), ...Array.from(diffResult.modified)]);
+        } else {
+          setTimeMachineDiff(null);
+          setTimeMachineTargetIds([]);
+        }
+
+        setTimeMachineData(scan);
+        window.dispatchEvent(new CustomEvent('grove:scandata', { detail: scan }));
+        window.dispatchEvent(
+          new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
+            detail: { sha, status: 'ready' },
+          }),
+        );
+      };
+
+      const cached = commitScansCache.current.get(detail.sha);
+      if (cached) {
+        applyCommitScan(detail.sha, cached);
+        return;
+      }
+
+      if (abortController) {
+        abortController.abort();
+      }
+      abortController = new AbortController();
+
+      window.dispatchEvent(
+        new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
+          detail: { sha: detail.sha, status: 'loading' },
+        }),
+      );
+
+      fetch(`/api/git/scan?ref=${encodeURIComponent(detail.sha)}`, { signal: abortController.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error('scan ' + res.status);
+          return res.json();
+        })
+        .then((result) => {
+          commitScansCache.current.set(detail.sha, result.scan);
+          applyCommitScan(detail.sha, result.scan);
+        })
+        .catch((err) => {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          console.error('Failed to fetch commit scan for Time Machine:', err);
+          window.dispatchEvent(
+            new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
+              detail: { sha: detail.sha, status: 'error' },
+            }),
+          );
+        });
+    };
+
+    const handleExit = () => {
+      isTimeMachineActiveRef.current = false;
+      currentFrameRef.current = null;
+      setTimeMachineData(null);
+      setTimeMachineDiff(null);
+      setTimeMachineAuthor(null);
+      setTimeMachineTargetIds([]);
+
+      if (presentDataRef.current) {
+        setData(presentDataRef.current);
+        window.dispatchEvent(new CustomEvent('grove:scandata', { detail: presentDataRef.current }));
+      }
+
+      window.dispatchEvent(
+        new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
+          detail: { sha: '', status: 'idle' },
+        }),
+      );
+    };
+
+    window.addEventListener('grove:timemachinecommit', handleCommit);
+    window.addEventListener('grove:timemachineexit', handleExit);
+    return () => {
+      if (abortController) abortController.abort();
+      window.removeEventListener('grove:timemachinecommit', handleCommit);
+      window.removeEventListener('grove:timemachineexit', handleExit);
+    };
+  }, [data]);
+
   const diff = useMemo<TreeDiff | null>(
     () => (diffBase && diffBaseData ? { baseRef: diffBase, base: diffBaseData } : null),
     [diffBase, diffBaseData],
@@ -131,6 +254,7 @@ export function HomeTree() {
 
   // Publish the counts so the header legend does not have to scan again.
   useEffect(() => {
+    if (isTimeMachineActiveRef.current) return;
     if (!diff || !data) {
       window.dispatchEvent(new CustomEvent<DiffResultDetail | null>('grove:diffresult', { detail: null }));
       return;
@@ -147,11 +271,12 @@ export function HomeTree() {
       }),
     );
   }, [diff, data]);
+
   // Live Watcher: atualizar data a partir do WebSocket do servidor
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<Record<string, TechConfig>>).detail;
-      if (detail) {
+      if (detail && !isTimeMachineActiveRef.current) {
         setData(detail);
       }
     };
@@ -159,17 +284,23 @@ export function HomeTree() {
     return () => window.removeEventListener('grove:livescandata', handler);
   }, [data]);
 
+  const isTimeMachine = Boolean(timeMachineData && isTimeMachineActiveRef.current);
+  const activeData = isTimeMachine && timeMachineData ? timeMachineData : data;
+  const activeDiff = isTimeMachine ? timeMachineDiff : diff;
+
   const handleNodeClick = (id: string) => {
-    const config = data?.[id];
+    const config = activeData?.[id];
     if (!config) return;
+
+    const currentRef = isTimeMachine && currentFrameRef.current?.sha ? currentFrameRef.current.sha : ref;
 
     if (config.kind === 'file' || config.kind === 'config') {
       window.dispatchEvent(
         new CustomEvent('grove:inspect', {
-          detail: { type: 'file', path: id, ref },
+          detail: { type: 'file', path: id, ref: currentRef },
         }),
       );
-      window.dispatchEvent(new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: id, ref } }));
+      window.dispatchEvent(new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: id, ref: currentRef } }));
     } else if (id.startsWith('script:')) {
       const scriptName = id.slice('script:'.length);
       window.dispatchEvent(
@@ -183,8 +314,8 @@ export function HomeTree() {
       );
     } else if (id === 'npm-scripts') {
       const scripts: Record<string, string> = {};
-      if (data) {
-        for (const [key, val] of Object.entries(data)) {
+      if (activeData) {
+        for (const [key, val] of Object.entries(activeData)) {
           if (key.startsWith('script:')) {
             const sName = key.slice('script:'.length);
             scripts[sName] = val.command ?? val.label ?? '';
@@ -214,16 +345,25 @@ export function HomeTree() {
     } else if (id === 'package.json') {
       window.dispatchEvent(
         new CustomEvent('grove:inspect', {
-          detail: { type: 'file', path: 'package.json', ref },
+          detail: { type: 'file', path: 'package.json', ref: currentRef },
         }),
       );
-      window.dispatchEvent(new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: 'package.json', ref } }));
+      window.dispatchEvent(
+        new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: 'package.json', ref: currentRef } }),
+      );
     }
   };
 
-  if (!data) return null;
+  if (!activeData) return null;
 
-  return <Tree scale={0.5} positionY={-4} data={data} onNodeClick={handleNodeClick} diff={diff} />;
+  return (
+    <>
+      <Tree scale={0.5} positionY={-4} data={activeData} onNodeClick={handleNodeClick} diff={activeDiff} />
+      {isTimeMachine && timeMachineAuthor && timeMachineTargetIds.length > 0 && (
+        <UserParticles author={timeMachineAuthor} targetNodeIds={timeMachineTargetIds} />
+      )}
+    </>
+  );
 }
 
 export default HomeTree;

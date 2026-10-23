@@ -441,4 +441,40 @@ describe('StatusBar', () => {
 
     window.removeEventListener('grove:presentationtoggle', toggleSpy);
   });
+
+  it('toggles time machine when TimeMachineButton is clicked or T key is pressed', () => {
+    const toggleSpy = vi.fn();
+    window.addEventListener('grove:timemachinetoggle', toggleSpy);
+
+    render(<StatusBar />);
+
+    const tmBtn = screen.getByTestId('time-machine-button');
+    expect(tmBtn).toBeDefined();
+    expect(tmBtn.textContent).toContain('History');
+
+    // Click button
+    act(() => {
+      fireEvent.click(tmBtn);
+    });
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+
+    // Press T key
+    act(() => {
+      fireEvent.keyDown(window, { key: 't' });
+    });
+    expect(toggleSpy).toHaveBeenCalledTimes(2);
+
+    // Simulate active state
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:timemachinetoggle', {
+          detail: { active: true },
+        }),
+      );
+    });
+
+    expect(screen.getByTestId('time-machine-button').textContent).toContain('Historical');
+
+    window.removeEventListener('grove:timemachinetoggle', toggleSpy);
+  });
 });

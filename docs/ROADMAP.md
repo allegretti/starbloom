@@ -165,8 +165,12 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **FEAT-8. Grafo de Imports & Dependências Internas (Architecture Mesh)**:
   - Análise estática de `import ... from ...` revelando conexões arquiteturais reais entre arquivos de código além da árvore de pastas.
 
-- [ ] **FEAT-9. Time Machine / Slider de Commits Git**:
-  - Slider temporal interativo no rodapé para passear pelos commits históricos da branch e ver a evolução visual da árvore.
+- [x] **FEAT-9. Time Machine / Slider de Commits Git (Concluído)**:
+  - Dock holográfico âmbar no rodapé (`TimeMachineDock`) para passear pelos commits históricos da branch ativa em tempo real.
+  - Controles de transporte multimídia completos: Play/Pause, Step Back/Forward (← / →), Primeiros e Últimos Commits (Home / End), seletor de velocidade (0.5× até 4×) e scrubber de precisão com interpolação de progresso CSS.
+  - Cartão de commit com avatar e cor determinística do autor, mensagem, hash abreviado, data formatada e chip de status de scan (Scanning / Rendered).
+  - Integração profunda com o canvas 3D (`HomeTree`): cache imutável de scans por SHA, cálculo de diff incremental entre commits consecutivos ativando a coreografia orgânica de sprouting/wither do grafo, halos de diff e lasers aditivos de autor (`UserParticles`).
+  - Botão dedicado `History / Historical` na `StatusBar`, atalho de teclado global <kbd>T</kbd>, e botão `✕ Present` / <kbd>Esc</kbd> para restauração instantânea do estado da árvore atual de trabalho.
 
 - [x] **FEAT-10. Radar / Minimap 2D de Navegação Espacial (Concluído)**:
   - Minimap holográfico no canto inferior direito (`src/components/dom/Minimap/`) com projeção ortográfica top-down dos clusters de nós e pirâmide/vetor de frustum da câmera 3D em tempo real.

@@ -14,6 +14,7 @@ import {
   FitButton,
   PresentationButton,
   RadarButton,
+  TimeMachineButton,
   ScreenshotGroup,
   ScreenshotButton,
   ScreenshotSelect,
@@ -29,6 +30,7 @@ import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecord
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
+import type { TimeMachineToggleDetail } from './TimeMachine/types';
 
 export interface GraphMetricsDetail {
   nodesCount: number;
@@ -67,6 +69,10 @@ export function StatusBar() {
   const [presentationState, setPresentationState] = useState<PresentationStateDetail | null>(null);
   const isPresentationActiveRef = React.useRef(isPresentationActive);
   isPresentationActiveRef.current = isPresentationActive;
+
+  const [isTimeMachineActive, setIsTimeMachineActive] = useState(false);
+  const isTimeMachineActiveRef = React.useRef(isTimeMachineActive);
+  isTimeMachineActiveRef.current = isTimeMachineActive;
 
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
@@ -157,12 +163,27 @@ export function StatusBar() {
       }
     };
 
+    const handleTimeMachineToggle = (event: Event) => {
+      const detail = (event as CustomEvent<TimeMachineToggleDetail>).detail;
+      if (detail?.active !== undefined) {
+        setIsTimeMachineActive(detail.active);
+      } else {
+        setIsTimeMachineActive((prev) => !prev);
+      }
+    };
+
+    const handleTimeMachineExit = () => {
+      setIsTimeMachineActive(false);
+    };
+
     window.addEventListener('grove:graphmetrics', handleMetrics);
     window.addEventListener('grove:cameradistance', handleDistance);
     window.addEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
     window.addEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
     window.addEventListener('grove:openauditmodal', handleOpenAuditModal);
     window.addEventListener('grove:presentationstate', handlePresentationState);
+    window.addEventListener('grove:timemachinetoggle', handleTimeMachineToggle);
+    window.addEventListener('grove:timemachineexit', handleTimeMachineExit);
     return () => {
       window.removeEventListener('grove:graphmetrics', handleMetrics);
       window.removeEventListener('grove:cameradistance', handleDistance);
@@ -170,10 +191,12 @@ export function StatusBar() {
       window.removeEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
       window.removeEventListener('grove:openauditmodal', handleOpenAuditModal);
       window.removeEventListener('grove:presentationstate', handlePresentationState);
+      window.removeEventListener('grove:timemachinetoggle', handleTimeMachineToggle);
+      window.removeEventListener('grove:timemachineexit', handleTimeMachineExit);
     };
   }, []);
 
-  // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, P = presentation tour, + / = = zoom in, - / _ = zoom out
+  // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, P = presentation tour, T = time machine, + / = = zoom in, - / _ = zoom out
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -203,6 +226,20 @@ export function StatusBar() {
         e.preventDefault();
         window.dispatchEvent(
           new CustomEvent('grove:presentationtoggle', {
+            detail: { active: false },
+          }),
+        );
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('grove:timemachinetoggle', {
+            detail: { active: !isTimeMachineActiveRef.current },
+          }),
+        );
+      } else if (e.key === 'Escape' && isTimeMachineActiveRef.current) {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('grove:timemachinetoggle', {
             detail: { active: false },
           }),
         );
@@ -545,6 +582,41 @@ export function StatusBar() {
           </svg>
           <span>Radar</span>
         </RadarButton>
+
+        <TimeMachineButton
+          type='button'
+          $active={isTimeMachineActive}
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent('grove:timemachinetoggle', {
+                detail: { active: !isTimeMachineActive },
+              }),
+            )
+          }
+          title={
+            isTimeMachineActive
+              ? 'Exit Time Machine (Shortcut: T or Esc)'
+              : 'Open Time Machine Git History Slider (Shortcut: T)'
+          }
+          aria-label={isTimeMachineActive ? 'Exit Time Machine' : 'Time Machine'}
+          data-testid='time-machine-button'
+        >
+          <svg
+            width='13'
+            height='13'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <circle cx='12' cy='12' r='10' />
+            <polyline points='12 6 12 12 16 14' />
+          </svg>
+          <span>{isTimeMachineActive ? 'Historical' : 'History'}</span>
+        </TimeMachineButton>
 
         <ScreenshotGroup>
           <ScreenshotButton

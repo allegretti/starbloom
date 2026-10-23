@@ -9,6 +9,15 @@ const pulseIndigo = keyframes`
   }
 `;
 
+const pulseAmber = keyframes`
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 2px rgba(245, 158, 11, 0.15);
+  }
+`;
+
 const pulseGlow = keyframes`
   0%, 100% {
     opacity: 1;
@@ -320,6 +329,49 @@ export const RadarButton = styled.button`
 
   &:focus-visible {
     outline: 2px solid #38bdf8;
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 640px) {
+    span {
+      display: none;
+    }
+  }
+`;
+
+export const TimeMachineButton = styled.button<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: ${({ $active }) => ($active ? 'rgba(245, 158, 11, 0.22)' : 'rgba(245, 158, 11, 0.08)')};
+  border: 1px solid ${({ $active }) => ($active ? 'rgba(245, 158, 11, 0.55)' : 'rgba(245, 158, 11, 0.22)')};
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: ${({ $active }) => ($active ? '#fef3c7' : '#fde68a')};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  ${({ $active }) =>
+    $active &&
+    css`
+      animation: ${pulseAmber} 2s infinite ease-in-out;
+    `}
+
+  &:hover {
+    background-color: rgba(245, 158, 11, 0.26);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #ffffff;
+  }
+
+  &:active {
+    transform: translateY(0.5px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f59e0b;
     outline-offset: 1px;
   }
 
