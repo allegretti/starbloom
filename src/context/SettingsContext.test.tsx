@@ -67,6 +67,15 @@ describe('SettingsContext', () => {
     expect(result.current.settings.starCount).toBe(SETTINGS_PRESETS.performance.settings.starCount);
     expect(result.current.settings.rotateOrbitals).toBe(false);
     expect(result.current.settings.highQualityMaterials).toBe(false);
+
+    act(() => {
+      result.current.applyPreset('gource');
+    });
+
+    expect(result.current.settings.sproutStrength).toBe(2.0);
+    expect(result.current.settings.repulsionStrength).toBe(45);
+    expect(result.current.settings.damping).toBe(0.88);
+    expect(result.current.settings.autoFreeze).toBe(false);
   });
 
   it('resets to defaults', () => {

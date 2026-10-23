@@ -260,8 +260,9 @@ export function useForceLayout(
       vel.addScaledVector(f, DT);
       vel.multiplyScalar(damping);
 
+      const effectiveMaxSpeed = Math.max(MAX_SPEED, sproutStrength);
       const speed = vel.length();
-      if (speed > MAX_SPEED) vel.multiplyScalar(MAX_SPEED / speed);
+      if (speed > effectiveMaxSpeed) vel.multiplyScalar(effectiveMaxSpeed / speed);
 
       pos.addScaledVector(vel, DT);
 

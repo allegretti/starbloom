@@ -641,6 +641,29 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
+                        <label>Sprout Impulse (Bloom Physics)</label>
+                        <span className='desc'>
+                          Initial explosive vector velocity given to newly sprouted nodes (Gource bloom effect)
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.5}
+                          max={3.5}
+                          step={0.1}
+                          value={settings.sproutStrength}
+                          unit='×'
+                          ariaLabel='Sprout impulse'
+                          onChange={(val) => {
+                            updateSetting('sproutStrength', val);
+                            unfreezePhysics();
+                          }}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
                         <label>Auto-Freeze when Settled</label>
                         <span className='desc'>
                           Halt physics calculation once all node velocities fall below threshold (preserves 60fps)

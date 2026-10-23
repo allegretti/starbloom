@@ -62,4 +62,34 @@ describe('useForceLayout blooming & sprouting', () => {
     // Child has now sprouted with an outward burst velocity
     expect(childVel.length()).toBeGreaterThan(0);
   });
+
+  it('respects calibrated sproutStrength for bloom impulse velocity', () => {
+    const parentNode: ForceNodeData = { id: 'root', label: 'root' };
+    const childNode: ForceNodeData = { id: 'child-1', label: 'child-1', parentId: 'root' };
+
+    const nodes = new Map<string, ForceNodeData>([
+      ['root', parentNode],
+      ['child-1', childNode],
+    ]);
+    const links: ForceLink[] = [{ source: 'root', target: 'child-1' }];
+
+    const { result, rerender } = renderHook(
+      ({ active }) =>
+        useForceLayout(nodes, links, {
+          activeIds: active,
+          sproutStrength: 2.5,
+        }),
+      {
+        initialProps: { active: new Set<string>(['root']) },
+      },
+    );
+
+    rerender({ active: new Set<string>(['root', 'child-1']) });
+    act(() => {
+      result.current.update(0.016);
+    });
+
+    const childVel = result.current.velocities.get('child-1')!;
+    expect(childVel.length()).toBeGreaterThan(1.5);
+  });
 });

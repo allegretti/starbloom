@@ -85,6 +85,8 @@ describe('SettingsPage', () => {
     renderWithProvider();
     fireEvent.click(screen.getByText('Presets & Backup'));
 
+    expect(screen.getByText('Gource Heritage')).toBeTruthy();
+
     const applyButtons = screen.getAllByText('Apply Profile');
     expect(applyButtons.length).toBeGreaterThanOrEqual(1);
 

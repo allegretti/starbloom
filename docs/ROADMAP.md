@@ -44,7 +44,7 @@ Proved the visualization works on real projects (not just a mock).
 - [x] **Timeline Page** - slider temporal de commits + exportação de vídeo
 - [x] **Git User Visualization** - usuários do git alterando arquivos na árvore (color-coded por autor)
 - [x] **Video Export** - ffmpeg + WebM MediaRecorder para Timeline e 3D Canvas
-- [ ] **Bloom/Physics Parity** - comparar parâmetros Gource (gravity, friction, bloom) com nossos physics
+- [x] **Bloom/Physics Parity** - calibração de parâmetros Gource (atrito, mola elástica, impulso explosivo de florescimento/sprout e preset 'Gource Heritage')
 
 #### Release Prep
 
