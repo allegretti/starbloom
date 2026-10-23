@@ -125,10 +125,9 @@ Choose from the prioritized roadmap items below:
 
 - **Implemented**: `src/components/canvas/PresentationMode.tsx` with high-arc 3D Catmull-Rom spline camera tracks, quintic ease-in-out transitions, smooth orbital dwell, glassmorphic `PresentationHud`, holographic cluster beacons, activation toggle in `StatusBar`, and keyboard shortcuts <kbd>P</kbd>, <kbd>Space</kbd>, <kbd>←</kbd>, <kbd>→</kbd>, and <kbd>Esc</kbd>.
 
-### Option B: Minimap / Radar 2D de Navegação Espacial
+### Option B: Minimap / Radar 2D de Navegação Espacial — ✅ COMPLETED
 
-- **Goal**: Holographic HUD in the bottom-right corner displaying node cluster spatial density and current camera frustum vector, with click-to-pan / jump-to-location capability.
-- **Components to add**: `src/components/dom/Minimap/` with projected 2D coordinates from 3D node positions.
+- **Implemented**: `src/components/dom/Minimap/` with high-DPI Canvas 2D holographic radar scope, rotating radar sweep beam, real-time node blip clustering, dynamic camera frustum polygon and line-of-sight vector, bidirectional click-to-pan & drag-to-pan (`grove:camerapan`), direct node focus (`grove:selectnode`), zoom controls, collapsed pill mode, and keyboard shortcut <kbd>M</kbd>.
 
 ### Option C: Release v0.3.0 & CLI Packaging Readiness
 
@@ -144,7 +143,7 @@ Choose from the prioritized roadmap items below:
 ## 6. Quick Start & Verification Commands
 
 ```bash
-# 1. Run full test suite (278 tests across 43 files)
+# 1. Run full test suite (286 tests across 44 files)
 yarn test
 
 # 2. Check git plumbing & security checks (18 checks)

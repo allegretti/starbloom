@@ -11,6 +11,7 @@ import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } fr
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
+import type { CameraPanDetail } from '@/components/dom/Minimap';
 
 export interface ThemeVisualConfig {
   bg: string;
@@ -106,6 +107,26 @@ function writeSnapshot(controls: OrbitControlsRef, out: ControlsSnapshot): void 
   out.target.copy(controls.target);
 }
 
+function broadcastCameraUpdate(controls: OrbitControlsRef): void {
+  const cam = controls.object;
+  const isPersp = 'isPerspectiveCamera' in cam && Boolean((cam as THREE.PerspectiveCamera).isPerspectiveCamera);
+  const perspCam = cam as THREE.PerspectiveCamera;
+  window.dispatchEvent(
+    new CustomEvent('grove:cameraupdate', {
+      detail: {
+        camX: cam.position.x,
+        camY: cam.position.y,
+        camZ: cam.position.z,
+        targetX: controls.target.x,
+        targetY: controls.target.y,
+        targetZ: controls.target.z,
+        fov: isPersp ? perspCam.fov : 45,
+        aspect: isPersp ? perspCam.aspect : 1.6,
+      },
+    }),
+  );
+}
+
 export default function Scene({ children, ...props }: SceneProps) {
   const settingsCtx = useSettings();
   const { settings } = settingsCtx;
@@ -131,6 +152,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         detail: { distance: prevSnapshotRef.current!.distance },
       }),
     );
+    broadcastCameraUpdate(controls);
   }, []);
 
   // Listen to zoom controls dispatched from StatusBar
@@ -174,9 +196,36 @@ export default function Scene({ children, ...props }: SceneProps) {
               detail: { distance: updatedDist },
             }),
           );
+          broadcastCameraUpdate(controls);
         } finally {
           setProgrammaticCamera(false);
         }
+      }
+    };
+
+    const handleCameraPan = (event: Event) => {
+      const controls = controlsRef.current;
+      if (!controls) return;
+      const detail = (event as CustomEvent<CameraPanDetail>).detail;
+      if (!detail) return;
+
+      const dx = detail.x - controls.target.x;
+      const dz = detail.z - controls.target.z;
+
+      controls.target.x = detail.x;
+      controls.target.z = detail.z;
+      if (detail.y !== undefined) {
+        controls.target.y = detail.y;
+      }
+      controls.object.position.x += dx;
+      controls.object.position.z += dz;
+
+      setProgrammaticCamera(true);
+      try {
+        controls.update();
+        broadcastCameraUpdate(controls);
+      } finally {
+        setProgrammaticCamera(false);
       }
     };
 
@@ -189,9 +238,11 @@ export default function Scene({ children, ...props }: SceneProps) {
 
     window.addEventListener('grove:camerazoom', handleCameraZoom);
     window.addEventListener('grove:graphmetrics', handleMetrics);
+    window.addEventListener('grove:camerapan', handleCameraPan);
     return () => {
       window.removeEventListener('grove:camerazoom', handleCameraZoom);
       window.removeEventListener('grove:graphmetrics', handleMetrics);
+      window.removeEventListener('grove:camerapan', handleCameraPan);
     };
   }, []);
 
@@ -224,6 +275,9 @@ export default function Scene({ children, ...props }: SceneProps) {
         markInteraction('move');
       }
     }
+
+    // Broadcast camera state to Minimap
+    broadcastCameraUpdate(controls);
 
     // Swap buffers: the freshly written one becomes "previous" for next time.
     prevSnapshotRef.current = current;

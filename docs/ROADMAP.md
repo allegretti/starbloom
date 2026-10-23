@@ -168,8 +168,11 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] **FEAT-9. Time Machine / Slider de Commits Git**:
   - Slider temporal interativo no rodapé para passear pelos commits históricos da branch e ver a evolução visual da árvore.
 
-- [ ] **FEAT-10. Radar / Minimap 2D de Navegação Espacial**:
-  - Minimap no canto da tela com a visão ortográfica de topo do grafo e a pirâmide de visão da câmera atual.
+- [x] **FEAT-10. Radar / Minimap 2D de Navegação Espacial (Concluído)**:
+  - Minimap holográfico no canto inferior direito (`src/components/dom/Minimap/`) com projeção ortográfica top-down dos clusters de nós e pirâmide/vetor de frustum da câmera 3D em tempo real.
+  - Varredura de radar animada (`requestAnimationFrame` 60fps), anéis de alcance com distâncias dinâmicas e retículo com compasso Norte.
+  - Navegação bidirecional: clique/arraste na tela do radar para pan suave da câmera (`grove:camerapan`), e clique direto em nós para foco orbital cinemático (`grove:selectnode`).
+  - Barra de status integrada com botão Radar, atalho rápido de teclado <kbd>M</kbd> e estados expandido / pílula holográfica colapsada (`[ ⊙ RADAR ]`).
 
 - [x] **FEAT-11. Settings Page & Configuration Suite (Concluído)**:
   - Central de configurações com 6 subpáginas/abas: _Theme & Cosmos_ (paleta, accent color, densidade/velocidade de estrelas, blur), _Icons/Logos_ (estilos 3D sandwich/extrude/flat/wireframe, escala e herança), _Physics Engine_ (repulsão, molas, amortecimento, centro, auto-freeze e wake simulation), _Animation & Delays_ (voo orbital cinemático, transição e stagger de diff, sparkles e halos), _Visualization_ (visibilidade de labels, conexões 3D, badges, materiais HD, rotação de orbitais e FOV da câmera) e _Presets/Backup_ (perfis rápidos, persistência localStorage, reset e export/import JSON).

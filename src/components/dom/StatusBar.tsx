@@ -13,6 +13,7 @@ import {
   PresetSelect,
   FitButton,
   PresentationButton,
+  RadarButton,
   ScreenshotGroup,
   ScreenshotButton,
   ScreenshotSelect,
@@ -208,6 +209,9 @@ export function StatusBar() {
       } else if (e.key === 'u' || e.key === 'U') {
         e.preventDefault();
         setIsAuditModalOpen((prev) => !prev);
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('grove:minimaptoggle'));
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         handleZoomStep(1);
@@ -515,6 +519,32 @@ export function StatusBar() {
           </svg>
           <span>{isPresentationActive ? 'Touring' : 'Auto-Tour'}</span>
         </PresentationButton>
+
+        <RadarButton
+          type='button'
+          onClick={() => window.dispatchEvent(new CustomEvent('grove:minimaptoggle'))}
+          title='Toggle Radar Minimap (Shortcut: M)'
+          aria-label='Toggle Radar Minimap'
+          data-testid='radar-minimap-button'
+        >
+          <svg
+            width='13'
+            height='13'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <circle cx='12' cy='12' r='10' />
+            <circle cx='12' cy='12' r='4' />
+            <line x1='12' y1='2' x2='12' y2='12' />
+            <line x1='12' y1='12' x2='19.07' y2='4.93' />
+          </svg>
+          <span>Radar</span>
+        </RadarButton>
 
         <ScreenshotGroup>
           <ScreenshotButton

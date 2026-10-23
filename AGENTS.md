@@ -286,7 +286,11 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`   | none (opens the audit modal overlay)                        |
 | `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD | `{ active?: boolean }` (toggles 3D orbital tour)            |
 | `grove:presentationstate`    | `PresentationMode` → `StatusBar`   | `PresentationStateDetail` (drives HUD step & waypoint data) |
-| `grove:presentationnav`      | `PresentationHud` → `Canvas`       | `{ action: 'next'                                           | 'prev' | 'pause' | 'resume' | 'jump' | 'stop' }` |
+| `grove:presentationnav`      | `PresentationHud` → `Canvas`       | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }` |
+| `grove:minimapnodes`         | `Tree` → `Minimap`                 | `{ nodes: MinimapNodeData[] }` (syncs 3D coordinates to 2D radar) |
+| `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`       | `CameraUpdateDetail` (drives 2D camera position & FOV frustum cone) |
+| `grove:camerapan`            | `Minimap` → `Scene` / `Tree`       | `{ x, y?, z }` (smoothly translates orbit target and eye vector) |
+| `grove:minimaptoggle`        | `StatusBar` / Key M → `Minimap`    | `{ open?: boolean }` (toggles radar HUD open, collapsed, or hidden) |
 
 ### Git online (remote + manual fetch)
 

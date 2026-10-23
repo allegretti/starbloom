@@ -21,6 +21,7 @@ import {
   getCollapsedFolderState,
 } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
+import type { MinimapNodeData } from '@/components/dom/Minimap';
 
 export interface TreeDiff {
   baseRef: string;
@@ -876,8 +877,16 @@ export default function Tree({
       }
       isFittingRef.current = true;
     };
+    const handleCameraPan = () => {
+      userInteractedRef.current = true;
+      isFittingRef.current = false;
+    };
     window.addEventListener('grove:fitcamera', handleFitCamera);
-    return () => window.removeEventListener('grove:fitcamera', handleFitCamera);
+    window.addEventListener('grove:camerapan', handleCameraPan);
+    return () => {
+      window.removeEventListener('grove:fitcamera', handleFitCamera);
+      window.removeEventListener('grove:camerapan', handleCameraPan);
+    };
   }, []);
 
   // Broadcast graph metrics when node counts change
@@ -893,6 +902,44 @@ export default function Tree({
       }),
     );
   }, [visibleNodes.length, visibleLinks.length, isFrozen]);
+
+  const broadcastMinimapNodes = useCallback(() => {
+    const s = scale ?? 0.5;
+    const py = positionY ?? -4;
+    const items: MinimapNodeData[] = [];
+
+    for (let i = 0; i < visibleNodes.length; i++) {
+      const node = visibleNodes[i];
+      if (!node) continue;
+      const pos = positions.get(node.id);
+      if (!pos) continue;
+
+      items.push({
+        id: node.id,
+        x: pos.x * s,
+        y: py + pos.y * s,
+        z: (pos.z ?? 0) * s,
+        kind: node.kind ?? 'dep',
+        label: node.label ?? node.id,
+        scale: rawLayoutData[node.id]?.scale ?? 1,
+      });
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('grove:minimapnodes', {
+        detail: { nodes: items },
+      }),
+    );
+  }, [visibleNodes, positions, scale, positionY, rawLayoutData]);
+
+  // Broadcast minimap nodes on visible nodes change
+  useEffect(() => {
+    broadcastMinimapNodes();
+  }, [broadcastMinimapNodes]);
+
+  const lastBroadcastCamPos = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
+  const lastBroadcastTarget = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
+  const minimapFrameRef = useRef(0);
 
   // Auto-framing: smoothly recede camera backwards as nodes sprout and layout expands,
   // ensuring no 3D node gets clipped out of the viewport. Halts if the user
@@ -912,6 +959,44 @@ export default function Tree({
           },
         }),
       );
+      if (currentFrozen) {
+        broadcastMinimapNodes();
+      }
+    }
+
+    if (!currentFrozen) {
+      minimapFrameRef.current = (minimapFrameRef.current + 1) % 24;
+      if (minimapFrameRef.current === 0) {
+        broadcastMinimapNodes();
+      }
+    }
+
+    // Broadcast camera update if camera or target moved during flight/presentation
+    if (controls && 'target' in controls && camera) {
+      const target = controls.target as THREE.Vector3;
+      if (
+        camera.position.distanceToSquared(lastBroadcastCamPos.current) > 0.04 ||
+        target.distanceToSquared(lastBroadcastTarget.current) > 0.04
+      ) {
+        lastBroadcastCamPos.current.copy(camera.position);
+        lastBroadcastTarget.current.copy(target);
+        const isPersp =
+          'isPerspectiveCamera' in camera && Boolean((camera as THREE.PerspectiveCamera).isPerspectiveCamera);
+        window.dispatchEvent(
+          new CustomEvent('grove:cameraupdate', {
+            detail: {
+              camX: camera.position.x,
+              camY: camera.position.y,
+              camZ: camera.position.z,
+              targetX: target.x,
+              targetY: target.y,
+              targetZ: target.z,
+              fov: isPersp ? (camera as THREE.PerspectiveCamera).fov : 45,
+              aspect: isPersp ? (camera as THREE.PerspectiveCamera).aspect : 1.6,
+            },
+          }),
+        );
+      }
     }
 
     // Yield camera framing and controls completely to PresentationMode when active

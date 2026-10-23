@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/dom/AppHeader';
 import { GitToolbar } from '@/components/dom/GitToolbar';
 import { StatusBar } from '@/components/dom/StatusBar';
 import { SpotlightSearch } from '@/components/dom/SpotlightSearch';
+import { Minimap } from '@/components/dom/Minimap';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import '@/styles/index.css';
@@ -90,6 +91,7 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
           <AppHeader />
           <GitToolbar />
           <StatusBar />
+          <Minimap />
           <SpotlightSearch />
         </InteractionProvider>
       </SettingsProvider>
