@@ -2,8 +2,8 @@ import styled from 'styled-components';
 
 export const SettingsContainer = styled.div`
   position: fixed;
-  top: 98px;
-  bottom: 42px;
+  top: 58px;
+  bottom: 46px;
   left: 0;
   right: 12px;
   display: flex;
@@ -12,7 +12,7 @@ export const SettingsContainer = styled.div`
   pointer-events: none;
 
   @media (max-width: 640px) {
-    top: 90px;
+    top: 52px;
     bottom: 40px;
     right: 0;
   }
@@ -141,13 +141,13 @@ export const SettingsShell = styled.div<{ $glassBlur?: number }>`
   height: 100%;
   display: flex;
   flex-direction: column;
-  background-color: rgba(13, 17, 23, 0.88);
-  -webkit-backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 16}px);
-  backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 16}px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(12, 16, 25, 0.92);
+  -webkit-backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 20}px);
+  backdrop-filter: blur(${({ $glassBlur }) => $glassBlur ?? 20}px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   box-shadow:
-    0 24px 64px -12px rgba(0, 0, 0, 0.75),
+    0 24px 64px -12px rgba(0, 0, 0, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
   pointer-events: auto;
   overflow: hidden;

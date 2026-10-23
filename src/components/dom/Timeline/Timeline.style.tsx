@@ -1,8 +1,8 @@
 import styled, { css, keyframes } from 'styled-components';
 
-// Layout constants shared with the fixed chrome: header (56) + git toolbar (44)
+// Layout constants shared with the fixed chrome: header (50) + gap (12)
 // on top, status bar (38) at the bottom.
-const TOP = 112;
+const TOP = 62;
 const STATUS = 38;
 const GAP = 12;
 export const DOCK_HEIGHT = 128;
@@ -11,12 +11,12 @@ const ACCENT = '#a78bfa';
 const ACCENT_RGB = '167, 139, 250';
 
 const glass = css`
-  background: rgba(18, 18, 22, 0.8);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(14, 17, 26, 0.88);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: #e5e7eb;
 `;
