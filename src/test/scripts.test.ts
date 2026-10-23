@@ -193,4 +193,11 @@ describe('buildRootTreeFromGitFiles', () => {
     expect(Object.keys(tree)).not.toContain('docs/PACKAGE_JSON_ICON_DESIGN.md');
     expect(Object.keys(tree)).toContain('docs/keep.md');
   });
+
+  it('runs auditSecrets without detecting any secret leaks', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const output = execFileSync('node', ['scripts/auditSecrets.mjs'], { encoding: 'utf8' });
+    expect(output).toContain('Security Audit Passed');
+  });
 });
+
