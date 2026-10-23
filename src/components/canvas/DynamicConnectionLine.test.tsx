@@ -8,6 +8,8 @@ import {
   defaultLinkMaterial,
   addedLinkMaterial,
   modifiedLinkMaterial,
+  spotlightLinkMaterial,
+  dimmedLinkMaterial,
 } from './Tree';
 
 describe('DynamicConnectionLine', () => {
@@ -85,6 +87,58 @@ describe('DynamicConnectionLine', () => {
     expect(mesh).toBeDefined();
     expect(mesh.geometry).toBe(highlightedCylinderGeometry);
     expect(mesh.material).toBe(modifiedLinkMaterial);
+
+    await renderer.unmount();
+  });
+
+  it('renders spotlight link with cyan material and highlighted geometry', async () => {
+    const positions = new Map<string, THREE.Vector3>([
+      ['focused', new THREE.Vector3(0, 0, 0)],
+      ['neighbor', new THREE.Vector3(3, 1, 0)],
+    ]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <DynamicConnectionLine
+        sourceId='focused'
+        targetId='neighbor'
+        positions={positions}
+        isFrozen={() => false}
+        diffState='spotlight'
+      />,
+    );
+
+    await renderer.advanceFrames(2, 0.016);
+
+    const mesh = renderer.scene.children[0]?.instance as THREE.Mesh;
+    expect(mesh).toBeDefined();
+    expect(mesh.geometry).toBe(highlightedCylinderGeometry);
+    expect(mesh.material).toBe(spotlightLinkMaterial);
+
+    await renderer.unmount();
+  });
+
+  it('renders dimmed link with subtle dimmed material and default geometry', async () => {
+    const positions = new Map<string, THREE.Vector3>([
+      ['other1', new THREE.Vector3(5, 5, 0)],
+      ['other2', new THREE.Vector3(5, 8, 0)],
+    ]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <DynamicConnectionLine
+        sourceId='other1'
+        targetId='other2'
+        positions={positions}
+        isFrozen={() => false}
+        diffState='dimmed'
+      />,
+    );
+
+    await renderer.advanceFrames(2, 0.016);
+
+    const mesh = renderer.scene.children[0]?.instance as THREE.Mesh;
+    expect(mesh).toBeDefined();
+    expect(mesh.geometry).toBe(defaultCylinderGeometry);
+    expect(mesh.material).toBe(dimmedLinkMaterial);
 
     await renderer.unmount();
   });
