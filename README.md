@@ -4,6 +4,8 @@ Interactive 3D visualization of Node.js project structures as atomic models.
 Each dependency, script, config file, and folder becomes an atom with a
 nucleus, orbital rings, and a billboard label.
 
+Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
+
 ```bash
 npm install -g node-grove
 cd your-project

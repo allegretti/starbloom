@@ -28,6 +28,29 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] Publish to npm + test global install
 - [ ] Dogfooding via the published CLI
 
+### 🎯 MVP Launch Checklist (Bloqueadores para v1.0.0)
+
+#### Core Polish
+- [ ] **Gource Attribution** no README.md + docs (inspiração declarada)
+- [ ] **Bugfix Camera Auto-Zoom** - auto-framing respeita interação do usuário + Settings preview
+- [ ] **Feature Tree View** - documentar e polish da árvore expansível/colapsável
+- [ ] **Square Space Toggle** - documentar e polish do toggle 2D/3D
+- [ ] **Camera Zoom Out Bug** - zoom out automático não buga com interações + Settings preview
+
+#### Gource-Inspired Features (Gap Analysis)
+- [ ] **2D View Mode** - vista ortográfica estilo Gource (toggle 3D/2D)
+- [ ] **Timeline Page** - slider temporal de commits + exportação de vídeo
+- [ ] **Git User Visualization** - usuários do git alterando arquivos na árvore (color-coded por autor)
+- [ ] **Video Export** - headless browser + ffmpeg para Timeline
+- [ ] **Bloom/Physics Parity** - comparar parâmetros Gource (gravity, friction, bloom) com nossos physics
+
+#### Release Prep
+- [ ] Publish to npm + test global install
+- [ ] Dogfooding via published CLI
+- [ ] Security audit (gitleaks/trufflehog)
+- [ ] CODE_OF_CONDUCT.md + SECURITY.md
+- [ ] GitHub Actions CI passing (Node 22+)
+
 ### 🚨 Prioridade Máxima — Bug Fixes & Working Tree Visual Diff
 
 - [x] **BF-1. Resiliência de Fetch & AbortController no Diff Scan**:
