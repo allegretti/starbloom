@@ -255,7 +255,32 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:graphmetrics` | `Tree` → `StatusBar` | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
 | `grove:cameradistance` | `Scene` / `Tree` → `StatusBar` | `{ distance }` |
 | `grove:camerazoom` | `StatusBar` → `Scene` | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }` |
-| `grove:fitcamera` | `StatusBar` → `Tree` | none |
+| `grove:fitcamera` | `StatusBar` / `Settings` → `Tree` | `{ preview?: boolean }` (resets interaction unless preview) |
+| `grove:togglefolder` | UI / User → `Tree` | `{ folderId: string }` (toggles folder subtree collapse) |
+| `grove:collapseall` | UI / User → `Tree` | none (collapses all directory subtrees) |
+| `grove:expandall` | UI / User → `Tree` | none (expands all directory subtrees) |
+
+---
+
+## Camera System & Navigation Modes
+
+Node Grove supports two primary visual projection modes:
+- **3D Orbit Perspective** (`Camera.tsx`): 3D space with free orbit rotation, panning, and dynamic perspective framing.
+- **2D Planar Orthographic** (`Camera2D.tsx`): Top-down planar visualization inspired by [Gource](https://github.com/acaudwell/Gource), locking rotation to maintain an orthographic plane ideal for large monorepo hierarchy inspection.
+
+### Auto-Framing & Zoom Preservation
+- **Initial Framing**: On project load, `Tree.tsx` calculates the geometric bounding box and dollies the camera to `desiredDistance` with 30% safety margin.
+- **Interaction Respect**: Once the user navigates (`userInteractedRef = true`), auto-framing and auto-zoom out are bypassed to prevent fighting manual camera orientation.
+- **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `grove:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the grove.
+- **Settings Preview Isolation**: Settings drawer toggles dispatch `grove:fitcamera` with `{ preview: true }`, ensuring active user viewpoints are preserved.
+
+---
+
+## Folder Collapse & Expansion
+
+Directory nodes can be collapsed into single summarized atoms with badged child counters (`folder (+count)`):
+- **Events**: Responds to `grove:togglefolder`, `grove:collapseall`, and `grove:expandall`.
+- **Force Simulation**: Collapsed descendants are excluded from active force calculation, smoothly tightening layout bounds while preserving position caches for instant re-expansion.
 
 The Express server binds `127.0.0.1` only: it exposes file reads and a fetch
 trigger for a local checkout.

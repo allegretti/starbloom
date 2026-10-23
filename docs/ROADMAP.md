@@ -32,11 +32,11 @@ Proved the visualization works on real projects (not just a mock).
 
 #### Core Polish
 
-- [ ] **Gource Attribution** no README.md + docs (inspiração declarada)
-- [ ] **Bugfix Camera Auto-Zoom** - auto-framing respeita interação do usuário + Settings preview
-- [ ] **Feature Tree View** - documentar e polish da árvore expansível/colapsável
-- [ ] **Square Space Toggle** - documentar e polish do toggle 2D/3D
-- [ ] **Camera Zoom Out Bug** - zoom out automático não buga com interações + Settings preview
+- [x] **Gource Attribution** no README.md + docs (inspiração declarada e referenciada)
+- [x] **Bugfix Camera Auto-Zoom** - auto-framing respeita interação do usuário + Settings preview
+- [x] **Feature Tree View** - documentação e polish da árvore expansível/colapsável
+- [x] **Square Space Toggle** - toggle 2D/3D no StatusBar (teclas 2 e 3) e OrbitControls rotation locking
+- [x] **Camera Zoom Out Bug** - zoom out automático não reseta interações manuais + Settings preview isolado
 
 #### Gource-Inspired Features (Gap Analysis)
 
