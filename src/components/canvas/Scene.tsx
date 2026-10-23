@@ -313,7 +313,9 @@ export default function Scene({ children, ...props }: SceneProps) {
       <ScreenshotCapture />
       <color attach='background' args={[currentTheme.bg]} />
       {settings.viewMode === '2d' ? (
-        <Camera2D position={[0, 0, 20]} zoom={20} minZoom={5} maxZoom={100} />
+        <Camera2D position={[0, 0, 25]} zoom={20} />
+      ) : settings.viewMode === 'isometric' ? (
+        <Camera2D position={[25, 25, 25]} zoom={20} />
       ) : (
         <Camera fov={settings.cameraFov} />
       )}
@@ -326,7 +328,12 @@ export default function Scene({ children, ...props }: SceneProps) {
       <pointLight position={[10, 10, 10]} color={currentTheme.point1} intensity={currentTheme.point1Intensity} />
       <pointLight position={[-10, 10, -10]} color={currentTheme.point2} intensity={currentTheme.point2Intensity} />
       <Preload all />
-      <OrbitControls makeDefault ref={controlsRef} onChange={handleOrbitChange} />
+      <OrbitControls
+        makeDefault
+        ref={controlsRef}
+        enableRotate={settings.viewMode === '3d'}
+        onChange={handleOrbitChange}
+      />
       {settings.starCount > 0 && (
         <Stars
           radius={300}

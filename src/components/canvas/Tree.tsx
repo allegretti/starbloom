@@ -883,7 +883,7 @@ export default function Tree({
     return neighbors;
   }, [selectedId, links]);
 
-  const { rotated, zoomed, moved } = useInteractions();
+  const { rotated, zoomed, moved, resetInteractions } = useInteractions();
   const userInteractedRef = useRef(false);
   const isFittingRef = useRef(false);
   const fitDistanceRef = useRef(25);
@@ -938,14 +938,15 @@ export default function Tree({
 
   // Handle Fit Camera event dispatched from StatusBar
   useEffect(() => {
-    const handleFitCamera = () => {
-      // Only reset userInteractedRef if camera was not recently interacted with.
-      // This prevents auto-framing from resuming after Settings preview opens/closes,
-      // which would otherwise fight against the user's current camera position.
-      if (!userInteractedRef.current) {
-        userInteractedRef.current = false;
+    const handleFitCamera = (event?: Event) => {
+      const detail = (event as CustomEvent<{ preview?: boolean }> | undefined)?.detail;
+      // Do not disrupt user's custom viewpoint on Settings preview mount/resize
+      if (detail?.preview && userInteractedRef.current) {
+        return;
       }
+      userInteractedRef.current = false;
       isFittingRef.current = true;
+      resetInteractions();
     };
     const handleCameraPan = () => {
       userInteractedRef.current = true;
@@ -1460,8 +1461,24 @@ export default function Tree({
       return;
     }
 
-    // While a node is selected and flight is idle, preserve camera view without auto-framing away
-    if (selectedId !== null) return;
+    // Always keep graphmetrics fitDistance updated for the StatusBar HUD
+    if (Math.abs(desiredDistance - fitDistanceRef.current) > 1.5) {
+      fitDistanceRef.current = desiredDistance;
+      window.dispatchEvent(
+        new CustomEvent('grove:graphmetrics', {
+          detail: {
+            nodesCount: visibleNodes.length,
+            linksCount: visibleLinks.length,
+            isPhysicsFrozen: currentFrozen,
+            fitDistance: desiredDistance,
+          },
+        }),
+      );
+    }
+
+    // While a node is selected, or if user manually navigated (and is not explicitly fitting),
+    // preserve the user's camera viewpoint and zoom distance without auto-framing away
+    if (selectedId !== null || (userInteractedRef.current && !isFittingRef.current)) return;
 
     // Pan camera: move target and camera eye position together to prevent camera tilt/rotation
     const lerpSpeed = Math.min(1, delta * 2.5);
@@ -1482,20 +1499,6 @@ export default function Tree({
     camera.position.z += deltaZ;
 
     const currentDistance = camera.position.distanceTo(target);
-
-    if (Math.abs(desiredDistance - fitDistanceRef.current) > 1.5) {
-      fitDistanceRef.current = desiredDistance;
-      window.dispatchEvent(
-        new CustomEvent('grove:graphmetrics', {
-          detail: {
-            nodesCount: visibleNodes.length,
-            linksCount: visibleLinks.length,
-            isPhysicsFrozen: currentFrozen,
-            fitDistance: desiredDistance,
-          },
-        }),
-      );
-    }
 
     // Smoothly dolly distance towards desiredDistance
     const newDistance =
