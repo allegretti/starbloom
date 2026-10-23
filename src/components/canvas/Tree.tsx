@@ -23,6 +23,12 @@ import {
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
+import type {
+  DiffIsolateDetail,
+  DiffFilterDetail,
+  DiffSubgraphFocusDetail,
+  DiffLayer,
+} from '@/components/dom/DiffSelector';
 
 export interface TreeDiff {
   baseRef: string;
@@ -478,16 +484,38 @@ export default function Tree({
   const collapseTimerRef = useRef<NodeJS.Timeout | null>(null);
   const sproutTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const [isDiffIsolated, setIsDiffIsolated] = useState(false);
+  const [diffLayer, setDiffLayer] = useState<DiffLayer>('all');
+  const isDiffIsolatedRef = useRef(isDiffIsolated);
+  isDiffIsolatedRef.current = isDiffIsolated;
+  const diffLayerRef = useRef(diffLayer);
+  diffLayerRef.current = diffLayer;
+  const diffCenterTargetRef = useRef(new THREE.Vector3());
+  const diffDesiredDistRef = useRef(35);
+
+  useEffect(() => {
+    if (!diff) {
+      setIsDiffIsolated(false);
+      setDiffLayer('all');
+    }
+  }, [diff]);
+
   const hasDiffChanges = addedIds.length > 0 || removedIds.length > 0 || modifiedIds.length > 0;
 
+  const targetDiffIds = useMemo(() => {
+    if (diffLayer === 'added') return addedIds;
+    if (diffLayer === 'modified') return modifiedIds;
+    if (diffLayer === 'removed') return removedIds;
+    return [...addedIds, ...removedIds, ...modifiedIds];
+  }, [diffLayer, addedIds, removedIds, modifiedIds]);
+
   const keptIds = useMemo(() => {
-    if (!diff || !hasDiffChanges) return null;
-    const allChanged = [...addedIds, ...removedIds, ...modifiedIds];
-    return getDiffKeptIds(allChanged, parentOf);
-  }, [diff, hasDiffChanges, addedIds, removedIds, modifiedIds, parentOf]);
+    if (!diff || !hasDiffChanges || !isDiffIsolated) return null;
+    return getDiffKeptIds(targetDiffIds, parentOf);
+  }, [diff, hasDiffChanges, isDiffIsolated, targetDiffIds, parentOf]);
 
   const unchangedIds = useMemo(() => {
-    if (!keptIds) return EMPTY_IDS;
+    if (!keptIds || !isDiffIsolated) return EMPTY_IDS;
     const list: string[] = [];
     const keys = Object.keys(rawLayoutData);
     for (let i = 0; i < keys.length; i++) {
@@ -495,7 +523,7 @@ export default function Tree({
       if (!keptIds.has(id)) list.push(id);
     }
     return list;
-  }, [keptIds, rawLayoutData]);
+  }, [keptIds, isDiffIsolated, rawLayoutData]);
 
   const playback = useDiffPlayback({
     active: diff !== null,
@@ -829,7 +857,9 @@ export default function Tree({
 
   // Cinematic camera flight tuning: ease-in-out flight to focused node
   const FOCUS_FLIGHT_DURATION = settings.cinematicFlightDuration;
-  const focusPhaseRef = useRef<'idle' | 'flying-to-node' | 'tracking-node' | 'flying-to-overview'>('idle');
+  const focusPhaseRef = useRef<'idle' | 'flying-to-node' | 'tracking-node' | 'flying-to-overview' | 'flying-to-diff'>(
+    'idle',
+  );
   const focusProgressRef = useRef(0);
   const flightStartTarget = useRef(new THREE.Vector3());
   const flightStartCamPos = useRef(new THREE.Vector3());
@@ -894,6 +924,109 @@ export default function Tree({
       window.removeEventListener('grove:camerapan', handleCameraPan);
     };
   }, []);
+
+  // Handle Diff Isolation, Layer Filter, and Subgraph Focus events
+  useEffect(() => {
+    const handleDiffIsolate = (event: Event) => {
+      const detail = (event as CustomEvent<DiffIsolateDetail>).detail;
+      if (detail) {
+        setIsDiffIsolated(detail.isolate);
+        unfreeze();
+      }
+    };
+
+    const handleDiffFilter = (event: Event) => {
+      const detail = (event as CustomEvent<DiffFilterDetail>).detail;
+      if (detail?.layer) {
+        setDiffLayer(detail.layer);
+        unfreeze();
+      }
+    };
+
+    const handleDiffSubgraphFocus = (event: Event) => {
+      if (!controls || !('target' in controls) || !camera) return;
+      const detail = (event as CustomEvent<DiffSubgraphFocusDetail>).detail;
+      const layer = detail?.layer ?? diffLayerRef.current;
+
+      const layerIds =
+        layer === 'added'
+          ? addedIds
+          : layer === 'modified'
+            ? modifiedIds
+            : layer === 'removed'
+              ? removedIds
+              : [...addedIds, ...removedIds, ...modifiedIds];
+
+      if (layerIds.length === 0) return;
+
+      const s = scale ?? 0.5;
+      const py = positionY ?? -4;
+
+      let minX = Infinity,
+        maxX = -Infinity;
+      let minY = Infinity,
+        maxY = -Infinity;
+      let minZ = Infinity,
+        maxZ = -Infinity;
+      let count = 0;
+
+      for (let i = 0; i < layerIds.length; i++) {
+        const id = layerIds[i];
+        if (!id) continue;
+        const pos = positions.get(id);
+        if (!pos) continue;
+        const wx = pos.x * s;
+        const wy = py + pos.y * s;
+        const wz = (pos.z ?? 0) * s;
+        if (wx < minX) minX = wx;
+        if (wx > maxX) maxX = wx;
+        if (wy < minY) minY = wy;
+        if (wy > maxY) maxY = wy;
+        if (wz < minZ) minZ = wz;
+        if (wz > maxZ) maxZ = wz;
+        count++;
+      }
+
+      if (count === 0 || minX === Infinity) return;
+
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const cz = (minZ + maxZ) / 2;
+      diffCenterTargetRef.current.set(cx, cy, cz);
+
+      const dx = maxX - minX;
+      const dy = maxY - minY;
+      const dz = maxZ - minZ;
+      const maxSpan = Math.max(dx, dy, dz, 8);
+      const desiredDist = Math.max(14, Math.min(180, maxSpan * 1.5 + 8));
+      diffDesiredDistRef.current = desiredDist;
+
+      flightStartTarget.current.copy(controls.target as THREE.Vector3);
+      flightStartCamPos.current.copy(camera.position);
+
+      scratchDir.subVectors(camera.position, diffCenterTargetRef.current).normalize();
+      if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.3, 1).normalize();
+      scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
+      scratchDir.normalize();
+
+      flightEndTarget.current.copy(diffCenterTargetRef.current);
+      flightEndCamPos.current.copy(diffCenterTargetRef.current).addScaledVector(scratchDir, desiredDist);
+
+      focusProgressRef.current = 0;
+      focusPhaseRef.current = 'flying-to-diff';
+      userInteractedRef.current = false;
+      isFittingRef.current = false;
+    };
+
+    window.addEventListener('grove:diffisolate', handleDiffIsolate);
+    window.addEventListener('grove:difffilter', handleDiffFilter);
+    window.addEventListener('grove:diffsubgraphfocus', handleDiffSubgraphFocus);
+    return () => {
+      window.removeEventListener('grove:diffisolate', handleDiffIsolate);
+      window.removeEventListener('grove:difffilter', handleDiffFilter);
+      window.removeEventListener('grove:diffsubgraphfocus', handleDiffSubgraphFocus);
+    };
+  }, [addedIds, modifiedIds, removedIds, scale, positionY, positions, controls, camera, unfreeze]);
 
   // Broadcast graph metrics when node counts change
   useEffect(() => {
@@ -1198,7 +1331,43 @@ export default function Tree({
       return;
     }
 
-    // 3. Real-time active camera tracking while a node is selected:
+    // 3. Cinematic flight directly to diff subgraph (~1.3s duration)
+    if (focusPhaseRef.current === 'flying-to-diff') {
+      if (userInteractedRef.current) {
+        focusPhaseRef.current = 'idle';
+        return;
+      }
+
+      focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / 1.3);
+      const t = focusProgressRef.current;
+      const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+
+      target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
+      camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
+
+      if (typeof controls.update === 'function') {
+        setProgrammaticCamera(true);
+        try {
+          controls.update();
+        } finally {
+          setProgrammaticCamera(false);
+        }
+      }
+
+      const curDist = camera.position.distanceTo(target);
+      window.dispatchEvent(
+        new CustomEvent('grove:cameradistance', {
+          detail: { distance: curDist },
+        }),
+      );
+
+      if (t >= 1) {
+        focusPhaseRef.current = 'idle';
+      }
+      return;
+    }
+
+    // 4. Real-time active camera tracking while a node is selected:
     // Continuous lockstep tracking keeps the moving/animated node centered in the viewport
     // with optimal focal framing zoom, never losing sight of the node as forces act on it.
     if (selectedId && (focusPhaseRef.current === 'tracking-node' || focusPhaseRef.current === 'idle')) {
@@ -1394,7 +1563,7 @@ export default function Tree({
         );
       })}
 
-      {enteredAddedIds.length > 0 && (
+      {enteredAddedIds.length > 0 && (diffLayer === 'all' || diffLayer === 'added') && (
         <DiffHalos
           ids={enteredAddedIds}
           color='#34d399'
@@ -1405,7 +1574,7 @@ export default function Tree({
         />
       )}
 
-      {exitingVisibleIds.length > 0 && (
+      {exitingVisibleIds.length > 0 && (diffLayer === 'all' || diffLayer === 'removed') && (
         <DiffHalos
           ids={exitingVisibleIds}
           color='#f87171'
@@ -1416,7 +1585,7 @@ export default function Tree({
         />
       )}
 
-      {modifiedIds.length > 0 && (
+      {modifiedIds.length > 0 && (diffLayer === 'all' || diffLayer === 'modified') && (
         <DiffHalos
           ids={modifiedIds}
           color='#fbbf24'

@@ -84,6 +84,70 @@ describe('DiffSelector', () => {
     render(<DiffSelector branches={null} />);
     expect((screen.getByLabelText('Diff') as HTMLSelectElement).disabled).toBe(true);
   });
+
+  it('toggles diff isolation when Isolate button is clicked or I key is pressed', () => {
+    const isolateSpy = listen<{ isolate: boolean }>('grove:diffisolate');
+    const focusSpy = listen<{ layer?: string }>('grove:diffsubgraphfocus');
+
+    render(<DiffSelector branches={branches} />);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 0, modified: 1 } }),
+      );
+    });
+
+    const isolateBtn = screen.getByTestId('diff-isolate-button');
+    expect(isolateBtn).toBeDefined();
+    expect(isolateBtn.textContent).toContain('Isolate');
+
+    // Click isolate button
+    act(() => {
+      fireEvent.click(isolateBtn);
+    });
+    expect(isolateBtn.textContent).toContain('Isolated');
+    expect(isolateSpy.calls).toEqual([{ isolate: true }]);
+    expect(focusSpy.calls.length).toBe(1);
+
+    // Press I key to toggle back
+    act(() => {
+      fireEvent.keyDown(window, { key: 'i' });
+    });
+    expect(isolateBtn.textContent).toContain('Isolate');
+    expect(isolateSpy.calls).toEqual([{ isolate: true }, { isolate: false }]);
+
+    isolateSpy.stop();
+    focusSpy.stop();
+  });
+
+  it('filters by layer when diff badge is clicked and resets when All is clicked', () => {
+    const filterSpy = listen<{ layer: string }>('grove:difffilter');
+
+    render(<DiffSelector branches={branches} />);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1, modified: 3 } }),
+      );
+    });
+
+    const addedBtn = screen.getByTestId('diff-badge-added');
+    act(() => {
+      fireEvent.click(addedBtn);
+    });
+    expect(filterSpy.calls).toEqual([{ layer: 'added' }]);
+
+    // Reset button 'All' should be visible
+    const resetBtn = screen.getByTestId('diff-reset-layer');
+    expect(resetBtn).toBeDefined();
+
+    act(() => {
+      fireEvent.click(resetBtn);
+    });
+    expect(filterSpy.calls).toEqual([{ layer: 'added' }, { layer: 'all' }]);
+
+    filterSpy.stop();
+  });
 });
 
 describe('BranchSelector', () => {

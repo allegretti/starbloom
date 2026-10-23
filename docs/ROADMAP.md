@@ -126,8 +126,7 @@ Proved the visualization works on real projects (not just a mock).
   - **Aprimoramentos Visuais**:
     - **Nós Adicionados (`added`)**: Halos verdes esmeralda intensos com pulso suave, entrada em cascata escalonada e micro-partículas luminosas (`Sparkles`).
     - **Nós Removidos (`removed`)**: Renderização de nós "fantasma" com textura aramada/translúcida em tom carmesim e desintegração gradual.
-    - **Nós Modificados (`modified`)**: Halo dourado/âmbar pulsante com anéis orbitais acelerados e badge visual de alteração (`~`).
-    - **Diff Isolation (Task 3.3.1 - Concluída)**: Desaparecimento de nós inalterados com animação de deslizamento até o nó pai e fade-out, reorganizando o grafo fisicamente apenas com arquivos modificados, criados ou removidos.
+    - **Diff Isolation & Layer Filtering (Task 3.3.1 - Concluída)**: Modo de foco exclusivo com botão `[ 🎯 Isolate ]` e atalho <kbd>I</kbd>. Badges clicáveis (`+X`, `~Y`, `−Z`) para filtrar camadas individuais ou resetar para todas. Nós inalterados deslizam para seus pais e desaparecem, e a câmera executa um voo cinemático suave focando na bounding box do subgrafo de alterações.
     - **Conexões Dinâmicas (Task 3.4 - Concluída)**: Linhas de conexão que unem nós alterados recebem destaque em tom esmeralda `#34d399` (para novos) e âmbar `#fbbf24` (para modificados), com geometrias e materiais singleton reaproveitados.
 
 - [x] **FEAT-4. Status Bar & Controle Interativo de Zoom (Footer Fixo)**:

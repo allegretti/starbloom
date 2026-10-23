@@ -267,34 +267,37 @@ client because it can contain a remote URL with a token.
 
 Cross-component communication uses `window` CustomEvents:
 
-| Event                        | From → to                          | Payload                                                     |
-| ---------------------------- | ---------------------------------- | ----------------------------------------------------------- |
-| `grove:branchchange`         | `BranchSelector` → `HomeTree`      | `{ ref }`; clears the diff                                  |
-| `grove:diffbasechange`       | `DiffSelector` → `HomeTree`        | `{ base: string \| null }`                                  |
-| `grove:diffresult`           | `HomeTree` → `DiffSelector`        | `{ baseRef, added, removed, modified } \| null`             |
-| `grove:fileopen`             | node click → DOM                   | `{ path, ref }` → opens `<FileSidebar>`                     |
-| `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree` | none; re-read branches/status and both scans                |
-| `grove:graphmetrics`         | `Tree` → `StatusBar`               | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
-| `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`     | `{ distance }`                                              |
-| `grove:camerazoom`           | `StatusBar` → `Scene`              | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
-| `grove:fitcamera`            | `StatusBar` → `Tree`               | none; resets user interaction & triggers fit                |
-| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`   | `{ nodeId, source? }` (triggers 2s orbital flight & halo)   |
-| `grove:scandata`             | `HomeTree` → `SpotlightSearch`     | `{ scan, ref }` (indexes graph for ⌘K instant search)       |
-| `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`     | `{ success, isClipboard }` (triggers shutter flash & toast) |
-| `grove:videoexportcompleted` | `VideoExport` → `StatusBar`        | `{ success, jobId, downloadUrl }` (triggers toast)          |
-| `grove:auditreport`          | `StatusBar` → `Tree` / Canvas      | `AuditReport` (updates instanced 3D audit halos)            |
-| `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`   | none (opens the audit modal overlay)                        |
-| `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD | `{ active?: boolean }` (toggles 3D orbital tour)            |
-| `grove:presentationstate`    | `PresentationMode` → `StatusBar`   | `PresentationStateDetail` (drives HUD step & waypoint data) |
-| `grove:presentationnav`      | `PresentationHud` → `Canvas`       | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }` |
-| `grove:minimapnodes`         | `Tree` → `Minimap`                 | `{ nodes: MinimapNodeData[] }` (syncs 3D coordinates to 2D radar) |
-| `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`       | `CameraUpdateDetail` (drives 2D camera position & FOV frustum cone) |
-| `grove:camerapan`            | `Minimap` → `Scene` / `Tree`       | `{ x, y?, z }` (smoothly translates orbit target and eye vector) |
-| `grove:minimaptoggle`        | `StatusBar` / Key M → `Minimap`    | `{ open?: boolean }` (toggles radar HUD open, collapsed, or hidden) |
-| `grove:timemachinetoggle`    | `StatusBar` / Key T → `TimeMachineDock` | `{ active?: boolean }` (toggles historical commit dock) |
-| `grove:timemachinecommit`    | `TimeMachineDock` → `HomeTree`     | `TimeMachineCommitDetail` (seeks 3D tree to commit & computes diff) |
-| `grove:timemachinescan`      | `HomeTree` → `TimeMachineDock`     | `TimeMachineScanDetail` (updates loading/ready/error status) |
-| `grove:timemachineexit`      | `TimeMachineDock` → `HomeTree` / `StatusBar` | none (exits historical scrub & restores working tree) |
+| Event                        | From → to                                    | Payload                                                                                     |
+| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `grove:branchchange`         | `BranchSelector` → `HomeTree`                | `{ ref }`; clears the diff                                                                  |
+| `grove:diffbasechange`       | `DiffSelector` → `HomeTree`                  | `{ base: string \| null }`                                                                  |
+| `grove:diffresult`           | `HomeTree` → `DiffSelector`                  | `{ baseRef, added, removed, modified } \| null`                                             |
+| `grove:diffisolate`          | `DiffSelector` / Key I → `Tree`              | `{ isolate: boolean }` (toggles changed subgraph isolation)                                 |
+| `grove:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }` (filters diff layer halos & scope) |
+| `grove:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer?: string }` (triggers cinematic camera flight to diff cluster)                     |
+| `grove:fileopen`             | node click → DOM                             | `{ path, ref }` → opens `<FileSidebar>`                                                     |
+| `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none; re-read branches/status and both scans                                                |
+| `grove:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`                                  |
+| `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                                                              |
+| `grove:camerazoom`           | `StatusBar` → `Scene`                        | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`                                  |
+| `grove:fitcamera`            | `StatusBar` → `Tree`                         | none; resets user interaction & triggers fit                                                |
+| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }` (triggers 2s orbital flight & halo)                                   |
+| `grove:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }` (indexes graph for ⌘K instant search)                                       |
+| `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }` (triggers shutter flash & toast)                                 |
+| `grove:videoexportcompleted` | `VideoExport` → `StatusBar`                  | `{ success, jobId, downloadUrl }` (triggers toast)                                          |
+| `grove:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
+| `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (opens the audit modal overlay)                                                        |
+| `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD           | `{ active?: boolean }` (toggles 3D orbital tour)                                            |
+| `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail` (drives HUD step & waypoint data)                                 |
+| `grove:presentationnav`      | `PresentationHud` → `Canvas`                 | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }`                   |
+| `grove:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes: MinimapNodeData[] }` (syncs 3D coordinates to 2D radar)                           |
+| `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail` (drives 2D camera position & FOV frustum cone)                         |
+| `grove:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }` (smoothly translates orbit target and eye vector)                            |
+| `grove:minimaptoggle`        | `StatusBar` / Key M → `Minimap`              | `{ open?: boolean }` (toggles radar HUD open, collapsed, or hidden)                         |
+| `grove:timemachinetoggle`    | `StatusBar` / Key T → `TimeMachineDock`      | `{ active?: boolean }` (toggles historical commit dock)                                     |
+| `grove:timemachinecommit`    | `TimeMachineDock` → `HomeTree`               | `TimeMachineCommitDetail` (seeks 3D tree to commit & computes diff)                         |
+| `grove:timemachinescan`      | `HomeTree` → `TimeMachineDock`               | `TimeMachineScanDetail` (updates loading/ready/error status)                                |
+| `grove:timemachineexit`      | `TimeMachineDock` → `HomeTree` / `StatusBar` | none (exits historical scrub & restores working tree)                                       |
 
 ### Git online (remote + manual fetch)
 
