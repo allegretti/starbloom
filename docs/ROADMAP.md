@@ -50,7 +50,7 @@ Proved the visualization works on real projects (not just a mock).
 
 - [ ] Publish to npm + test global install
 - [ ] Dogfooding via published CLI
-- [ ] Security audit (gitleaks/trufflehog)
+- [x] Security audit (gitleaks/yarn verify:security — zero segredos, tokens ou chaves no histórico)
 - [x] CODE_OF_CONDUCT.md + SECURITY.md (Contributor Covenant v2.0 + política de segurança e modelo de isolamento local)
 - [x] GitHub Actions CI passing (Node 18, 20 e 22+)
 
