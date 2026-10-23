@@ -304,4 +304,45 @@ describe('StatusBar', () => {
     });
     expect(screen.getByRole('status').textContent).toContain('Snapshot failed: Permission denied');
   });
+
+  it('renders record video button and opens export modal on click', () => {
+    render(<StatusBar />);
+
+    const recordBtn = screen.getByTestId('record-video-button');
+    expect(recordBtn).toBeDefined();
+    expect(screen.queryByTestId('video-export-dialog')).toBeNull();
+
+    fireEvent.click(recordBtn);
+    expect(screen.getByTestId('video-export-dialog')).toBeDefined();
+  });
+
+  it('opens video export modal on V key press', () => {
+    render(<StatusBar />);
+
+    expect(screen.queryByTestId('video-export-dialog')).toBeNull();
+    fireEvent.keyDown(window, { key: 'v' });
+    expect(screen.getByTestId('video-export-dialog')).toBeDefined();
+  });
+
+  it('displays toast message upon grove:videoexportcompleted event', () => {
+    render(<StatusBar />);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:videoexportcompleted', {
+          detail: { ok: true, format: 'mp4', downloadUrl: '/tmp/test.mp4' },
+        }),
+      );
+    });
+    expect(screen.getByRole('status').textContent).toContain('Video exported successfully (MP4)!');
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:videoexportcompleted', {
+          detail: { ok: false, error: 'Encoder crashed' },
+        }),
+      );
+    });
+    expect(screen.getByRole('status').textContent).toContain('Video export failed: Encoder crashed');
+  });
 });

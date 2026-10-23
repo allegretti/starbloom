@@ -337,11 +337,8 @@ export const RecordButton = styled.button<{ $recording?: boolean }>`
   height: 26px;
   padding: 0 8px;
   border-radius: 6px;
-  background-color: ${({ $recording }) =>
-    $recording ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.08)'};
-  border: 1px solid
-    ${({ $recording }) =>
-      $recording ? 'rgba(239, 68, 68, 0.5)' : 'rgba(239, 68, 68, 0.22)'};
+  background-color: ${({ $recording }) => ($recording ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.08)')};
+  border: 1px solid ${({ $recording }) => ($recording ? 'rgba(239, 68, 68, 0.5)' : 'rgba(239, 68, 68, 0.22)')};
   font-size: 0.74rem;
   font-weight: 500;
   color: ${({ $recording }) => ($recording ? '#fca5a5' : '#f87171')};

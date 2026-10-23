@@ -443,13 +443,7 @@ export function StatusBar() {
       {isFlashing && <ShutterFlash data-testid='shutter-flash' />}
       {toastMessage && <ToastNotification role='status'>{toastMessage}</ToastNotification>}
 
-      {isRecording && (
-        <RecordingHud
-          durationSec={durationSec}
-          fps={60}
-          onStop={stopRecording}
-        />
-      )}
+      {isRecording && <RecordingHud durationSec={durationSec} fps={60} onStop={stopRecording} />}
 
       <VideoExportModal
         isOpen={isVideoModalOpen}
