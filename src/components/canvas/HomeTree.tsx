@@ -152,8 +152,8 @@ export function HomeTree() {
         setData(detail);
       }
     };
-    window.addEventListener("grove:livescandata", handler);
-    return () => window.removeEventListener("grove:livescandata", handler);
+    window.addEventListener('grove:livescandata', handler);
+    return () => window.removeEventListener('grove:livescandata', handler);
   }, [data]);
 
   const handleNodeClick = (id: string) => {

@@ -84,10 +84,7 @@ export function SpotlightSearch() {
   };
 
   return (
-    <div
-      className='spotlight-search'
-      onClick={(e) => e.stopPropagation()}
-    >
+    <div className='spotlight-search' onClick={(e) => e.stopPropagation()}>
       <div className='spotlight-search-overlay' onClick={() => setOpen(false)} />
       <div className='spotlight-search-box'>
         <input
@@ -108,23 +105,14 @@ export function SpotlightSearch() {
           aria-label='Spotlight search'
         />
         {open && (
-          <span
-            className='spotlight-close'
-            onClick={() => toggle()}
-            role='button'
-            aria-label='Close search'
-          >
+          <span className='spotlight-close' onClick={() => toggle()} role='button' aria-label='Close search'>
             ×
           </span>
         )}
         {results.length > 0 && (
           <div className='spotlight-results'>
             {results.map((result, index) => (
-              <div
-                key={result.name}
-                className='spotlight-result'
-                onClick={() => handleSelect(result)}
-              >
+              <div key={result.name} className='spotlight-result' onClick={() => handleSelect(result)}>
                 <span className='spotlight-type'>{result.type}</span>
                 <span className='spotlight-name'>{result.name}</span>
                 {result.command && <span className='spotlight-command'>• {result.command}</span>}
@@ -132,9 +120,7 @@ export function SpotlightSearch() {
             ))}
           </div>
         )}
-        {results.length === 0 && open && (
-          <p className='spotlight-no-results'>Nenhum resultado encontrado</p>
-        )}
+        {results.length === 0 && open && <p className='spotlight-no-results'>Nenhum resultado encontrado</p>}
       </div>
     </div>
   );
