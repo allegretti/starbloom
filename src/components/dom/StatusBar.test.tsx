@@ -345,4 +345,33 @@ describe('StatusBar', () => {
     });
     expect(screen.getByRole('status').textContent).toContain('Video export failed: Encoder crashed');
   });
+
+  it('renders audit badge button and opens audit modal on click', () => {
+    render(<StatusBar />);
+
+    const auditBtn = screen.getByTestId('audit-badge-button');
+    expect(auditBtn).toBeDefined();
+
+    expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
+    fireEvent.click(auditBtn);
+    expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
+  });
+
+  it('opens audit modal on U key press', () => {
+    render(<StatusBar />);
+
+    expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
+    fireEvent.keyDown(window, { key: 'u' });
+    expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
+  });
+
+  it('opens audit modal on grove:openauditmodal custom event', () => {
+    render(<StatusBar />);
+
+    expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:openauditmodal'));
+    });
+    expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
+  });
 });

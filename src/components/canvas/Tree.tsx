@@ -7,7 +7,9 @@ import { registerUnfreeze, setProgrammaticCamera } from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
+import { AuditHalos } from './AuditHalos';
 import { useDiffPlayback } from './useDiffPlayback';
+import type { AuditReport } from '@/lib/auditTypes';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import {
@@ -42,6 +44,8 @@ interface TreeProps extends GroupProps {
   collapsedFolderIds?: Set<string>;
   /** Callback when a folder's collapsed state is toggled. */
   onToggleCollapse?: (folderId: string, collapsed: boolean) => void;
+  /** Security audit report to highlight vulnerable packages with 3D alert halos. */
+  auditReport?: AuditReport | null;
 }
 
 const EMPTY_IDS: string[] = [];
@@ -209,6 +213,7 @@ export default function Tree({
   onNodeSelect,
   collapsedFolderIds: collapsedFolderIdsProp,
   onToggleCollapse,
+  auditReport: auditReportProp,
   ...props
 }: TreeProps) {
   const { camera, size } = useThree();
@@ -216,6 +221,20 @@ export default function Tree({
   const { settings } = useSettings();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
+
+  const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
+  const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
+
+  useEffect(() => {
+    const handleAudit = (event: Event) => {
+      const detail = (event as CustomEvent<AuditReport>).detail;
+      if (detail) {
+        setInternalAuditReport(detail);
+      }
+    };
+    window.addEventListener('grove:auditreport', handleAudit);
+    return () => window.removeEventListener('grove:auditreport', handleAudit);
+  }, []);
 
   const [internalCollapsedFolders, setInternalCollapsedFolders] = useState<Set<string>>(() => new Set());
   const collapsedFolders = collapsedFolderIdsProp !== undefined ? collapsedFolderIdsProp : internalCollapsedFolders;
@@ -1303,6 +1322,14 @@ export default function Tree({
           pulse
         />
       )}
+
+      <AuditHalos
+        auditReport={auditReport}
+        positions={positions}
+        scales={nodeScales}
+        isFrozen={isFrozen}
+        enabled={settings.showDiffHalos}
+      />
     </group>
   );
 }

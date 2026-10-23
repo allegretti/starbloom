@@ -390,3 +390,67 @@ export const ToastNotification = styled.div`
   pointer-events: none;
   transition: opacity 0.25s ease;
 `;
+
+export const AuditBadgeButton = styled.button<{ $severity?: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  background-color: ${({ $severity }) =>
+    $severity === 'critical'
+      ? 'rgba(239, 68, 68, 0.16)'
+      : $severity === 'high'
+        ? 'rgba(249, 115, 22, 0.16)'
+        : $severity === 'moderate'
+          ? 'rgba(234, 179, 8, 0.16)'
+          : $severity === 'clean'
+            ? 'rgba(52, 211, 153, 0.14)'
+            : 'rgba(255, 255, 255, 0.05)'};
+  border: 1px solid
+    ${({ $severity }) =>
+      $severity === 'critical'
+        ? 'rgba(239, 68, 68, 0.4)'
+        : $severity === 'high'
+          ? 'rgba(249, 115, 22, 0.4)'
+          : $severity === 'moderate'
+            ? 'rgba(234, 179, 8, 0.4)'
+            : $severity === 'clean'
+              ? 'rgba(52, 211, 153, 0.35)'
+              : 'rgba(255, 255, 255, 0.1)'};
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: ${({ $severity }) =>
+    $severity === 'critical'
+      ? '#f87171'
+      : $severity === 'high'
+        ? '#fb923c'
+        : $severity === 'moderate'
+          ? '#facc15'
+          : $severity === 'clean'
+            ? '#34d399'
+            : 'rgba(255, 255, 255, 0.75)'};
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: ${({ $severity }) =>
+      $severity === 'critical'
+        ? 'rgba(239, 68, 68, 0.26)'
+        : $severity === 'high'
+          ? 'rgba(249, 115, 22, 0.26)'
+          : $severity === 'moderate'
+            ? 'rgba(234, 179, 8, 0.26)'
+            : $severity === 'clean'
+              ? 'rgba(52, 211, 153, 0.24)'
+              : 'rgba(255, 255, 255, 0.1)'};
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 1px;
+  }
+`;

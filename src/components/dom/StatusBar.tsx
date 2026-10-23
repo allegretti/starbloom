@@ -18,10 +18,13 @@ import {
   RecordButton,
   ShutterFlash,
   ToastNotification,
+  AuditBadgeButton,
 } from './StatusBar.style';
 import { RecordingHud, VideoExportModal } from './VideoExport';
+import { AuditModal } from './AuditModal';
 import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
+import type { AuditReport } from '@/lib/auditTypes';
 
 export interface GraphMetricsDetail {
   nodesCount: number;
@@ -55,6 +58,30 @@ export function StatusBar() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const isRecordingRef = React.useRef(isRecording);
   isRecordingRef.current = isRecording;
+
+  const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
+  const [isAuditing, setIsAuditing] = useState(false);
+
+  const fetchAuditReport = async (fresh = false) => {
+    try {
+      setIsAuditing(true);
+      const res = await fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`);
+      if (res.ok) {
+        const data: AuditReport = await res.json();
+        setAuditReport(data);
+        window.dispatchEvent(new CustomEvent('grove:auditreport', { detail: data }));
+      }
+    } catch {
+      // Ignore network errors silently
+    } finally {
+      setIsAuditing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAuditReport(false);
+  }, []);
 
   const triggerScreenshot = (options?: { highRes?: boolean; copyToClipboard?: boolean }) => {
     setIsFlashing(true);
@@ -111,15 +138,19 @@ export function StatusBar() {
       setTimeout(() => setToastMessage(null), 3500);
     };
 
+    const handleOpenAuditModal = () => setIsAuditModalOpen(true);
+
     window.addEventListener('grove:graphmetrics', handleMetrics);
     window.addEventListener('grove:cameradistance', handleDistance);
     window.addEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
     window.addEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
+    window.addEventListener('grove:openauditmodal', handleOpenAuditModal);
     return () => {
       window.removeEventListener('grove:graphmetrics', handleMetrics);
       window.removeEventListener('grove:cameradistance', handleDistance);
       window.removeEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
       window.removeEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
+      window.removeEventListener('grove:openauditmodal', handleOpenAuditModal);
     };
   }, []);
 
@@ -142,6 +173,9 @@ export function StatusBar() {
         } else {
           setIsVideoModalOpen(true);
         }
+      } else if (e.key === 'u' || e.key === 'U') {
+        e.preventDefault();
+        setIsAuditModalOpen((prev) => !prev);
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         handleZoomStep(1);
@@ -281,6 +315,58 @@ export function StatusBar() {
           <PhysicsPip $active={!metrics.isPhysicsFrozen} />
           <span>{metrics.isPhysicsFrozen ? 'Physics Settled' : 'Physics Active'}</span>
         </PhysicsButton>
+
+        <StatusDivider />
+
+        <AuditBadgeButton
+          type='button'
+          $severity={
+            auditReport?.summary.critical
+              ? 'critical'
+              : auditReport?.summary.high
+                ? 'high'
+                : auditReport?.summary.total
+                  ? 'moderate'
+                  : auditReport
+                    ? 'clean'
+                    : undefined
+          }
+          onClick={() => setIsAuditModalOpen(true)}
+          title={
+            auditReport
+              ? `Security Audit: ${auditReport.summary.total} vulnerabilities (${auditReport.summary.critical} critical, ${auditReport.summary.high} high). Shortcut: U`
+              : 'Checking security vulnerabilities... (Shortcut: U)'
+          }
+          aria-label='Security Audit Report'
+          data-testid='audit-badge-button'
+        >
+          <svg
+            width='12'
+            height='12'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
+          </svg>
+          <span>
+            {isAuditing && !auditReport
+              ? 'Auditing...'
+              : auditReport?.summary.critical
+                ? `${auditReport.summary.critical} critical`
+                : auditReport?.summary.high
+                  ? `${auditReport.summary.high} high`
+                  : auditReport?.summary.total
+                    ? `${auditReport.summary.total} vulns`
+                    : auditReport
+                      ? 'Secure'
+                      : 'Audit'}
+          </span>
+        </AuditBadgeButton>
       </StatusLeft>
 
       <StatusRight>
@@ -449,6 +535,14 @@ export function StatusBar() {
         isOpen={isVideoModalOpen}
         onClose={() => setIsVideoModalOpen(false)}
         onStart={(options) => startRecording(options)}
+      />
+
+      <AuditModal
+        isOpen={isAuditModalOpen}
+        onClose={() => setIsAuditModalOpen(false)}
+        auditReport={auditReport}
+        onRescan={() => fetchAuditReport(true)}
+        loading={isAuditing}
       />
     </StatusBarWrapper>
   );

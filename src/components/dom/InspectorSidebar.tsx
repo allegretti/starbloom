@@ -37,6 +37,7 @@ import {
   SearchInput,
   BackButton,
 } from './InspectorSidebar.style';
+import type { AuditReport } from '@/lib/auditTypes';
 
 export type InspectorItem =
   | { type: 'file'; path: string; ref: string }
@@ -97,6 +98,18 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
   // --- File Mode State ---
   const [fileContent, setFileContent] = useState('');
   const [fileLoading, setFileLoading] = useState(false);
+
+  // --- Audit Report State ---
+  const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
+
+  useEffect(() => {
+    const handleAudit = (e: Event) => {
+      const detail = (e as CustomEvent<AuditReport>).detail;
+      if (detail) setAuditReport(detail);
+    };
+    window.addEventListener('grove:auditreport', handleAudit);
+    return () => window.removeEventListener('grove:auditreport', handleAudit);
+  }, []);
 
   // Close on Escape key
   useEffect(() => {
@@ -288,6 +301,61 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           ) : (
             <>
               {packageInfo?.description && <DescriptionText>{packageInfo.description}</DescriptionText>}
+
+              {(() => {
+                const pkgAudit = auditReport?.packages[item.name];
+                const depAudit = auditReport?.directDependencies[item.name];
+                if (!pkgAudit && !depAudit) return null;
+
+                const sev = pkgAudit?.highestSeverity ?? depAudit?.highestSeverity ?? 'low';
+                const sevColor = sev === 'critical' ? '#ef4444' : sev === 'high' ? '#f97316' : '#eab308';
+
+                return (
+                  <ContentCard style={{ borderColor: `${sevColor}55`, background: `${sevColor}12` }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: 6,
+                      }}
+                    >
+                      <SpecLabel style={{ color: sevColor, fontWeight: 600 }}>🛡️ Security Advisory</SpecLabel>
+                      <Badge bg={`${sevColor}33`} color={sevColor}>
+                        {sev.toUpperCase()}
+                      </Badge>
+                    </div>
+                    {pkgAudit?.advisories[0] && (
+                      <div style={{ fontSize: '0.8rem', color: '#e2e8f0', marginBottom: 6 }}>
+                        {pkgAudit.advisories[0].title}
+                      </div>
+                    )}
+                    {depAudit && !pkgAudit && (
+                      <div style={{ fontSize: '0.8rem', color: '#cbd5e1', marginBottom: 6 }}>
+                        Transitive vulnerabilities in dependencies ({depAudit.count} total)
+                      </div>
+                    )}
+                    <button
+                      type='button'
+                      onClick={() => window.dispatchEvent(new CustomEvent('grove:openauditmodal'))}
+                      style={{
+                        background: `${sevColor}22`,
+                        border: `1px solid ${sevColor}44`,
+                        color: sevColor,
+                        fontSize: '0.74rem',
+                        fontWeight: 600,
+                        padding: '5px 10px',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        width: '100%',
+                        marginTop: 4,
+                      }}
+                    >
+                      View Full Security Report ↗
+                    </button>
+                  </ContentCard>
+                );
+              })()}
 
               <SpecsGrid>
                 <SpecItem>

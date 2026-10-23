@@ -24,6 +24,7 @@ import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
 import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
 import { hasFfmpeg } from './ffmpegWrapper.mjs';
 import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } from './videoExport.mjs';
+import { runAudit } from './audit.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -260,25 +261,6 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
-  if (!existsSync(outDir)) {
-    const err = new Error(
-      `UI bundle not found at ${outDir}. For a global install this is a broken package; ` +
-        'from the repo run `yarn export` first.',
-    );
-    err.code = 'ERR_UI_MISSING';
-    throw err;
-  }
-
-  app.use(express.static(outDir, { extensions: ['html', ''] }));
-  app.use((_req, res) => {
-    const notFound = join(outDir, '404.html');
-    if (existsSync(notFound)) {
-      res.status(404).sendFile(notFound);
-    } else {
-      res.status(404).send('Not found');
-    }
-  });
-
   // GET /api/video/capabilities - video export formats and ffmpeg status
   app.get('/api/video/capabilities', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -325,6 +307,37 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     const isMp4 = outputPath.endsWith('.mp4');
     const filename = `node-grove-${jobId}.${isMp4 ? 'mp4' : 'webm'}`;
     res.download(outputPath, filename);
+  });
+
+  // GET /api/audit/report - security vulnerability report
+  app.get('/api/audit/report', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const fresh = req.query.fresh === 'true';
+    try {
+      const report = await runAudit({ projectPath: absProjectPath, fresh });
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Audit execution failed' });
+    }
+  });
+
+  if (!existsSync(outDir)) {
+    const err = new Error(
+      `UI bundle not found at ${outDir}. For a global install this is a broken package; ` +
+        'from the repo run `yarn export` first.',
+    );
+    err.code = 'ERR_UI_MISSING';
+    throw err;
+  }
+
+  app.use(express.static(outDir, { extensions: ['html', ''] }));
+  app.use((_req, res) => {
+    const notFound = join(outDir, '404.html');
+    if (existsSync(notFound)) {
+      res.status(404).sendFile(notFound);
+    } else {
+      res.status(404).send('Not found');
+    }
   });
 
   const server = createServer(app);
