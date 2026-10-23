@@ -2,14 +2,9 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getExportJob, type ExportJobStatus } from '../../../../server/videoExport.mjs';
 import { queryString } from '@/lib/apiError';
 
-export type VideoStatusResponse =
-  | (ExportJobStatus & { downloadUrl: string | null })
-  | { error: string };
+export type VideoStatusResponse = (ExportJobStatus & { downloadUrl: string | null }) | { error: string };
 
-export default function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<VideoStatusResponse>,
-) {
+export default function handler(req: NextApiRequest, res: NextApiResponse<VideoStatusResponse>) {
   const jobId = queryString(req.query['jobId'], '');
   if (!jobId) {
     return res.status(400).json({ error: 'jobId is required' });

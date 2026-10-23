@@ -6,10 +6,7 @@ export interface VideoCapabilitiesResponse {
   formats: ('mp4' | 'webm')[];
 }
 
-export default async function handler(
-  _req: NextApiRequest,
-  res: NextApiResponse<VideoCapabilitiesResponse>,
-) {
+export default async function handler(_req: NextApiRequest, res: NextApiResponse<VideoCapabilitiesResponse>) {
   const ffmpeg = await hasFfmpeg();
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({

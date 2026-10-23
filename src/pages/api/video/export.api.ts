@@ -21,14 +21,9 @@ async function readStreamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer
   return Buffer.concat(chunks as unknown as Uint8Array[]);
 }
 
-export type ExportApiResponse =
-  | (ExportJobStatus & { downloadUrl: string | null })
-  | { error: string };
+export type ExportApiResponse = (ExportJobStatus & { downloadUrl: string | null }) | { error: string };
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse<ExportApiResponse>,
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse<ExportApiResponse>) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
