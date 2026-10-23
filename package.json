@@ -96,7 +96,8 @@
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify:git": "node scripts/verifyGitRemote.mjs"
+    "verify:git": "node scripts/verifyGitRemote.mjs",
+    "verify:security": "node scripts/auditSecrets.mjs"
   },
   "resolutions": {
     "three-mesh-bvh": "0.5.22"
