@@ -51,54 +51,163 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
       style={{
         position: 'fixed',
         right: 0,
-        top: '100px',
+        top: '50px',
         bottom: '38px',
-        width: '300px',
-        background: '#0a0a0f',
-        color: '#e0e0e0',
-        fontFamily: 'sans-serif',
-        padding: '20px',
-        borderLeft: '1px solid #2a2a3a',
-        overflow: 'auto',
-        // Below the header (z-index 100) and below its 56px, so the branch,
-        // diff and fetch controls stay clickable while a file is open.
+        width: '380px',
+        maxWidth: 'calc(100vw - 20px)',
+        background: 'rgba(10, 14, 26, 0.94)',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        color: '#e2e8f0',
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        padding: '1.25rem',
+        borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
+        boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.6)',
+        overflowY: 'auto',
+        overflowX: 'hidden',
         zIndex: 90,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.85rem',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h1 style={{ color: '#fff', margin: '0', fontSize: '18px' }}>File: {file.path}</h1>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          paddingBottom: '0.85rem',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              alignSelf: 'flex-start',
+              padding: '2px 8px',
+              borderRadius: '9999px',
+              background: 'rgba(52, 211, 153, 0.15)',
+              color: '#34d399',
+              border: '1px solid rgba(52, 211, 153, 0.3)',
+              fontSize: '0.7rem',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+            }}
+          >
+            File
+          </span>
+          <h1
+            style={{
+              color: '#f8fafc',
+              margin: '0',
+              fontSize: '1.15rem',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              wordBreak: 'break-all',
+            }}
+          >
+            File: {file.path}
+          </h1>
+        </div>
         <button
           onClick={onClose}
           aria-label='Close file panel'
-          style={{ color: '#888', background: 'transparent', border: 'none', fontSize: '18px', cursor: 'pointer' }}
+          style={{
+            background: 'rgba(255, 255, 255, 0.04)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            color: '#94a3b8',
+            width: '28px',
+            height: '28px',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '1.15rem',
+            lineHeight: 1,
+            cursor: 'pointer',
+            transition: 'all 0.18s ease',
+            flexShrink: 0,
+          }}
         >
           ×
         </button>
       </div>
-      <p style={{ color: '#888', marginBottom: '10px', fontSize: '12px' }}>
+
+      <p
+        style={{
+          color: '#94a3b8',
+          margin: 0,
+          fontSize: '0.78rem',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        }}
+      >
         Ref: {file.ref}
-        {file.ref !== 'HEAD' && <span style={{ color: '#666', fontSize: '12px' }}> (not HEAD)</span>}
+        {file.ref !== 'HEAD' && <span style={{ color: '#64748b', fontSize: '0.78rem' }}> (not HEAD)</span>}
       </p>
+
       {loaded ? (
         <div
           style={{
-            height: '50vh',
-            overflow: 'auto',
-            background: '#1a1a24',
-            padding: '10px',
+            background: '#080c14',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
             borderRadius: '8px',
-            fontFamily: 'monospace',
-            fontSize: '13px',
-            lineHeight: 1.5,
-            color: '#c0c0c0',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
-          <pre style={{ margin: '0', color: '#c0c0c0' }}>{content}</pre>
+          <div
+            style={{
+              background: 'rgba(15, 23, 42, 0.85)',
+              padding: '6px 10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+              fontSize: '0.72rem',
+              color: '#94a3b8',
+            }}
+          >
+            <span>{file.path.split('/').pop()}</span>
+            <span>{content.split('\n').length} lines</span>
+          </div>
+          <div
+            style={{
+              height: '50vh',
+              overflow: 'auto',
+              padding: '12px',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+              fontSize: '0.78rem',
+              lineHeight: 1.55,
+              color: '#cbd5e1',
+            }}
+          >
+            <pre style={{ margin: '0', color: '#cbd5e1', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+              {content}
+            </pre>
+          </div>
         </div>
       ) : (
-        <div>Loading file content...</div>
+        <div
+          style={{
+            background: 'rgba(255, 255, 255, 0.03)',
+            border: '1px solid rgba(255, 255, 255, 0.06)',
+            borderRadius: '8px',
+            padding: '1.25rem',
+            textAlign: 'center',
+            color: '#94a3b8',
+            fontSize: '0.82rem',
+          }}
+        >
+          Loading file content...
+        </div>
       )}
-      <div style={{ marginTop: '10px' }}>
+
+      <div style={{ marginTop: '0.5rem' }}>
         <button
           type='button'
           onClick={onClose}
@@ -109,9 +218,14 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             padding: 0,
             color: '#60a5fa',
             textDecoration: 'none',
-            fontSize: '13px',
+            fontSize: '0.82rem',
+            fontWeight: 500,
             cursor: 'pointer',
             fontFamily: 'inherit',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            transition: 'color 0.15s ease',
           }}
         >
           ← Back to project

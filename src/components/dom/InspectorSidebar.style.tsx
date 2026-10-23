@@ -32,15 +32,15 @@ const spin = keyframes`
 export const SidebarWrapper = styled.aside`
   position: fixed;
   right: 0;
-  top: 96px;
+  top: 50px;
   bottom: 38px;
   width: 380px;
   max-width: calc(100vw - 20px);
-  background: rgba(10, 14, 26, 0.92);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(10, 14, 26, 0.94);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border-left: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.55);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.6);
   color: #e2e8f0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   padding: 1.25rem;
@@ -574,5 +574,48 @@ export const MeshChip = styled.button<{ $variant?: 'inbound' | 'outbound' }>`
     transform: translateY(-1px);
     box-shadow: 0 2px 8px
       ${({ $variant }) => ($variant === 'inbound' ? 'rgba(251, 191, 36, 0.25)' : 'rgba(56, 189, 248, 0.25)')};
+  }
+`;
+
+export const FileCodeContainer = styled.div`
+  background: #080c14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+`;
+
+export const FileCodeHeader = styled.div`
+  background: rgba(15, 23, 42, 0.85);
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #94a3b8;
+`;
+
+export const FileCodeBody = styled.pre`
+  margin: 0;
+  padding: 12px;
+  height: 48vh;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+  white-space: pre-wrap;
+  word-break: break-all;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
   }
 `;

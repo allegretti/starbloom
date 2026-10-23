@@ -40,6 +40,9 @@ import {
   MeshSubTitle,
   MeshChipsGrid,
   MeshChip,
+  FileCodeContainer,
+  FileCodeHeader,
+  FileCodeBody,
 } from './InspectorSidebar.style';
 import type { AuditReport } from '@/lib/auditTypes';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
@@ -725,22 +728,25 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               <ItemSubtitle>Loading file content...</ItemSubtitle>
             </ContentCard>
           ) : (
-            <div
-              style={{
-                height: '50vh',
-                overflow: 'auto',
-                background: '#070a12',
-                padding: '10px',
-                borderRadius: '8px',
-                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-                fontSize: '13px',
-                lineHeight: 1.5,
-                color: '#cbd5e1',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-              }}
-            >
-              <pre style={{ margin: 0 }}>{fileContent}</pre>
-            </div>
+            <FileCodeContainer>
+              <FileCodeHeader>
+                <span>
+                  {item.path.split('/').pop()} • {fileContent.split('\n').length} lines
+                </span>
+                <CopyButton
+                  type='button'
+                  onClick={() => {
+                    navigator.clipboard.writeText(fileContent);
+                    setCopySuccess(true);
+                    setTimeout(() => setCopySuccess(false), 2000);
+                  }}
+                  title='Copy file content to clipboard'
+                >
+                  {copySuccess ? 'Copied!' : 'Copy'}
+                </CopyButton>
+              </FileCodeHeader>
+              <FileCodeBody>{fileContent}</FileCodeBody>
+            </FileCodeContainer>
           )}
         </>
       )}
