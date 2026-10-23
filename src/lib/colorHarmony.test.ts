@@ -3,6 +3,7 @@ import {
   hexToHsl,
   hslToHex,
   computeTextBgColor,
+  computeEquidistantHarmonicHue,
   generateHarmonicChildColor,
   resolveHarmonicColors,
   GOLDEN_ANGLE,
@@ -61,6 +62,38 @@ describe('colorHarmony', () => {
     });
   });
 
+  describe('computeEquidistantHarmonicHue', () => {
+    it('returns exact 100% complementary opposite hue for a single child (K=1)', () => {
+      const parentHue = 40;
+      const childHue = computeEquidistantHarmonicHue(parentHue, 0, 1);
+      // N = 2, deltaH = 180 => 40 + 180 = 220
+      expect(childHue).toBe(220);
+      expect((childHue - parentHue + 360) % 360).toBe(180);
+    });
+
+    it('returns triadic hues for 2 children (K=2, N=3)', () => {
+      const parentHue = 0;
+      // N = 3, deltaH = 120 => 120, 240
+      const c0 = computeEquidistantHarmonicHue(parentHue, 0, 2);
+      const c1 = computeEquidistantHarmonicHue(parentHue, 1, 2);
+
+      expect(c0).toBe(120);
+      expect(c1).toBe(240);
+    });
+
+    it('returns quad and exact complementary hues for 3 children (K=3, N=4)', () => {
+      const parentHue = 30;
+      // N = 4, deltaH = 90 => 120, 210 (opposite), 300
+      const c0 = computeEquidistantHarmonicHue(parentHue, 0, 3);
+      const c1 = computeEquidistantHarmonicHue(parentHue, 1, 3);
+      const c2 = computeEquidistantHarmonicHue(parentHue, 2, 3);
+
+      expect(c0).toBe(120); // 30 + 90 (quad)
+      expect(c1).toBe(210); // 30 + 180 (exact complementary opposite)
+      expect(c2).toBe(300); // 30 + 270 (quad)
+    });
+  });
+
   describe('generateHarmonicChildColor', () => {
     it('is deterministic for the same inputs', () => {
       const c1 = generateHarmonicChildColor('#8b5cf6', 0, 5, 2, 'module-a');
@@ -68,7 +101,7 @@ describe('colorHarmony', () => {
       expect(c1).toEqual(c2);
     });
 
-    it('disperses sibling hues evenly using golden angle', () => {
+    it('disperses sibling hues evenly in equidistant sectors', () => {
       const s0 = generateHarmonicChildColor('#10b981', 0, 4, 2, 'sib-0');
       const s1 = generateHarmonicChildColor('#10b981', 1, 4, 2, 'sib-1');
       const s2 = generateHarmonicChildColor('#10b981', 2, 4, 2, 'sib-2');
@@ -77,10 +110,22 @@ describe('colorHarmony', () => {
       const h1 = hexToHsl(s1.color).h;
       const h2 = hexToHsl(s2.color).h;
 
-      // Hues should be distinct
+      // Hues should be distinct and spaced
       expect(h0).not.toBe(h1);
       expect(h1).not.toBe(h2);
       expect(h0).not.toBe(h2);
+    });
+
+    it('preserves parent saturation and lightness characteristics', () => {
+      const parentHex = '#3b82f6'; // Bright blue
+      const parentHsl = hexToHsl(parentHex);
+      const child = generateHarmonicChildColor(parentHex, 0, 2, 2);
+      const childHsl = hexToHsl(child.color);
+
+      // Saturation preserved closely
+      expect(Math.abs(childHsl.s - parentHsl.s)).toBeLessThanOrEqual(5);
+      // Lightness preserved closely
+      expect(Math.abs(childHsl.l - parentHsl.l)).toBeLessThanOrEqual(5);
     });
 
     it('increases lightness slightly with depth for leaf illumination', () => {

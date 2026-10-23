@@ -240,7 +240,7 @@ Proved the visualization works on real projects (not just a mock).
 - [x] **2.5. Dynamic Auto-Framing Camera (Done)**:
   - Smooth camera dolly that backs up gradually as 3D nodes spawn and force layout settles, keeping the whole graph framed inside the viewport.
   - Halts auto-adjustment immediately upon user interaction (scroll zoom, drag rotation, shift pan) to preserve user control.
-- [ ] **2.6. Harmonic Complementary Palette Distribution for Children (Low Priority)**:
+- [x] **2.6. Harmonic Complementary Palette Distribution for Children (Done)**:
   - Derive harmonious colors for child nodes from their cluster parent.
   - Preserve the parent's saturation ($S$) and lightness ($L$), varying only the hue ($H$) around the 360° color wheel.
   - For $K$ children, partition the color wheel into $N = K + 1$ equidistant sectors ($\Delta H = 360^\circ / (K + 1)$) anchored at parent hue $H_0$:

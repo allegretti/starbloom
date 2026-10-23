@@ -8,7 +8,6 @@
 
 import type { TechConfig } from '@/config/techIcons';
 import type { ForceLink } from '@/components/canvas/NodeAtom/useForceLayout';
-import { hashString } from './authorColorMap';
 
 export interface HslColor {
   h: number; // 0..360
@@ -138,47 +137,62 @@ export function computeTextBgColor(primaryHex: string): string {
 }
 
 /**
+ * Computes an equidistant harmonic complementary hue partition for K children
+ * anchored at parent hue H0.
+ *
+ * For K children, partitions the color wheel into N = K + 1 equidistant sectors
+ * (deltaH = 360° / (K + 1)) anchored at parent hue H0:
+ * Each child i in {0 ... K - 1} receives hue: (H0 + (i + 1) * deltaH) % 360
+ *
+ * - Even totals (e.g. 1 parent + 3 children, N=4): one child receives the exact
+ *   100% complementary opposite hue (H0 + 180°), while the others receive 50%
+ *   complementary quad hues (H0 ± 90°).
+ * - Odd totals (e.g. 1 parent + 2 children, N=3): children receive triadic hues
+ *   (H0 + 120°, H0 + 240°), distributing contrast maximally and symmetrically
+ *   without direct opposites.
+ */
+export function computeEquidistantHarmonicHue(parentHue: number, siblingIndex: number, totalSiblings: number): number {
+  if (totalSiblings <= 0) return Math.round(((parentHue % 360) + 360) % 360);
+  const sectors = totalSiblings + 1;
+  const deltaH = 360 / sectors;
+  const childHue = (parentHue + (siblingIndex + 1) * deltaH) % 360;
+  return Math.round(((childHue % 360) + 360) % 360);
+}
+
+/**
  * Computes a procedural harmonic color for an unstyled node or child module.
+ *
+ * Derives harmonious colors for child nodes from their cluster parent.
+ * Preserves the parent's saturation (S) and lightness (L), varying only the hue (H)
+ * around the 360° color wheel in N = K + 1 equidistant sectors.
  *
  * @param parentColor - Hex color of the parent node or cluster hub
  * @param siblingIndex - 0-based index among siblings sharing this parent
  * @param totalSiblings - Total count of siblings under this parent
  * @param depth - Distance from tree root (0 for root, 1 for clusters, 2 for direct deps, 3+ for leaves)
- * @param nodeName - Name of the node for deterministic seed variation
+ * @param _nodeName - Name of the node (optional seed)
  */
 export function generateHarmonicChildColor(
   parentColor: string,
   siblingIndex: number,
   totalSiblings: number,
-  depth: number,
-  nodeName?: string,
+  depth: number = 2,
+  _nodeName?: string,
 ): { color: string; textBgColor: string } {
   const parentHsl = hexToHsl(parentColor);
-  const nameHash = nodeName ? Math.abs(hashString(nodeName)) : siblingIndex * 31;
+  const hue = computeEquidistantHarmonicHue(parentHsl.h, siblingIndex, totalSiblings);
 
-  let hue: number;
-
-  if (depth <= 2 && totalSiblings > 1) {
-    // Top-level siblings distribute across the color wheel using the golden angle
-    const angleOffset = (siblingIndex * GOLDEN_ANGLE) % 360;
-    hue = (parentHsl.h + angleOffset + (nameHash % 25) - 12) % 360;
-  } else if (totalSiblings > 1) {
-    // Nested child leaves: analogous distribution centered on the parent hue
-    const spread = Math.min(90, totalSiblings * 16);
-    const step = totalSiblings > 1 ? spread / (totalSiblings - 1) : 0;
-    const offset = siblingIndex * step - spread / 2;
-    hue = (parentHsl.h + offset + (nameHash % 15) - 7) % 360;
-  } else {
-    // Single child: complementary accent (+180° with gentle split)
-    hue = (parentHsl.h + 180 + (nameHash % 30) - 15) % 360;
-  }
+  // Preserve parent's saturation (S) and lightness (L)
+  // When parent is near-achromatic / default neutral, lift to a vibrant baseline
+  const isParentMuted = parentHsl.s < 20;
+  const baseSaturation = isParentMuted ? 75 : Math.max(50, Math.min(90, parentHsl.s));
+  const baseLightness = isParentMuted || parentHsl.l < 25 || parentHsl.l > 80 ? 55 : parentHsl.l;
 
   // Depth calibration: deeper leaf nodes have slightly elevated luminescence
   // so they shine through dark space without getting murky
-  const saturation = Math.max(68, Math.min(88, parentHsl.s + depth * 2));
-  const lightness = Math.max(48, Math.min(68, 52 + depth * 3.5));
+  const depthLightness = Math.min(72, baseLightness + (depth > 2 ? (depth - 2) * 2.5 : 0));
 
-  const primary = hslToHex(hue, saturation, lightness);
+  const primary = hslToHex(hue, baseSaturation, depthLightness);
   const textBg = computeTextBgColor(primary);
 
   return { color: primary, textBgColor: textBg };
