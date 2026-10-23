@@ -68,6 +68,28 @@ export declare function toRemoteInfo(name: string, url: string): RemoteInfo;
 export declare function readAheadBehind(repoPath: string): Promise<AheadBehind>;
 export declare function readStatus(repoPath: string): Promise<GitStatus>;
 
+export interface TimelineCommit {
+  sha: string;
+  shortSha: string;
+  authorName: string;
+  authorEmail: string;
+  /** Strict ISO 8601 author date (`%aI`). */
+  date: string;
+  parents: string[];
+  /** Subject line only. */
+  message: string;
+}
+
+export interface Timeline {
+  /** Oldest first. */
+  commits: TimelineCommit[];
+  /** History was cut at `limit`; the newest commits are kept. */
+  hasMore: boolean;
+}
+
+export declare const TIMELINE_MAX_LIMIT: number;
+export declare function readTimeline(repoPath: string, options?: { ref?: string; limit?: number }): Promise<Timeline>;
+
 export interface FetchResult {
   remote: string;
   durationMs: number;
