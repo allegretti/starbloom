@@ -168,12 +168,12 @@ export default function SettingsPage() {
   // On mount and unmount, re-frame camera to center the grove in the preview area
   useEffect(() => {
     const t = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { preview: true } }));
     }, 60);
     return () => {
       clearTimeout(t);
       document.documentElement.style.setProperty('--grove-settings-width', '0px');
-      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { preview: true } }));
     };
   }, []);
 
