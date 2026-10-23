@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SVGLoader } from 'three-stdlib';
 import { IconComponentProps } from '../types';
 import { useSettings } from '@/context/SettingsContext';
 
-type SvgVariant = 'default' | 'sandwich' | 'sandwichSquare' | 'sandwichHex' | 'sandwichRounded' | 'cross';
+export type SvgVariant = 'default' | 'sandwich' | 'sandwichSquare' | 'sandwichHex' | 'sandwichRounded' | 'cross';
 
 interface SvgIconProps extends IconComponentProps {
   svgPath: string;
@@ -359,6 +359,12 @@ export function SvgIcon({
       <mesh geometry={geometry} material={material} />
     </group>
   );
+}
+
+export function createSvgIcon(svgPath: string, variant: SvgVariant = 'sandwichRounded'): FC<IconComponentProps> {
+  const DynamicSvgIcon: FC<IconComponentProps> = (props) => <SvgIcon {...props} svgPath={svgPath} variant={variant} />;
+  DynamicSvgIcon.displayName = `SvgIcon(${svgPath})`;
+  return DynamicSvgIcon;
 }
 
 export default SvgIcon;

@@ -17,6 +17,8 @@ import StyledIcon from './StyledIcon';
 import GearIcon from './GearIcon';
 import RootIcon from './RootIcon';
 import FolderIcon from './FolderIcon';
+import { createSvgIcon } from './SvgIcon';
+import { TECH_CATALOG } from '@/config/techCatalog';
 
 export {
   PackageJsonIcon,
@@ -36,6 +38,7 @@ export {
   GearIcon,
   RootIcon,
   FolderIcon,
+  createSvgIcon,
 };
 export { default as IconBase } from './IconBase';
 export { default as SvgIcon } from './SvgIcon';
@@ -59,3 +62,10 @@ export const iconRegistry: Record<string, FC<IconComponentProps>> = {
   root: RootIcon,
   folder: FolderIcon,
 };
+
+// Dynamically register all technology catalog icons that provide an SVG asset
+for (const [key, tech] of Object.entries(TECH_CATALOG)) {
+  if (tech.svgPath && !iconRegistry[key]) {
+    iconRegistry[key] = createSvgIcon(tech.svgPath, tech.variant);
+  }
+}

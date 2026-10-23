@@ -20,6 +20,7 @@ import {
   detectFolderTech,
 } from './configFilePatterns.mjs';
 import { scanFileImports } from './scanImports.mjs';
+import { findTechForPackage, findTechForFile } from './techCatalog.mjs';
 
 // When ref is provided, we build the tree from git data.
 // The frontend will fetch config data via /api/git/scan?ref=<ref> server endpoint.
@@ -135,6 +136,16 @@ function styleForPackage(name) {
   if (name.startsWith('@types/')) return { ...TYPESCRIPT_STYLE };
   const known = KNOWN_TECH[name];
   if (known) return { ...known };
+  const catalogTech = findTechForPackage(name);
+  if (catalogTech) {
+    return {
+      icon: catalogTech.key,
+      color: catalogTech.color,
+      textBgColor: catalogTech.textBgColor,
+      scale: catalogTech.scale,
+      label: catalogTech.label,
+    };
+  }
   return { ...FALLBACK_STYLE, ...fallbackColor(name) };
 }
 
@@ -355,8 +366,12 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
       // Root-level loose file
       if (isConfigFile(fileName) || LOCKFILE_PATTERNS.includes(fileName)) continue;
       if (!nodes.has(fileName)) {
+        const fileTech = findTechForFile(fileName);
         nodes.set(fileName, {
           ...FILE,
+          icon: fileTech?.key ?? null,
+          color: fileTech ? fileTech.color : FILE.color,
+          textBgColor: fileTech ? fileTech.textBgColor : FILE.textBgColor,
           label: fileName,
           kind: 'file',
           scale: 0.5,
@@ -374,8 +389,12 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
 
       // Add the file leaf node
       if (!nodes.has(relPath)) {
+        const fileTech = findTechForFile(fileName);
         nodes.set(relPath, {
           ...FILE,
+          icon: fileTech?.key ?? null,
+          color: fileTech ? fileTech.color : FILE.color,
+          textBgColor: fileTech ? fileTech.textBgColor : FILE.textBgColor,
           label: fileName,
           kind: 'file',
           scale: 0.45,

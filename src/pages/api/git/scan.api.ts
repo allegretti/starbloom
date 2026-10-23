@@ -6,6 +6,7 @@ import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { LOCKFILES } from '@/lib/treeGraph';
 import { generateHarmonicChildColor } from '@/lib/colorHarmony';
 import { scanFileImports } from '@/lib/architectureMesh';
+import { findTechForPackage, findTechForFile, findTechForFolder } from '@/config/techCatalog';
 
 export type ScanResponse =
   | {
@@ -317,7 +318,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       const depEntries = Object.entries(pkg.dependencies);
       for (let i = 0; i < depEntries.length; i++) {
         const [name, version] = depEntries[i]!;
-        const tech = KNOWN_TECH[name];
+        const catalogTech = findTechForPackage(name);
+        const tech =
+          KNOWN_TECH[name] ??
+          (catalogTech
+            ? {
+                icon: catalogTech.key,
+                color: catalogTech.color,
+                textBgColor: catalogTech.textBgColor,
+                scale: catalogTech.scale,
+                label: catalogTech.label,
+              }
+            : null);
         if (tech) {
           scan[name] = {
             icon: tech.icon,
@@ -346,7 +358,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       const devDepEntries = Object.entries(pkg.devDependencies);
       for (let i = 0; i < devDepEntries.length; i++) {
         const [name, version] = devDepEntries[i]!;
-        const tech = KNOWN_TECH[name];
+        const catalogTech = findTechForPackage(name);
+        const tech =
+          KNOWN_TECH[name] ??
+          (catalogTech
+            ? {
+                icon: catalogTech.key,
+                color: catalogTech.color,
+                textBgColor: catalogTech.textBgColor,
+                scale: catalogTech.scale,
+                label: catalogTech.label,
+              }
+            : null);
         if (tech) {
           scan[name] = {
             icon: tech.icon,
@@ -471,10 +494,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               scale: 0.6,
               hash: fileHash,
             };
-          } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file)) {
+          } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file) || findTechForFile(file)) {
+            const catalogTech = findTechForFile(file);
             const tech = matchKnownTech(file);
-            const techIcon = CONFIG_TECH_ICONS[file] ?? tech?.icon ?? null;
-            const [color, textBgColor] = CONFIG_FILE_COLORS[file] ?? (tech ? tech.colors : ['#9AA7B8', '#6E7A8A']);
+            const techIcon = CONFIG_TECH_ICONS[file] ?? catalogTech?.key ?? tech?.icon ?? null;
+            const [color, textBgColor] =
+              CONFIG_FILE_COLORS[file] ??
+              (catalogTech
+                ? [catalogTech.color, catalogTech.textBgColor]
+                : tech
+                  ? tech.colors
+                  : ['#9AA7B8', '#6E7A8A']);
 
             scan[file] = {
               icon: techIcon,
@@ -490,10 +520,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             }
           } else {
             // Loose root orphan file (e.g. README.md, LICENSE, AGENTS.md)
+            const fileTech = findTechForFile(file);
             scan[file] = {
-              icon: null,
-              color: '#9AA7B8',
-              textBgColor: '#6E7A8A',
+              icon: fileTech?.key ?? null,
+              color: fileTech ? fileTech.color : '#9AA7B8',
+              textBgColor: fileTech ? fileTech.textBgColor : '#6E7A8A',
               label: file,
               kind: 'file',
               scale: 0.5,
@@ -512,10 +543,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             }
           }
 
+          const fileTech = findTechForFile(fileName);
           scan[file] = {
-            icon: null,
-            color: '#9AA7B8',
-            textBgColor: '#6E7A8A',
+            icon: fileTech?.key ?? null,
+            color: fileTech ? fileTech.color : '#9AA7B8',
+            textBgColor: fileTech ? fileTech.textBgColor : '#6E7A8A',
             label: fileName,
             kind: 'file',
             scale: 0.45,
@@ -529,12 +561,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const slashCount = (folderPath.match(/\//g) || []).length;
         const scale = slashCount === 0 ? 0.8 : slashCount === 1 ? 0.6 : 0.5;
         const folderName = folderPath.split('/').pop() ?? folderPath;
+        const catalogFolder = findTechForFolder(folderPath, files);
         const tech = detectFolderTech(folderPath, files);
+        const folderIcon = catalogFolder?.key ?? tech.icon;
+        const folderColors = catalogFolder ? [catalogFolder.color, catalogFolder.textBgColor] : tech.colors;
 
         scan[folderPath] = {
-          icon: tech.icon,
-          color: tech.colors[0],
-          textBgColor: tech.colors[1],
+          icon: folderIcon,
+          color: folderColors[0],
+          textBgColor: folderColors[1],
           label: folderName,
           kind: 'folder',
           scale,

@@ -2,6 +2,8 @@
 // If a matching file exists in the project root (and is not gitignored),
 // it becomes a node under the configs group.
 
+import { findTechForFile, findTechForFolder } from './techCatalog.mjs';
+
 export const LOCKFILE_PATTERNS = [
   'yarn.lock',
   'package-lock.json',
@@ -35,6 +37,7 @@ export const CONFIG_FILE_PATTERNS = [
   'prettier.config.js',
   '.prettierignore',
   '.editorconfig',
+  'biome.json',
 
   // Framework config
   'next.config.js',
@@ -45,11 +48,24 @@ export const CONFIG_FILE_PATTERNS = [
 
   // Bundlers & build tools
   'turbo.json',
+  'vite.config.js',
+  'vite.config.ts',
+  'vite.config.mjs',
+  'webpack.config.js',
+  'webpack.config.ts',
+  'rollup.config.js',
+  'rollup.config.ts',
+  'tailwind.config.js',
+  'tailwind.config.ts',
+  'tailwind.config.cjs',
+  'postcss.config.js',
+  'postcss.config.cjs',
 
   // Testing
   'jest.config.js',
   'jest.config.ts',
   'vitest.config.ts',
+  'vitest.config.js',
   'playwright.config.ts',
   'cypress.config.js',
   'cypress.config.ts',
@@ -73,8 +89,11 @@ export const CONFIG_FILE_PATTERNS = [
   // Containers & infrastructure
   'Dockerfile',
   'docker-compose.yml',
+  'docker-compose.yaml',
   'vercel.json',
   'netlify.toml',
+  'schema.prisma',
+  'drizzle.config.ts',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
@@ -88,15 +107,17 @@ export const KNOWN_TECH_KEYWORDS = {
   eslint: { icon: 'eslint', color: '#4B32C3', textBgColor: '#3A2699' },
   prettier: { icon: 'prettier', color: '#F7B93E', textBgColor: '#B8860B' },
   jest: { icon: 'jest', color: '#99425B', textBgColor: '#7A2F45' },
-  vitest: { icon: null, color: '#FCC72B', textBgColor: '#C4971A' },
+  vitest: { icon: 'vitest', color: '#FCC72B', textBgColor: '#C4971A' },
   three: { icon: 'three', color: '#049EF4', textBgColor: '#1B6CA8' },
   styled: { icon: 'styled', color: '#DB7093', textBgColor: '#B05070' },
-  tailwind: { icon: null, color: '#38B2AC', textBgColor: '#2C8A85' },
-  postcss: { icon: null, color: '#DD3A0A', textBgColor: '#B32E08' },
-  babel: { icon: null, color: '#F9DC3E', textBgColor: '#C2AA22' },
-  vite: { icon: null, color: '#BD34FE', textBgColor: '#7B22A8' },
-  webpack: { icon: null, color: '#8DD6F9', textBgColor: '#2979B9' },
-  turbo: { icon: null, color: '#0070F3', textBgColor: '#0051B3' },
+  tailwind: { icon: 'tailwind', color: '#38B2AC', textBgColor: '#2C8A85' },
+  postcss: { icon: 'postcss', color: '#DD3A0A', textBgColor: '#B32E08' },
+  babel: { icon: 'babel', color: '#F9DC3E', textBgColor: '#C2AA22' },
+  vite: { icon: 'vite', color: '#BD34FE', textBgColor: '#7B22A8' },
+  webpack: { icon: 'webpack', color: '#8DD6F9', textBgColor: '#2979B9' },
+  turbo: { icon: 'turborepo', color: '#0070F3', textBgColor: '#0051B3' },
+  docker: { icon: 'docker', color: '#2496ED', textBgColor: '#1B73B8' },
+  prisma: { icon: 'prisma', color: '#2D3748', textBgColor: '#1E293B' },
 };
 
 /**
@@ -149,9 +170,31 @@ export const CONFIG_TECH_ICONS = {
   // Jest
   'jest.config.js': 'jest',
   'jest.config.ts': 'jest',
+
+  // Build tools & Bundlers
+  'vite.config.js': 'vite',
+  'vite.config.ts': 'vite',
+  'vite.config.mjs': 'vite',
+  'tailwind.config.js': 'tailwind',
+  'tailwind.config.ts': 'tailwind',
+  'tailwind.config.cjs': 'tailwind',
+  'turbo.json': 'turborepo',
+  'biome.json': 'biome',
+  'vitest.config.ts': 'vitest',
+  'vitest.config.js': 'vitest',
+  'playwright.config.ts': 'playwright',
+  'cypress.config.ts': 'cypress',
+  'cypress.config.js': 'cypress',
+  Dockerfile: 'docker',
+  'docker-compose.yml': 'docker',
+  'schema.prisma': 'prisma',
 };
 
 export function techIconFor(pattern) {
+  const catalogTech = findTechForFile(pattern);
+  if (catalogTech && catalogTech.key) {
+    return catalogTech.key;
+  }
   return CONFIG_TECH_ICONS[pattern] ?? matchKnownTech(pattern)?.icon ?? null;
 }
 
@@ -187,6 +230,19 @@ export const CONFIG_FILE_COLORS = {
   'vercel.json': ['#FFFFFF', '#333333'],
   'jest.config.js': ['#C21325', '#9C0F1E'],
   'jest.config.ts': ['#C21325', '#9C0F1E'],
+  'vite.config.js': ['#646CFF', '#4338CA'],
+  'vite.config.ts': ['#646CFF', '#4338CA'],
+  'vite.config.mjs': ['#646CFF', '#4338CA'],
+  'tailwind.config.js': ['#06B6D4', '#0891B2'],
+  'tailwind.config.ts': ['#06B6D4', '#0891B2'],
+  'tailwind.config.cjs': ['#06B6D4', '#0891B2'],
+  'turbo.json': ['#EF4444', '#B91C1C'],
+  'biome.json': ['#60A5FA', '#1D4ED8'],
+  'vitest.config.ts': ['#FCC72B', '#B45309'],
+  'vitest.config.js': ['#FCC72B', '#B45309'],
+  'playwright.config.ts': ['#2EAD33', '#15803D'],
+  'cypress.config.ts': ['#69D3A7', '#047857'],
+  'cypress.config.js': ['#69D3A7', '#047857'],
 };
 
 export function colorsFor(pattern) {
@@ -197,6 +253,10 @@ export function colorsFor(pattern) {
   const tech = matchKnownTech(pattern);
   if (tech) {
     return { color: tech.color, textBgColor: tech.textBgColor };
+  }
+  const catalogTech = findTechForFile(pattern);
+  if (catalogTech) {
+    return { color: catalogTech.color, textBgColor: catalogTech.textBgColor };
   }
   return { color: DEFAULT_COLOR, textBgColor: DEFAULT_TEXT_BG };
 }
@@ -251,6 +311,16 @@ export function detectFolderTech(folderPath, files = []) {
   // Styles folders
   if (basename === 'styles' || basename === 'style' || basename === 'css') {
     return KNOWN_FOLDER_TECH.styled;
+  }
+
+  // Check tech catalog folder matcher
+  const catalogFolder = findTechForFolder(folderPath, files);
+  if (catalogFolder) {
+    return {
+      icon: catalogFolder.key,
+      color: catalogFolder.color,
+      textBgColor: catalogFolder.textBgColor,
+    };
   }
 
   // Inspect files within the folder

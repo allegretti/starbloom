@@ -1,0 +1,875 @@
+// Single source of truth for technology definitions, colors, icon keys,
+// and declarative matching rules (packages, files, extensions, folders).
+
+export type SvgVariant = 'default' | 'sandwich' | 'sandwichSquare' | 'sandwichHex' | 'sandwichRounded' | 'cross';
+
+export interface TechDefinition {
+  key: string;
+  label: string;
+  color: string;
+  textBgColor: string;
+  svgPath: string | null;
+  variant: SvgVariant;
+  scale: number;
+  packages?: string[];
+  fileNames?: string[];
+  fileExtensions?: string[];
+  folderNames?: string[];
+}
+
+export const TECH_CATALOG: Record<string, TechDefinition> = {
+  // Core Frameworks & Libraries
+  react: {
+    key: 'react',
+    label: 'React',
+    color: '#1B84C4',
+    textBgColor: '#2196F3',
+    svgPath: null, // renders custom 3D ReactAtomIcon
+    variant: 'default',
+    scale: 1,
+    packages: ['react', 'react-dom', 'react-is'],
+    fileExtensions: ['jsx', 'tsx'],
+    folderNames: ['components'],
+  },
+  next: {
+    key: 'next',
+    label: 'Next.js',
+    color: '#FFFFFF',
+    textBgColor: '#333333',
+    svgPath: '/logos/nextjs.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    packages: ['next'],
+    fileNames: ['next.config.js', 'next.config.mjs', 'next.config.ts', 'next-env.d.ts', '.next-env.d.ts'],
+    folderNames: ['pages', 'app'],
+  },
+  vue: {
+    key: 'vue',
+    label: 'Vue.js',
+    color: '#4FC08D',
+    textBgColor: '#2E7D32',
+    svgPath: '/logos/vue.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['vue', '@vue/runtime-core'],
+    fileExtensions: ['vue'],
+    fileNames: ['vue.config.js', 'vue.config.ts'],
+  },
+  nuxt: {
+    key: 'nuxt',
+    label: 'Nuxt',
+    color: '#00DC82',
+    textBgColor: '#047857',
+    svgPath: '/logos/nuxt.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['nuxt', 'nuxt3', '@nuxt/kit'],
+    fileNames: ['nuxt.config.js', 'nuxt.config.ts'],
+  },
+  svelte: {
+    key: 'svelte',
+    label: 'Svelte',
+    color: '#FF3E00',
+    textBgColor: '#C2410C',
+    svgPath: '/logos/svelte.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['svelte', '@sveltejs/kit'],
+    fileExtensions: ['svelte'],
+    fileNames: ['svelte.config.js', 'svelte.config.ts'],
+  },
+  angular: {
+    key: 'angular',
+    label: 'Angular',
+    color: '#DD0031',
+    textBgColor: '#9F1239',
+    svgPath: '/logos/angular.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['@angular/core', '@angular/common', '@angular/cli'],
+    fileNames: ['angular.json'],
+  },
+  astro: {
+    key: 'astro',
+    label: 'Astro',
+    color: '#BC52EE',
+    textBgColor: '#7E22CE',
+    svgPath: '/logos/astro.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['astro'],
+    fileExtensions: ['astro'],
+    fileNames: ['astro.config.mjs', 'astro.config.ts', 'astro.config.js'],
+  },
+  solid: {
+    key: 'solid',
+    label: 'SolidJS',
+    color: '#2C4F7C',
+    textBgColor: '#1E3A8A',
+    svgPath: '/logos/solid.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['solid-js'],
+    fileNames: ['solid.config.js', 'solid.config.ts'],
+  },
+  remix: {
+    key: 'remix',
+    label: 'Remix',
+    color: '#FFFFFF',
+    textBgColor: '#18181B',
+    svgPath: '/logos/remix.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@remix-run/react', '@remix-run/node', '@remix-run/serve'],
+    fileNames: ['remix.config.js'],
+  },
+  gatsby: {
+    key: 'gatsby',
+    label: 'Gatsby',
+    color: '#663399',
+    textBgColor: '#4C1D95',
+    svgPath: '/logos/gatsby.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    packages: ['gatsby'],
+    fileNames: ['gatsby-config.js', 'gatsby-config.ts', 'gatsby-node.js'],
+  },
+  qwik: {
+    key: 'qwik',
+    label: 'Qwik',
+    color: '#AC7EF4',
+    textBgColor: '#6D28D9',
+    svgPath: '/logos/qwik.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@builder.io/qwik'],
+  },
+  electron: {
+    key: 'electron',
+    label: 'Electron',
+    color: '#47848F',
+    textBgColor: '#0E7490',
+    svgPath: '/logos/electron.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    packages: ['electron'],
+    fileNames: ['electron-builder.json', 'electron-builder.yml'],
+  },
+
+  // Styling & CSS
+  tailwind: {
+    key: 'tailwind',
+    label: 'Tailwind CSS',
+    color: '#06B6D4',
+    textBgColor: '#0891B2',
+    svgPath: '/logos/tailwind.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['tailwindcss', '@tailwindcss/typography', '@tailwindcss/forms', '@tailwindcss/postcss'],
+    fileNames: ['tailwind.config.js', 'tailwind.config.ts', 'tailwind.config.cjs', 'tailwind.config.mjs'],
+  },
+  styled: {
+    key: 'styled',
+    label: 'Styled Components',
+    color: '#DB7093',
+    textBgColor: '#B05070',
+    svgPath: '/logos/styled-components.svg',
+    variant: 'sandwichRounded',
+    scale: 0.6,
+    packages: ['styled-components', '@emotion/styled', '@emotion/react'],
+  },
+  sass: {
+    key: 'sass',
+    label: 'Sass',
+    color: '#CC6699',
+    textBgColor: '#9D174D',
+    svgPath: '/logos/sass.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['sass', 'node-sass'],
+    fileExtensions: ['scss', 'sass'],
+  },
+  postcss: {
+    key: 'postcss',
+    label: 'PostCSS',
+    color: '#DD3A0A',
+    textBgColor: '#991B1B',
+    svgPath: '/logos/postcss.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['postcss', 'postcss-cli'],
+    fileNames: ['postcss.config.js', 'postcss.config.cjs', 'postcss.config.mjs', '.postcssrc'],
+  },
+  css: {
+    key: 'css',
+    label: 'CSS',
+    color: '#1572B6',
+    textBgColor: '#1D4ED8',
+    svgPath: '/logos/css.svg',
+    variant: 'sandwichSquare',
+    scale: 0.6,
+    fileExtensions: ['css'],
+    folderNames: ['styles', 'style', 'css'],
+  },
+  unocss: {
+    key: 'unocss',
+    label: 'UnoCSS',
+    color: '#999999',
+    textBgColor: '#333333',
+    svgPath: '/logos/unocss.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['unocss'],
+    fileNames: ['uno.config.ts', 'uno.config.js'],
+  },
+
+  // Runtimes & Core Languages
+  typescript: {
+    key: 'typescript',
+    label: 'TypeScript',
+    color: '#3178C6',
+    textBgColor: '#245A94',
+    svgPath: '/logos/typescript.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    packages: ['typescript'],
+    fileExtensions: ['ts', 'tsx', 'd.ts'],
+    fileNames: ['tsconfig.json', 'tsconfig.base.json', 'tsconfig.node.json', 'jsconfig.json'],
+    folderNames: ['types', 'typings'],
+  },
+  javascript: {
+    key: 'javascript',
+    label: 'JavaScript',
+    color: '#F7DF1E',
+    textBgColor: '#B8A103',
+    svgPath: '/logos/javascript.svg',
+    variant: 'sandwichSquare',
+    scale: 0.6,
+    fileExtensions: ['js', 'mjs', 'cjs', 'jsx'],
+  },
+  nodejs: {
+    key: 'nodejs',
+    label: 'Node.js',
+    color: '#5FA04E',
+    textBgColor: '#15803D',
+    svgPath: '/logos/nodejs.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['@types/node'],
+    fileNames: ['.nvmrc', '.node-version', '.tool-versions'],
+  },
+  bun: {
+    key: 'bun',
+    label: 'Bun',
+    color: '#FBF0DF',
+    textBgColor: '#451A03',
+    svgPath: '/logos/bun.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['bun-types'],
+    fileNames: ['bun.lockb', 'bunfig.toml'],
+  },
+  deno: {
+    key: 'deno',
+    label: 'Deno',
+    color: '#FFFFFF',
+    textBgColor: '#18181B',
+    svgPath: '/logos/deno.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    fileNames: ['deno.json', 'deno.jsonc', 'deno.lock'],
+  },
+
+  // Bundlers & Build
+  vite: {
+    key: 'vite',
+    label: 'Vite',
+    color: '#646CFF',
+    textBgColor: '#4338CA',
+    svgPath: '/logos/vite.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['vite'],
+    fileNames: ['vite.config.js', 'vite.config.ts', 'vite.config.mjs', 'vite.config.cjs'],
+  },
+  turborepo: {
+    key: 'turborepo',
+    label: 'Turborepo',
+    color: '#EF4444',
+    textBgColor: '#B91C1C',
+    svgPath: '/logos/turborepo.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    packages: ['turbo'],
+    fileNames: ['turbo.json'],
+  },
+  webpack: {
+    key: 'webpack',
+    label: 'Webpack',
+    color: '#8DD6F9',
+    textBgColor: '#1D4ED8',
+    svgPath: '/logos/webpack.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['webpack', 'webpack-cli'],
+    fileNames: ['webpack.config.js', 'webpack.config.ts', 'webpack.config.cjs', 'webpack.config.mjs'],
+  },
+  rollup: {
+    key: 'rollup',
+    label: 'Rollup',
+    color: '#EC4A3F',
+    textBgColor: '#B91C1C',
+    svgPath: '/logos/rollup.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['rollup'],
+    fileNames: ['rollup.config.js', 'rollup.config.ts', 'rollup.config.mjs'],
+  },
+  esbuild: {
+    key: 'esbuild',
+    label: 'esbuild',
+    color: '#FFCF00',
+    textBgColor: '#B45309',
+    svgPath: '/logos/esbuild.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['esbuild'],
+    fileNames: ['esbuild.config.js', 'esbuild.config.ts'],
+  },
+  babel: {
+    key: 'babel',
+    label: 'Babel',
+    color: '#F9DC3E',
+    textBgColor: '#A16207',
+    svgPath: '/logos/babel.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@babel/core', '@babel/cli', 'babel-loader'],
+    fileNames: ['babel.config.js', 'babel.config.json', '.babelrc', '.babelrc.json'],
+  },
+  swc: {
+    key: 'swc',
+    label: 'SWC',
+    color: '#D25A38',
+    textBgColor: '#9A3412',
+    svgPath: '/logos/swc.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@swc/core', '@swc/cli'],
+    fileNames: ['.swcrc'],
+  },
+
+  // QA, Testing & Lint
+  vitest: {
+    key: 'vitest',
+    label: 'Vitest',
+    color: '#FCC72B',
+    textBgColor: '#B45309',
+    svgPath: '/logos/vitest.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['vitest'],
+    fileNames: ['vitest.config.ts', 'vitest.config.js', 'vitest.config.mjs'],
+  },
+  jest: {
+    key: 'jest',
+    label: 'Jest',
+    color: '#99425B',
+    textBgColor: '#7A2F45',
+    svgPath: '/logos/jest.svg',
+    variant: 'sandwichRounded',
+    scale: 0.6,
+    packages: ['jest', 'ts-jest', '@types/jest'],
+    fileNames: ['jest.config.js', 'jest.config.ts', 'jest.config.json', 'jest.config.mjs'],
+    folderNames: ['test', 'tests', '__tests__', 'spec', 'specs'],
+  },
+  playwright: {
+    key: 'playwright',
+    label: 'Playwright',
+    color: '#2EAD33',
+    textBgColor: '#15803D',
+    svgPath: '/logos/playwright.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@playwright/test', 'playwright'],
+    fileNames: ['playwright.config.ts', 'playwright.config.js'],
+  },
+  cypress: {
+    key: 'cypress',
+    label: 'Cypress',
+    color: '#69D3A7',
+    textBgColor: '#047857',
+    svgPath: '/logos/cypress.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['cypress'],
+    fileNames: ['cypress.config.ts', 'cypress.config.js', 'cypress.json'],
+    folderNames: ['cypress'],
+  },
+  eslint: {
+    key: 'eslint',
+    label: 'ESLint',
+    color: '#4B32C3',
+    textBgColor: '#3A2699',
+    svgPath: '/logos/eslint.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['eslint'],
+    fileNames: [
+      '.eslintrc',
+      '.eslintrc.json',
+      '.eslintrc.js',
+      '.eslintrc.cjs',
+      '.eslintrc.yaml',
+      '.eslintrc.yml',
+      'eslint.config.js',
+      'eslint.config.mjs',
+      '.eslintignore',
+    ],
+  },
+  prettier: {
+    key: 'prettier',
+    label: 'Prettier',
+    color: '#F7B93E',
+    textBgColor: '#B8860B',
+    svgPath: '/logos/prettier.svg',
+    variant: 'sandwichRounded',
+    scale: 0.6,
+    packages: ['prettier'],
+    fileNames: [
+      '.prettierrc',
+      '.prettierrc.json',
+      '.prettierrc.js',
+      '.prettierrc.cjs',
+      '.prettierrc.yaml',
+      '.prettierrc.yml',
+      'prettier.config.js',
+      'prettier.config.mjs',
+      '.prettierignore',
+    ],
+  },
+  biome: {
+    key: 'biome',
+    label: 'Biome',
+    color: '#60A5FA',
+    textBgColor: '#1D4ED8',
+    svgPath: '/logos/biome.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['@biomejs/biome'],
+    fileNames: ['biome.json'],
+  },
+  storybook: {
+    key: 'storybook',
+    label: 'Storybook',
+    color: '#FF4785',
+    textBgColor: '#BE185D',
+    svgPath: '/logos/storybook.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@storybook/react', '@storybook/nextjs', '@storybook/vue3', 'storybook'],
+    folderNames: ['.storybook', 'stories'],
+  },
+
+  // Backend, APIs & Databases
+  express: {
+    key: 'express',
+    label: 'Express',
+    color: '#FFFFFF',
+    textBgColor: '#27272A',
+    svgPath: '/logos/express.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['express', '@types/express'],
+  },
+  fastify: {
+    key: 'fastify',
+    label: 'Fastify',
+    color: '#FFFFFF',
+    textBgColor: '#18181B',
+    svgPath: '/logos/fastify.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['fastify'],
+  },
+  nestjs: {
+    key: 'nestjs',
+    label: 'NestJS',
+    color: '#E0234E',
+    textBgColor: '#9F1239',
+    svgPath: '/logos/nestjs.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@nestjs/core', '@nestjs/common'],
+    fileNames: ['nest-cli.json'],
+  },
+  hono: {
+    key: 'hono',
+    label: 'Hono',
+    color: '#E36002',
+    textBgColor: '#C2410C',
+    svgPath: '/logos/hono.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['hono'],
+  },
+  socketio: {
+    key: 'socketio',
+    label: 'Socket.io',
+    color: '#010101',
+    textBgColor: '#27272A',
+    svgPath: '/logos/socketio.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    packages: ['socket.io', 'socket.io-client'],
+  },
+  graphql: {
+    key: 'graphql',
+    label: 'GraphQL',
+    color: '#E10098',
+    textBgColor: '#BE185D',
+    svgPath: '/logos/graphql.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['graphql', '@apollo/client', 'apollo-server', '@graphql-codegen/cli'],
+    fileExtensions: ['graphql', 'gql'],
+    fileNames: ['codegen.yml', 'codegen.ts'],
+  },
+  trpc: {
+    key: 'trpc',
+    label: 'tRPC',
+    color: '#2596BE',
+    textBgColor: '#0E7490',
+    svgPath: '/logos/trpc.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@trpc/server', '@trpc/client', '@trpc/react-query'],
+  },
+  prisma: {
+    key: 'prisma',
+    label: 'Prisma',
+    color: '#2D3748',
+    textBgColor: '#1E293B',
+    svgPath: '/logos/prisma.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['prisma', '@prisma/client'],
+    fileExtensions: ['prisma'],
+    fileNames: ['schema.prisma'],
+    folderNames: ['prisma'],
+  },
+  drizzle: {
+    key: 'drizzle',
+    label: 'Drizzle ORM',
+    color: '#C5F74F',
+    textBgColor: '#4D7C0F',
+    svgPath: '/logos/drizzle.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['drizzle-orm', 'drizzle-kit'],
+    fileNames: ['drizzle.config.ts', 'drizzle.config.js'],
+  },
+  postgres: {
+    key: 'postgres',
+    label: 'PostgreSQL',
+    color: '#4169E1',
+    textBgColor: '#1D4ED8',
+    svgPath: '/logos/postgres.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['pg', 'postgres'],
+  },
+  mongodb: {
+    key: 'mongodb',
+    label: 'MongoDB',
+    color: '#47A248',
+    textBgColor: '#15803D',
+    svgPath: '/logos/mongodb.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['mongodb', 'mongoose'],
+  },
+  redis: {
+    key: 'redis',
+    label: 'Redis',
+    color: '#DC382D',
+    textBgColor: '#991B1B',
+    svgPath: '/logos/redis.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['redis', 'ioredis'],
+  },
+  sqlite: {
+    key: 'sqlite',
+    label: 'SQLite',
+    color: '#003B57',
+    textBgColor: '#075985',
+    svgPath: '/logos/sqlite.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['sqlite3', 'better-sqlite3'],
+    fileExtensions: ['sqlite', 'db'],
+  },
+  supabase: {
+    key: 'supabase',
+    label: 'Supabase',
+    color: '#3ECF8E',
+    textBgColor: '#047857',
+    svgPath: '/logos/supabase.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@supabase/supabase-js'],
+    fileNames: ['supabase/config.toml'],
+    folderNames: ['supabase'],
+  },
+
+  // State Management
+  redux: {
+    key: 'redux',
+    label: 'Redux',
+    color: '#764ABC',
+    textBgColor: '#5B21B6',
+    svgPath: '/logos/redux.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    packages: ['redux', '@reduxjs/toolkit', 'react-redux'],
+  },
+  tanstack: {
+    key: 'tanstack',
+    label: 'TanStack Query',
+    color: '#FF4154',
+    textBgColor: '#BE123C',
+    svgPath: '/logos/tanstack.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@tanstack/react-query', '@tanstack/react-table'],
+  },
+
+  // DevOps & Cloud
+  docker: {
+    key: 'docker',
+    label: 'Docker',
+    color: '#2496ED',
+    textBgColor: '#0369A1',
+    svgPath: '/logos/docker.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['Dockerfile', 'docker-compose.yml', 'docker-compose.yaml', '.dockerignore'],
+  },
+  github: {
+    key: 'github',
+    label: 'GitHub',
+    color: '#FFFFFF',
+    textBgColor: '#18181B',
+    svgPath: '/logos/github.svg',
+    variant: 'sandwich',
+    scale: 0.8,
+    folderNames: ['.github'],
+    fileNames: ['.gitignore', '.gitattributes'],
+  },
+  vercel: {
+    key: 'vercel',
+    label: 'Vercel',
+    color: '#FFFFFF',
+    textBgColor: '#18181B',
+    svgPath: '/logos/vercel.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['vercel.json'],
+  },
+  netlify: {
+    key: 'netlify',
+    label: 'Netlify',
+    color: '#00C7B7',
+    textBgColor: '#0F766E',
+    svgPath: '/logos/netlify.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['netlify.toml'],
+  },
+
+  // Other Languages & Formats
+  python: {
+    key: 'python',
+    label: 'Python',
+    color: '#3776AB',
+    textBgColor: '#1E3A8A',
+    svgPath: '/logos/python.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['py', 'pyw', 'ipynb'],
+    fileNames: ['requirements.txt', 'pyproject.toml', 'Pipfile'],
+  },
+  rust: {
+    key: 'rust',
+    label: 'Rust',
+    color: '#CE412B',
+    textBgColor: '#991B1B',
+    svgPath: '/logos/rust.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileExtensions: ['rs'],
+    fileNames: ['Cargo.toml', 'Cargo.lock'],
+  },
+  go: {
+    key: 'go',
+    label: 'Go',
+    color: '#00ADD8',
+    textBgColor: '#0369A1',
+    svgPath: '/logos/go.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['go'],
+    fileNames: ['go.mod', 'go.sum'],
+  },
+  markdown: {
+    key: 'markdown',
+    label: 'Markdown',
+    color: '#083FA1',
+    textBgColor: '#1E40AF',
+    svgPath: '/logos/markdown.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileExtensions: ['md', 'mdx'],
+  },
+  html: {
+    key: 'html',
+    label: 'HTML5',
+    color: '#E34F26',
+    textBgColor: '#C2410C',
+    svgPath: '/logos/html.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileExtensions: ['html', 'htm'],
+  },
+  yaml: {
+    key: 'yaml',
+    label: 'YAML',
+    color: '#CB171E',
+    textBgColor: '#991B1B',
+    svgPath: '/logos/yaml.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['yaml', 'yml'],
+  },
+  three: {
+    key: 'three',
+    label: 'Three.js',
+    color: '#049EF4',
+    textBgColor: '#1B6CA8',
+    svgPath: '/logos/threejs.svg',
+    variant: 'cross',
+    scale: 0.8,
+    packages: ['three', '@types/three', '@react-three/fiber', '@react-three/drei'],
+  },
+};
+
+// Index maps for high-performance O(1) matching
+const PACKAGE_MAP = new Map<string, TechDefinition>();
+const FILE_MAP = new Map<string, TechDefinition>();
+const EXTENSION_MAP = new Map<string, TechDefinition>();
+const FOLDER_MAP = new Map<string, TechDefinition>();
+
+for (const tech of Object.values(TECH_CATALOG)) {
+  if (tech.packages) {
+    for (const pkg of tech.packages) {
+      PACKAGE_MAP.set(pkg.toLowerCase(), tech);
+    }
+  }
+  if (tech.fileNames) {
+    for (const file of tech.fileNames) {
+      FILE_MAP.set(file.toLowerCase(), tech);
+    }
+  }
+  if (tech.fileExtensions) {
+    for (const ext of tech.fileExtensions) {
+      EXTENSION_MAP.set(ext.toLowerCase(), tech);
+    }
+  }
+  if (tech.folderNames) {
+    for (const folder of tech.folderNames) {
+      FOLDER_MAP.set(folder.toLowerCase(), tech);
+    }
+  }
+}
+
+/**
+ * Match a technology definition by its unique key.
+ */
+export function getTechByKey(key: string): TechDefinition | undefined {
+  return TECH_CATALOG[key];
+}
+
+/**
+ * Match a technology for an npm package dependency name.
+ */
+export function findTechForPackage(packageName: string): TechDefinition | undefined {
+  const lower = packageName.toLowerCase();
+  const direct = PACKAGE_MAP.get(lower);
+  if (direct) return direct;
+
+  // Prefix / scope matching (e.g. '@trpc/server' -> 'trpc')
+  for (const [key, tech] of Object.entries(TECH_CATALOG)) {
+    if (lower.startsWith(`@${key}/`) || lower.startsWith(`${key}-`) || lower.includes(`/${key}`)) {
+      return tech;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Match a technology for a filename (config file, source file, etc.).
+ */
+export function findTechForFile(filename: string): TechDefinition | undefined {
+  const clean = filename.startsWith('.') ? filename.slice(1) : filename;
+  const lower = filename.toLowerCase();
+  const lowerClean = clean.toLowerCase();
+
+  // 1. Exact filename match (e.g. 'vite.config.ts', 'dockerfile')
+  const direct = FILE_MAP.get(lower) ?? FILE_MAP.get(lowerClean);
+  if (direct) return direct;
+
+  // 2. Pattern prefix matching (e.g. 'vite.config.*' -> vite, 'tailwind.config.*' -> tailwind)
+  const tokens = lowerClean.split(/[-_.]/);
+  const firstToken = tokens[0] ?? '';
+  if (firstToken && TECH_CATALOG[firstToken]) {
+    return TECH_CATALOG[firstToken];
+  }
+
+  // 3. Extension matching
+  const ext = lower.split('.').pop();
+  if (ext && EXTENSION_MAP.has(ext)) {
+    return EXTENSION_MAP.get(ext);
+  }
+
+  return undefined;
+}
+
+/**
+ * Match a technology for a directory path and its files.
+ */
+export function findTechForFolder(folderPath: string, files: string[] = []): TechDefinition | undefined {
+  const parts = folderPath.split('/').filter(Boolean);
+  const basename = (parts[parts.length - 1] ?? '').toLowerCase();
+
+  const folderTech = FOLDER_MAP.get(basename);
+  if (folderTech) return folderTech;
+
+  // Check files inside the directory
+  if (Array.isArray(files) && files.length > 0) {
+    if (files.some((f) => f.endsWith('.vue'))) return TECH_CATALOG['vue'];
+    if (files.some((f) => f.endsWith('.svelte'))) return TECH_CATALOG['svelte'];
+    if (files.some((f) => f.endsWith('.tsx') || f.endsWith('.jsx'))) return TECH_CATALOG['react'];
+    if (files.some((f) => f.includes('.test.') || f.includes('.spec.'))) return TECH_CATALOG['jest'];
+    if (files.some((f) => f.endsWith('.styled.ts') || f.endsWith('.styled.tsx') || f.endsWith('.module.css'))) {
+      return TECH_CATALOG['styled'];
+    }
+    if (files.some((f) => f.endsWith('.ts') || f.endsWith('.d.ts'))) return TECH_CATALOG['typescript'];
+    if (files.some((f) => f.endsWith('.js') || f.endsWith('.mjs') || f.endsWith('.cjs'))) {
+      return TECH_CATALOG['javascript'];
+    }
+  }
+
+  return undefined;
+}
