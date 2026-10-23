@@ -25,6 +25,7 @@ interface ForceLayoutConfig {
   damping?: number;
   centerForce?: number;
   yCenterForce?: number;
+  sproutStrength?: number;
   activeIds?: Set<string> | null;
 }
 
@@ -56,6 +57,7 @@ export function useForceLayout(
     damping = 0.92,
     centerForce = 0.02,
     yCenterForce = 0.15,
+    sproutStrength = 1.6,
     activeIds: activeIdsProp = null,
   } = config;
 
@@ -170,7 +172,7 @@ export function useForceLayout(
                 const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
                 dir.set(Math.cos(angle), Math.sin(angle * 3), Math.sin(angle));
               }
-              dir.normalize().multiplyScalar(1.5);
+              dir.normalize().multiplyScalar(sproutStrength);
               vel.copy(dir);
             }
           }
