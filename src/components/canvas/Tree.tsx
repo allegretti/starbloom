@@ -147,6 +147,8 @@ export const highlightedCylinderGeometry = new THREE.CylinderGeometry(0.055, 0.0
 export const defaultLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
 export const addedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.75 });
 export const modifiedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.75 });
+export const spotlightLinkMaterial = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.95 });
+export const dimmedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1 });
 
 export function DynamicConnectionLine({
   sourceId,
@@ -159,7 +161,7 @@ export function DynamicConnectionLine({
   targetId: string;
   positions: Map<string, THREE.Vector3>;
   isFrozen: () => boolean;
-  diffState?: 'added' | 'modified' | 'default';
+  diffState?: 'added' | 'modified' | 'spotlight' | 'dimmed' | 'default';
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const syncedRef = useRef(false);
@@ -183,9 +185,21 @@ export function DynamicConnectionLine({
     syncedRef.current = true;
   });
 
-  const geometry = diffState !== 'default' ? highlightedCylinderGeometry : defaultCylinderGeometry;
+  const geometry =
+    diffState === 'added' || diffState === 'modified' || diffState === 'spotlight'
+      ? highlightedCylinderGeometry
+      : defaultCylinderGeometry;
+
   const material =
-    diffState === 'added' ? addedLinkMaterial : diffState === 'modified' ? modifiedLinkMaterial : defaultLinkMaterial;
+    diffState === 'added'
+      ? addedLinkMaterial
+      : diffState === 'modified'
+      ? modifiedLinkMaterial
+      : diffState === 'spotlight'
+      ? spotlightLinkMaterial
+      : diffState === 'dimmed'
+      ? dimmedLinkMaterial
+      : defaultLinkMaterial;
 
   return <mesh ref={meshRef} geometry={geometry} material={material} />;
 }
@@ -849,6 +863,21 @@ export default function Tree({
     return map;
   }, [rawLayoutData]);
 
+  // Direct neighbors (parent and children) for 3D spotlight highlighting
+  const selectedNeighborIds = useMemo(() => {
+    if (!selectedId) return EMPTY_IDS;
+    const neighbors: string[] = [];
+    for (let i = 0; i < links.length; i++) {
+      const l = links[i]!;
+      if (l.source === selectedId) {
+        neighbors.push(l.target);
+      } else if (l.target === selectedId) {
+        neighbors.push(l.source);
+      }
+    }
+    return neighbors;
+  }, [selectedId, links]);
+
   const { rotated, zoomed, moved } = useInteractions();
   const userInteractedRef = useRef(false);
   const isFittingRef = useRef(false);
@@ -1507,7 +1536,18 @@ export default function Tree({
         visibleLinks.map((link) => {
           const isAddedLink = addedSet.has(link.target);
           const isModifiedLink = modifiedSet.has(link.target);
-          const diffState = isAddedLink ? 'added' : isModifiedLink ? 'modified' : 'default';
+          const isSpotlightLink = selectedId ? link.source === selectedId || link.target === selectedId : false;
+          const isDimmed = selectedId ? !isSpotlightLink : false;
+
+          const diffState = isSpotlightLink
+            ? 'spotlight'
+            : isDimmed
+            ? 'dimmed'
+            : isAddedLink
+            ? 'added'
+            : isModifiedLink
+            ? 'modified'
+            : 'default';
 
           return (
             <DynamicConnectionLine
@@ -1597,14 +1637,37 @@ export default function Tree({
       )}
 
       {selectedId && positions.has(selectedId) && settings.showDiffHalos && (
-        <DiffHalos
-          ids={[selectedId]}
-          color={settings.accentColor}
-          positions={positions}
-          scales={nodeScales}
-          isFrozen={isFrozen}
-          pulse
-        />
+        <>
+          <DiffHalos
+            ids={[selectedId]}
+            color={settings.accentColor}
+            positions={positions}
+            scales={nodeScales}
+            isFrozen={isFrozen}
+            pulse
+          />
+          {selectedNeighborIds.length > 0 && (
+            <DiffHalos
+              ids={selectedNeighborIds}
+              color='#38bdf8'
+              positions={positions}
+              scales={nodeScales}
+              isFrozen={isFrozen}
+              pulse={false}
+            />
+          )}
+          <pointLight
+            position={[
+              positions.get(selectedId)!.x,
+              positions.get(selectedId)!.y + 3.5,
+              positions.get(selectedId)!.z + 2.5,
+            ]}
+            color='#38bdf8'
+            intensity={1.5}
+            distance={24}
+            decay={2}
+          />
+        </>
       )}
 
       <AuditHalos
