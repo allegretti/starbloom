@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect, ControlStatus } from './AppHeader.style';
+import { GitBranchIcon } from './NavIcons';
 import type { BranchLists } from '../../../server/git.mjs';
 
 interface BranchSelectorProps {
@@ -46,7 +47,10 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
 
   return (
     <ControlGroup>
-      <ControlLabel htmlFor='branch-select'>Branch</ControlLabel>
+      <ControlLabel htmlFor='branch-select'>
+        <GitBranchIcon size={12} />
+        Branch
+      </ControlLabel>
       <ControlSelect id='branch-select' value={ref} onChange={handleChange}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>

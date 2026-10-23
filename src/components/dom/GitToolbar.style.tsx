@@ -2,30 +2,47 @@ import styled from 'styled-components';
 
 export const ToolbarBar = styled.div`
   position: fixed;
-  top: 56px;
+  top: 54px;
   left: 0;
   right: 0;
-  height: 44px;
+  height: 42px;
   z-index: 90;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0 1rem;
-  background-color: rgba(18, 18, 22, 0.78);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
   pointer-events: none;
 `;
 
 export const ToolbarLeft = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   pointer-events: auto;
   overflow-x: auto;
   scrollbar-width: none;
+  background: rgba(13, 17, 28, 0.82);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  padding: 3px 8px;
+  box-shadow:
+    0 4px 20px -2px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 6px 24px -2px rgba(0, 0, 0, 0.55),
+      0 0 12px rgba(56, 189, 248, 0.1);
+  }
+
   &::-webkit-scrollbar {
     display: none;
   }
@@ -37,6 +54,22 @@ export const ToolbarRight = styled.div`
   gap: 0.5rem;
   pointer-events: auto;
   flex-shrink: 0;
+  background: rgba(13, 17, 28, 0.82);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  padding: 3px;
+  box-shadow:
+    0 4px 20px -2px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+  }
 `;
 
 export const ToolbarDivider = styled.span`

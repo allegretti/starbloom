@@ -10,17 +10,18 @@ export const HeaderBar = styled.header`
   top: 0;
   left: 0;
   right: 0;
-  height: 56px;
+  height: 50px;
   z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0 1rem;
-  background-color: rgb(24 24 27 / 0.72);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  padding: 0 1.25rem;
+  background-color: rgba(10, 14, 23, 0.82);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
   /* Orbit drags must keep working over the empty parts of the bar. */
   pointer-events: none;
 `;
@@ -28,10 +29,11 @@ export const HeaderBar = styled.header`
 export const Brand = styled.a`
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   color: rgb(250 250 250);
   pointer-events: auto;
   border-radius: 6px;
+  text-decoration: none;
 
   &:focus-visible {
     outline: 2px solid #34d399;
@@ -41,9 +43,12 @@ export const Brand = styled.a`
 
 export const BrandName = styled.span`
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 
   @media (max-width: 420px) {
     display: none;
@@ -65,6 +70,7 @@ export const NavContainer = styled.nav`
   border-radius: 9999px;
   background-color: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
   pointer-events: auto;
 
   @media (max-width: 520px) {
@@ -77,7 +83,7 @@ export const NavItem = styled.a<{ $active?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 4px 12px;
   border-radius: 9999px;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -126,15 +132,15 @@ export const SearchTriggerButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 4px 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
+  border-radius: 8px;
   color: #cbd5e1;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
 
   svg {
@@ -145,10 +151,10 @@ export const SearchTriggerButton = styled.button`
   kbd {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.65rem;
-    padding: 1px 4px;
+    padding: 1px 5px;
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 3px;
+    border-radius: 4px;
     color: #94a3b8;
   }
 
@@ -156,7 +162,7 @@ export const SearchTriggerButton = styled.button`
     background: rgba(56, 189, 248, 0.12);
     border-color: rgba(56, 189, 248, 0.35);
     color: #ffffff;
-    box-shadow: 0 0 10px rgba(56, 189, 248, 0.15);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
 
     kbd {
       color: #38bdf8;
@@ -175,12 +181,14 @@ export const SearchTriggerButton = styled.button`
 
 export const VersionBadge = styled.span`
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.4);
-  padding: 2px 6px;
-  border-radius: 4px;
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #38bdf8;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background-color: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  letter-spacing: 0.02em;
 
   @media (max-width: 680px) {
     display: none;
@@ -188,58 +196,84 @@ export const VersionBadge = styled.span`
 `;
 
 export const ControlGroup = styled.div`
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  padding: 2px 7px;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  &:focus-within {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 1px #38bdf8, 0 0 10px rgba(56, 189, 248, 0.15);
+  }
 `;
 
 export const ControlLabel = styled.label`
-  color: rgb(161 161 170);
-  font-size: 0.6875rem;
+  color: #94a3b8;
+  font-size: 0.65rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  user-select: none;
 `;
 
 export const ControlSelect = styled.select`
-  max-width: 12rem;
-  padding: 0.25rem 0.5rem;
+  max-width: 13rem;
+  padding: 2px 4px;
   font-size: 0.75rem;
-  color: rgb(250 250 250);
-  background-color: rgb(255 255 255 / 0.08);
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 500;
+  color: #f8fafc;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  outline: none;
 
   &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 1px;
+    outline: none;
   }
 
   option {
-    color: #18181b;
+    background-color: #0f172a;
+    color: #f8fafc;
   }
 `;
 
 export const ControlStatus = styled.span`
   font-size: 0.6875rem;
-  color: rgb(161 161 170);
+  color: #f87171;
+  font-weight: 500;
 `;
 
 export const RemoteLink = styled.a`
-  max-width: 18rem;
+  max-width: 16rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.75rem;
-  color: rgb(212 212 216);
+  font-size: 0.74rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #cbd5e1;
   text-decoration: none;
-  border-bottom: 1px dotted rgb(255 255 255 / 0.25);
+  transition: color 0.15s ease;
 
   &:hover {
-    color: rgb(250 250 250);
+    color: #ffffff;
+    text-decoration: underline;
   }
 
   &:focus-visible {
-    outline: 2px solid #34d399;
+    outline: 2px solid #38bdf8;
     outline-offset: 2px;
   }
 
@@ -253,12 +287,13 @@ export const RemoteLink = styled.a`
 `;
 
 export const RemoteLabel = styled.span`
-  max-width: 18rem;
+  max-width: 16rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.75rem;
-  color: rgb(212 212 216);
+  font-size: 0.74rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #cbd5e1;
 
   @media (max-width: 1100px) {
     max-width: 9rem;
@@ -271,31 +306,45 @@ export const RemoteLabel = styled.span`
 
 export const AheadBehind = styled.span`
   font-size: 0.6875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
-  color: rgb(161 161 170);
+  font-weight: 600;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.22);
+  padding: 1px 5px;
+  border-radius: 4px;
   white-space: nowrap;
 `;
 
 export const FetchButton = styled.button`
-  padding: 0.25rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
   font-size: 0.6875rem;
-  color: rgb(250 250 250);
-  background-color: rgb(255 255 255 / 0.08);
-  border: 1px solid rgb(255 255 255 / 0.16);
+  font-weight: 600;
+  color: #f1f5f9;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
   cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover:not(:disabled) {
-    background-color: rgb(255 255 255 / 0.16);
+    background-color: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.4);
+    color: #ffffff;
+    transform: translateY(-0.5px);
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.65;
     cursor: progress;
   }
 
   &:focus-visible {
-    outline: 2px solid #34d399;
+    outline: 2px solid #38bdf8;
     outline-offset: 1px;
   }
 `;
