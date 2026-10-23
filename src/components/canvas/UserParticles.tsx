@@ -209,14 +209,7 @@ function UserAuthorEntity({ slot, targetNodeIds, positions }: UserAuthorEntityPr
         {/* @ts-ignore */}
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
           {/* @ts-ignore */}
-          <Text
-            position={[0, 0.75, 0]}
-            fontSize={0.32}
-            color='#ffffff'
-            outlineWidth={0.04}
-            outlineColor='#0f172a'
-            font='/fonts/Inter-Bold.woff'
-          >
+          <Text position={[0, 0.75, 0]} fontSize={0.32} color='#ffffff' outlineWidth={0.04} outlineColor='#0f172a'>
             {slot.initials}
           </Text>
         </Billboard>
