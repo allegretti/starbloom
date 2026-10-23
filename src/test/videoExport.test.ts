@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasFfmpeg, getFfmpegPath } from '../../server/ffmpegWrapper.mjs';
-import {
-  createExportJob,
-  getExportJob,
-  processVideoUpload,
-  getJobOutputPath,
-} from '../../server/videoExport.mjs';
+import { createExportJob, getExportJob, processVideoUpload, getJobOutputPath } from '../../server/videoExport.mjs';
 
 describe('ffmpegWrapper', () => {
   it('detects ffmpeg on the machine', async () => {
