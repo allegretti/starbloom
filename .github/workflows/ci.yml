@@ -54,6 +54,9 @@ jobs:
       - name: Verify Git Remote Plumbing
         run: yarn verify:git
 
+      - name: Verify Secrets & Security
+        run: yarn verify:security
+
       - name: Next.js Production Build
         run: yarn build
 
