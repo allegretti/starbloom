@@ -5,10 +5,11 @@ import { ReactNode } from 'react';
 import * as THREE from 'three';
 
 import Camera from './Camera';
+import Camera2D from './Camera2D';
 import ScreenshotCapture from './ScreenshotCapture';
+import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
-import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 
 export interface ThemeVisualConfig {
@@ -230,7 +231,7 @@ export default function Scene({ children, ...props }: SceneProps) {
     hasPrevRef.current = true;
   };
 
-  const currentTheme = THEME_CONFIGS[settings.themePreset] ?? THEME_CONFIGS['deep-space'];
+  const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
 
   // Sincroniza variável CSS global com a cor de fundo do tema
   useEffect(() => {
@@ -257,7 +258,11 @@ export default function Scene({ children, ...props }: SceneProps) {
     >
       <ScreenshotCapture />
       <color attach='background' args={[currentTheme.bg]} />
-      <Camera {...props} fov={settings.cameraFov} />
+      {settings.viewMode === '2d' ? (
+        <Camera2D position={[0, 0, 20]} zoom={20} minZoom={5} maxZoom={100} />
+      ) : (
+        <Camera fov={settings.cameraFov} />
+      )}
       <directionalLight
         color={currentTheme.dirLight}
         intensity={currentTheme.dirLightIntensity}
