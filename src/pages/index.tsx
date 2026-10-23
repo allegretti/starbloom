@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
 import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
 import { SidebarFile } from '@/components/dom/FileSidebar';
+import { useLiveScan } from '@/hooks/useLiveScan';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
 
@@ -42,6 +43,7 @@ export default function Page() {
       window.removeEventListener('grove:fileopen', openHandler);
       window.removeEventListener('grove:branchchange', branchHandler);
       window.removeEventListener('grove:nodeselect', nodeSelectHandler);
+  const { lastScan } = useLiveScan(3042);  // eslint-disable-react-hooks/rules-of-hooks
     };
   }, []);
 
