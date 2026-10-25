@@ -42,7 +42,7 @@ import {
   ColorSwatches,
 } from '@/components/dom/Settings/SettingsControls';
 
-type TabKey = 'theme' | 'icons' | 'physics' | 'timing' | 'quality' | 'presets';
+type TabKey = 'theme' | 'camera' | 'icons' | 'labels' | 'mesh' | 'physics' | 'timing' | 'presets';
 
 const PresetGrid = styled.div`
   display: grid;
@@ -286,7 +286,7 @@ export default function SettingsPage() {
                 Reset Defaults
               </ActionButton>
               <Link href='/' passHref legacyBehavior>
-                <ActionLink>Return to Explore →</ActionLink>
+                <ActionLink>Return to Project →</ActionLink>
               </Link>
             </HeaderActions>
           </SettingsHeader>
@@ -304,12 +304,39 @@ export default function SettingsPage() {
               </TabButton>
               <TabButton
                 type='button'
+                $active={activeTab === 'camera'}
+                onClick={() => setActiveTab('camera')}
+                title='Camera & View'
+              >
+                <span className='tab-icon'>🎥</span>
+                <span>Camera & View</span>
+              </TabButton>
+              <TabButton
+                type='button'
                 $active={activeTab === 'icons'}
                 onClick={() => setActiveTab('icons')}
-                title='Icons & 3D Models'
+                title='Icons & 3D Atoms'
               >
                 <span className='tab-icon'>💎</span>
-                <span>Icons & 3D Models</span>
+                <span>3D Icons & Atoms</span>
+              </TabButton>
+              <TabButton
+                type='button'
+                $active={activeTab === 'labels'}
+                onClick={() => setActiveTab('labels')}
+                title='Labels & Badges'
+              >
+                <span className='tab-icon'>🏷️</span>
+                <span>Labels & Badges</span>
+              </TabButton>
+              <TabButton
+                type='button'
+                $active={activeTab === 'mesh'}
+                onClick={() => setActiveTab('mesh')}
+                title='Architecture & Mesh'
+              >
+                <span className='tab-icon'>🕸️</span>
+                <span>Architecture & Mesh</span>
               </TabButton>
               <TabButton
                 type='button'
@@ -324,19 +351,10 @@ export default function SettingsPage() {
                 type='button'
                 $active={activeTab === 'timing'}
                 onClick={() => setActiveTab('timing')}
-                title='Timing & Delays'
+                title='Diff & Animation'
               >
                 <span className='tab-icon'>⏱️</span>
-                <span>Timing & Delays</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'quality'}
-                onClick={() => setActiveTab('quality')}
-                title='Visualization & Render Quality'
-              >
-                <span className='tab-icon'>👁️</span>
-                <span>Visualization</span>
+                <span>Diff & Animation</span>
               </TabButton>
               <TabButton
                 type='button'
@@ -372,24 +390,6 @@ export default function SettingsPage() {
                           ]}
                           value={settings.themePreset}
                           onChange={(val) => updateSetting('themePreset', val)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>View Mode</label>
-                        <span className='desc'>3D Perspective (default) | 2D Orthographic | Isometric</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <SegmentedControl<ViewMode>
-                          options={[
-                            { label: '3D', value: '3d' },
-                            { label: '2D', value: '2d' },
-                            { label: 'ISO', value: 'isometric' },
-                          ]}
-                          value={settings.viewMode}
-                          onChange={(val) => updateSetting('viewMode', val)}
                         />
                       </ControlWrapper>
                     </SettingRow>
@@ -464,6 +464,70 @@ export default function SettingsPage() {
                 </>
               )}
 
+              {activeTab === 'camera' && (
+                <>
+                  <SectionHeader>
+                    <h2>Camera & View Projection</h2>
+                    <p>Configure perspective projection, field of view, and cinematic flight durations.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>View Mode</label>
+                        <span className='desc'>3D Perspective (default) | 2D Orthographic | Isometric</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<ViewMode>
+                          options={[
+                            { label: '3D', value: '3d' },
+                            { label: '2D', value: '2d' },
+                            { label: 'ISO', value: 'isometric' },
+                          ]}
+                          value={settings.viewMode}
+                          onChange={(val) => updateSetting('viewMode', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Camera Field of View (FOV)</label>
+                        <span className='desc'>Vertical field of view angle for 3D perspective projection</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={30}
+                          max={90}
+                          step={5}
+                          value={settings.cameraFov}
+                          unit='°'
+                          ariaLabel='Camera FOV'
+                          onChange={(val) => updateSetting('cameraFov', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Cinematic Orbital Focus Flight</label>
+                        <span className='desc'>Duration of the ease-in-out camera flight when selecting an atom</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SliderControl
+                          min={0.5}
+                          max={4.0}
+                          step={0.1}
+                          value={settings.cinematicFlightDuration}
+                          unit='s'
+                          ariaLabel='Cinematic flight duration'
+                          onChange={(val) => updateSetting('cinematicFlightDuration', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
+
               {activeTab === 'icons' && (
                 <>
                   <SectionHeader>
@@ -523,6 +587,156 @@ export default function SettingsPage() {
                         />
                       </ControlWrapper>
                     </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Harmonic Color Palette</label>
+                        <span className='desc'>
+                          Procedurally distribute harmonic complementary palettes for leaf nodes and modules
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.harmonicPalette}
+                          ariaLabel='Harmonic color palette'
+                          onChange={(checked) => updateSetting('harmonicPalette', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
+
+              {activeTab === 'labels' && (
+                <>
+                  <SectionHeader>
+                    <h2>Labels & Visual Badges</h2>
+                    <p>Control text plate visibility, badge markers, and orbital ring spin.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Label Visibility</label>
+                        <span className='desc'>Control when node text plates and labels are shown</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<LabelMode>
+                          options={[
+                            { label: 'Always Visible', value: 'always' },
+                            { label: 'On Hover', value: 'hover' },
+                            { label: 'Hidden', value: 'hidden' },
+                          ]}
+                          value={settings.labelMode}
+                          onChange={(val) => updateSetting('labelMode', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Atom Badges Mode</label>
+                        <span className='desc'>Display secondary icons or mini indicator tags on node plates</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <SegmentedControl<BadgeMode>
+                          options={[
+                            { label: 'Full Badges', value: 'full' },
+                            { label: 'Simple Dots', value: 'simple' },
+                            { label: 'Hidden', value: 'hidden' },
+                          ]}
+                          value={settings.badgeMode}
+                          onChange={(val) => updateSetting('badgeMode', val)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Rotate Orbital Rings</label>
+                        <span className='desc'>Continuous orbital spin of electron rings around the atom nucleus</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.rotateOrbitals}
+                          ariaLabel='Rotate orbital rings'
+                          onChange={(checked) => updateSetting('rotateOrbitals', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>High-Definition Materials</label>
+                        <span className='desc'>Enable roughness, metallic reflections and specular lighting</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.highQualityMaterials}
+                          ariaLabel='High quality materials'
+                          onChange={(checked) => updateSetting('highQualityMaterials', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+                  </SectionCard>
+                </>
+              )}
+
+              {activeTab === 'mesh' && (
+                <>
+                  <SectionHeader>
+                    <h2>Architecture & Connection Mesh</h2>
+                    <p>Configure dynamic cylinder links and real-time dependency laser arcs.</p>
+                  </SectionHeader>
+                  <SectionCard>
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>3D Connection Lines</label>
+                        <span className='desc'>Render dynamic cylindrical links between connected nodes</span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.showLines}
+                          ariaLabel='Show connection lines'
+                          onChange={(checked) => updateSetting('showLines', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    <SettingRow>
+                      <SettingLabelGroup>
+                        <label>Architecture Mesh (Imports)</label>
+                        <span className='desc'>
+                          Render real-time dependency laser arcs between imported code modules
+                        </span>
+                      </SettingLabelGroup>
+                      <ControlWrapper>
+                        <ToggleSwitch
+                          checked={settings.showArchitectureMesh}
+                          ariaLabel='Show architecture mesh'
+                          onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
+                        />
+                      </ControlWrapper>
+                    </SettingRow>
+
+                    {settings.showArchitectureMesh && (
+                      <SettingRow>
+                        <SettingLabelGroup>
+                          <label>Mesh Glow & Intensity</label>
+                          <span className='desc'>Base luminescence opacity for architectural import curves</span>
+                        </SettingLabelGroup>
+                        <ControlWrapper>
+                          <SliderControl
+                            min={0.05}
+                            max={1.0}
+                            step={0.05}
+                            value={settings.architectureMeshIntensity}
+                            unit=''
+                            ariaLabel='Architecture mesh intensity'
+                            onChange={(val) => updateSetting('architectureMeshIntensity', val)}
+                          />
+                        </ControlWrapper>
+                      </SettingRow>
+                    )}
                   </SectionCard>
                 </>
               )}
@@ -696,28 +910,10 @@ export default function SettingsPage() {
               {activeTab === 'timing' && (
                 <>
                   <SectionHeader>
-                    <h2>Animation Timings & Visual Delays</h2>
-                    <p>Fine-tune transition durations, camera flights, and differential choreography.</p>
+                    <h2>Diff & Replay Animation</h2>
+                    <p>Fine-tune transition durations, stagger intervals, and diff highlight rings.</p>
                   </SectionHeader>
                   <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Cinematic Orbital Focus Flight</label>
-                        <span className='desc'>Duration of the ease-in-out camera flight when selecting an atom</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <SliderControl
-                          min={0.5}
-                          max={4.0}
-                          step={0.1}
-                          value={settings.cinematicFlightDuration}
-                          unit='s'
-                          ariaLabel='Cinematic flight duration'
-                          onChange={(val) => updateSetting('cinematicFlightDuration', val)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
                     <SettingRow>
                       <SettingLabelGroup>
                         <label>Diff Node Transition Time</label>
@@ -778,164 +974,6 @@ export default function SettingsPage() {
                           checked={settings.showDiffHalos}
                           ariaLabel='Show diff halos'
                           onChange={(checked) => updateSetting('showDiffHalos', checked)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
-                </>
-              )}
-
-              {activeTab === 'quality' && (
-                <>
-                  <SectionHeader>
-                    <h2>Visualization & Render Quality</h2>
-                    <p>Toggle labels, badges, orbital rotations, and camera field of view.</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Label Visibility</label>
-                        <span className='desc'>Control when node text plates and labels are shown</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <SegmentedControl<LabelMode>
-                          options={[
-                            { label: 'Always Visible', value: 'always' },
-                            { label: 'On Hover', value: 'hover' },
-                            { label: 'Hidden', value: 'hidden' },
-                          ]}
-                          value={settings.labelMode}
-                          onChange={(val) => updateSetting('labelMode', val)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>3D Connection Lines</label>
-                        <span className='desc'>Render dynamic cylindrical links between connected nodes</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <ToggleSwitch
-                          checked={settings.showLines}
-                          ariaLabel='Show connection lines'
-                          onChange={(checked) => updateSetting('showLines', checked)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Architecture Mesh (Imports)</label>
-                        <span className='desc'>
-                          Render real-time dependency laser arcs between imported code modules
-                        </span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <ToggleSwitch
-                          checked={settings.showArchitectureMesh}
-                          ariaLabel='Show architecture mesh'
-                          onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    {settings.showArchitectureMesh && (
-                      <SettingRow>
-                        <SettingLabelGroup>
-                          <label>Mesh Glow & Intensity</label>
-                          <span className='desc'>Base luminescence opacity for architectural import curves</span>
-                        </SettingLabelGroup>
-                        <ControlWrapper>
-                          <SliderControl
-                            min={0.05}
-                            max={1.0}
-                            step={0.05}
-                            value={settings.architectureMeshIntensity}
-                            unit=''
-                            ariaLabel='Architecture mesh intensity'
-                            onChange={(val) => updateSetting('architectureMeshIntensity', val)}
-                          />
-                        </ControlWrapper>
-                      </SettingRow>
-                    )}
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Atom Badges Mode</label>
-                        <span className='desc'>Display secondary icons or mini indicator tags on node plates</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <SegmentedControl<BadgeMode>
-                          options={[
-                            { label: 'Full Badges', value: 'full' },
-                            { label: 'Simple Dots', value: 'simple' },
-                            { label: 'Hidden', value: 'hidden' },
-                          ]}
-                          value={settings.badgeMode}
-                          onChange={(val) => updateSetting('badgeMode', val)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Rotate Orbital Rings</label>
-                        <span className='desc'>Continuous orbital spin of electron rings around the atom nucleus</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <ToggleSwitch
-                          checked={settings.rotateOrbitals}
-                          ariaLabel='Rotate orbital rings'
-                          onChange={(checked) => updateSetting('rotateOrbitals', checked)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>High-Definition Materials</label>
-                        <span className='desc'>Enable roughness, metallic reflections and specular lighting</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <ToggleSwitch
-                          checked={settings.highQualityMaterials}
-                          ariaLabel='High quality materials'
-                          onChange={(checked) => updateSetting('highQualityMaterials', checked)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Camera Field of View (FOV)</label>
-                        <span className='desc'>Vertical field of view angle for 3D perspective projection</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <SliderControl
-                          min={30}
-                          max={90}
-                          step={5}
-                          value={settings.cameraFov}
-                          unit='°'
-                          ariaLabel='Camera FOV'
-                          onChange={(val) => updateSetting('cameraFov', val)}
-                        />
-                      </ControlWrapper>
-                    </SettingRow>
-
-                    <SettingRow>
-                      <SettingLabelGroup>
-                        <label>Harmonic Color Palette</label>
-                        <span className='desc'>
-                          Procedurally distribute harmonic complementary palettes for leaf nodes and modules
-                        </span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <ToggleSwitch
-                          checked={settings.harmonicPalette}
-                          ariaLabel='Harmonic color palette'
-                          onChange={(checked) => updateSetting('harmonicPalette', checked)}
                         />
                       </ControlWrapper>
                     </SettingRow>

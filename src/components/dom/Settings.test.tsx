@@ -39,21 +39,29 @@ describe('SettingsPage', () => {
   it('navigates between subpages via tabs', () => {
     renderWithProvider();
 
+    // Click Camera tab
+    fireEvent.click(screen.getByText('Camera & View'));
+    expect(screen.getByText('Camera & View Projection')).toBeTruthy();
+
+    // Click Icons tab
+    fireEvent.click(screen.getByText('3D Icons & Atoms'));
+    expect(screen.getByText('3D Tech Icons & Atom Geometry')).toBeTruthy();
+
+    // Click Labels tab
+    fireEvent.click(screen.getByText('Labels & Badges'));
+    expect(screen.getByText('Labels & Visual Badges')).toBeTruthy();
+
+    // Click Architecture & Mesh tab
+    fireEvent.click(screen.getByText('Architecture & Mesh'));
+    expect(screen.getByText('Architecture & Connection Mesh')).toBeTruthy();
+
     // Click Physics tab
     fireEvent.click(screen.getByText('Physics Engine'));
     expect(screen.getByText('Coulomb electrostatic force pushing unrelated nodes apart')).toBeTruthy();
 
-    // Click Icons tab
-    fireEvent.click(screen.getByText('Icons & 3D Models'));
-    expect(screen.getByText('3D Tech Icons & Atom Geometry')).toBeTruthy();
-
     // Click Timing tab
-    fireEvent.click(screen.getByText('Timing & Delays'));
-    expect(screen.getByText('Animation Timings & Visual Delays')).toBeTruthy();
-
-    // Click Visualization tab
-    fireEvent.click(screen.getByText('Visualization'));
-    expect(screen.getByText('Visualization & Render Quality')).toBeTruthy();
+    fireEvent.click(screen.getByText('Diff & Animation'));
+    expect(screen.getByText('Diff & Replay Animation')).toBeTruthy();
 
     // Click Presets tab
     fireEvent.click(screen.getByText('Presets & Backup'));
@@ -70,9 +78,9 @@ describe('SettingsPage', () => {
     expect(screen.getByText('2200★')).toBeTruthy();
   });
 
-  it('updates toggle switches in Quality tab', () => {
+  it('updates toggle switches in Architecture & Mesh tab', () => {
     renderWithProvider();
-    fireEvent.click(screen.getByText('Visualization'));
+    fireEvent.click(screen.getByText('Architecture & Mesh'));
 
     const linesToggle = screen.getByLabelText('Show connection lines');
     expect(linesToggle.getAttribute('aria-checked')).toBe('true');
