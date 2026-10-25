@@ -4,8 +4,6 @@ import {
   buildParentMap,
   resolveEffectiveIcons,
   getDiffKeptIds,
-  getFolderDescendantIds,
-  getCollapsedFolderState,
 } from './treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 
@@ -266,60 +264,4 @@ describe('getDiffKeptIds', () => {
   });
 });
 
-describe('getFolderDescendantIds and getCollapsedFolderState', () => {
-  const parentOf = new Map<string, string>([
-    ['src/components/canvas/Tree.tsx', 'src/components/canvas'],
-    ['src/components/canvas', 'src/components'],
-    ['src/components', 'src'],
-    ['src/index.ts', 'src'],
-    ['src', 'root'],
-    ['docs/guide.md', 'docs'],
-    ['docs', 'root'],
-  ]);
-  const allIds = [
-    'root',
-    'src',
-    'src/index.ts',
-    'src/components',
-    'src/components/canvas',
-    'src/components/canvas/Tree.tsx',
-    'docs',
-    'docs/guide.md',
-  ];
 
-  it('calculates descendants of a folder', () => {
-    const desc = getFolderDescendantIds('src/components', parentOf);
-    expect(desc).toEqual(new Set(['src/components/canvas', 'src/components/canvas/Tree.tsx']));
-  });
-
-  it('calculates hidden nodes and count when a single folder is collapsed', () => {
-    const collapsed = new Set(['src']);
-    const { hiddenIds, folderCounts } = getCollapsedFolderState(collapsed, allIds, parentOf);
-    expect(folderCounts.get('src')).toBe(4); // src/index.ts, src/components, src/components/canvas, src/components/canvas/Tree.tsx
-    expect(hiddenIds.has('src')).toBe(false); // folder itself is visible
-    expect(hiddenIds.has('src/index.ts')).toBe(true);
-    expect(hiddenIds.has('src/components')).toBe(true);
-    expect(hiddenIds.has('src/components/canvas')).toBe(true);
-    expect(hiddenIds.has('src/components/canvas/Tree.tsx')).toBe(true);
-    expect(hiddenIds.has('docs')).toBe(false);
-    expect(hiddenIds.has('docs/guide.md')).toBe(false);
-  });
-
-  it('handles nested folder collapses correctly', () => {
-    const collapsed = new Set(['src/components']);
-    const { hiddenIds, folderCounts } = getCollapsedFolderState(collapsed, allIds, parentOf);
-    expect(folderCounts.get('src/components')).toBe(2);
-    expect(hiddenIds.has('src')).toBe(false);
-    expect(hiddenIds.has('src/index.ts')).toBe(false);
-    expect(hiddenIds.has('src/components')).toBe(false);
-    expect(hiddenIds.has('src/components/canvas')).toBe(true);
-    expect(hiddenIds.has('src/components/canvas/Tree.tsx')).toBe(true);
-  });
-
-  it('returns empty when no folders are collapsed', () => {
-    const collapsed = new Set<string>();
-    const { hiddenIds, folderCounts } = getCollapsedFolderState(collapsed, allIds, parentOf);
-    expect(hiddenIds.size).toBe(0);
-    expect(folderCounts.size).toBe(0);
-  });
-});

@@ -36,6 +36,7 @@ export interface NodeAtomProps {
   onClickHandler: (event?: ThreeEvent<MouseEvent>) => void;
   primaryColor?: string;
   textBgColor?: string;
+  kind?: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
   Icon?: React.FC<IconComponentProps>;
   /** Small secondary icon rendered at the top-right of each label plate */
   BadgeIcon?: React.FC<IconComponentProps>;

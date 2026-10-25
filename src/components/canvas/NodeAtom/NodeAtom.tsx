@@ -38,6 +38,7 @@ export default function NodeAtom({
   entering = false,
   exiting = false,
   selected = false,
+  kind,
   iconStyle,
   collapsed = false,
   collapsedCount,
@@ -326,6 +327,19 @@ export default function NodeAtom({
         <sphereGeometry args={[4, 8, 8]} />
         <meshBasicMaterial />
       </mesh>
+
+      {/* Hit box - azul para agrupadores, ciano para normais */}
+      {kind === 'folder' || kind === 'group' ? (
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[effectiveScale * 12, effectiveScale * 12, effectiveScale * 12]} />
+          <meshBasicMaterial color='#0000ff' transparent opacity={0.25} />
+        </mesh>
+      ) : (
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[effectiveScale * 12, effectiveScale * 12, effectiveScale * 12]} />
+          <meshBasicMaterial color='#34d399' transparent opacity={0.25} />
+        </mesh>
+      )}
 
       {isLabelVisible && (
         <>
