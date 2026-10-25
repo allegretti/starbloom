@@ -157,4 +157,28 @@ describe('NodeAtom', () => {
     expect(passedCount).toBe(15);
     await renderer.unmount();
   });
+
+  it('keeps hitbox opacity at 0 (invisible)', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='pkg' onClickHandler={() => undefined} Icon={Icon} selected={false} />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+
+    const hitboxes = all(renderer.scene.instance, 'hitbox') as THREE.Mesh[];
+    expect(hitboxes.length).toBe(1);
+    const hitbox = hitboxes[0]!;
+    const mat = hitbox.material as THREE.MeshBasicMaterial;
+
+    // Default: opacity 0
+    expect(mat.opacity).toBe(0);
+
+    // Hovered: opacity remains 0
+    await ReactThreeTestRenderer.act(async () => {
+      (hitbox as any).__r3f.handlers.onPointerOver();
+    });
+    expect(mat.opacity).toBe(0);
+
+    await renderer.unmount();
+  });
 });
+
