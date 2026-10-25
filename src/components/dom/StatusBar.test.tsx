@@ -214,7 +214,7 @@ describe('StatusBar', () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
-    render(<StatusBar />);
+    render(<StatusBar pathname='/timeline' />);
 
     const screenshotBtn = screen.getByLabelText('Export 4K Screenshot');
     fireEvent.click(screenshotBtn);
@@ -233,7 +233,7 @@ describe('StatusBar', () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
-    render(<StatusBar />);
+    render(<StatusBar pathname='/timeline' />);
 
     const select = screen.getByLabelText('Screenshot options');
 
@@ -260,7 +260,7 @@ describe('StatusBar', () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
-    render(<StatusBar />);
+    render(<StatusBar pathname='/timeline' />);
 
     fireEvent.keyDown(window, { key: 's' });
     expect(screenshotSpy).toHaveBeenCalledWith(
@@ -273,7 +273,7 @@ describe('StatusBar', () => {
   });
 
   it('displays toast message upon grove:screenshotcompleted event', () => {
-    render(<StatusBar />);
+    render(<StatusBar pathname='/timeline' />);
 
     // Test successful download
     act(() => {
@@ -307,7 +307,7 @@ describe('StatusBar', () => {
   });
 
   it('renders record video button and opens export modal on click', () => {
-    render(<StatusBar />);
+    render(<StatusBar pathname='/timeline' />);
 
     const recordBtn = screen.getByTestId('record-video-button');
     expect(recordBtn).toBeDefined();
@@ -318,7 +318,7 @@ describe('StatusBar', () => {
   });
 
   it('opens video export modal on V key press', () => {
-    render(<StatusBar />);
+    render(<StatusBar pathname='/timeline' />);
 
     expect(screen.queryByTestId('video-export-dialog')).toBeNull();
     fireEvent.keyDown(window, { key: 'v' });
@@ -507,5 +507,30 @@ describe('StatusBar', () => {
       fireEvent.keyDown(window, { key: '2' });
     });
     expect(viewBtn.textContent).toContain('2D');
+  });
+
+  it('renders contextual items depending on the route', () => {
+    // Project page (/)
+    const { unmount: unmountProject } = render(<StatusBar pathname='/' />);
+    expect(screen.getByTestId('architecture-mesh-button')).toBeDefined();
+    expect(screen.getByTestId('radar-minimap-button')).toBeDefined();
+    expect(screen.getByTestId('time-machine-button')).toBeDefined();
+    expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
+    expect(screen.queryByTestId('record-video-button')).toBeNull();
+    unmountProject();
+
+    // Timeline page (/timeline)
+    const { unmount: unmountTimeline } = render(<StatusBar pathname='/timeline' />);
+    expect(screen.getByTestId('record-video-button')).toBeDefined();
+    expect(screen.getByLabelText('Export 4K Screenshot')).toBeDefined();
+    expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
+    expect(screen.queryByTestId('radar-minimap-button')).toBeNull();
+    unmountTimeline();
+
+    // Settings page (/settings)
+    render(<StatusBar pathname='/settings' />);
+    expect(screen.getByText(/Engine & Workspace Settings/i)).toBeDefined();
+    expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
+    expect(screen.queryByTestId('record-video-button')).toBeNull();
   });
 });

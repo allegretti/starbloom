@@ -45,8 +45,22 @@ describe('Minimap', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders radar card with title, controls, canvas and footer', () => {
+  it('opens closed by default and opens on grove:minimaptoggle', () => {
     render(<Minimap />);
+    expect(screen.queryByTestId('minimap-card')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('grove:minimaptoggle', {
+          detail: { open: true },
+        }),
+      );
+    });
+    expect(screen.getByTestId('minimap-card')).toBeDefined();
+  });
+
+  it('renders radar card with title, controls, canvas and footer when open', () => {
+    render(<Minimap initialOpen={true} />);
 
     expect(screen.getByTestId('minimap-container')).toBeDefined();
     expect(screen.getByTestId('minimap-card')).toBeDefined();
@@ -58,7 +72,7 @@ describe('Minimap', () => {
   });
 
   it('updates node count when grove:minimapnodes event is dispatched', () => {
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     act(() => {
       window.dispatchEvent(
@@ -78,7 +92,7 @@ describe('Minimap', () => {
   });
 
   it('collapses into radar pill on minimize button click and expands on pill click', () => {
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     const minimizeBtn = screen.getByTestId('minimap-minimize-button');
     fireEvent.click(minimizeBtn);
@@ -94,7 +108,7 @@ describe('Minimap', () => {
   });
 
   it('closes on close button click and reopens on grove:minimaptoggle', () => {
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     const closeBtn = screen.getByTestId('minimap-close-button');
     fireEvent.click(closeBtn);
@@ -118,7 +132,7 @@ describe('Minimap', () => {
     const panSpy = vi.fn();
     window.addEventListener('grove:camerapan', panSpy);
 
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     const canvas = screen.getByTestId('radar-canvas');
     fireEvent.mouseDown(canvas, { clientX: 200, clientY: 180 });
@@ -136,7 +150,7 @@ describe('Minimap', () => {
     const selectSpy = vi.fn();
     window.addEventListener('grove:selectnode', selectSpy);
 
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     // Populate a node at center
     act(() => {
@@ -163,7 +177,7 @@ describe('Minimap', () => {
   });
 
   it('updates camera vector on grove:cameraupdate without errors', () => {
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     act(() => {
       window.dispatchEvent(
@@ -186,7 +200,7 @@ describe('Minimap', () => {
   });
 
   it('zooms in and out with controls', () => {
-    render(<Minimap />);
+    render(<Minimap initialOpen={true} />);
 
     const zoomInBtn = screen.getByLabelText('Zoom In');
     const zoomOutBtn = screen.getByLabelText('Zoom Out');

@@ -58,6 +58,20 @@ export const StatusLeft = styled.div`
   gap: 0.5rem;
   overflow-x: auto;
   scrollbar-width: none;
+  flex-shrink: 0;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+export const StatusCenter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
   }

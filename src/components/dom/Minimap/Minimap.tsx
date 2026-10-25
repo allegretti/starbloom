@@ -52,8 +52,8 @@ function getNodeColor(kind: string): string {
   }
 }
 
-export function Minimap() {
-  const [isOpen, setIsOpen] = useState(true);
+export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {}) {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [zoom, setZoom] = useState(1.0);
   const [hoveredNode, setHoveredNode] = useState<MinimapNodeData | null>(null);
