@@ -189,11 +189,13 @@ export default function NodeAtom({
     );
   }, [materials, frontPlateMaterial, backPlateMaterial]);
 
-  const handlePointerOver = () => {
+  const handlePointerOver = (e?: ThreeEvent<PointerEvent>) => {
+    e?.stopPropagation?.();
     setHovered(true);
     updateMaterialsOnHover(frontPlateMaterial, backPlateMaterial, materials.hoverStates, materials.defaultStates, true);
   };
-  const handlePointerOut = () => {
+  const handlePointerOut = (e?: ThreeEvent<PointerEvent>) => {
+    e?.stopPropagation?.();
     setHovered(false);
     updateMaterialsOnHover(
       frontPlateMaterial,
@@ -204,6 +206,7 @@ export default function NodeAtom({
     );
   };
   const handleClick = (e?: ThreeEvent<MouseEvent>) => {
+    e?.stopPropagation?.();
     // 1. Ignora cliques com coordenadas dentro da largura do painel de settings
     if (typeof window !== 'undefined') {
       const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
@@ -239,7 +242,6 @@ export default function NodeAtom({
     theme: mergedTheme,
     position: iconPosition,
     scale: effectiveScale,
-    onClick: handleClick,
     hovered,
     diffState,
     selected,
@@ -252,7 +254,6 @@ export default function NodeAtom({
     theme: mergedTheme,
     position: [0, 0, 0] as [number, number, number],
     scale: 1,
-    onClick: handleClick,
     hovered,
     diffState,
     selected,
@@ -323,23 +324,22 @@ export default function NodeAtom({
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
-      <mesh visible={false} onPointerOver={handlePointerOver} onPointerOut={handlePointerOut} onClick={handleClick}>
-        <sphereGeometry args={[4, 8, 8]} />
-        <meshBasicMaterial />
+      {/* Hit box com eventos de mouse integrados */}
+      <mesh
+        name='hitbox'
+        position={[0, 0, 0]}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+        onClick={handleClick}
+      >
+        <boxGeometry args={[effectiveScale * 12, effectiveScale * 12, effectiveScale * 12]} />
+        <meshBasicMaterial
+          color={kind === 'folder' || kind === 'group' ? '#0000ff' : '#34d399'}
+          transparent
+          opacity={0.25}
+          depthWrite={false}
+        />
       </mesh>
-
-      {/* Hit box - azul para agrupadores, ciano para normais */}
-      {kind === 'folder' || kind === 'group' ? (
-        <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[effectiveScale * 12, effectiveScale * 12, effectiveScale * 12]} />
-          <meshBasicMaterial color='#0000ff' transparent opacity={0.25} />
-        </mesh>
-      ) : (
-        <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[effectiveScale * 12, effectiveScale * 12, effectiveScale * 12]} />
-          <meshBasicMaterial color='#34d399' transparent opacity={0.25} />
-        </mesh>
-      )}
 
       {isLabelVisible && (
         <>

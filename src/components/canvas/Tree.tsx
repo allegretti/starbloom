@@ -820,7 +820,11 @@ export default function Tree({
     }
   }, [selectedId, controls, camera]);
 
-  if ((rotated || zoomed || moved) && !isFittingRef.current && focusPhaseRef.current === 'idle') {
+  if (
+    (rotated || zoomed || moved) &&
+    !isFittingRef.current &&
+    (focusPhaseRef.current === 'idle' || focusPhaseRef.current === 'tracking-node')
+  ) {
     userInteractedRef.current = true;
   }
 
@@ -1348,9 +1352,6 @@ export default function Tree({
         const wy = py + pos.y * s;
         const wz = (pos.z ?? 0) * s;
 
-        const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
-        const focalDist = Math.max(5.0, nodeScale * 7.5);
-
         // World-space displacement of the node since last frame
         const shiftX = wx - target.x;
         const shiftY = wy - target.y;
@@ -1365,20 +1366,6 @@ export default function Tree({
         camera.position.x += shiftX;
         camera.position.y += shiftY;
         camera.position.z += shiftZ;
-
-        if (!orthoCam) {
-          // Smoothly adjust camera distance to maintain optimal focal zoom framing
-          scratchDir.subVectors(camera.position, target);
-          const currentDist = scratchDir.length();
-          if (currentDist > 0.001) {
-            scratchDir.normalize();
-            const distDiff = focalDist - currentDist;
-            if (Math.abs(distDiff) > 0.02) {
-              const zoomAdjustment = distDiff * Math.min(1, delta * 8);
-              camera.position.addScaledVector(scratchDir, -zoomAdjustment);
-            }
-          }
-        }
 
         if (typeof controls.update === 'function') {
           setProgrammaticCamera(true);
