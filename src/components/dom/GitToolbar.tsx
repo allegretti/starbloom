@@ -3,8 +3,6 @@ import {
   ToolbarBar,
   ToolbarLeft,
   ToolbarRight,
-  ToolbarDivider,
-  GitLogoAnchor,
   UserMenuWrapper,
   UserChipButton,
   UserChevron,
@@ -17,7 +15,12 @@ import {
   UserDropdownTitle,
   UserDropdownSubtitle,
   UserDropdownDivider,
+  GitPopoverCard,
+  GitPopoverSection,
+  GitSectionLabel,
+  GitSectionContent,
 } from './GitToolbar.style';
+import { GlobalNav } from './AppHeader';
 import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
@@ -116,98 +119,114 @@ export function GitToolbar({
   const repoUrl = status?.remote?.webUrl ?? null;
   const repoLabel = status?.remote?.label ?? null;
   const avatarUrl = username ? `https://github.com/${username}.png` : null;
+  const displayLabel = username ?? repoLabel?.split('/')[1] ?? 'Git';
 
   return (
     <ToolbarBar
       role='toolbar'
-      aria-label='Git repository toolbar'
+      aria-label='Navigation and git repository toolbar'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
       <ToolbarLeft>
-        <GitLogoAnchor
-          href={repoUrl ?? 'https://github.com'}
-          target='_blank'
-          rel='noopener noreferrer'
-          title={repoUrl ? `Repository: ${repoLabel}` : 'GitHub'}
-        >
-          <GithubIcon size={15} />
-        </GitLogoAnchor>
-
-        <ToolbarDivider />
-
-        <BranchSelector branches={branches} offline={offline} />
-        <DiffSelector branches={branches} />
-        <RemoteChip status={status} />
+        <GlobalNav />
       </ToolbarLeft>
 
       <ToolbarRight>
-        {username && (
-          <UserMenuWrapper ref={menuRef}>
-            <UserChipButton
-              type='button'
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-haspopup='menu'
-              aria-expanded={menuOpen}
-              aria-label={`User menu for @${username}`}
-              title={`@${username} (click for repository & profile links)`}
-            >
-              {avatarUrl && !avatarError ? (
-                <UserAvatar src={avatarUrl} alt={username} onError={() => setAvatarError(true)} />
-              ) : (
-                <UserFallbackAvatar>{username[0]?.toUpperCase() ?? 'G'}</UserFallbackAvatar>
-              )}
-              <span>{username}</span>
-              <UserChevron $open={menuOpen}>
-                <ChevronDownIcon size={11} />
-              </UserChevron>
-            </UserChipButton>
-
-            {menuOpen && (
-              <UserDropdown role='menu' aria-label='User and repository links'>
-                {repoUrl && (
-                  <UserDropdownItem
-                    href={repoUrl}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    role='menuitem'
-                    onClick={() => setMenuOpen(false)}
-                    title={`Open repository ${repoLabel ?? ''} on GitHub`}
-                  >
-                    <UserDropdownItemLeft>
-                      <RepoBookIcon size={14} />
-                      <UserDropdownLabel>
-                        <UserDropdownTitle>Repository</UserDropdownTitle>
-                        {repoLabel && <UserDropdownSubtitle>{repoLabel}</UserDropdownSubtitle>}
-                      </UserDropdownLabel>
-                    </UserDropdownItemLeft>
-                    <ExternalLinkIcon size={12} />
-                  </UserDropdownItem>
-                )}
-
-                {repoUrl && <UserDropdownDivider />}
-
-                <UserDropdownItem
-                  href={`https://github.com/${username}`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  role='menuitem'
-                  onClick={() => setMenuOpen(false)}
-                  title={`Open @${username} profile on GitHub`}
-                >
-                  <UserDropdownItemLeft>
-                    <UserIcon size={14} />
-                    <UserDropdownLabel>
-                      <UserDropdownTitle>GitHub Profile</UserDropdownTitle>
-                      <UserDropdownSubtitle>@{username}</UserDropdownSubtitle>
-                    </UserDropdownLabel>
-                  </UserDropdownItemLeft>
-                  <ExternalLinkIcon size={12} />
-                </UserDropdownItem>
-              </UserDropdown>
+        <UserMenuWrapper ref={menuRef}>
+          <UserChipButton
+            type='button'
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-haspopup='menu'
+            aria-expanded={menuOpen}
+            aria-label={username ? `User menu for @${username}` : 'Git repository menu'}
+            title={username ? `@${username} (Git repository & controls)` : 'Git repository & controls'}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', color: '#cbd5e1' }}>
+              <GithubIcon size={14} />
+            </span>
+            {avatarUrl && !avatarError ? (
+              <UserAvatar src={avatarUrl} alt={username ?? 'User'} onError={() => setAvatarError(true)} />
+            ) : (
+              <UserFallbackAvatar>{(username ?? displayLabel)[0]?.toUpperCase() ?? 'G'}</UserFallbackAvatar>
             )}
-          </UserMenuWrapper>
-        )}
+            <span>{displayLabel}</span>
+            <UserChevron $open={menuOpen}>
+              <ChevronDownIcon size={11} />
+            </UserChevron>
+          </UserChipButton>
+
+          {menuOpen && (
+            <GitPopoverCard role='region' aria-label='Git repository controls'>
+              {(repoUrl || username) && (
+                <UserDropdown role='menu' aria-label='User and repository links'>
+                  {repoUrl && (
+                    <UserDropdownItem
+                      href={repoUrl}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      role='menuitem'
+                      onClick={() => setMenuOpen(false)}
+                      title={`Open repository ${repoLabel ?? ''} on GitHub`}
+                    >
+                      <UserDropdownItemLeft>
+                        <RepoBookIcon size={14} />
+                        <UserDropdownLabel>
+                          <UserDropdownTitle>Repository</UserDropdownTitle>
+                          {repoLabel && <UserDropdownSubtitle>{repoLabel}</UserDropdownSubtitle>}
+                        </UserDropdownLabel>
+                      </UserDropdownItemLeft>
+                      <ExternalLinkIcon size={12} />
+                    </UserDropdownItem>
+                  )}
+
+                  {repoUrl && username && <UserDropdownDivider />}
+
+                  {username && (
+                    <UserDropdownItem
+                      href={`https://github.com/${username}`}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      role='menuitem'
+                      onClick={() => setMenuOpen(false)}
+                      title={`Open @${username} profile on GitHub`}
+                    >
+                      <UserDropdownItemLeft>
+                        <UserIcon size={14} />
+                        <UserDropdownLabel>
+                          <UserDropdownTitle>GitHub Profile</UserDropdownTitle>
+                          <UserDropdownSubtitle>@{username}</UserDropdownSubtitle>
+                        </UserDropdownLabel>
+                      </UserDropdownItemLeft>
+                      <ExternalLinkIcon size={12} />
+                    </UserDropdownItem>
+                  )}
+                </UserDropdown>
+              )}
+
+              <GitPopoverSection>
+                <GitSectionLabel>Working Branch</GitSectionLabel>
+                <GitSectionContent>
+                  <BranchSelector branches={branches} offline={offline} />
+                </GitSectionContent>
+              </GitPopoverSection>
+
+              <GitPopoverSection>
+                <GitSectionLabel>Visual Git Diff</GitSectionLabel>
+                <GitSectionContent>
+                  <DiffSelector branches={branches} />
+                </GitSectionContent>
+              </GitPopoverSection>
+
+              <GitPopoverSection>
+                <GitSectionLabel>Remote Upstream</GitSectionLabel>
+                <GitSectionContent>
+                  <RemoteChip status={status} />
+                </GitSectionContent>
+              </GitPopoverSection>
+            </GitPopoverCard>
+          )}
+        </UserMenuWrapper>
       </ToolbarRight>
     </ToolbarBar>
   );

@@ -121,27 +121,61 @@ export const ActivePip = styled.span`
   flex-shrink: 0;
 `;
 
+export const HeaderLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: auto;
+  flex-shrink: 0;
+`;
+
+export const HeaderCenter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  max-width: 560px;
+  pointer-events: auto;
+`;
+
 export const HeaderRight = styled.div`
   display: flex;
   align-items: center;
   gap: 0.75rem;
   pointer-events: auto;
+  flex-shrink: 0;
 `;
 
 export const SearchTriggerButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  padding: 6px 14px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  border-radius: 10px;
   color: #cbd5e1;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
+
+  .search-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+
+    span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 
   svg {
     color: #38bdf8;
@@ -150,19 +184,20 @@ export const SearchTriggerButton = styled.button`
 
   kbd {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.65rem;
-    padding: 1px 5px;
+    font-size: 0.7rem;
+    padding: 2px 6px;
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 4px;
+    border-radius: 5px;
     color: #94a3b8;
+    flex-shrink: 0;
   }
 
   &:hover {
-    background: rgba(56, 189, 248, 0.12);
+    background: rgba(56, 189, 248, 0.1);
     border-color: rgba(56, 189, 248, 0.35);
     color: #ffffff;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.14);
 
     kbd {
       color: #38bdf8;
@@ -171,11 +206,10 @@ export const SearchTriggerButton = styled.button`
   }
 
   @media (max-width: 640px) {
-    span,
-    kbd {
+    max-width: 220px;
+    .search-text-full {
       display: none;
     }
-    padding: 4px;
   }
 `;
 

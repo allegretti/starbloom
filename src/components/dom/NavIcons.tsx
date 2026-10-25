@@ -17,7 +17,7 @@ export function GithubIcon({ size = 16, className }: IconProps) {
   );
 }
 
-export function ExploreIcon({ size = 16, className }: IconProps) {
+export function ProjectIcon({ size = 16, className }: IconProps) {
   return (
     <svg
       width={size}
@@ -35,6 +35,10 @@ export function ExploreIcon({ size = 16, className }: IconProps) {
       <polygon points='16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76' fill='currentColor' fillOpacity='0.25' />
     </svg>
   );
+}
+
+export function ExploreIcon({ size = 16, className }: IconProps) {
+  return <ProjectIcon size={size} className={className} />;
 }
 
 export function TimelineIcon({ size = 16, className }: IconProps) {

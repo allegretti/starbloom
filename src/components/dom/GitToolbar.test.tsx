@@ -21,17 +21,20 @@ describe('GitToolbar', () => {
 
   const branches = { local: ['main', 'feature'], remote: ['origin/main'] };
 
-  it('renders repository toolbar with selectors and user menu chip', () => {
+  it('renders repository toolbar with navigation and user menu chip', () => {
     render(<GitToolbar branches={branches} status={defaultStatus} offline={false} />);
+
+    // Renders navigation tabs
+    expect(screen.getByText('Project')).toBeDefined();
+    expect(screen.getByText('Timeline')).toBeDefined();
+    expect(screen.getByText('Settings')).toBeDefined();
 
     // Renders user handle in chip button
     expect(screen.getByText('allegretti')).toBeDefined();
 
-    // Selectors are mounted
-    expect(screen.getByLabelText('Branch')).toBeDefined();
-    expect(screen.getByLabelText('Diff')).toBeDefined();
-
-    // Menu is closed initially
+    // Popover is closed initially
+    expect(screen.queryByLabelText('Branch')).toBeNull();
+    expect(screen.queryByLabelText('Diff')).toBeNull();
     expect(screen.queryByRole('menu')).toBeNull();
   });
 

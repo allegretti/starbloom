@@ -329,3 +329,58 @@ export const RepoLink = styled.a`
     display: none;
   }
 `;
+
+export const GitPopoverCard = styled.div`
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  max-width: calc(100vw - 2rem);
+  background-color: rgba(13, 17, 28, 0.96);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow:
+    0 16px 40px -4px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 0 20px rgba(56, 189, 248, 0.08);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: gitFadeInDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes gitFadeInDown {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+`;
+
+export const GitPopoverSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+export const GitSectionLabel = styled.span`
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.45);
+`;
+
+export const GitSectionContent = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
