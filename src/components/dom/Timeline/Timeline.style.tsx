@@ -392,3 +392,164 @@ export const Notice = styled.p<{ $error?: boolean }>`
   font-size: 0.76rem;
   color: ${({ $error }) => ($error ? '#fca5a5' : '#9ca3af')};
 `;
+
+/* ───────────────────────── Timeline Tabs & Authors ───────────────────────── */
+
+export const TabsHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+`;
+
+export const TabButton = styled.button<{ $active: boolean }>`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  color: ${({ $active }) => ($active ? '#ffffff' : 'rgba(255, 255, 255, 0.6)')};
+  background: ${({ $active }) => ($active ? 'rgba(167, 139, 250, 0.22)' : 'transparent')};
+  box-shadow: ${({ $active }) => ($active ? '0 1px 3px rgba(0, 0, 0, 0.35)' : 'none')};
+
+  &:hover {
+    color: #ffffff;
+    background: ${({ $active }) => ($active ? 'rgba(167, 139, 250, 0.28)' : 'rgba(255, 255, 255, 0.06)')};
+  }
+
+  small {
+    font-size: 0.65rem;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+  }
+`;
+
+export const AuthorsList = styled.ol`
+  flex: 1;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+export const AuthorCard = styled.button<{ $selected?: boolean }>`
+  ${focusRing};
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid ${({ $selected }) => ($selected ? 'rgba(167, 139, 250, 0.5)' : 'rgba(255, 255, 255, 0.06)')};
+  background: ${({ $selected }) => ($selected ? 'rgba(167, 139, 250, 0.12)' : 'rgba(255, 255, 255, 0.025)')};
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+`;
+
+export const AuthorTopRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+`;
+
+export const AuthorAvatarCircle = styled.span<{ $bg: string }>`
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: ${({ $bg }) => $bg};
+  color: #0b0f19;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
+`;
+
+export const AuthorInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+`;
+
+export const AuthorName = styled.span`
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f3f4f6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+export const AuthorCountBadge = styled.span`
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: #a78bfa;
+  font-weight: 500;
+`;
+
+export const ContributionBar = styled.div`
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+`;
+
+export const ContributionFill = styled.div<{ $percent: number; $color?: string }>`
+  height: 100%;
+  width: ${({ $percent }) => Math.max(2, Math.min(100, $percent))}%;
+  border-radius: 2px;
+  background: ${({ $color }) => $color || '#34d399'};
+`;
+
+export const ActiveFilterBanner = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: rgba(167, 139, 250, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: 7px;
+  font-size: 0.72rem;
+  color: #ddd6fe;
+
+  button {
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 0.72rem;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+  }
+`;

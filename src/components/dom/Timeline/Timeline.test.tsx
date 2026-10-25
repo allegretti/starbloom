@@ -83,6 +83,45 @@ describe('CommitList', () => {
     fireEvent.click(commitRow);
     expect(onSelect).toHaveBeenCalledWith('2222222222222222222222222222222222222222');
   });
+
+  it('switches between Commits and Authors tabs and toggles author filter', () => {
+    const onSelect = vi.fn();
+    const onFilter = vi.fn();
+    render(
+      <CommitList
+        commits={mockCommits}
+        filteredCommits={mockCommits}
+        activeSha='2222222222222222222222222222222222222222'
+        activeOrderIndex={1}
+        onSelectCommit={onSelect}
+        filter={{ author: null, query: '' }}
+        onFilterChange={onFilter}
+        authors={[
+          { name: 'Alice', count: 2 },
+          { name: 'Bob', count: 1 },
+        ]}
+      />,
+    );
+
+    // Initial state: Commits tab is active
+    expect(screen.getByRole('tab', { name: /commits/i })).toBeDefined();
+    const authorsTab = screen.getByRole('tab', { name: /authors/i });
+    expect(authorsTab).toBeDefined();
+
+    // Switch to Authors tab
+    fireEvent.click(authorsTab);
+
+    // Should see author names and commit counts
+    expect(screen.getByText('Alice')).toBeDefined();
+    expect(screen.getByText('Bob')).toBeDefined();
+    expect(screen.getByText(/2 commits/i)).toBeDefined();
+    expect(screen.getByText(/1 commit/i)).toBeDefined();
+
+    // Click author card to filter
+    const aliceBtn = screen.getByRole('option', { name: /alice/i });
+    fireEvent.click(aliceBtn);
+    expect(onFilter).toHaveBeenCalledWith({ author: 'Alice', query: '' });
+  });
 });
 
 describe('TimelineSlider', () => {
