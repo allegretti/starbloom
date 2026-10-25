@@ -11,6 +11,7 @@ import { AuditHalos } from './AuditHalos';
 import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
 import { useDiffPlayback } from './useDiffPlayback';
+import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import type { AuditReport } from '@/lib/auditTypes';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
@@ -934,11 +935,17 @@ export default function Tree({
       flightStartTarget.current.copy(controls.target as THREE.Vector3);
       flightStartCamPos.current.copy(camera.position);
 
-      scratchDir.subVectors(camera.position, controls.target as THREE.Vector3).normalize();
-      if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.35, 1).normalize();
-      scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
-      scratchDir.normalize();
-      flightDesiredCamDir.current.copy(scratchDir);
+      const isOrtho =
+        'isOrthographicCamera' in camera && Boolean((camera as THREE.OrthographicCamera).isOrthographicCamera);
+      if (isOrtho) {
+        flightDesiredCamDir.current.set(0, 0, 1);
+      } else {
+        scratchDir.subVectors(camera.position, controls.target as THREE.Vector3).normalize();
+        if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.35, 1).normalize();
+        scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
+        scratchDir.normalize();
+        flightDesiredCamDir.current.copy(scratchDir);
+      }
 
       focusProgressRef.current = 0;
       focusPhaseRef.current = 'flying-to-node';
@@ -958,6 +965,13 @@ export default function Tree({
     userInteractedRef.current = true;
   }
 
+  // Automatically fit camera view when switching between 2D and 3D mode
+  useEffect(() => {
+    userInteractedRef.current = false;
+    isFittingRef.current = true;
+    resetInteractions();
+  }, [settings.viewMode, resetInteractions]);
+
   // Handle Fit Camera event dispatched from StatusBar
   useEffect(() => {
     const handleFitCamera = (event?: Event) => {
@@ -965,6 +979,9 @@ export default function Tree({
       // Do not disrupt user's custom viewpoint on Settings preview mount/resize
       if (detail?.preview && userInteractedRef.current) {
         return;
+      }
+      if (selectedId !== null) {
+        handleSelect(null);
       }
       userInteractedRef.current = false;
       isFittingRef.current = true;
@@ -980,7 +997,7 @@ export default function Tree({
       window.removeEventListener('grove:fitcamera', handleFitCamera);
       window.removeEventListener('grove:camerapan', handleCameraPan);
     };
-  }, [resetInteractions]);
+  }, [resetInteractions, selectedId, handleSelect]);
 
   // Handle Diff Isolation, Layer Filter, and Subgraph Focus events
   useEffect(() => {
@@ -1222,13 +1239,15 @@ export default function Tree({
         return;
       }
     }
-    if (!camera || !('isPerspectiveCamera' in camera)) return;
+    if (!camera) return;
     if (!controls || !('target' in controls)) return;
 
-    const vFovRad = (camera.fov * Math.PI) / 180;
-    const tanHalfVFov = Math.tan(vFovRad / 2);
-    const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1.6;
-    const tanHalfHFov = tanHalfVFov * aspect;
+    const isOrtho =
+      'isOrthographicCamera' in camera && Boolean((camera as THREE.OrthographicCamera).isOrthographicCamera);
+    const orthoCam = isOrtho ? (camera as THREE.OrthographicCamera) : null;
+    const perspCam = !isOrtho && 'isPerspectiveCamera' in camera ? (camera as THREE.PerspectiveCamera) : null;
+
+    if (!perspCam && !orthoCam) return;
 
     const activeNodes = revealedIds ? visibleNodes : renderNodes;
     if (activeNodes.length === 0) return;
@@ -1270,34 +1289,62 @@ export default function Tree({
 
     const target = controls.target as THREE.Vector3;
 
-    // Calculate distance required from the center to comfortably fit all nodes,
+    // Calculate distance/zoom required from the center to comfortably fit all nodes,
     // accounting for orbital rings, text label plates, and depth variations.
     const atomPadding = 4.5;
     let maxDistNeeded = 25;
 
-    for (let i = 0; i < activeNodes.length; i++) {
-      const node = activeNodes[i];
-      if (!node) continue;
-      const pos = positions.get(node.id);
-      if (!pos) continue;
+    if (perspCam) {
+      const vFovRad = (perspCam.fov * Math.PI) / 180;
+      const tanHalfVFov = Math.tan(vFovRad / 2);
+      const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1.6;
+      const tanHalfHFov = tanHalfVFov * aspect;
 
-      const wx = pos.x * s;
-      const wy = py + pos.y * s;
-      const wz = (pos.z ?? 0) * s;
+      for (let i = 0; i < activeNodes.length; i++) {
+        const node = activeNodes[i];
+        if (!node) continue;
+        const pos = positions.get(node.id);
+        if (!pos) continue;
 
-      const dx = Math.abs(wx - centerWorldX) + atomPadding;
-      const dy = Math.abs(wy - centerWorldY) + atomPadding;
-      const dz = wz - centerWorldZ;
+        const wx = pos.x * s;
+        const wy = py + pos.y * s;
+        const wz = (pos.z ?? 0) * s;
 
-      const distX = dx / tanHalfHFov + dz;
-      const distY = dy / tanHalfVFov + dz;
+        const dx = Math.abs(wx - centerWorldX) + atomPadding;
+        const dy = Math.abs(wy - centerWorldY) + atomPadding;
+        const dz = wz - centerWorldZ;
 
-      if (distX > maxDistNeeded) maxDistNeeded = distX;
-      if (distY > maxDistNeeded) maxDistNeeded = distY;
+        const distX = dx / tanHalfHFov + dz;
+        const distY = dy / tanHalfVFov + dz;
+
+        if (distX > maxDistNeeded) maxDistNeeded = distX;
+        if (distY > maxDistNeeded) maxDistNeeded = distY;
+      }
     }
 
-    // Add 30% safety margin for comfortable framing and UI breathing room
-    const desiredDistance = Math.min(280, Math.max(25, maxDistNeeded * 1.3));
+    let desiredZoom = 20;
+    if (orthoCam) {
+      const vpWidth =
+        orthoCam.right > orthoCam.left ? orthoCam.right - orthoCam.left : size.width > 0 ? size.width : 1200;
+      const vpHeight =
+        orthoCam.top > orthoCam.bottom ? orthoCam.top - orthoCam.bottom : size.height > 0 ? size.height : 800;
+
+      const contentWidth = maxX - minX + 2 * atomPadding;
+      const contentHeight = maxY - minY + 2 * atomPadding;
+
+      const neededWorldWidth = Math.max(10, contentWidth * 1.35);
+      const neededWorldHeight = Math.max(10, contentHeight * 1.35);
+
+      const zoomX = vpWidth / neededWorldWidth;
+      const zoomY = vpHeight / neededWorldHeight;
+      desiredZoom = Math.max(0.5, Math.min(80, Math.min(zoomX, zoomY)));
+    }
+
+    // Add 30% safety margin for comfortable framing and UI breathing room in 3D,
+    // or map virtual distance for StatusBar in 2D
+    const desiredDistance = orthoCam
+      ? VIRTUAL_ORTHO_CONSTANT / desiredZoom
+      : Math.min(280, Math.max(25, maxDistNeeded * 1.3));
 
     // 1. Cinematic flight directly to selected node (or smoothly follow moving node)
     if (focusPhaseRef.current === 'flying-to-node' && selectedId) {
@@ -1317,9 +1364,13 @@ export default function Tree({
 
         flightEndTarget.current.set(wx, wy, wz);
 
-        const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
-        const focalDist = Math.max(5.0, nodeScale * 7.5);
-        flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(flightDesiredCamDir.current, focalDist);
+        if (orthoCam) {
+          flightEndCamPos.current.set(wx, wy, camera.position.z);
+        } else {
+          const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
+          const focalDist = Math.max(5.0, nodeScale * 7.5);
+          flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(flightDesiredCamDir.current, focalDist);
+        }
 
         target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
         camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
@@ -1359,9 +1410,13 @@ export default function Tree({
       const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
 
       flightEndTarget.current.set(centerWorldX, centerWorldY, centerWorldZ);
-      scratchDir.subVectors(camera.position, flightEndTarget.current).normalize();
-      if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.2, 1).normalize();
-      flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(scratchDir, desiredDistance);
+      if (orthoCam) {
+        flightEndCamPos.current.set(centerWorldX, centerWorldY, camera.position.z);
+      } else {
+        scratchDir.subVectors(camera.position, flightEndTarget.current).normalize();
+        if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.2, 1).normalize();
+        flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(scratchDir, desiredDistance);
+      }
 
       target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
       camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
@@ -1452,15 +1507,17 @@ export default function Tree({
         camera.position.y += shiftY;
         camera.position.z += shiftZ;
 
-        // Smoothly adjust camera distance to maintain optimal focal zoom framing
-        scratchDir.subVectors(camera.position, target);
-        const currentDist = scratchDir.length();
-        if (currentDist > 0.001) {
-          scratchDir.normalize();
-          const distDiff = focalDist - currentDist;
-          if (Math.abs(distDiff) > 0.02) {
-            const zoomAdjustment = distDiff * Math.min(1, delta * 8);
-            camera.position.addScaledVector(scratchDir, -zoomAdjustment);
+        if (!orthoCam) {
+          // Smoothly adjust camera distance to maintain optimal focal zoom framing
+          scratchDir.subVectors(camera.position, target);
+          const currentDist = scratchDir.length();
+          if (currentDist > 0.001) {
+            scratchDir.normalize();
+            const distDiff = focalDist - currentDist;
+            if (Math.abs(distDiff) > 0.02) {
+              const zoomAdjustment = distDiff * Math.min(1, delta * 8);
+              camera.position.addScaledVector(scratchDir, -zoomAdjustment);
+            }
           }
         }
 
@@ -1520,29 +1577,57 @@ export default function Tree({
     camera.position.y += deltaY;
     camera.position.z += deltaZ;
 
-    const currentDistance = camera.position.distanceTo(target);
+    if (orthoCam) {
+      const currentZoom = orthoCam.zoom;
+      const newZoom =
+        isFittingRef.current || desiredZoom < currentZoom - 0.1
+          ? THREE.MathUtils.lerp(currentZoom, desiredZoom, Math.min(1, delta * 3.5))
+          : currentZoom;
 
-    // Smoothly dolly distance towards desiredDistance
-    const newDistance =
-      isFittingRef.current || desiredDistance > currentDistance + 0.05
-        ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0))
-        : currentDistance;
+      if (Math.abs(newZoom - currentZoom) > 0.02) {
+        orthoCam.zoom = newZoom;
+        orthoCam.updateProjectionMatrix();
+        const curDist = VIRTUAL_ORTHO_CONSTANT / newZoom;
+        window.dispatchEvent(
+          new CustomEvent('grove:cameradistance', {
+            detail: { distance: curDist },
+          }),
+        );
+      }
 
-    if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
-      isFittingRef.current = false;
+      if (
+        isFittingRef.current &&
+        Math.abs(desiredZoom - currentZoom) < 0.1 &&
+        Math.abs(target.x - centerWorldX) < 0.1 &&
+        Math.abs(target.y - centerWorldY) < 0.1
+      ) {
+        isFittingRef.current = false;
+      }
+    } else {
+      const currentDistance = camera.position.distanceTo(target);
+
+      // Smoothly dolly distance towards desiredDistance
+      const newDistance =
+        isFittingRef.current || desiredDistance > currentDistance + 0.05
+          ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0))
+          : currentDistance;
+
+      if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
+        isFittingRef.current = false;
+      }
+
+      if (Math.abs(newDistance - currentDistance) > 0.05) {
+        window.dispatchEvent(
+          new CustomEvent('grove:cameradistance', {
+            detail: { distance: newDistance },
+          }),
+        );
+      }
+
+      scratchDir.subVectors(camera.position, target).normalize();
+      if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
+      camera.position.copy(target).addScaledVector(scratchDir, newDistance);
     }
-
-    if (Math.abs(newDistance - currentDistance) > 0.05) {
-      window.dispatchEvent(
-        new CustomEvent('grove:cameradistance', {
-          detail: { distance: newDistance },
-        }),
-      );
-    }
-
-    scratchDir.subVectors(camera.position, target).normalize();
-    if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
-    camera.position.copy(target).addScaledVector(scratchDir, newDistance);
 
     if (typeof controls.update === 'function') {
       setProgrammaticCamera(true);

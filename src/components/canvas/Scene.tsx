@@ -79,6 +79,8 @@ interface SceneProps {
   [key: string]: unknown;
 }
 
+export const VIRTUAL_ORTHO_CONSTANT = 500;
+
 const EPS_ANGLE = 0.001;
 const EPS_DISTANCE = 0.01;
 const scratchDir = new THREE.Vector3();
@@ -103,7 +105,14 @@ function makeSnapshot(): ControlsSnapshot {
 function writeSnapshot(controls: OrbitControlsRef, out: ControlsSnapshot): void {
   out.azimuth = controls.getAzimuthalAngle();
   out.polar = controls.getPolarAngle();
-  out.distance = controls.object.position.distanceTo(controls.target);
+  const cam = controls.object;
+  const isOrtho = 'isOrthographicCamera' in cam && Boolean((cam as THREE.OrthographicCamera).isOrthographicCamera);
+  if (isOrtho) {
+    const ortho = cam as THREE.OrthographicCamera;
+    out.distance = VIRTUAL_ORTHO_CONSTANT / (ortho.zoom > 0 ? ortho.zoom : 20);
+  } else {
+    out.distance = controls.object.position.distanceTo(controls.target);
+  }
   out.target.copy(controls.target);
 }
 
@@ -162,6 +171,49 @@ export default function Scene({ children, ...props }: SceneProps) {
       if (!controls) return;
       const detail = (event as CustomEvent<CameraZoomDetail>).detail;
       if (!detail) return;
+
+      const cam = controls.object;
+      const isOrtho = 'isOrthographicCamera' in cam && Boolean((cam as THREE.OrthographicCamera).isOrthographicCamera);
+
+      if (isOrtho) {
+        const ortho = cam as THREE.OrthographicCamera;
+        const currentZoom = ortho.zoom > 0 ? ortho.zoom : 20;
+        const baseDist = lastFitDistRef.current > 0 ? lastFitDistRef.current : 25;
+        const fitZoom = VIRTUAL_ORTHO_CONSTANT / baseDist;
+
+        if (detail.type === 'step') {
+          const step = detail.value ?? 0;
+          const factor = step > 0 ? 1.22 : 0.82;
+          ortho.zoom = Math.max(0.5, Math.min(200, currentZoom * factor));
+          ortho.updateProjectionMatrix();
+        } else if (detail.type === 'scrub') {
+          const dx = detail.value ?? 0;
+          const factor = 1 + dx * 0.008;
+          ortho.zoom = Math.max(0.5, Math.min(200, currentZoom * factor));
+          ortho.updateProjectionMatrix();
+        } else if (detail.type === 'preset' && detail.value) {
+          const targetPercent = detail.value;
+          ortho.zoom = Math.max(0.5, Math.min(200, fitZoom * (targetPercent / 100)));
+          ortho.updateProjectionMatrix();
+        }
+
+        if (detail.type !== 'fit') {
+          setProgrammaticCamera(true);
+          try {
+            controls.update();
+            const updatedDist = VIRTUAL_ORTHO_CONSTANT / ortho.zoom;
+            window.dispatchEvent(
+              new CustomEvent('grove:cameradistance', {
+                detail: { distance: updatedDist },
+              }),
+            );
+            broadcastCameraUpdate(controls);
+          } finally {
+            setProgrammaticCamera(false);
+          }
+        }
+        return;
+      }
 
       scratchDir.subVectors(controls.object.position, controls.target).normalize();
       if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);

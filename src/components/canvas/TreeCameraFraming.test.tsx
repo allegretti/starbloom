@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { forwardRef } from 'react';
 import Tree from './Tree';
+import Camera2D from './Camera2D';
 import type { TechConfig } from '@/config/techIcons';
 import { InteractionProvider } from '@/context/InteractionContext';
 
@@ -86,6 +87,29 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.advanceFrames(3, 0.016);
 
     expect(renderer.scene).toBeDefined();
+    await renderer.unmount();
+  });
+
+  it('handles 2D orthographic camera framing and fitcamera', async () => {
+    const distSpy = vi.fn();
+    window.addEventListener('grove:cameradistance', distSpy);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <Camera2D />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(5, 0.016);
+
+    // Trigger Fit Screen in 2D
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+    });
+    await renderer.advanceFrames(5, 0.016);
+
+    expect(renderer.scene).toBeDefined();
+    window.removeEventListener('grove:cameradistance', distSpy);
     await renderer.unmount();
   });
 });
