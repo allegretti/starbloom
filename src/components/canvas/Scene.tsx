@@ -287,6 +287,26 @@ export default function Scene({ children, ...props }: SceneProps) {
 
   const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
 
+  const is3D = settings.viewMode === '3d';
+
+  // Sincroniza configuração de controles entre modo 2D e 3D:
+  // No 2D, clique com botão esquerdo arrasta a cena (PAN) em vez de rotação.
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    controls.enableRotate = is3D;
+    controls.screenSpacePanning = true;
+    controls.mouseButtons = {
+      LEFT: is3D ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    };
+    controls.touches = {
+      ONE: is3D ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
+  }, [is3D]);
+
   // Sincroniza variável CSS global com a cor de fundo do tema
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -331,7 +351,17 @@ export default function Scene({ children, ...props }: SceneProps) {
       <OrbitControls
         makeDefault
         ref={controlsRef}
-        enableRotate={settings.viewMode === '3d'}
+        enableRotate={is3D}
+        screenSpacePanning
+        mouseButtons={{
+          LEFT: is3D ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT: THREE.MOUSE.PAN,
+        }}
+        touches={{
+          ONE: is3D ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
+          TWO: THREE.TOUCH.DOLLY_PAN,
+        }}
         onChange={handleOrbitChange}
       />
       {settings.starCount > 0 && (
