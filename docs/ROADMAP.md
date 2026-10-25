@@ -15,7 +15,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ---
 
-### [x] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones (Versão Atual)
+### [x] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones
 
 - [x] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
   - Todo o UI/UX de todas as telas foi revisado e polido para gerar mais valor, ergonomia e intuitividade para os usuários.
@@ -28,6 +28,41 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Chanfro suave e beveling 3D calibrado no pipeline de extrusão (`SvgIcon`).
   - Materiais PBR acetinados com emissão luminescente da marca da tecnologia, backplates sandwich com acabamento de obsidiana metálica reflexiva.
   - Orientação correta das faces traseiras dos nós (rotação $180^\circ$ no eixo Y) e física suave de hover/seleção táctil em 3D.
+
+---
+
+### [x] `v0.2.29` — UI/UX Overhaul & Reorganização Estrutural (Versão Atual)
+
+- [x] **1. Rebranding de Navegação ("Explore" → "Project")**:
+  - Renomeação universal de "Explore" para "Project" na navegação global, links e headers.
+- [x] **2. Header Superior Redesenhado**:
+  - Badge de versão `v0.2.29` posicionado à esquerda do logo e nome do projeto.
+  - Barra de busca Spotlight (`⌘K`) centralizada e ampliada com largura ergonômica (min 280px / max 420px).
+- [x] **3. Menu Horizontal na Barra Secundária**:
+  - Navegação global desceu do topo para a barra horizontal secundária (`GlobalNav` no lugar da antiga git toolbar).
+- [x] **4. Git Combobox Popover**:
+  - Seletor compacto do Git com logo oficial do GitHub, avatar do autor, nome de usuário e chevron.
+  - Popover dropdown elegante contendo BranchSelector, DiffSelector, RemoteChip/Fetch e links do repositório.
+- [x] **5. StatusBar Reorganizada e Contextual por Rota**:
+  - Zoom à direita no footer, alternador 3D/2D à esquerda.
+  - Itens centrais contextuais por página:
+    - **Project (`/`)**: Mesh (<kbd>A</kbd>), Radar (<kbd>M</kbd>), History (<kbd>T</kbd>), Auto-Tour (<kbd>P</kbd>), Audit (<kbd>U</kbd>), Physics Active/Settled.
+    - **Timeline (`/timeline`)**: Screenshot (<kbd>S</kbd>) e Gravação de Vídeo (<kbd>V</kbd>).
+    - **Settings (`/settings`)**: Indicador "Synced with 3D Canvas".
+- [x] **6. Radar Minimap Fechado por Padrão**:
+  - Minimap radar inicia fechado/recolhido por padrão e abre sob demanda via <kbd>M</kbd> ou botão da StatusBar.
+- [x] **7. Timeline com Abas Commits e Authors**:
+  - Painel lateral esquerdo com duas abas: `Commits` (histórico filtrável) e `Authors` (estilo GitHub com avatar, contagem, barra de contribuição percentual e filtro rápido).
+- [x] **8. Reorganização dos Settings em 8 Categorias Semânticas**:
+  - Fim do scroll vertical longo e da sobrecarga da aba de visualização; 8 abas focadas:
+    1. 🎨 Theme & Cosmos (`theme`)
+    2. 🎥 Camera & View (`camera`)
+    3. 💎 3D Icons & Atoms (`icons`)
+    4. 🏷️ Labels & Badges (`labels`)
+    5. 🕸️ Architecture & Mesh (`mesh`)
+    6. ⚛️ Physics Simulation (`physics`)
+    7. ⏱️ Diff & Animation (`timing`)
+    8. ⚡ Presets & Backup (`presets`)
 
 ---
 
