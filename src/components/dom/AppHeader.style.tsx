@@ -230,14 +230,18 @@ export const VersionBadge = styled.span`
 `;
 
 export const ControlGroup = styled.div`
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 0.375rem;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 8px;
-  padding: 2px 7px;
+  padding: 4px 8px;
   transition: all 0.15s ease;
+  overflow: hidden;
 
   &:hover {
     background: rgba(255, 255, 255, 0.07);
@@ -262,10 +266,13 @@ export const ControlLabel = styled.label`
   align-items: center;
   gap: 3px;
   user-select: none;
+  flex-shrink: 0;
 `;
 
 export const ControlSelect = styled.select`
-  max-width: 13rem;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
   padding: 2px 4px;
   font-size: 0.75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -290,10 +297,12 @@ export const ControlStatus = styled.span`
   font-size: 0.6875rem;
   color: #f87171;
   font-weight: 500;
+  flex-shrink: 0;
 `;
 
 export const RemoteLink = styled.a`
-  max-width: 16rem;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -312,35 +321,21 @@ export const RemoteLink = styled.a`
     outline: 2px solid #38bdf8;
     outline-offset: 2px;
   }
-
-  @media (max-width: 1100px) {
-    max-width: 9rem;
-  }
-
-  @media (max-width: 780px) {
-    display: none;
-  }
 `;
 
 export const RemoteLabel = styled.span`
-  max-width: 16rem;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.74rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: #cbd5e1;
-
-  @media (max-width: 1100px) {
-    max-width: 9rem;
-  }
-
-  @media (max-width: 780px) {
-    display: none;
-  }
 `;
 
 export const AheadBehind = styled.span`
+  flex-shrink: 0;
   font-size: 0.6875rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -359,6 +354,7 @@ const spinAnimation = keyframes`
 `;
 
 export const FetchButton = styled.button`
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -371,6 +367,7 @@ export const FetchButton = styled.button`
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
 
   svg.spinning {
     animation: ${spinAnimation} 0.8s linear infinite;

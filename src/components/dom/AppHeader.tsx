@@ -16,6 +16,7 @@ import {
 } from './AppHeader.style';
 import { NodeGroveLogo } from './NodeGroveLogo';
 import { ProjectIcon, TimelineIcon, SettingsIcon } from './NavIcons';
+import { GitMenu, GitMenuProps } from './GitMenu';
 
 export interface NavLinkConfig {
   path: string;
@@ -60,11 +61,15 @@ export function GlobalNav() {
   );
 }
 
+export interface AppHeaderProps {
+  gitProps?: GitMenuProps;
+}
+
 /**
  * Clean, modern top header: Version and Brand on the left, wide spotlight search in the center,
- * and clean space on the right.
+ * and Git repository controls combobox on the right.
  */
-export function AppHeader() {
+export function AppHeader({ gitProps }: AppHeaderProps = {}) {
   return (
     <HeaderBar role='banner' onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <HeaderLeft>
@@ -106,7 +111,9 @@ export function AppHeader() {
         </SearchTriggerButton>
       </HeaderCenter>
 
-      <HeaderRight />
+      <HeaderRight>
+        <GitMenu {...gitProps} />
+      </HeaderRight>
     </HeaderBar>
   );
 }

@@ -334,18 +334,18 @@ export const GitPopoverCard = styled.div`
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 360px;
+  width: 380px;
   max-width: calc(100vw - 2rem);
   background-color: rgba(13, 17, 28, 0.96);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
-  padding: 12px;
+  padding: 14px;
   box-shadow:
-    0 16px 40px -4px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 0 20px rgba(56, 189, 248, 0.08);
+    0 16px 40px -4px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 24px rgba(56, 189, 248, 0.08);
   z-index: 120;
   display: flex;
   flex-direction: column;
@@ -368,6 +368,7 @@ export const GitPopoverSection = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
 `;
 
 export const GitSectionLabel = styled.span`
@@ -381,6 +382,92 @@ export const GitSectionLabel = styled.span`
 export const GitSectionContent = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  width: 100%;
+  box-sizing: border-box;
+
+  & > * {
+    width: 100%;
+  }
+`;
+
+export const GitPopoverDivider = styled.div`
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin: 2px 0;
+`;
+
+export const GitLinksGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  width: 100%;
+  box-sizing: border-box;
+`;
+
+export const GitLinkItem = styled.a`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: rgba(255, 255, 255, 0.88);
+  transition: all 0.14s ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: -1px;
+  }
+`;
+
+export const GitLinkItemLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  overflow: hidden;
+
+  svg {
+    opacity: 0.75;
+    flex-shrink: 0;
+    color: #38bdf8;
+  }
+
+  ${GitLinkItem}:hover svg {
+    opacity: 1;
+  }
+`;
+
+export const GitLinkLabel = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+export const GitLinkTitle = styled.span`
+  font-weight: 500;
+  color: #f1f5f9;
+  font-size: 0.78rem;
+`;
+
+export const GitLinkSubtitle = styled.span`
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;

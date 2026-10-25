@@ -1,12 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import GitToolbar from './GitToolbar';
+import GitToolbar, { GitMenu } from './GitToolbar';
 
 vi.mock('next/router', () => ({
   useRouter: () => ({ query: {} }),
 }));
 
-describe('GitToolbar', () => {
+describe('GitToolbar and GitMenu', () => {
   const defaultStatus = {
     remote: {
       name: 'origin',
@@ -21,13 +21,17 @@ describe('GitToolbar', () => {
 
   const branches = { local: ['main', 'feature'], remote: ['origin/main'] };
 
-  it('renders repository toolbar with navigation and user menu chip', () => {
+  it('renders secondary navigation toolbar with GlobalNav tabs', () => {
     render(<GitToolbar branches={branches} status={defaultStatus} offline={false} />);
 
     // Renders navigation tabs
     expect(screen.getByText('Project')).toBeDefined();
     expect(screen.getByText('Timeline')).toBeDefined();
     expect(screen.getByText('Settings')).toBeDefined();
+  });
+
+  it('renders GitMenu user chip button and opens unified popover on click', () => {
+    render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
 
     // Renders user handle in chip button
     expect(screen.getByText('allegretti')).toBeDefined();
@@ -36,10 +40,6 @@ describe('GitToolbar', () => {
     expect(screen.queryByLabelText('Branch')).toBeNull();
     expect(screen.queryByLabelText('Diff')).toBeNull();
     expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('opens dropdown menu on user chip click and shows repository and profile links', () => {
-    render(<GitToolbar branches={branches} status={defaultStatus} offline={false} />);
 
     const userButton = screen.getByRole('button', { name: /user menu for @allegretti/i });
     expect(userButton.getAttribute('aria-expanded')).toBe('false');
@@ -65,7 +65,7 @@ describe('GitToolbar', () => {
   });
 
   it('closes dropdown menu on Escape key press', () => {
-    render(<GitToolbar branches={branches} status={defaultStatus} offline={false} />);
+    render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
 
     const userButton = screen.getByRole('button', { name: /user menu for @allegretti/i });
     fireEvent.click(userButton);
@@ -79,7 +79,7 @@ describe('GitToolbar', () => {
     render(
       <div>
         <div data-testid='outside'>Outside element</div>
-        <GitToolbar branches={branches} status={defaultStatus} offline={false} />
+        <GitMenu branches={branches} status={defaultStatus} offline={false} />
       </div>,
     );
 
