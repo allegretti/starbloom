@@ -251,6 +251,8 @@ export default function Tree({
   const { settings, updateSetting } = useSettings();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
+  const selectedIdRef = useRef<string | null>(selectedId);
+  selectedIdRef.current = selectedId;
 
   const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
   const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
@@ -284,6 +286,7 @@ export default function Tree({
 
   const handleSelect = useCallback(
     (id: string | null) => {
+      selectedIdRef.current = id;
       if (selectedNodeId === undefined) {
         setInternalSelectedId(id);
       }
@@ -412,9 +415,13 @@ export default function Tree({
       window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
     }
 
-    const nextId = selectedId === nodeId ? null : nodeId;
+    const currentSelectedId = selectedIdRef.current;
+    const nextId = currentSelectedId === nodeId ? null : nodeId;
+    selectedIdRef.current = nextId;
     handleSelect(nextId);
-    onNodeClick?.(nodeId);
+    if (nextId !== null) {
+      onNodeClick?.(nodeId);
+    }
   };
 
   const handlePointerMissed = useCallback(

@@ -110,8 +110,18 @@ export default function TimelinePage() {
       const detail = (event as CustomEvent<InspectorItem>).detail;
       if (detail) setInspectorItem(detail);
     };
+    const nodeSelectHandler = (event: Event) => {
+      const detail = (event as CustomEvent<{ nodeId: string | null }>).detail;
+      if (detail && detail.nodeId === null) {
+        setInspectorItem(null);
+      }
+    };
     window.addEventListener('grove:inspect', inspectHandler);
-    return () => window.removeEventListener('grove:inspect', inspectHandler);
+    window.addEventListener('grove:nodeselect', nodeSelectHandler);
+    return () => {
+      window.removeEventListener('grove:inspect', inspectHandler);
+      window.removeEventListener('grove:nodeselect', nodeSelectHandler);
+    };
   }, []);
 
   const handleSelectCommit = (sha: string) => {
@@ -155,7 +165,11 @@ export default function TimelinePage() {
       {inspectorItem && (
         <InspectorSidebar
           item={inspectorItem}
-          onClose={() => setInspectorItem(null)}
+          onClose={() => {
+            setInspectorItem(null);
+            window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: null } }));
+            window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: null } }));
+          }}
           onSelectScript={(name, command) => setInspectorItem({ type: 'script', name, command })}
         />
       )}

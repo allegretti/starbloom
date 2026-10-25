@@ -186,4 +186,54 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     window.removeEventListener('grove:nodeselect', listener);
     await renderer.unmount();
   });
+
+  it('selects on first click and deselects on second click without re-triggering onNodeClick', async () => {
+    const onNodeClick = vi.fn();
+    const onNodeSelect = vi.fn();
+    const nodeselectEvents: Array<string | null> = [];
+    const listener = (e: Event) => {
+      const custom = e as CustomEvent<{ nodeId: string | null }>;
+      nodeselectEvents.push(custom.detail.nodeId);
+    };
+    window.addEventListener('grove:nodeselect', listener);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <Tree data={mockData} onNodeClick={onNodeClick} onNodeSelect={onNodeSelect} />,
+    );
+    await renderer.advanceFrames(3, 0.016);
+
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+    });
+
+    const hitboxes = meshes.filter((m) => !m.visible && (m as any).__r3f?.handlers?.onClick);
+    expect(hitboxes.length).toBeGreaterThan(0);
+
+    const mockClickEvent = {
+      delta: 0,
+      clientX: 100,
+      clientY: 100,
+      nativeEvent: new MouseEvent('click', { clientX: 100, clientY: 100 }),
+    };
+
+    // First click -> selects node
+    await ReactThreeTestRenderer.act(async () => {
+      (hitboxes[0] as any).__r3f.handlers.onClick(mockClickEvent);
+    });
+    expect(onNodeClick).toHaveBeenCalledTimes(1);
+    expect(onNodeSelect).toHaveBeenLastCalledWith(expect.any(String));
+
+    // Second click on the same node -> deselects node
+    await ReactThreeTestRenderer.act(async () => {
+      (hitboxes[0] as any).__r3f.handlers.onClick(mockClickEvent);
+    });
+    // onNodeClick should NOT be called again on deselection
+    expect(onNodeClick).toHaveBeenCalledTimes(1);
+    expect(onNodeSelect).toHaveBeenLastCalledWith(null);
+    expect(nodeselectEvents).toContain(null);
+
+    window.removeEventListener('grove:nodeselect', listener);
+    await renderer.unmount();
+  });
 });

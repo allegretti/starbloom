@@ -47,6 +47,7 @@ export default function Page() {
 
   const handleClose = () => {
     setInspectorItem(null);
+    window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: null } }));
     window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: null } }));
   };
 
