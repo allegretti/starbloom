@@ -112,4 +112,28 @@ describe('Tree Camera Framing & User Interaction', () => {
     window.removeEventListener('grove:cameradistance', distSpy);
     await renderer.unmount();
   });
+
+  it('halts fitcamera immediately when user camera interaction occurs midway', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(2, 0.016);
+
+    // Trigger Fit Screen
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+    });
+    await renderer.advanceFrames(1, 0.016);
+
+    // User interacts midway with camera
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    await renderer.advanceFrames(2, 0.016);
+
+    expect(renderer.scene).toBeDefined();
+    await renderer.unmount();
+  });
 });

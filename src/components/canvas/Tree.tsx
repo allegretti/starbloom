@@ -820,12 +820,13 @@ export default function Tree({
     }
   }, [selectedId, controls, camera]);
 
-  if (
-    (rotated || zoomed || moved) &&
-    !isFittingRef.current &&
-    (focusPhaseRef.current === 'idle' || focusPhaseRef.current === 'tracking-node')
-  ) {
-    userInteractedRef.current = true;
+  if (rotated || zoomed || moved) {
+    if (isFittingRef.current) {
+      isFittingRef.current = false;
+    }
+    if (focusPhaseRef.current === 'idle' || focusPhaseRef.current === 'tracking-node') {
+      userInteractedRef.current = true;
+    }
   }
 
   // Automatically fit camera view when switching between 2D and 3D mode
@@ -835,7 +836,7 @@ export default function Tree({
     resetInteractions();
   }, [settings.viewMode, resetInteractions]);
 
-  // Handle Fit Camera event dispatched from StatusBar
+  // Handle Fit Camera and user camera interaction events
   useEffect(() => {
     const handleFitCamera = (event?: Event) => {
       const detail = (event as CustomEvent<{ preview?: boolean }> | undefined)?.detail;
@@ -850,15 +851,34 @@ export default function Tree({
       isFittingRef.current = true;
       resetInteractions();
     };
+
+    const handleUserCameraInteraction = () => {
+      userInteractedRef.current = true;
+      if (isFittingRef.current) {
+        isFittingRef.current = false;
+      }
+      if (isPresentationActiveRef.current) {
+        setIsPresentationActive(false);
+        window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
+      }
+    };
+
     const handleCameraPan = () => {
       userInteractedRef.current = true;
       isFittingRef.current = false;
+      if (isPresentationActiveRef.current) {
+        setIsPresentationActive(false);
+        window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
+      }
     };
+
     window.addEventListener('grove:fitcamera', handleFitCamera);
     window.addEventListener('grove:camerapan', handleCameraPan);
+    window.addEventListener('grove:usercamerainteraction', handleUserCameraInteraction);
     return () => {
       window.removeEventListener('grove:fitcamera', handleFitCamera);
       window.removeEventListener('grove:camerapan', handleCameraPan);
+      window.removeEventListener('grove:usercamerainteraction', handleUserCameraInteraction);
     };
   }, [resetInteractions, selectedId, handleSelect]);
 

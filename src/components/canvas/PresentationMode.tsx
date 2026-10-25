@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { setProgrammaticCamera } from './physicsControl';
+import { setProgrammaticCamera, isProgrammaticCameraActive } from './physicsControl';
 import { prefersReducedMotion } from '@/lib/motion';
 import type { TechConfig } from '@/config/techIcons';
 
@@ -396,6 +396,29 @@ export function PresentationMode({
     }
     prevActiveRef.current = isActive;
   }, [isActive, initTransitToWaypoint]);
+
+  // Disarm presentation mode immediately when user interacts manually with the camera (zoom, rotate, move with shift)
+  useEffect(() => {
+    if (!isActive) return;
+
+    const handleUserInteraction = () => {
+      if (!isProgrammaticCameraActive()) {
+        handleSetActive(false);
+      }
+    };
+
+    window.addEventListener('grove:usercamerainteraction', handleUserInteraction);
+    if (controls && typeof controls.addEventListener === 'function') {
+      controls.addEventListener('start', handleUserInteraction);
+    }
+
+    return () => {
+      window.removeEventListener('grove:usercamerainteraction', handleUserInteraction);
+      if (controls && typeof controls.removeEventListener === 'function') {
+        controls.removeEventListener('start', handleUserInteraction);
+      }
+    };
+  }, [isActive, controls, handleSetActive]);
 
   // Listen to external toggle events (e.g. shortcut P or StatusBar button)
   useEffect(() => {

@@ -105,4 +105,19 @@ describe('PresentationMode', () => {
     expect(onActiveChange).toHaveBeenCalledWith(false);
     await renderer.unmount();
   });
+
+  it('disarms presentation mode when user camera interaction occurs', async () => {
+    const onActiveChange = vi.fn();
+    const renderer = await ReactThreeTestRenderer.create(
+      <PresentationMode active={true} positions={mockPositions} data={mockData} onActiveChange={onActiveChange} />,
+    );
+
+    await renderer.advanceFrames(1, 0.016);
+
+    // User camera interaction happens (rotate, zoom, shift-drag)
+    window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+
+    expect(onActiveChange).toHaveBeenCalledWith(false);
+    await renderer.unmount();
+  });
 });

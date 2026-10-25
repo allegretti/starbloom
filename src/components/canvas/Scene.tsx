@@ -239,6 +239,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
 
       if (detail.type !== 'fit') {
+        window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
         setProgrammaticCamera(true);
         try {
           controls.update();
@@ -260,6 +261,8 @@ export default function Scene({ children, ...props }: SceneProps) {
       if (!controls) return;
       const detail = (event as CustomEvent<CameraPanDetail>).detail;
       if (!detail) return;
+
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
 
       const dx = detail.x - controls.target.x;
       const dz = detail.z - controls.target.z;
@@ -298,6 +301,12 @@ export default function Scene({ children, ...props }: SceneProps) {
     };
   }, []);
 
+  const handleOrbitStart = () => {
+    if (!isProgrammaticCameraActive()) {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    }
+  };
+
   const handleOrbitChange = () => {
     const controls = controlsRef.current;
     if (!controls) return;
@@ -312,8 +321,10 @@ export default function Scene({ children, ...props }: SceneProps) {
     writeSnapshot(controls, current);
 
     if (hasPrevRef.current && !isProgrammaticCameraActive()) {
+      let isUserInteraction = false;
       if (Math.abs(current.azimuth - prev.azimuth) > EPS_ANGLE || Math.abs(current.polar - prev.polar) > EPS_ANGLE) {
         markInteraction('rotate');
+        isUserInteraction = true;
       }
       if (Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
         markInteraction('zoom');
@@ -322,9 +333,14 @@ export default function Scene({ children, ...props }: SceneProps) {
             detail: { distance: current.distance },
           }),
         );
+        isUserInteraction = true;
       }
       if (current.target.distanceTo(prev.target) > EPS_DISTANCE) {
         markInteraction('move');
+        isUserInteraction = true;
+      }
+      if (isUserInteraction) {
+        window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
       }
     }
 
@@ -414,6 +430,7 @@ export default function Scene({ children, ...props }: SceneProps) {
           ONE: is3D ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
           TWO: THREE.TOUCH.DOLLY_PAN,
         }}
+        onStart={handleOrbitStart}
         onChange={handleOrbitChange}
       />
       {settings.starCount > 0 && (
