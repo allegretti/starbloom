@@ -469,7 +469,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
  * Creates and starts the server on a free port (from 3042).
  *
  * @param {{ projectPath: string, port?: number, outDir?: string }} options
- * @returns {Promise<{ url: string, port: number, server: import('node:http').Server, rescan: () => Promise<object> }>}
+ * @returns {Promise<{ url: string, port: number, server: import('node:http').Server, rescan: () => Promise<object>, wss: WebSocketServer, fsWatch: FSWatcher | null, projectPath: string, outDir: string }>}
  */
 export async function startGrove({ projectPath, port, outDir }) {
   const grove = createGroveServer({ projectPath, outDir });
@@ -478,9 +478,12 @@ export async function startGrove({ projectPath, port, outDir }) {
   return new Promise((resolvePromise, reject) => {
     grove.server.once('error', reject);
     grove.server.listen(foundPort, HOST, () => {
+      // `port: 0` asks the OS for a free port; report the one it actually bound.
+      const address = grove.server.address();
+      const actualPort = typeof address === 'object' && address ? address.port : foundPort;
       resolvePromise({
-        url: `http://localhost:${foundPort}`,
-        port: foundPort,
+        url: `http://localhost:${actualPort}`,
+        port: actualPort,
         server: grove.server,
         rescan: grove.rescan,
         wss: grove.wss,

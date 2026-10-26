@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { createGroveServer } from '../../server/index.mjs';
+import { createGroveServer, startGrove } from '../../server/index.mjs';
 
 const hasGit = (() => {
   try {
@@ -204,5 +204,19 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     const missing = await fetch(`${baseUrl}/does-not-exist`);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toContain('not-found-page');
+  });
+
+  it('startGrove({ port: 0 }) reports the port bound by the OS', async () => {
+    const started = await startGrove({ projectPath: fixture.projectPath, port: 0, outDir: fixture.outDir });
+    try {
+      expect(started.port).toBeGreaterThan(0);
+      expect(started.url).toBe(`http://localhost:${started.port}`);
+      const res = await fetch(`${started.url}/api/scan`);
+      expect(res.status).toBe(200);
+    } finally {
+      started.fsWatch?.close();
+      started.wss.close();
+      await new Promise<void>((resolve) => started.server.close(() => resolve()));
+    }
   });
 });
