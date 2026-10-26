@@ -27,6 +27,7 @@ Arguments:
 Options:
   -p, --port <port>     port to listen on (default: first free from 3042)
   --no-open             do not open the browser automatically
+  --json                print the raw scan as JSON and exit (no server)
   -V, --version         output the version number
   -h, --help            display help for command
 Aliases: ngrove, nodegrove (same binary).
@@ -64,6 +65,9 @@ hash-based colors
 **Root tree**: top-level folders (one level of children) and loose files,
 respecting .gitignore
 **Config files**: tsconfig, eslint, prettier, next, jest, ... with a gear badge
+
+> Folders and groups are always open — clicking them never collapses or hides
+> their children.
 
 ## Tech Stack
 
@@ -110,6 +114,8 @@ Node Grove is being prepared for open-source public release. We welcome communit
 
 ## Documentation
 
+- [docs/QUICKSTART.md](docs/QUICKSTART.md) — install and run in under a minute
+- [docs/KEYBOARD.md](docs/KEYBOARD.md) — complete keyboard & mouse shortcuts
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, data flow, rendering pipeline
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, workflow, debugging, verification
 - [docs/ONBOARDING.md](docs/ONBOARDING.md) — first run, where to start

@@ -26,13 +26,13 @@ node bin/node-grove.mjs .         # visualize this repo itself
 
 ## 3. Learn the shape of the code
 
-| If you want to… | Read |
-|-----------------|------|
-| Understand how it works | `ARCHITECTURE.md` |
-| Set up tooling / workflow | `DEVELOPMENT.md` |
-| Know the rules that must not be broken | `../AGENTS.md` |
-| Contribute | `CONTRIBUTING.md` |
-| Inspect packages/scripts/files | `ONBOARDING.md` → "InspectorSidebar" |
+| If you want to…                        | Read                                 |
+| -------------------------------------- | ------------------------------------ |
+| Understand how it works                | `ARCHITECTURE.md`                    |
+| Set up tooling / workflow              | `DEVELOPMENT.md`                     |
+| Know the rules that must not be broken | `../AGENTS.md`                       |
+| Contribute                             | `CONTRIBUTING.md`                    |
+| Inspect packages/scripts/files         | `ONBOARDING.md` → "InspectorSidebar" |
 
 The one mental model to internalize: **a page exports both DOM (default) and 3D
 (`Page.canvas`), and `Scene.tsx` keeps a single persistent canvas across routes.**
@@ -54,29 +54,35 @@ The one mental model to internalize: **a page exports both DOM (default) and 3D
 ## 5. Referência rápida de UI
 
 ### GitToolbar (abaixo do header)
+
 - Seletor de branch (inclui opção "Working Tree")
 - Seletor de base de diff com contadores `+`, `-`, `~`
 - Indicador Ahead/Behind + botão Fetch
 - Ícone GitHub + avatar do usuário + menu de links
 
 ### StatusBar (rodape fixo)
+
 - Contagem de nós ativos e conexões
 - Status do motor de física (frozen/ativo, pip verde)
 - Controles de zoom: `-`/`+`/scrub com arrasto, presets, Fit (F)
 - Botão Screenshot 4K (S) e cópia para clipboard
 
 ### InspectorSidebar (painel lateral direito)
+
 - **Package**: metadados, dependências on/off, tamanho, licença, npm URL
 - **Script**: runner `yarn run`, terminal ao vivo, códigos de saída
 - **Scripts group**: lista filtrável de todos os scripts do package.json
 - **File**: visualizador de conteúdo (`/api/git/show` retorna JSON)
 
 ### Atalhos de teclado
-- `F` — fit screen
-- `S` — screenshot 4K / clipboard
-- `+`/`-` — zoom
-- `Esc` — fechar modais/dropdowns
+
+- `F` — fit screen, `S` — screenshot 4K, `+`/`-` — zoom
+- `P` — tour de apresentação, `T` — Time Machine, `M` — minimapa, `U` — auditoria
+- `⌘K` — Spotlight search
+- `Esc` — desselecionar / fechar modais
 - `Shift` + clique em nó — selecionar + voo orbital câmera
+
+Lista completa: [`KEYBOARD.md`](KEYBOARD.md).
 
 ## 5. Before your first PR
 
