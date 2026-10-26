@@ -223,3 +223,51 @@ export function getDiffKeptIds(changedIds: string[] | Set<string>, parentOf: Map
   }
   return kept;
 }
+
+export interface NodeHierarchyChild {
+  id: string;
+  label: string;
+  kind: string;
+  icon: string | null;
+}
+
+export interface NodeHierarchyInfo {
+  parentId: string | null;
+  parentLabel: string | null;
+  children: NodeHierarchyChild[];
+}
+
+/**
+ * Returns the parent node ID and ordered list of direct children for a node in the graph.
+ */
+export function getNodeHierarchyInfo(nodeId: string, techMap: Record<string, TechConfig>): NodeHierarchyInfo {
+  const links = buildLinks(techMap);
+  const parentMap = buildParentMap(links);
+  const parentId = parentMap.get(nodeId) ?? null;
+  const parentLabel = parentId && techMap[parentId] ? techMap[parentId]!.label || parentId : parentId;
+
+  const children: NodeHierarchyChild[] = [];
+  for (const link of links) {
+    if (link.source === nodeId) {
+      const childConfig = techMap[link.target];
+      if (childConfig) {
+        children.push({
+          id: link.target,
+          label: childConfig.label || link.target,
+          kind: childConfig.kind,
+          icon: childConfig.icon,
+        });
+      }
+    }
+  }
+
+  // Sort children: folders first, then by kind, then by label
+  children.sort((a, b) => {
+    if (a.kind === 'folder' && b.kind !== 'folder') return -1;
+    if (a.kind !== 'folder' && b.kind === 'folder') return 1;
+    if (a.kind !== b.kind) return a.kind.localeCompare(b.kind);
+    return a.label.localeCompare(b.label);
+  });
+
+  return { parentId, parentLabel, children };
+}

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildLinks,
-  buildParentMap,
-  resolveEffectiveIcons,
-  getDiffKeptIds,
-} from './treeGraph';
+import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds, getNodeHierarchyInfo } from './treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 
 const node = (kind: TechConfig['kind'], icon: string | null = null, scale?: number): TechConfig => ({
@@ -264,4 +259,38 @@ describe('getDiffKeptIds', () => {
   });
 });
 
+describe('getNodeHierarchyInfo', () => {
+  it('returns parentId, parentLabel and direct children sorted by kind and label', () => {
+    const mockMap: Record<string, TechConfig> = {
+      root: node('group', 'root'),
+      'package.json': node('group', 'pkg'),
+      deps: node('group', 'deps'),
+      devDeps: node('group', 'devdeps'),
+      'npm-scripts': node('group', 'scripts'),
+      configs: node('group', 'configs'),
+      src: node('folder'),
+      'src/components': node('folder'),
+      'src/index.ts': node('file'),
+      react: node('dep', 'react'),
+      three: node('dep', 'three'),
+    };
 
+    // Test aggregator 'src'
+    const srcInfo = getNodeHierarchyInfo('src', mockMap);
+    expect(srcInfo.parentId).toBe('root');
+    expect(srcInfo.children.map((c) => c.id)).toContain('src/components');
+    expect(srcInfo.children.map((c) => c.id)).toContain('src/index.ts');
+    // Folders come before files
+    expect(srcInfo.children[0]?.id).toBe('src/components');
+
+    // Test aggregator 'deps'
+    const depsInfo = getNodeHierarchyInfo('deps', mockMap);
+    expect(depsInfo.parentId).toBe('package.json');
+    expect(depsInfo.children.map((c) => c.id)).toEqual(['react', 'three']);
+
+    // Test root
+    const rootInfo = getNodeHierarchyInfo('root', mockMap);
+    expect(rootInfo.parentId).toBeNull();
+    expect(rootInfo.children.length).toBeGreaterThan(0);
+  });
+});
