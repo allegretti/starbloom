@@ -242,8 +242,8 @@ Proved the visualization works on real projects (not just a mock).
   - **Objetivo**: Com o `AppHeader` limpo de controles Git, introduzir navegação global de primeira classe com transição de páginas real.
   - **Itens do Menu**:
     1. **Explore** (`/`): A visualização interativa do grafo 3D do projeto atual (ícone 2D elegante).
-    2. **Timeline** (`/timeline`): Nova página dedicada à evolução temporal do repositório e exportação de vídeo (com card centralizado moderno "Coming Soon" e cosmos 3D ao fundo).
-    3. **Settings** (`/settings`): Nova página de preferências de câmera, performance, tema e física (com card moderno "Coming Soon", ícone 2D de engrenagem e cosmos 3D ao fundo).
+    2. **Timeline** (`/timeline`): Página dedicada à evolução temporal do repositório — replay de commits, Time Machine e exportação de vídeo, com cosmos 3D ao fundo.
+    3. **Settings** (`/settings`): Página de preferências de câmera, performance, tema, física e visualização 2D/3D, com cosmos 3D ao fundo.
   - **Motion Design & Estética**:
     - Indicador de página ativa com pill translúcida e pip esmeralda brilhante (`#34d399`).
     - Transições suaves de hover, contraste refinado e tipografia moderna sem poluição visual.

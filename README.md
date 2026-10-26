@@ -48,14 +48,16 @@ GET /api/scan returns the node data as JSON.
 
 ## Programmatic API
 
+```js
 import { startGrove } from 'node-grove';
 
 const grove = await startGrove({ projectPath: '/path/to/project' });
 console.log(grove.url); // <http://localhost:3042>
-// grove.rescan() re-reads the project
+// await grove.rescan() re-reads the project (async)
 // grove.server is the http.Server (call .close() to stop)
+```
 
-What gets visualized
+## What gets visualized
 
 **Groups**: Root, package.json, Deps, Dev Deps, Scripts, Configs
 **Dependencies / devDependencies**: known packages (react, next, typescript,

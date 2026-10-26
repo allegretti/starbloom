@@ -48,7 +48,7 @@ The one mental model to internalize: **a page exports both DOM (default) and 3D
 6. Clique em um átomo de `package` → abre o **InspectorSidebar** (metadados, dependências, scripts).
 7. Clique no grupo `Scripts` → roda `yarn run <nome>` no terminal embutido.
 8. Clique em um átomo de `config` ou `file` → visualiza o conteúdo do arquivo.
-9. Abra as páginas `/settings` (6 abas de configurações) e `/timeline` (card "Coming Soon").
+9. Abra as páginas `/settings` (preferências de câmera, performance, tema e física) e `/timeline` (replay de commits, Time Machine e exportação de vídeo).
 10. Use o **GitToolbar** (abaixo do header) para alternar branch, comparar diffs e fazer fetch.
 
 ## 5. Referência rápida de UI
