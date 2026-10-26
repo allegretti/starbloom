@@ -18,18 +18,6 @@ export interface HslColor {
 /** Golden angle in degrees (~137.507764°), the optimal circular dispersion angle */
 export const GOLDEN_ANGLE = 137.507764;
 
-/** Cluster hub base hues */
-export const CLUSTER_BASE_HUES: Record<string, number> = {
-  root: 45, // Warm gold
-  'package.json': 355, // Crimson
-  deps: 155, // Emerald / Teal
-  devDeps: 275, // Neon Violet / Indigo
-  'npm-scripts': 24, // Vivid Sunset Orange
-  configs: 215, // Azure / Sapphire Blue
-  folder: 185, // Cyan / Mint
-  file: 205, // Frost Slate
-};
-
 /**
  * Converts a hex color string (#rgb or #rrggbb) to HSL components.
  */
