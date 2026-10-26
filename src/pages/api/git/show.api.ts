@@ -1,10 +1,30 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { isSafeRef, runGit } from '../../../../server/git.mjs';
+import { isSafeRef, runGit, runGitBuffer } from '../../../../server/git.mjs';
 import { ApiError, isSafePath, queryString, toApiError } from '@/lib/apiError';
 
-export type ShowResponse = { content: string } | ApiError;
+const IMAGE_MIMES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon',
+  bmp: 'image/bmp',
+  avif: 'image/avif',
+};
+
+export type ShowResponse =
+  | {
+      content: string;
+      isImage?: boolean;
+      dataUrl?: string;
+      sizeBytes?: number;
+      linesCount?: number;
+    }
+  | ApiError;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ShowResponse>) {
   const ref = queryString(req.query['ref'], 'HEAD');
@@ -14,6 +34,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return res.status(400).json({ error: 'invalid ref or path', code: 'INVALID_INPUT' });
   }
 
+  const ext = path.split('.').pop()?.toLowerCase() ?? '';
+  const mime = IMAGE_MIMES[ext];
+  const isImage = Boolean(mime);
+
   try {
     if (ref === 'WORKTREE') {
       const projectPath = process.cwd();
@@ -21,11 +45,71 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (!fullPath.startsWith(projectPath)) {
         return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
       }
+
+      const stat = statSync(fullPath);
+
+      if (isImage) {
+        if (ext === 'svg') {
+          const content = readFileSync(fullPath, 'utf8');
+          const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(content)}`;
+          return res.status(200).json({
+            content,
+            isImage: true,
+            dataUrl,
+            sizeBytes: stat.size,
+            linesCount: content.split('\n').length,
+          });
+        }
+        const buf = readFileSync(fullPath);
+        const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+        return res.status(200).json({
+          content: '',
+          isImage: true,
+          dataUrl,
+          sizeBytes: stat.size,
+          linesCount: 0,
+        });
+      }
+
       const content = readFileSync(fullPath, 'utf8');
-      return res.status(200).json({ content });
+      return res.status(200).json({
+        content,
+        isImage: false,
+        sizeBytes: stat.size,
+        linesCount: content.split('\n').length,
+      });
     }
+
+    if (isImage) {
+      if (ext === 'svg') {
+        const content = await runGit(process.cwd(), ['show', `${ref}:${path}`]);
+        const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(content)}`;
+        return res.status(200).json({
+          content,
+          isImage: true,
+          dataUrl,
+          sizeBytes: Buffer.byteLength(content, 'utf8'),
+          linesCount: content.split('\n').length,
+        });
+      }
+      const buf = await runGitBuffer(process.cwd(), ['show', `${ref}:${path}`]);
+      const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+      return res.status(200).json({
+        content: '',
+        isImage: true,
+        dataUrl,
+        sizeBytes: buf.length,
+        linesCount: 0,
+      });
+    }
+
     const content = await runGit(process.cwd(), ['show', `${ref}:${path}`]);
-    res.status(200).json({ content });
+    res.status(200).json({
+      content,
+      isImage: false,
+      sizeBytes: Buffer.byteLength(content, 'utf8'),
+      linesCount: content.split('\n').length,
+    });
   } catch (err) {
     const { status, body } = toApiError(err, 'failed to read file');
     res.status(status).json(body);
