@@ -1,7 +1,7 @@
 // Scans the project root for config files (respecting .gitignore).
 // Imported as a library (returns data for runtime injection into the Tree component).
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_FILE_PATTERNS, colorsFor, techIconFor, isConfigFile } from './configFilePatterns.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
@@ -29,7 +29,8 @@ const CONFIG_NODE = {
  * Returns a record of node id → node config.
  */
 export function scanConfigFiles(rootDir) {
-  const ignorePatterns = parseGitignore(readFileSync(join(rootDir, '.gitignore'), 'utf8'));
+  const gitignorePath = join(rootDir, '.gitignore');
+  const ignorePatterns = existsSync(gitignorePath) ? parseGitignore(readFileSync(gitignorePath, 'utf8')) : [];
   const entries = readdirSync(rootDir, { withFileTypes: true });
 
   const found = entries

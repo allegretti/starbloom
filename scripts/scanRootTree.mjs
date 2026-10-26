@@ -4,7 +4,7 @@
 // Files that belong to package.json or the Configs group are excluded.
 // Imported as a library (returns data for runtime injection into the Tree component).
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CONFIG_FILE_PATTERNS,
@@ -50,7 +50,10 @@ const CONFIG_PATTERNS = new Set(CONFIG_FILE_PATTERNS);
  * Returns a record of node id → node config.
  */
 export function scanRootTree(rootDir) {
-  const ignorePatterns = parseGitignore(readFileSync(join(rootDir, '.gitignore'), 'utf8'));
+  const gitignorePath = join(rootDir, '.gitignore');
+  const ignorePatterns = existsSync(gitignorePath)
+    ? parseGitignore(readFileSync(gitignorePath, 'utf8'))
+    : [];
   const entries = readdirSync(rootDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
 
   const nodes = new Map();

@@ -2,7 +2,8 @@
 // that scans the target project at runtime. Usable programmatically or via
 // bin/node-grove.mjs.
 
-import WS from 'ws';
+import express from 'express';
+import { WebSocket, WebSocketServer } from 'ws';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,7 +69,7 @@ function findPort(start = PORT_START, host = HOST) {
  * Does not listen; call the returned server's listen() or use startGrove().
  *
  * @param {{ projectPath: string, outDir?: string }} options
- * @returns {{ app: import('express').Express, server: import('node:http').Server, rescan: () => object, wss: WS.Server, fsWatch: FSWatcher | null }}
+ * @returns {{ app: import('express').Express, server: import('node:http').Server, rescan: () => Promise<object>, wss: WebSocketServer, fsWatch: FSWatcher | null }}
  */
 export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const app = express();
@@ -77,12 +78,12 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   let cachedScan = null;
   let wss;
   const clients = new Set();
-  const rescan = () => {
-    cachedScan = scanProject(absProjectPath);
+  const rescan = async () => {
+    cachedScan = await scanProject(absProjectPath);
     // Broadcast new scan to all connected WebSocket clients
     const payload = JSON.stringify({ type: 'scan-updated', data: cachedScan });
     for (const client of clients) {
-      if (client.readyState === WS.OPEN) {
+      if (client.readyState === WebSocket.OPEN) {
         client.send(payload);
       }
     }
@@ -97,7 +98,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       if (filename && (eventType === 'change' || eventType === 'rename')) {
         // Debounce: wait a bit before rescan to avoid too many triggers
         setTimeout(() => {
-          rescan();
+          rescan().catch(() => {
+            // A transient read error during a rescan must not crash the server.
+          });
         }, 300);
       }
     });
@@ -107,7 +110,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   }
 
   // WebSocket server for live updates
-  wss = new WS.Server({ noServer: true });
+  wss = new WebSocketServer({ noServer: true });
   wss.on('connection', (ws) => {
     clients.add(ws);
     ws.on('close', () => {
@@ -115,18 +118,18 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     });
   });
 
-  app.get('/api/scan', (_req, res) => {
+  app.get('/api/scan', async (_req, res) => {
     try {
-      if (!cachedScan) rescan();
+      if (!cachedScan) await rescan();
       res.json(cachedScan);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
     }
   });
 
-  app.post('/api/rescan', (_req, res) => {
+  app.post('/api/rescan', async (_req, res) => {
     try {
-      res.json(rescan());
+      res.json(await rescan());
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'rescan failed' });
     }
@@ -466,7 +469,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
  * Creates and starts the server on a free port (from 3042).
  *
  * @param {{ projectPath: string, port?: number, outDir?: string }} options
- * @returns {Promise<{ url: string, port: number, server: import('node:http').Server, rescan: () => object }>}
+ * @returns {Promise<{ url: string, port: number, server: import('node:http').Server, rescan: () => Promise<object> }>}
  */
 export async function startGrove({ projectPath, port, outDir }) {
   const grove = createGroveServer({ projectPath, outDir });
