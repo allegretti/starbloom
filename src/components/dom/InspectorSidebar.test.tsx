@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import InspectorSidebar from './InspectorSidebar';
 
@@ -179,15 +179,168 @@ describe('InspectorSidebar', () => {
       ref: 'main',
     };
 
-    it('loads file content from git API', async () => {
+    it('renders file specs and does not show raw code by default, but allows expanding it', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn(() => Promise.resolve(jsonResponse({ content: 'export function buildLinks() {}' }))),
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: 'export function buildLinks() {}',
+              isImage: false,
+              sizeBytes: 1024,
+              linesCount: 35,
+            }),
+          ),
+        ),
       );
 
       render(<InspectorSidebar item={fileItem} onClose={() => undefined} />);
-      await waitFor(() => expect(screen.getByText('export function buildLinks() {}')).toBeTruthy());
+      await waitFor(() => expect(screen.getByTestId('open-editor-button')).toBeTruthy());
       expect(screen.getByText('Ref: main')).toBeTruthy();
+      expect(screen.getByText('TS')).toBeTruthy();
+      expect(screen.getByText('35')).toBeTruthy();
+
+      // Raw code is NOT displayed by default
+      expect(screen.queryByTestId('file-code-container')).toBeNull();
+
+      // Toggling raw code preview displays it
+      const toggleBtn = screen.getByTestId('toggle-raw-code-button');
+      fireEvent.click(toggleBtn);
+      expect(screen.getByTestId('file-code-container')).toBeTruthy();
+      expect(screen.getByText('export function buildLinks() {}')).toBeTruthy();
+    });
+
+    it('opens file in external editor when clicking open button', async () => {
+      const fetchMock = vi.fn((url: string) => {
+        if (url === '/api/file/open') {
+          return Promise.resolve(jsonResponse({ ok: true }));
+        }
+        return Promise.resolve(jsonResponse({ content: 'code', sizeBytes: 10 }));
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      render(<InspectorSidebar item={fileItem} onClose={() => undefined} />);
+      const openBtn = await screen.findByTestId('open-editor-button');
+      fireEvent.click(openBtn);
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/api/file/open',
+          expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({ path: 'src/lib/treeGraph.ts' }),
+          }),
+        ),
+      );
+    });
+
+    it('renders image preview for image files instead of raw code', async () => {
+      const imageItem = {
+        type: 'file' as const,
+        path: 'public/avatar.png',
+        ref: 'main',
+      };
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: '',
+              isImage: true,
+              dataUrl:
+                'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+              sizeBytes: 68,
+              linesCount: 0,
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={imageItem} onClose={() => undefined} />);
+      const preview = await screen.findByTestId('image-preview-container');
+      expect(preview).toBeTruthy();
+      const img = screen.getByTestId('image-preview-img') as HTMLImageElement;
+      expect(img.src).toContain('data:image/png;base64');
+      expect(screen.queryByTestId('file-code-container')).toBeNull();
+    });
+
+    it('renders SVG image preview for SVG files', async () => {
+      const svgItem = {
+        type: 'file' as const,
+        path: 'public/logo.svg',
+        ref: 'main',
+      };
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content:
+                '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="5"/></svg>',
+              isImage: true,
+              dataUrl:
+                'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2210%22%20height%3D%2210%22%3E%3Ccircle%20cx%3D%225%22%20cy%3D%225%22%20r%3D%225%22%2F%3E%3C%2Fsvg%3E',
+              sizeBytes: 85,
+              linesCount: 1,
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={svgItem} onClose={() => undefined} />);
+      const preview = await screen.findByTestId('image-preview-container');
+      expect(preview).toBeTruthy();
+      const img = screen.getByTestId('image-preview-img') as HTMLImageElement;
+      expect(img.src).toContain('data:image/svg+xml');
+      expect(screen.getByText('Vector SVG')).toBeTruthy();
+      expect(screen.queryByTestId('file-code-container')).toBeNull();
+    });
+  });
+
+  describe('Pure Aggregator Mode', () => {
+    const aggregatorItem = {
+      type: 'aggregator' as const,
+      id: 'src',
+      label: 'src',
+      kind: 'folder' as const,
+      ref: 'main',
+    };
+
+    it('renders children list and dispatches select events on child click', async () => {
+      const selectNodeSpy = vi.fn();
+      window.addEventListener('grove:selectnode', selectNodeSpy);
+
+      render(<InspectorSidebar item={aggregatorItem} onClose={() => undefined} />);
+
+      // Announce scandata
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('grove:scandata', {
+            detail: {
+              scan: {
+                src: { kind: 'folder', label: 'src', icon: 'folder', color: '#10b981' },
+                'src/index.ts': { kind: 'file', label: 'index.ts', icon: 'typescript', color: '#3b82f6' },
+                'src/components': { kind: 'folder', label: 'components', icon: 'folder', color: '#10b981' },
+              },
+            },
+          }),
+        );
+      });
+
+      await waitFor(() => expect(screen.getByTestId('child-node-src/index.ts')).toBeTruthy());
+      expect(screen.getByTestId('child-node-src/components')).toBeTruthy();
+
+      // Click child node
+      fireEvent.click(screen.getByTestId('child-node-src/index.ts'));
+      expect(selectNodeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: { nodeId: 'src/index.ts' },
+        }),
+      );
+
+      window.removeEventListener('grove:selectnode', selectNodeSpy);
     });
   });
 
@@ -197,6 +350,14 @@ describe('InspectorSidebar', () => {
       render(<InspectorSidebar item={{ type: 'script', name: 'dev', command: 'next dev' }} onClose={onClose} />);
 
       fireEvent.click(screen.getByLabelText('Close inspector'));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('triggers onClose when Back to project button is clicked', () => {
+      const onClose = vi.fn();
+      render(<InspectorSidebar item={{ type: 'script', name: 'dev', command: 'next dev' }} onClose={onClose} />);
+
+      fireEvent.click(screen.getByLabelText('Back to project'));
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 

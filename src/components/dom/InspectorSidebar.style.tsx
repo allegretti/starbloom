@@ -82,7 +82,7 @@ export const HeaderTopRow = styled.div`
   gap: 0.5rem;
 `;
 
-export const ModeTag = styled.span<{ variant?: 'package' | 'script' | 'file' | 'group' }>`
+export const ModeTag = styled.span<{ variant?: 'package' | 'script' | 'file' | 'group' | 'aggregator' }>`
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -106,6 +106,12 @@ export const ModeTag = styled.span<{ variant?: 'package' | 'script' | 'file' | '
           background: rgba(245, 158, 11, 0.15);
           color: #fbbf24;
           border: 1px solid rgba(245, 158, 11, 0.3);
+        `;
+      case 'aggregator':
+        return css`
+          background: rgba(16, 185, 129, 0.15);
+          color: #34d399;
+          border: 1px solid rgba(16, 185, 129, 0.3);
         `;
       case 'group':
         return css`
@@ -601,7 +607,7 @@ export const FileCodeHeader = styled.div`
 export const FileCodeBody = styled.pre`
   margin: 0;
   padding: 12px;
-  height: 48vh;
+  height: 38vh;
   overflow: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.78rem;
@@ -617,5 +623,192 @@ export const FileCodeBody = styled.pre`
   &::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.15);
     border-radius: 4px;
+  }
+`;
+
+export const EditorActionButton = styled.button<{ $loading?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #38bdf8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: ${({ $loading }) => ($loading ? 'not-allowed' : 'pointer')};
+  transition: all 0.16s ease;
+  font-family: inherit;
+
+  &:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #7dd3fc;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+`;
+
+export const ImagePreviewContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0.75rem;
+  align-items: center;
+`;
+
+export const ImagePreviewBox = styled.div`
+  width: 100%;
+  max-height: 240px;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.04) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+`;
+
+export const ImagePreviewImg = styled.img`
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  display: block;
+`;
+
+export const ImagePreviewMeta = styled.div`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+`;
+
+export const AggregatorChildrenSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+`;
+
+export const ChildrenList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 2px;
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+  }
+`;
+
+export const ChildItemRow = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 7px;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: rgba(56, 189, 248, 0.08);
+    border-color: rgba(56, 189, 248, 0.3);
+    transform: translateX(2px);
+  }
+`;
+
+export const ChildItemLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+`;
+
+export const ChildIcon = styled.span`
+  font-size: 1rem;
+  flex-shrink: 0;
+`;
+
+export const ChildName = styled.span`
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #f1f5f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+export const RawCodeToggle = styled.button`
+  background: none;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.03);
+  }
+`;
+
+export const ParentBackButton = styled.button`
+  background: rgba(96, 165, 250, 0.08);
+  border: 1px solid rgba(96, 165, 250, 0.2);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: #93c5fd;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
+  width: 100%;
+
+  &:hover {
+    background: rgba(96, 165, 250, 0.15);
+    border-color: rgba(96, 165, 250, 0.4);
+    color: #bfdbfe;
   }
 `;

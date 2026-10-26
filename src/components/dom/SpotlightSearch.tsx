@@ -290,6 +290,18 @@ export function SpotlightSearch() {
           },
         }),
       );
+    } else if (item.kind === 'folder' || item.kind === 'group') {
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'aggregator',
+            id: item.id,
+            label: item.name || item.id,
+            kind: item.kind,
+            ref: 'WORKTREE',
+          },
+        }),
+      );
     }
   }, []);
 
