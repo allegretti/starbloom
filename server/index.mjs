@@ -482,7 +482,9 @@ export async function startGrove({ projectPath, port, outDir }) {
       const address = grove.server.address();
       const actualPort = typeof address === 'object' && address ? address.port : foundPort;
       resolvePromise({
-        url: `http://localhost:${actualPort}`,
+        // HOST is 127.0.0.1; using the bound address avoids Node 18 resolving
+        // `localhost` to ::1 and refusing the connection.
+        url: `http://${HOST}:${actualPort}`,
         port: actualPort,
         server: grove.server,
         rescan: grove.rescan,

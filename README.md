@@ -52,7 +52,7 @@ GET /api/scan returns the node data as JSON.
 import { startGrove } from 'node-grove';
 
 const grove = await startGrove({ projectPath: '/path/to/project' });
-console.log(grove.url); // <http://localhost:3042>
+console.log(grove.url); // <http://127.0.0.1:3042>
 // await grove.rescan() re-reads the project (async)
 // grove.server is the http.Server (call .close() to stop)
 ```

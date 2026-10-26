@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isSafeScriptName, runProjectScript } from '../../server/scriptRunner.mjs';
-import { resolve } from 'node:path';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 describe('scriptRunner helper', () => {
   const projectRoot = resolve(process.cwd());
@@ -29,18 +31,34 @@ describe('scriptRunner helper', () => {
       expect(result.exitCode).toBe(1);
     });
 
-    it('executes verify:git or echo script cleanly', async () => {
-      // package.json has 'verify:git' which creates temp git repos and runs checks
-      // Timeout 60s to accommodate CI environments (ubuntu-latest) where git operations
-      // may be slower than local dev machines
-      const result = await runProjectScript(projectRoot, 'verify:git', { timeout: 60000 });
-      expect(result.script).toBe('verify:git');
-      expect(typeof result.durationMs).toBe('number');
-      // Debug logging if test fails - uncomment to investigate CI issues
-      // console.error('verify:git result:', { ok: result.ok, exitCode: result.exitCode, durationMs: result.durationMs, stdout: result.stdout?.substring(0, 200), stderr: result.stderr?.substring(0, 200) });
-      expect(result.ok).toBe(true);
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('ok 1 - scp-like URL');
+    it('executes a package.json script and captures its result', async () => {
+      // A throwaway project keeps this deterministic: no git, no network and no
+      // dependency on scripts that only work on some CI runners.
+      const dir = mkdtempSync(join(tmpdir(), 'grove-script-'));
+      try {
+        writeFileSync(
+          join(dir, 'package.json'),
+          JSON.stringify({
+            name: 'script-fixture',
+            version: '1.0.0',
+            scripts: {
+              ping: 'node -e "console.log(\'ok 1 - fixture\')"',
+              fail: 'node -e "process.exit(3)"',
+            },
+          }),
+        );
+
+        const ok = await runProjectScript(dir, 'ping', { timeout: 30000 });
+        expect(ok.ok).toBe(true);
+        expect(ok.exitCode).toBe(0);
+        expect(ok.stdout).toContain('ok 1 - fixture');
+
+        const failed = await runProjectScript(dir, 'fail', { timeout: 30000 });
+        expect(failed.ok).toBe(false);
+        expect(failed.exitCode).toBe(3);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     }, 60000);
   });
 });

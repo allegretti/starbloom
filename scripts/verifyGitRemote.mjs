@@ -96,7 +96,10 @@ try {
   const bare = join(root, 'upstream.git');
   const viewer = join(root, 'viewer');
   const worker = join(root, 'worker');
-  execFileSync('git', ['init', '-q', '--bare', bare]);
+  // Pin the bare repo's HEAD: without -b it defaults to `master` on machines
+  // that do not set init.defaultBranch, but only `main` is pushed below, so a
+  // clone would end up with no local branch.
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]);
   execFileSync('git', ['init', '-q', '-b', 'main', viewer]);
   commit(viewer, 'initial');
   git(viewer, 'remote', 'add', 'origin', `file://${bare}`);

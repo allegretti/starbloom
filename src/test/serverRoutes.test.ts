@@ -210,7 +210,7 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     const started = await startGrove({ projectPath: fixture.projectPath, port: 0, outDir: fixture.outDir });
     try {
       expect(started.port).toBeGreaterThan(0);
-      expect(started.url).toBe(`http://localhost:${started.port}`);
+      expect(started.url).toBe(`http://127.0.0.1:${started.port}`);
       const res = await fetch(`${started.url}/api/scan`);
       expect(res.status).toBe(200);
     } finally {
