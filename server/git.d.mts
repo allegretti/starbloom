@@ -57,6 +57,7 @@ export declare function isSafeRef(ref: unknown): boolean;
 export declare function assertSafeRef(ref: unknown): void;
 export declare function isSafePath(path: unknown): boolean;
 export declare function runGit(repoPath: string, args: string[], options?: RunGitOptions): Promise<string>;
+export declare function runGitBuffer(repoPath: string, args: string[], options?: RunGitOptions): Promise<Buffer>;
 export declare function gitOrNull(
   repoPath: string,
   args: string[],

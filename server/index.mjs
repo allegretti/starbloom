@@ -3,10 +3,12 @@
 // bin/node-grove.mjs.
 
 import WS from 'ws';
-import { existsSync, readFileSync, watch } from 'node:fs';
+import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
+import { exec } from 'node:child_process';
+import open from 'open';
 import { scanProject } from '../scripts/scanProject.mjs';
 import {
   FETCH_MESSAGES,
@@ -18,6 +20,7 @@ import {
   readStatus,
   readTimeline,
   runGit,
+  runGitBuffer,
 } from './git.mjs';
 import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
 import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
@@ -203,6 +206,18 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
+  const IMAGE_MIMES = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    svg: 'image/svg+xml',
+    ico: 'image/x-icon',
+    bmp: 'image/bmp',
+    avif: 'image/avif',
+  };
+
   // GET /api/git/show?path=<file>&ref=<ref> - file content from git
   app.get('/api/git/show', async (req, res) => {
     const path = typeof req.query.path === 'string' ? req.query.path : '';
@@ -212,21 +227,124 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       return res.status(400).json({ error: 'invalid ref or path', code: 'INVALID_INPUT' });
     }
 
+    const ext = path.split('.').pop()?.toLowerCase() ?? '';
+    const mime = IMAGE_MIMES[ext];
+    const isImage = Boolean(mime);
+
     try {
       if (ref === 'WORKTREE') {
         const fullPath = resolve(absProjectPath, path);
         if (!fullPath.startsWith(absProjectPath)) {
           return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
         }
+        const stat = statSync(fullPath);
+
+        if (isImage) {
+          if (ext === 'svg') {
+            const content = readFileSync(fullPath, 'utf8');
+            const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(content)}`;
+            return res.json({
+              content,
+              path,
+              ref,
+              isImage: true,
+              dataUrl,
+              sizeBytes: stat.size,
+              linesCount: content.split('\n').length,
+            });
+          }
+          const buf = readFileSync(fullPath);
+          const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+          return res.json({
+            content: '',
+            path,
+            ref,
+            isImage: true,
+            dataUrl,
+            sizeBytes: stat.size,
+            linesCount: 0,
+          });
+        }
+
         const content = readFileSync(fullPath, 'utf8');
-        return res.json({ content, path, ref });
+        return res.json({
+          content,
+          path,
+          ref,
+          isImage: false,
+          sizeBytes: stat.size,
+          linesCount: content.split('\n').length,
+        });
       }
+
+      if (isImage) {
+        if (ext === 'svg') {
+          const content = await runGit(absProjectPath, ['show', `${ref}:${path}`]);
+          const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(content)}`;
+          return res.json({
+            content,
+            path,
+            ref,
+            isImage: true,
+            dataUrl,
+            sizeBytes: Buffer.byteLength(content, 'utf8'),
+            linesCount: content.split('\n').length,
+          });
+        }
+        const buf = await runGitBuffer(absProjectPath, ['show', `${ref}:${path}`]);
+        const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+        return res.json({
+          content: '',
+          path,
+          ref,
+          isImage: true,
+          dataUrl,
+          sizeBytes: buf.length,
+          linesCount: 0,
+        });
+      }
+
       const content = await runGit(absProjectPath, ['show', `${ref}:${path}`]);
-      res.json({ content, path, ref });
+      res.json({
+        content,
+        path,
+        ref,
+        isImage: false,
+        sizeBytes: Buffer.byteLength(content, 'utf8'),
+        linesCount: content.split('\n').length,
+      });
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
       res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read file', code });
     }
+  });
+
+  // POST /api/file/open - Open file in external editor (VS Code or default OS editor)
+  app.post('/api/file/open', (req, res) => {
+    if (!isJsonRequest(req.headers) || !isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const path = typeof req.body?.path === 'string' ? req.body.path : '';
+    if (!path || !isSafePath(path)) {
+      return res.status(400).json({ error: 'Invalid or missing file path' });
+    }
+    const fullPath = resolve(absProjectPath, path);
+    if (!fullPath.startsWith(absProjectPath)) {
+      return res.status(400).json({ error: 'Path outside project' });
+    }
+    if (!existsSync(fullPath)) {
+      return res.status(404).json({ error: 'File not found' });
+    }
+    exec(`code "${fullPath}"`, async (err) => {
+      if (err) {
+        try {
+          await open(fullPath);
+        } catch {
+          // ignore
+        }
+      }
+    });
+    res.json({ ok: true, path, fullPath });
   });
 
   // GET /api/package/info?name=<name> - package metadata from node_modules/package.json

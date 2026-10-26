@@ -90,6 +90,38 @@ export function runGit(repoPath, args, { timeout = DEFAULT_TIMEOUT_MS, env } = {
 }
 
 /**
+ * Runs `git -C <repoPath> <args...>` and resolves with stdout as a Buffer (for binary assets).
+ *
+ * @param {string} repoPath
+ * @param {string[]} args
+ * @param {{ timeout?: number, env?: Record<string, string> }} [options]
+ * @returns {Promise<Buffer>}
+ */
+export function runGitBuffer(repoPath, args, { timeout = DEFAULT_TIMEOUT_MS, env } = {}) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'git',
+      ['-C', repoPath, ...args],
+      {
+        encoding: 'buffer',
+        timeout,
+        maxBuffer: 16 * 1024 * 1024,
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: '0',
+          LC_ALL: 'C',
+          ...env,
+        },
+      },
+      (err, stdout, stderr) => {
+        if (!err) return resolve(stdout);
+        reject(toGitError(err, String(stderr ?? '')));
+      },
+    );
+  });
+}
+
+/**
  * Like runGit, but returns null instead of throwing. Use for optional lookups
  * (a missing remote, a branch without upstream) where absence is not an error.
  */
