@@ -109,6 +109,30 @@ export function TimelineTree() {
     if (!config) return;
     if (config.kind === 'file' || config.kind === 'config' || id === 'package.json') {
       window.dispatchEvent(new CustomEvent('grove:inspect', { detail: { type: 'file', path: id, ref: current.sha } }));
+    } else if (config.kind === 'dep' || config.kind === 'devDep') {
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'package',
+            name: id,
+            kind: config.kind,
+            version: config.version,
+            label: config.label,
+          },
+        }),
+      );
+    } else if (config.kind === 'folder' || config.kind === 'group') {
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'aggregator',
+            id,
+            label: config.label || id,
+            kind: config.kind,
+            ref: current.sha,
+          },
+        }),
+      );
     }
   };
 

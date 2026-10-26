@@ -207,9 +207,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
       if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
     });
 
-    const hitboxes = meshes.filter(
-      (m) => (m.name === 'hitbox' || !m.visible) && (m as any).__r3f?.handlers?.onClick,
-    );
+    const hitboxes = meshes.filter((m) => (m.name === 'hitbox' || !m.visible) && (m as any).__r3f?.handlers?.onClick);
     expect(hitboxes.length).toBeGreaterThan(0);
 
     const mockClickEvent = {

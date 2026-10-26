@@ -181,4 +181,3 @@ describe('NodeAtom', () => {
     await renderer.unmount();
   });
 });
-

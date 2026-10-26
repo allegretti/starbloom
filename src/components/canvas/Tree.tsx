@@ -16,12 +16,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 import { diffScans } from '@/lib/gitDiff';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
-import {
-  buildLinks,
-  buildParentMap,
-  resolveEffectiveIcons,
-  getDiffKeptIds,
-} from '../../lib/treeGraph';
+import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';

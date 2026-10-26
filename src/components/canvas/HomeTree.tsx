@@ -351,6 +351,18 @@ export function HomeTree() {
       window.dispatchEvent(
         new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: 'package.json', ref: currentRef } }),
       );
+    } else if (config.kind === 'folder' || config.kind === 'group') {
+      window.dispatchEvent(
+        new CustomEvent('grove:inspect', {
+          detail: {
+            type: 'aggregator',
+            id,
+            label: config.label || id,
+            kind: config.kind,
+            ref: currentRef,
+          },
+        }),
+      );
     }
   };
 
