@@ -126,6 +126,8 @@ interface TechConfig {
 - Reads são locais (sem rede). `fetch` é manual, usa credenciais do usuário, 15s timeout, prompts desabilitados, `127.0.0.1` apenas.
 - Erros de git nunca vazam stderr para o cliente (`apiError.ts` → `toApiError()`).
 - POST de fetch requer `content-type: application/json` e passa `requestGuard.mjs` (Origin / Sec-Fetch-Site).
+- `createGroveServer()` retorna `rescan` **async**; `/api/scan` e `/api/rescan` aguardam a Promise. Nunca atribua `cachedScan = scanProject(...)` sem `await`.
+- `.gitignore` é opcional: `scanRootTree` e `scanConfigFiles` tratam sua ausência.
 
 ---
 

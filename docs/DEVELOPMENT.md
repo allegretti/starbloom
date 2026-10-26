@@ -131,15 +131,14 @@ See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.
 
 ### Atalhos de teclado
 
-| Atalho | Ação |
-|--------|------|
-| `F` / `Fit` | Centraliza a câmera no grafo (fit screen) |
-| `S` / `Screenshot` | Exporta screenshot 4K para o clipboard ou download |
-| `+` / `=` | Aumenta o zoom em 1 passo |
-| `-` / `_` | Diminui o zoom em 1 passo |
-| `Esc` | Fecha dropdowns, modais e inspector lateral |
-| `Shift` + `clique` em nó | Seleciona nó e voo orbital da câmera |
-
+| Atalho                   | Ação                                               |
+| ------------------------ | -------------------------------------------------- |
+| `F` / `Fit`              | Centraliza a câmera no grafo (fit screen)          |
+| `S` / `Screenshot`       | Exporta screenshot 4K para o clipboard ou download |
+| `+` / `=`                | Aumenta o zoom em 1 passo                          |
+| `-` / `_`                | Diminui o zoom em 1 passo                          |
+| `Esc`                    | Fecha dropdowns, modais e inspector lateral        |
+| `Shift` + `clique` em nó | Seleciona nó e voo orbital da câmera               |
 
 ---
 
@@ -257,6 +256,12 @@ yarn test:watch
 
 - Tests live next to the code as `src/**/*.test.{ts,tsx}`; those for `scripts/`
   and `server/` modules are in `src/test/` so tsc/eslint/prettier cover them.
+- `src/test/serverRoutes.test.ts` is a full Express integration suite
+  (`@vitest-environment node`): it builds a throwaway git project + fake `out/`,
+  starts the real server on port 0 and exercises `/api/scan`, `/api/rescan`,
+  `/api/git/{branches,status,scan,show,timeline,fetch}` and the static/404
+  fallback with `fetch`. It catches wiring bugs the unit tests cannot (missing
+  imports, async/await mistakes, guard regressions).
 - Pure logic (`treeGraph`, `gitDiff`, `apiError`, `motion`, gitignore, request
   guard, config patterns, `selectCloserPlate`) is tested directly.
 - DOM components use RTL with `fireEvent` and a mocked `fetch` / `next/router`.

@@ -340,7 +340,7 @@ yarn dev            # dev server
 yarn build          # production build (type-checks first)
 yarn tsc --noEmit   # type check only
 yarn lint           # prettier + eslint
-yarn test           # vitest run (src/**/*.test.{ts,tsx}; jsdom + RTL + @react-three/test-renderer@8.2.4)
+yarn test           # vitest run (src/**/*.test.{ts,tsx}; jsdom + RTL + @react-three/test-renderer@8.2.4; Express route integration in src/test/serverRoutes.test.ts)
 yarn verify:git     # assert-based check of the git plumbing (~1s)
 yarn export         # static export into out/ (EXPORT=true)
 

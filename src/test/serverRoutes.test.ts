@@ -1,0 +1,208 @@
+// @vitest-environment node
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { createGroveServer } from '../../server/index.mjs';
+
+const hasGit = (() => {
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+const git = (dir: string, ...args: string[]) =>
+  execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+
+/**
+ * Builds a throwaway Node project with one commit, plus a fake `out/` bundle so
+ * `createGroveServer` does not throw ERR_UI_MISSING. Nothing here touches the
+ * host repository or the real `out/` directory.
+ */
+function makeFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'grove-routes-'));
+  const projectPath = join(root, 'project');
+  const outDir = join(root, 'out');
+
+  mkdirSync(join(projectPath, 'src'), { recursive: true });
+  mkdirSync(outDir, { recursive: true });
+
+  writeFileSync(
+    join(projectPath, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'fixture-app',
+        version: '1.0.0',
+        scripts: { build: 'echo build', test: 'echo test' },
+        dependencies: { express: '^4.19.0' },
+        devDependencies: { vitest: '^1.6.1' },
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(join(projectPath, 'src', 'index.ts'), 'export const value = 1;\n');
+
+  writeFileSync(join(outDir, 'index.html'), '<!doctype html><html><body>grove-ui</body></html>');
+  writeFileSync(join(outDir, '404.html'), '<!doctype html><html><body>not-found-page</body></html>');
+
+  git(projectPath, 'init', '-q');
+  git(projectPath, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+  git(projectPath, 'config', 'user.name', 'Fixture');
+  git(projectPath, 'config', 'user.email', 'fixture@example.com');
+  git(projectPath, 'add', '-A');
+  git(projectPath, 'commit', '-q', '-m', 'initial commit');
+
+  return { root, projectPath, outDir };
+}
+
+describe.skipIf(!hasGit)('server routes (integration)', () => {
+  let fixture: ReturnType<typeof makeFixture>;
+  let grove: ReturnType<typeof createGroveServer>;
+  let baseUrl = '';
+
+  beforeAll(async () => {
+    fixture = makeFixture();
+    grove = createGroveServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
+    await new Promise<void>((resolve) => grove.server.listen(0, '127.0.0.1', resolve));
+    const address = grove.server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterAll(async () => {
+    grove.fsWatch?.close();
+    grove.wss.close();
+    await new Promise<void>((resolve) => grove.server.close(() => resolve()));
+    // The file watcher debounces rescans by 300 ms; let a pending one finish
+    // before deleting the fixture so it does not read half-removed files.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    rmSync(fixture.root, { recursive: true, force: true });
+  });
+
+  it('GET /api/scan returns the scanned project graph', async () => {
+    const res = await fetch(`${baseUrl}/api/scan`);
+    expect(res.status).toBe(200);
+    const scan = (await res.json()) as Record<string, { kind: string; label: string }>;
+    expect(Object.keys(scan)).toEqual(
+      expect.arrayContaining(['root', 'package.json', 'deps', 'devDeps', 'npm-scripts']),
+    );
+    expect(scan['deps']?.kind).toBe('group');
+  });
+
+  it('POST /api/rescan rebuilds the scan', async () => {
+    const res = await fetch(`${baseUrl}/api/rescan`, { method: 'POST' });
+    expect(res.status).toBe(200);
+    const scan = (await res.json()) as Record<string, unknown>;
+    expect(scan['root']).toBeDefined();
+  });
+
+  it('GET /api/git/branches lists the local branch', async () => {
+    const res = await fetch(`${baseUrl}/api/git/branches`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { local: string[]; remote: string[] };
+    expect(body.local).toContain('main');
+    expect(body.remote).toEqual([]);
+  });
+
+  it('GET /api/git/status reports no upstream instead of fake counts', async () => {
+    const res = await fetch(`${baseUrl}/api/git/status`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { remote: unknown; available: boolean; ahead: number; behind: number };
+    expect(body.remote).toBeNull();
+    expect(body.available).toBe(false);
+    expect(body.ahead).toBe(0);
+    expect(body.behind).toBe(0);
+  });
+
+  it('GET /api/git/scan?ref=HEAD scans the ref', async () => {
+    const res = await fetch(`${baseUrl}/api/git/scan?ref=HEAD`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { scan: Record<string, unknown>; ref: string; projectPath: string };
+    expect(body.ref).toBe('HEAD');
+    expect(body.projectPath).toBe(fixture.projectPath);
+    expect(body.scan['root']).toBeDefined();
+  });
+
+  it('GET /api/git/scan rejects a ref that looks like an option', async () => {
+    const res = await fetch(`${baseUrl}/api/git/scan?ref=${encodeURIComponent('--output=/tmp/pwn')}`);
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('INVALID_INPUT');
+  });
+
+  it('GET /api/git/show returns committed file content as JSON', async () => {
+    const res = await fetch(`${baseUrl}/api/git/show?path=package.json&ref=HEAD`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { content: string; path: string; ref: string; isImage: boolean };
+    expect(body.path).toBe('package.json');
+    expect(body.ref).toBe('HEAD');
+    expect(body.isImage).toBe(false);
+    expect(body.content).toContain('"fixture-app"');
+  });
+
+  it('GET /api/git/show rejects an invalid ref', async () => {
+    const res = await fetch(`${baseUrl}/api/git/show?path=package.json&ref=${encodeURIComponent('bad..ref')}`);
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('INVALID_INPUT');
+  });
+
+  it('GET /api/git/timeline returns the commit history', async () => {
+    const res = await fetch(`${baseUrl}/api/git/timeline`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { commits: Array<{ message: string }>; hasMore: boolean };
+    expect(body.commits).toHaveLength(1);
+    expect(body.commits[0]?.message).toBe('initial commit');
+    expect(body.hasMore).toBe(false);
+  });
+
+  it('POST /api/git/fetch rejects a non-JSON request', async () => {
+    const res = await fetch(`${baseUrl}/api/git/fetch`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'x',
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { ok: boolean; code: string };
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('FORBIDDEN');
+  });
+
+  it('POST /api/git/fetch rejects cross-site requests', async () => {
+    const res = await fetch(`${baseUrl}/api/git/fetch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' },
+      body: '{}',
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('FORBIDDEN');
+  });
+
+  it('POST /api/git/fetch explains NO_REMOTE without a 500', async () => {
+    const res = await fetch(`${baseUrl}/api/git/fetch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+      body: '{}',
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; code: string };
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('NO_REMOTE');
+  });
+
+  it('serves the static UI and the 404 fallback', async () => {
+    const root = await fetch(`${baseUrl}/`);
+    expect(root.status).toBe(200);
+    expect(await root.text()).toContain('grove-ui');
+
+    const missing = await fetch(`${baseUrl}/does-not-exist`);
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toContain('not-found-page');
+  });
+});
