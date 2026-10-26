@@ -375,6 +375,7 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 | Topic                              | File                    |
 | ---------------------------------- | ----------------------- |
 | Agent rules + architecture summary | `AGENTS.md` (this file) |
+| Agent quick context (1 page)       | `docs/AGENT_CONTEXT.md` |
 | System design / data flow          | `docs/ARCHITECTURE.md`  |
 | Dev setup / workflow / debugging   | `docs/DEVELOPMENT.md`   |
 | Human onboarding (first run)       | `docs/ONBOARDING.md`    |

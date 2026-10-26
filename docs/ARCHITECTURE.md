@@ -243,6 +243,9 @@ Flow after a manual fetch: `RemoteChip` posts → success → it emits
 `grove:gitrefresh` → `AppHeader` re-reads branches/status and `HomeTree`
 refetches the current and base scans (a fetch moves `origin/*`).
 
+The Express server binds `127.0.0.1` only: it exposes file reads and a fetch
+trigger for a local checkout.
+
 Cross-cutting UI events are `window` CustomEvents:
 
 | Event | Direction | Payload |
@@ -256,9 +259,6 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:cameradistance` | `Scene` / `Tree` → `StatusBar` | `{ distance }` |
 | `grove:camerazoom` | `StatusBar` → `Scene` | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }` |
 | `grove:fitcamera` | `StatusBar` / `Settings` → `Tree` | `{ preview?: boolean }` (resets interaction unless preview) |
-| `grove:togglefolder` | UI / User → `Tree` | `{ folderId: string }` (toggles folder subtree collapse) |
-| `grove:collapseall` | UI / User → `Tree` | none (collapses all directory subtrees) |
-| `grove:expandall` | UI / User → `Tree` | none (expands all directory subtrees) |
 
 ---
 
@@ -273,17 +273,6 @@ Node Grove supports two primary visual projection modes:
 - **Interaction Respect**: Once the user navigates (`userInteractedRef = true`), auto-framing and auto-zoom out are bypassed to prevent fighting manual camera orientation.
 - **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `grove:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the grove.
 - **Settings Preview Isolation**: Settings drawer toggles dispatch `grove:fitcamera` with `{ preview: true }`, ensuring active user viewpoints are preserved.
-
----
-
-## Folder Collapse & Expansion
-
-Directory nodes can be collapsed into single summarized atoms with badged child counters (`folder (+count)`):
-- **Events**: Responds to `grove:togglefolder`, `grove:collapseall`, and `grove:expandall`.
-- **Force Simulation**: Collapsed descendants are excluded from active force calculation, smoothly tightening layout bounds while preserving position caches for instant re-expansion.
-
-The Express server binds `127.0.0.1` only: it exposes file reads and a fetch
-trigger for a local checkout.
 
 ---
 

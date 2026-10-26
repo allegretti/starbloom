@@ -63,7 +63,6 @@ src/
 │   │       ├── index.ts        # iconRegistry barrel
 │   │       └── ScreenshotCapture.tsx  # 4K capture + clipboard copy
 │   └── NodeSelection.test.tsx  # selected node highlight + camera flight
-│   └── TreeFolderCollapse.test.tsx  # collapse/expand folder atoms
 │   └── ScreenshotCapture.test.tsx  # screenshot capture unit tests
 │   └── NodeAtom/
 │       ├── NodeAtom.tsx    # hitbox + plates + icon + badge
@@ -263,7 +262,7 @@ yarn test:watch
 - DOM components use RTL with `fireEvent` and a mocked `fetch` / `next/router`.
   New DOM test files: `InspectorSidebar.test.tsx`, `StatusBar.test.tsx`,
   `GitToolbar.test.tsx`, `ScreenshotCapture.test.tsx`.
-- R3F components (`Plate`, `NodeAtom`, `DiffHalos`, `TreeFolderCollapse`, `NodeSelection`) use the test renderer;
+- R3F components (`Plate`, `NodeAtom`, `DiffHalos`, `NodeSelection`) use the test renderer;
   drei's `<Text>` is mocked because troika needs fonts/workers.
 - Out of scope: Canvas/Scene/Camera/OrbitControls (WebGL), `Tree` integration,
   `useForceLayout`, timer-driven hooks and the individual SVG icons.
