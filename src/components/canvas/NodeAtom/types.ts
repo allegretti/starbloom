@@ -24,8 +24,6 @@ export interface IconComponentProps {
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
   selected?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe';
-  collapsed?: boolean;
-  collapsedCount?: number;
 }
 
 export interface NodeAtomProps {
@@ -49,8 +47,6 @@ export interface NodeAtomProps {
   /** Selected node in 3D scene (focused by camera). */
   selected?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe';
-  collapsed?: boolean;
-  collapsedCount?: number;
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;

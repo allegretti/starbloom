@@ -46,10 +46,6 @@ interface TreeProps extends GroupProps {
   selectedNodeId?: string | null;
   /** Callback when node selection changes. */
   onNodeSelect?: (nodeId: string | null) => void;
-  /** Deprecated: folders no longer collapse */
-  collapsedFolderIds?: Set<string>;
-  /** Deprecated: folders no longer collapse */
-  onToggleCollapse?: (folderId: string, collapsed: boolean) => void;
   /** Security audit report to highlight vulnerable packages with 3D alert halos. */
   auditReport?: AuditReport | null;
 }
@@ -235,8 +231,6 @@ export default function Tree({
   diff = null,
   selectedNodeId,
   onNodeSelect,
-  collapsedFolderIds: _collapsedFolderIdsProp,
-  onToggleCollapse: _onToggleCollapse,
   auditReport: auditReportProp,
   ...props
 }: TreeProps) {
