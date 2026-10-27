@@ -67,3 +67,31 @@ jobs:
         run: |
           chmod +x ./bin/node-grove.mjs
           ./bin/node-grove.mjs --help
+
+          # Smoke test: boot the CLI against this repo, hit /api/scan, then stop it.
+          PORT=3456
+          LOG="$RUNNER_TEMP/node-grove-smoke.log"
+          SCAN="$RUNNER_TEMP/node-grove-scan.json"
+          ./bin/node-grove.mjs . --port "$PORT" --no-open > "$LOG" 2>&1 &
+          GROVE_PID=$!
+          trap 'kill "$GROVE_PID" 2>/dev/null || true' EXIT
+
+          for _ in $(seq 1 40); do
+            if curl --silent --fail "http://127.0.0.1:$PORT/api/scan" -o "$SCAN"; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          if [ ! -s "$SCAN" ]; then
+            echo "CLI smoke test failed: /api/scan did not respond"
+            cat "$LOG"
+            exit 1
+          fi
+
+          node -e "const fs = require('node:fs'); const scan = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); if (!scan || typeof scan !== 'object' || Object.keys(scan).length === 0) { console.error('CLI smoke test: empty scan payload'); process.exit(1); }" "$SCAN"
+          echo "CLI smoke test passed"
+
+          kill "$GROVE_PID"
+          wait "$GROVE_PID" 2>/dev/null || true
+          trap - EXIT
