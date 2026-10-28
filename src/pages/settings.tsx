@@ -14,6 +14,8 @@ import {
   PresetKey,
 } from '@/context/SettingsContext';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
+import { useTranslation } from '@/i18n/I18nContext';
+import type { MessageKey } from '@/i18n';
 import {
   SettingsContainer,
   SettingsShell,
@@ -116,6 +118,7 @@ interface PageProps {
 }
 
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const { settings, updateSetting, applyPreset, resetDefaults, exportJson, importJson } = useSettings();
 
   const [activeTab, setActiveTab] = useState<TabKey>('theme');
@@ -234,10 +237,10 @@ export default function SettingsPage() {
     if (!jsonInput.trim()) return;
     const ok = importJson(jsonInput);
     if (ok) {
-      setImportStatus('Configuration applied successfully!');
+      setImportStatus(t('settings.configApplied'));
       setTimeout(() => setImportStatus(null), 2500);
     } else {
-      setImportStatus('Invalid JSON configuration.');
+      setImportStatus(t('settings.configInvalid'));
       setTimeout(() => setImportStatus(null), 3000);
     }
   };
@@ -246,8 +249,8 @@ export default function SettingsPage() {
     <SettingsContainer>
       <LivePreviewBadge onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <span className='dot' />
-        <span>Live 3D Preview (Interactive)</span>
-        <span className='hint'>— Drag border to resize (double-click to reset)</span>
+        <span>{t('settings.livePreview')}</span>
+        <span className='hint'>{t('settings.resizeHint')}</span>
       </LivePreviewBadge>
 
       <ResizableDrawer
@@ -265,14 +268,14 @@ export default function SettingsPage() {
           }}
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={handleResetWidth}
-          aria-label='Resize settings drawer width'
-          title='Drag to resize (double-click to reset)'
+          aria-label={t('settings.resizeAria')}
+          title={t('settings.resizeTitle')}
         />
         <SettingsShell $glassBlur={settings.uiGlassBlur}>
           <SettingsHeader>
             <TitleGroup>
-              <h1>Engine & Workspace Settings</h1>
-              <span className='status-pill'>Synced with 3D Canvas</span>
+              <h1>{t('settings.title')}</h1>
+              <span className='status-pill'>{t('settings.synced')}</span>
             </TitleGroup>
             <HeaderActions>
               <ActionButton
@@ -283,10 +286,10 @@ export default function SettingsPage() {
                   unfreezePhysics();
                 }}
               >
-                Reset Defaults
+                {t('settings.resetDefaults')}
               </ActionButton>
               <Link href='/' passHref legacyBehavior>
-                <ActionLink>Return to Project →</ActionLink>
+                <ActionLink>{t('settings.return')}</ActionLink>
               </Link>
             </HeaderActions>
           </SettingsHeader>
@@ -297,73 +300,73 @@ export default function SettingsPage() {
                 type='button'
                 $active={activeTab === 'theme'}
                 onClick={() => setActiveTab('theme')}
-                title='Theme & Cosmos'
+                title={t('settings.tab.theme')}
               >
                 <span className='tab-icon'>🎨</span>
-                <span>Theme & Cosmos</span>
+                <span>{t('settings.tab.theme')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'camera'}
                 onClick={() => setActiveTab('camera')}
-                title='Camera & View'
+                title={t('settings.tab.camera')}
               >
                 <span className='tab-icon'>🎥</span>
-                <span>Camera & View</span>
+                <span>{t('settings.tab.camera')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'icons'}
                 onClick={() => setActiveTab('icons')}
-                title='Icons & 3D Atoms'
+                title={t('settings.tab.icons')}
               >
                 <span className='tab-icon'>💎</span>
-                <span>3D Icons & Atoms</span>
+                <span>{t('settings.tab.icons')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'labels'}
                 onClick={() => setActiveTab('labels')}
-                title='Labels & Badges'
+                title={t('settings.tab.labels')}
               >
                 <span className='tab-icon'>🏷️</span>
-                <span>Labels & Badges</span>
+                <span>{t('settings.tab.labels')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'mesh'}
                 onClick={() => setActiveTab('mesh')}
-                title='Architecture & Mesh'
+                title={t('settings.tab.mesh')}
               >
                 <span className='tab-icon'>🕸️</span>
-                <span>Architecture & Mesh</span>
+                <span>{t('settings.tab.mesh')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'physics'}
                 onClick={() => setActiveTab('physics')}
-                title='Physics Engine'
+                title={t('settings.tab.physics')}
               >
                 <span className='tab-icon'>⚛️</span>
-                <span>Physics Engine</span>
+                <span>{t('settings.tab.physics')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'timing'}
                 onClick={() => setActiveTab('timing')}
-                title='Diff & Animation'
+                title={t('settings.tab.timing')}
               >
                 <span className='tab-icon'>⏱️</span>
-                <span>Diff & Animation</span>
+                <span>{t('settings.tab.timing')}</span>
               </TabButton>
               <TabButton
                 type='button'
                 $active={activeTab === 'presets'}
                 onClick={() => setActiveTab('presets')}
-                title='Presets & Backup'
+                title={t('settings.tab.presets')}
               >
                 <span className='tab-icon'>⚡</span>
-                <span>Presets & Backup</span>
+                <span>{t('settings.tab.presets')}</span>
               </TabButton>
             </TabsSidebar>
 
@@ -371,22 +374,22 @@ export default function SettingsPage() {
               {activeTab === 'theme' && (
                 <>
                   <SectionHeader>
-                    <h2>Theme & Celestial Cosmos</h2>
-                    <p>Customize the cosmic environment, accent colors, and frosted glass intensity.</p>
+                    <h2>{t('settings.theme.title')}</h2>
+                    <p>{t('settings.theme.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Theme Preset</label>
-                        <span className='desc'>Global aesthetic palette and dark background tone</span>
+                        <label>{t('settings.themePreset')}</label>
+                        <span className='desc'>{t('settings.themePresetDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SegmentedControl<ThemePreset>
                           options={[
-                            { label: 'Deep Space', value: 'deep-space' },
-                            { label: 'Obsidian', value: 'obsidian' },
-                            { label: 'Midnight', value: 'midnight-emerald' },
-                            { label: 'Minimal', value: 'minimal-slate' },
+                            { label: t('settings.theme.deepSpace'), value: 'deep-space' },
+                            { label: t('settings.theme.obsidian'), value: 'obsidian' },
+                            { label: t('settings.theme.midnight'), value: 'midnight-emerald' },
+                            { label: t('settings.theme.minimal'), value: 'minimal-slate' },
                           ]}
                           value={settings.themePreset}
                           onChange={(val) => updateSetting('themePreset', val)}
@@ -396,8 +399,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Accent Color</label>
-                        <span className='desc'>Primary brand highlight for halos, selections and controls</span>
+                        <label>{t('settings.accentColor')}</label>
+                        <span className='desc'>{t('settings.accentColorDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ColorSwatches
@@ -409,8 +412,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Cosmic Star Field Density</label>
-                        <span className='desc'>Number of radiant background stars in the 3D void</span>
+                        <label>{t('settings.starDensity')}</label>
+                        <span className='desc'>{t('settings.starDensityDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -419,7 +422,7 @@ export default function SettingsPage() {
                           step={100}
                           value={settings.starCount}
                           unit='★'
-                          ariaLabel='Star count'
+                          ariaLabel={t('settings.aria.starCount')}
                           onChange={(val) => updateSetting('starCount', val)}
                         />
                       </ControlWrapper>
@@ -427,8 +430,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Star Orbit Speed</label>
-                        <span className='desc'>Speed of the ambient celestial rotation</span>
+                        <label>{t('settings.starSpeed')}</label>
+                        <span className='desc'>{t('settings.starSpeedDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -437,7 +440,7 @@ export default function SettingsPage() {
                           step={0.1}
                           value={settings.starSpeed}
                           unit='x'
-                          ariaLabel='Star speed'
+                          ariaLabel={t('settings.aria.starSpeed')}
                           onChange={(val) => updateSetting('starSpeed', val)}
                         />
                       </ControlWrapper>
@@ -445,8 +448,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Glassmorphism Frosted Blur</label>
-                        <span className='desc'>Backdrop blur filter for toolbars, headers, and panels</span>
+                        <label>{t('settings.glassBlur')}</label>
+                        <span className='desc'>{t('settings.glassBlurDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -455,7 +458,7 @@ export default function SettingsPage() {
                           step={2}
                           value={settings.uiGlassBlur}
                           unit='px'
-                          ariaLabel='UI Glass blur'
+                          ariaLabel={t('settings.aria.glassBlur')}
                           onChange={(val) => updateSetting('uiGlassBlur', val)}
                         />
                       </ControlWrapper>
@@ -467,14 +470,14 @@ export default function SettingsPage() {
               {activeTab === 'camera' && (
                 <>
                   <SectionHeader>
-                    <h2>Camera & View Projection</h2>
-                    <p>Configure perspective projection, field of view, and cinematic flight durations.</p>
+                    <h2>{t('settings.camera.title')}</h2>
+                    <p>{t('settings.camera.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>View Mode</label>
-                        <span className='desc'>3D Perspective (default) | 2D Orthographic | Isometric</span>
+                        <label>{t('settings.viewMode')}</label>
+                        <span className='desc'>{t('settings.viewModeDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SegmentedControl<ViewMode>
@@ -491,8 +494,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Camera Field of View (FOV)</label>
-                        <span className='desc'>Vertical field of view angle for 3D perspective projection</span>
+                        <label>{t('settings.fov')}</label>
+                        <span className='desc'>{t('settings.fovDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -501,7 +504,7 @@ export default function SettingsPage() {
                           step={5}
                           value={settings.cameraFov}
                           unit='°'
-                          ariaLabel='Camera FOV'
+                          ariaLabel={t('settings.aria.cameraFov')}
                           onChange={(val) => updateSetting('cameraFov', val)}
                         />
                       </ControlWrapper>
@@ -509,8 +512,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Cinematic Orbital Focus Flight</label>
-                        <span className='desc'>Duration of the ease-in-out camera flight when selecting an atom</span>
+                        <label>{t('settings.cinematicFlight')}</label>
+                        <span className='desc'>{t('settings.cinematicFlightDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -519,7 +522,7 @@ export default function SettingsPage() {
                           step={0.1}
                           value={settings.cinematicFlightDuration}
                           unit='s'
-                          ariaLabel='Cinematic flight duration'
+                          ariaLabel={t('settings.aria.cinematicFlight')}
                           onChange={(val) => updateSetting('cinematicFlightDuration', val)}
                         />
                       </ControlWrapper>
@@ -531,22 +534,22 @@ export default function SettingsPage() {
               {activeTab === 'icons' && (
                 <>
                   <SectionHeader>
-                    <h2>3D Tech Icons & Atom Geometry</h2>
-                    <p>Configure model geometry, extrusion layers, and icon inheritance chains.</p>
+                    <h2>{t('settings.icons.title')}</h2>
+                    <p>{t('settings.icons.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>3D Icon Presentation Style</label>
-                        <span className='desc'>Geometric variant used to render technology logos</span>
+                        <label>{t('settings.iconStyle')}</label>
+                        <span className='desc'>{t('settings.iconStyleDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SegmentedControl<IconStyle>
                           options={[
-                            { label: 'Sandwich 3D', value: 'sandwich' },
-                            { label: 'Extrude', value: 'extrude' },
-                            { label: 'Flat 2D', value: 'flat' },
-                            { label: 'Wireframe', value: 'wireframe' },
+                            { label: t('settings.iconStyle.sandwich'), value: 'sandwich' },
+                            { label: t('settings.iconStyle.extrude'), value: 'extrude' },
+                            { label: t('settings.iconStyle.flat'), value: 'flat' },
+                            { label: t('settings.iconStyle.wireframe'), value: 'wireframe' },
                           ]}
                           value={settings.iconStyle}
                           onChange={(val) => updateSetting('iconStyle', val)}
@@ -556,8 +559,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Global Icon Scale</label>
-                        <span className='desc'>Relative scale multiplier for all 3D central atom icons</span>
+                        <label>{t('settings.iconScale')}</label>
+                        <span className='desc'>{t('settings.iconScaleDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -566,7 +569,7 @@ export default function SettingsPage() {
                           step={0.1}
                           value={settings.iconScale}
                           unit='x'
-                          ariaLabel='Icon scale'
+                          ariaLabel={t('settings.aria.iconScale')}
                           onChange={(val) => updateSetting('iconScale', val)}
                         />
                       </ControlWrapper>
@@ -574,15 +577,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Icon Inheritance Chain</label>
-                        <span className='desc'>
-                          Allow child files to inherit parent folder/package tech logos (max 1 generation)
-                        </span>
+                        <label>{t('settings.iconInheritance')}</label>
+                        <span className='desc'>{t('settings.iconInheritanceDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.iconInheritance}
-                          ariaLabel='Icon inheritance'
+                          ariaLabel={t('settings.aria.iconInheritance')}
                           onChange={(checked) => updateSetting('iconInheritance', checked)}
                         />
                       </ControlWrapper>
@@ -590,15 +591,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Harmonic Color Palette</label>
-                        <span className='desc'>
-                          Procedurally distribute harmonic complementary palettes for leaf nodes and modules
-                        </span>
+                        <label>{t('settings.harmonicPalette')}</label>
+                        <span className='desc'>{t('settings.harmonicPaletteDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.harmonicPalette}
-                          ariaLabel='Harmonic color palette'
+                          ariaLabel={t('settings.aria.harmonicPalette')}
                           onChange={(checked) => updateSetting('harmonicPalette', checked)}
                         />
                       </ControlWrapper>
@@ -610,21 +609,21 @@ export default function SettingsPage() {
               {activeTab === 'labels' && (
                 <>
                   <SectionHeader>
-                    <h2>Labels & Visual Badges</h2>
-                    <p>Control text plate visibility, badge markers, and orbital ring spin.</p>
+                    <h2>{t('settings.labels.title')}</h2>
+                    <p>{t('settings.labels.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Label Visibility</label>
-                        <span className='desc'>Control when node text plates and labels are shown</span>
+                        <label>{t('settings.labelVisibility')}</label>
+                        <span className='desc'>{t('settings.labelVisibilityDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SegmentedControl<LabelMode>
                           options={[
-                            { label: 'Always Visible', value: 'always' },
-                            { label: 'On Hover', value: 'hover' },
-                            { label: 'Hidden', value: 'hidden' },
+                            { label: t('settings.labelMode.always'), value: 'always' },
+                            { label: t('settings.labelMode.hover'), value: 'hover' },
+                            { label: t('settings.labelMode.hidden'), value: 'hidden' },
                           ]}
                           value={settings.labelMode}
                           onChange={(val) => updateSetting('labelMode', val)}
@@ -634,15 +633,15 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Atom Badges Mode</label>
-                        <span className='desc'>Display secondary icons or mini indicator tags on node plates</span>
+                        <label>{t('settings.badgeMode')}</label>
+                        <span className='desc'>{t('settings.badgeModeDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SegmentedControl<BadgeMode>
                           options={[
-                            { label: 'Full Badges', value: 'full' },
-                            { label: 'Simple Dots', value: 'simple' },
-                            { label: 'Hidden', value: 'hidden' },
+                            { label: t('settings.badgeMode.full'), value: 'full' },
+                            { label: t('settings.badgeMode.simple'), value: 'simple' },
+                            { label: t('settings.badgeMode.hidden'), value: 'hidden' },
                           ]}
                           value={settings.badgeMode}
                           onChange={(val) => updateSetting('badgeMode', val)}
@@ -652,13 +651,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Rotate Orbital Rings</label>
-                        <span className='desc'>Continuous orbital spin of electron rings around the atom nucleus</span>
+                        <label>{t('settings.rotateOrbitals')}</label>
+                        <span className='desc'>{t('settings.rotateOrbitalsDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.rotateOrbitals}
-                          ariaLabel='Rotate orbital rings'
+                          ariaLabel={t('settings.aria.rotateOrbitals')}
                           onChange={(checked) => updateSetting('rotateOrbitals', checked)}
                         />
                       </ControlWrapper>
@@ -666,13 +665,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>High-Definition Materials</label>
-                        <span className='desc'>Enable roughness, metallic reflections and specular lighting</span>
+                        <label>{t('settings.hqMaterials')}</label>
+                        <span className='desc'>{t('settings.hqMaterialsDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.highQualityMaterials}
-                          ariaLabel='High quality materials'
+                          ariaLabel={t('settings.aria.hqMaterials')}
                           onChange={(checked) => updateSetting('highQualityMaterials', checked)}
                         />
                       </ControlWrapper>
@@ -684,19 +683,19 @@ export default function SettingsPage() {
               {activeTab === 'mesh' && (
                 <>
                   <SectionHeader>
-                    <h2>Architecture & Connection Mesh</h2>
-                    <p>Configure dynamic cylinder links and real-time dependency laser arcs.</p>
+                    <h2>{t('settings.mesh.title')}</h2>
+                    <p>{t('settings.mesh.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>3D Connection Lines</label>
-                        <span className='desc'>Render dynamic cylindrical links between connected nodes</span>
+                        <label>{t('settings.connectionLines')}</label>
+                        <span className='desc'>{t('settings.connectionLinesDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.showLines}
-                          ariaLabel='Show connection lines'
+                          ariaLabel={t('settings.aria.connectionLines')}
                           onChange={(checked) => updateSetting('showLines', checked)}
                         />
                       </ControlWrapper>
@@ -704,15 +703,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Architecture Mesh (Imports)</label>
-                        <span className='desc'>
-                          Render real-time dependency laser arcs between imported code modules
-                        </span>
+                        <label>{t('settings.architectureMesh')}</label>
+                        <span className='desc'>{t('settings.architectureMeshDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.showArchitectureMesh}
-                          ariaLabel='Show architecture mesh'
+                          ariaLabel={t('settings.aria.architectureMesh')}
                           onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
                         />
                       </ControlWrapper>
@@ -721,8 +718,8 @@ export default function SettingsPage() {
                     {settings.showArchitectureMesh && (
                       <SettingRow>
                         <SettingLabelGroup>
-                          <label>Mesh Glow & Intensity</label>
-                          <span className='desc'>Base luminescence opacity for architectural import curves</span>
+                          <label>{t('settings.meshIntensity')}</label>
+                          <span className='desc'>{t('settings.meshIntensityDesc')}</span>
                         </SettingLabelGroup>
                         <ControlWrapper>
                           <SliderControl
@@ -731,7 +728,7 @@ export default function SettingsPage() {
                             step={0.05}
                             value={settings.architectureMeshIntensity}
                             unit=''
-                            ariaLabel='Architecture mesh intensity'
+                            ariaLabel={t('settings.aria.meshIntensity')}
                             onChange={(val) => updateSetting('architectureMeshIntensity', val)}
                           />
                         </ControlWrapper>
@@ -744,14 +741,14 @@ export default function SettingsPage() {
               {activeTab === 'physics' && (
                 <>
                   <SectionHeader>
-                    <h2>Physics Simulation & Force Layout</h2>
-                    <p>Fine-tune repulsive forces, spring tensions, and dampening for graph equilibrium.</p>
+                    <h2>{t('settings.physics.title')}</h2>
+                    <p>{t('settings.physics.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Repulsion Strength</label>
-                        <span className='desc'>Coulomb electrostatic force pushing unrelated nodes apart</span>
+                        <label>{t('settings.repulsion')}</label>
+                        <span className='desc'>{t('settings.repulsionDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -759,7 +756,7 @@ export default function SettingsPage() {
                           max={100}
                           step={5}
                           value={settings.repulsionStrength}
-                          ariaLabel='Repulsion strength'
+                          ariaLabel={t('settings.aria.repulsion')}
                           onChange={(val) => {
                             updateSetting('repulsionStrength', val);
                             unfreezePhysics();
@@ -770,8 +767,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Spring Strength (Hooke&apos;s Law)</label>
-                        <span className='desc'>Elastic tension pulling connected parent and child nodes together</span>
+                        <label>{t('settings.springStrength')}</label>
+                        <span className='desc'>{t('settings.springStrengthDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -779,7 +776,7 @@ export default function SettingsPage() {
                           max={1.5}
                           step={0.05}
                           value={settings.springStrength}
-                          ariaLabel='Spring strength'
+                          ariaLabel={t('settings.aria.springStrength')}
                           onChange={(val) => {
                             updateSetting('springStrength', val);
                             unfreezePhysics();
@@ -790,8 +787,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Spring Rest Length</label>
-                        <span className='desc'>Ideal physical distance between connected nodes in 3D units</span>
+                        <label>{t('settings.springRest')}</label>
+                        <span className='desc'>{t('settings.springRestDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -800,7 +797,7 @@ export default function SettingsPage() {
                           step={0.5}
                           value={settings.springRestLength}
                           unit='u'
-                          ariaLabel='Spring rest length'
+                          ariaLabel={t('settings.aria.springRest')}
                           onChange={(val) => {
                             updateSetting('springRestLength', val);
                             unfreezePhysics();
@@ -811,10 +808,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Velocity Damping (Friction)</label>
-                        <span className='desc'>
-                          Kinetic resistance absorbing velocity per frame to stabilize the layout
-                        </span>
+                        <label>{t('settings.damping')}</label>
+                        <span className='desc'>{t('settings.dampingDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -822,7 +817,7 @@ export default function SettingsPage() {
                           max={0.99}
                           step={0.01}
                           value={settings.damping}
-                          ariaLabel='Velocity damping'
+                          ariaLabel={t('settings.aria.damping')}
                           onChange={(val) => {
                             updateSetting('damping', val);
                             unfreezePhysics();
@@ -833,10 +828,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Center Gravity (Centripetal Pull)</label>
-                        <span className='desc'>
-                          Gentle gravitational pull towards the origin to keep the grove coherent
-                        </span>
+                        <label>{t('settings.centerForce')}</label>
+                        <span className='desc'>{t('settings.centerForceDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -844,7 +837,7 @@ export default function SettingsPage() {
                           max={0.08}
                           step={0.005}
                           value={settings.centerForce}
-                          ariaLabel='Center gravity force'
+                          ariaLabel={t('settings.aria.centerForce')}
                           onChange={(val) => {
                             updateSetting('centerForce', val);
                             unfreezePhysics();
@@ -855,10 +848,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Sprout Impulse (Bloom Physics)</label>
-                        <span className='desc'>
-                          Initial explosive vector velocity given to newly sprouted nodes (Gource bloom effect)
-                        </span>
+                        <label>{t('settings.sprout')}</label>
+                        <span className='desc'>{t('settings.sproutDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -867,7 +858,7 @@ export default function SettingsPage() {
                           step={0.1}
                           value={settings.sproutStrength}
                           unit='×'
-                          ariaLabel='Sprout impulse'
+                          ariaLabel={t('settings.aria.sprout')}
                           onChange={(val) => {
                             updateSetting('sproutStrength', val);
                             unfreezePhysics();
@@ -878,15 +869,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Auto-Freeze when Settled</label>
-                        <span className='desc'>
-                          Halt physics calculation once all node velocities fall below threshold (preserves 60fps)
-                        </span>
+                        <label>{t('settings.autoFreeze')}</label>
+                        <span className='desc'>{t('settings.autoFreezeDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.autoFreeze}
-                          ariaLabel='Auto-freeze physics'
+                          ariaLabel={t('settings.aria.autoFreeze')}
                           onChange={(checked) => updateSetting('autoFreeze', checked)}
                         />
                       </ControlWrapper>
@@ -894,12 +883,12 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Agitate Simulation</label>
-                        <span className='desc'>Re-awaken the physics engine and recalculate equilibrium</span>
+                        <label>{t('settings.agitate')}</label>
+                        <span className='desc'>{t('settings.agitateDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ActionButton type='button' $variant='primary' onClick={() => unfreezePhysics()}>
-                          Wake Physics Now ⚡
+                          {t('settings.wakePhysics')}
                         </ActionButton>
                       </ControlWrapper>
                     </SettingRow>
@@ -910,14 +899,14 @@ export default function SettingsPage() {
               {activeTab === 'timing' && (
                 <>
                   <SectionHeader>
-                    <h2>Diff & Replay Animation</h2>
-                    <p>Fine-tune transition durations, stagger intervals, and diff highlight rings.</p>
+                    <h2>{t('settings.timing.title')}</h2>
+                    <p>{t('settings.timing.desc')}</p>
                   </SectionHeader>
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Diff Node Transition Time</label>
-                        <span className='desc'>Duration for diff added/removed nodes to sprout or collapse</span>
+                        <label>{t('settings.diffTransition')}</label>
+                        <span className='desc'>{t('settings.diffTransitionDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -926,7 +915,7 @@ export default function SettingsPage() {
                           step={0.05}
                           value={settings.diffTransitionDuration}
                           unit='s'
-                          ariaLabel='Diff transition duration'
+                          ariaLabel={t('settings.aria.diffTransition')}
                           onChange={(val) => updateSetting('diffTransitionDuration', val)}
                         />
                       </ControlWrapper>
@@ -934,8 +923,8 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Diff Step Stagger Interval</label>
-                        <span className='desc'>Delay between sequential node arrivals during diff playback</span>
+                        <label>{t('settings.diffStagger')}</label>
+                        <span className='desc'>{t('settings.diffStaggerDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <SliderControl
@@ -944,7 +933,7 @@ export default function SettingsPage() {
                           step={25}
                           value={settings.diffStaggerMs}
                           unit='ms'
-                          ariaLabel='Diff stagger interval'
+                          ariaLabel={t('settings.aria.diffStagger')}
                           onChange={(val) => updateSetting('diffStaggerMs', val)}
                         />
                       </ControlWrapper>
@@ -952,13 +941,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Celestial Sparkles Burst</label>
-                        <span className='desc'>Emit particle sparkles when added or selected nodes appear</span>
+                        <label>{t('settings.sparkles')}</label>
+                        <span className='desc'>{t('settings.sparklesDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.showSparkles}
-                          ariaLabel='Show sparkles'
+                          ariaLabel={t('settings.aria.sparkles')}
                           onChange={(checked) => updateSetting('showSparkles', checked)}
                         />
                       </ControlWrapper>
@@ -966,13 +955,13 @@ export default function SettingsPage() {
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Diff Halos & Glow Rings</label>
-                        <span className='desc'>Render neon instanced rings around changed nodes</span>
+                        <label>{t('settings.diffHalos')}</label>
+                        <span className='desc'>{t('settings.diffHalosDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ToggleSwitch
                           checked={settings.showDiffHalos}
-                          ariaLabel='Show diff halos'
+                          ariaLabel={t('settings.aria.diffHalos')}
                           onChange={(checked) => updateSetting('showDiffHalos', checked)}
                         />
                       </ControlWrapper>
@@ -984,17 +973,16 @@ export default function SettingsPage() {
               {activeTab === 'presets' && (
                 <>
                   <SectionHeader>
-                    <h2>Quick Presets & Configuration Backup</h2>
-                    <p>Apply calibrated engine profiles or export/import your workspace settings as JSON.</p>
+                    <h2>{t('settings.presets.title')}</h2>
+                    <p>{t('settings.presets.desc')}</p>
                   </SectionHeader>
                   <PresetGrid>
                     {(Object.keys(SETTINGS_PRESETS) as PresetKey[]).map((key) => {
-                      const preset = SETTINGS_PRESETS[key];
                       return (
                         <PresetCard key={key}>
                           <div>
-                            <h3>{preset.name}</h3>
-                            <p>{preset.description}</p>
+                            <h3>{t(`settings.preset.${key}.name` as MessageKey)}</h3>
+                            <p>{t(`settings.preset.${key}.desc` as MessageKey)}</p>
                           </div>
                           <ActionButton
                             type='button'
@@ -1004,7 +992,7 @@ export default function SettingsPage() {
                               unfreezePhysics();
                             }}
                           >
-                            Apply Profile
+                            {t('settings.applyProfile')}
                           </ActionButton>
                         </PresetCard>
                       );
@@ -1014,20 +1002,20 @@ export default function SettingsPage() {
                   <SectionCard>
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Export Configuration</label>
-                        <span className='desc'>Copy your customized configuration to the clipboard</span>
+                        <label>{t('settings.exportConfig')}</label>
+                        <span className='desc'>{t('settings.exportConfigDesc')}</span>
                       </SettingLabelGroup>
                       <ControlWrapper>
                         <ActionButton type='button' onClick={handleCopyJson}>
-                          {copied ? 'Copied to Clipboard! ✓' : 'Copy JSON'}
+                          {copied ? t('settings.copiedClipboard') : t('settings.copyJson')}
                         </ActionButton>
                       </ControlWrapper>
                     </SettingRow>
 
                     <SettingRow>
                       <SettingLabelGroup>
-                        <label>Import Configuration</label>
-                        <span className='desc'>Paste a previously exported JSON config to restore it</span>
+                        <label>{t('settings.importConfig')}</label>
+                        <span className='desc'>{t('settings.importConfigDesc')}</span>
                       </SettingLabelGroup>
                     </SettingRow>
 
@@ -1039,7 +1027,7 @@ export default function SettingsPage() {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                       <ActionButton type='button' $variant='primary' onClick={handleApplyJson}>
-                        Apply Imported JSON
+                        {t('settings.applyImported')}
                       </ActionButton>
                       {importStatus && <FeedbackToast>{importStatus}</FeedbackToast>}
                     </div>

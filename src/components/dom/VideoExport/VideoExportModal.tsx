@@ -11,6 +11,7 @@ import {
   CancelButton,
   StartRecordButton,
 } from './VideoExport.style';
+import { useTranslation } from '@/i18n/I18nContext';
 
 export interface VideoExportModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export interface VideoExportModalProps {
 }
 
 export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalProps) {
+  const { t } = useTranslation();
   const [format, setFormat] = useState<'mp4' | 'webm'>('mp4');
   const [fps, setFps] = useState<30 | 60>(60);
 
@@ -67,15 +69,15 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               <polygon points='23 7 16 12 23 17 23 7' />
               <rect x='1' y='5' width='15' height='14' rx='2' ry='2' />
             </svg>
-            Export Scene Video
+            {t('video.title')}
           </h2>
-          <CloseButton type='button' onClick={onClose} aria-label='Close modal' data-testid='close-modal-button'>
+          <CloseButton type='button' onClick={onClose} aria-label={t('video.close')} data-testid='close-modal-button'>
             &times;
           </CloseButton>
         </ModalHeader>
 
         <FormGroup>
-          <label id='video-format-label'>Output Format</label>
+          <label id='video-format-label'>{t('video.format')}</label>
           <SegmentedControl role='radiogroup' aria-labelledby='video-format-label'>
             <SegmentOption
               type='button'
@@ -101,7 +103,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
         </FormGroup>
 
         <FormGroup>
-          <label id='video-fps-label'>Framerate</label>
+          <label id='video-fps-label'>{t('video.framerate')}</label>
           <SegmentedControl role='radiogroup' aria-labelledby='video-fps-label'>
             <SegmentOption
               type='button'
@@ -111,7 +113,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               onClick={() => setFps(60)}
               data-testid='fps-60-button'
             >
-              60 FPS (Ultra Smooth)
+              {t('video.fps60')}
             </SegmentOption>
             <SegmentOption
               type='button'
@@ -121,25 +123,22 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               onClick={() => setFps(30)}
               data-testid='fps-30-button'
             >
-              30 FPS (Standard)
+              {t('video.fps30')}
             </SegmentOption>
           </SegmentedControl>
         </FormGroup>
 
-        <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.4 }}>
-          Recording captures the WebGL Canvas directly in real-time. You can rotate the 3D scene, inspect nodes, or play
-          commits while recording.
-        </p>
+        <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.4 }}>{t('video.note')}</p>
 
         <ModalFooter>
           <CancelButton type='button' onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </CancelButton>
           <StartRecordButton type='button' onClick={handleStart} data-testid='confirm-start-record-button'>
             <svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
               <circle cx='12' cy='12' r='10' />
             </svg>
-            Start Recording
+            {t('video.start')}
           </StartRecordButton>
         </ModalFooter>
       </ModalDialog>

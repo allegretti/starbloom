@@ -21,6 +21,7 @@ import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
 import { GithubIcon, ExternalLinkIcon, RepoBookIcon, UserIcon, ChevronDownIcon } from './NavIcons';
+import { useTranslation } from '@/i18n/I18nContext';
 import type { BranchLists, GitStatus } from '../../../server/git.mjs';
 
 async function readJson<T>(url: string): Promise<T | null> {
@@ -40,6 +41,7 @@ export function GitMenu({
   status: initialStatus = null,
   offline: initialOffline = false,
 }: GitMenuProps = {}) {
+  const { t } = useTranslation();
   const [branches, setBranches] = useState<BranchLists | null>(initialBranches);
   const [status, setStatus] = useState<GitStatus | null>(initialStatus);
   const [offline, setOffline] = useState(initialOffline);
@@ -124,14 +126,14 @@ export function GitMenu({
         onClick={() => setMenuOpen((prev) => !prev)}
         aria-haspopup='menu'
         aria-expanded={menuOpen}
-        aria-label={username ? `User menu for @${username}` : 'Git repository menu'}
-        title={username ? `@${username} (Git repository & controls)` : 'Git repository & controls'}
+        aria-label={username ? t('git.userMenu', { username }) : t('git.repoMenu')}
+        title={username ? t('git.userTitle', { username }) : t('git.repoTitle')}
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', color: '#cbd5e1' }}>
           <GithubIcon size={14} />
         </span>
         {avatarUrl && !avatarError ? (
-          <UserAvatar src={avatarUrl} alt={username ?? 'User'} onError={() => setAvatarError(true)} />
+          <UserAvatar src={avatarUrl} alt={username ?? t('git.userAlt')} onError={() => setAvatarError(true)} />
         ) : (
           <UserFallbackAvatar>{(username ?? displayLabel)[0]?.toUpperCase() ?? 'G'}</UserFallbackAvatar>
         )}
@@ -142,23 +144,23 @@ export function GitMenu({
       </UserChipButton>
 
       {menuOpen && (
-        <GitPopoverCard role='region' aria-label='Git repository controls'>
+        <GitPopoverCard role='region' aria-label={t('git.controlsAria')}>
           <GitPopoverSection>
-            <GitSectionLabel>Working Branch</GitSectionLabel>
+            <GitSectionLabel>{t('git.workingBranch')}</GitSectionLabel>
             <GitSectionContent>
               <BranchSelector branches={branches} offline={offline} />
             </GitSectionContent>
           </GitPopoverSection>
 
           <GitPopoverSection>
-            <GitSectionLabel>Visual Git Diff</GitSectionLabel>
+            <GitSectionLabel>{t('git.visualDiff')}</GitSectionLabel>
             <GitSectionContent>
               <DiffSelector branches={branches} />
             </GitSectionContent>
           </GitPopoverSection>
 
           <GitPopoverSection>
-            <GitSectionLabel>Remote Upstream</GitSectionLabel>
+            <GitSectionLabel>{t('git.remoteUpstream')}</GitSectionLabel>
             <GitSectionContent>
               <RemoteChip status={status} />
             </GitSectionContent>
@@ -167,7 +169,7 @@ export function GitMenu({
           {(repoUrl || username) && (
             <>
               <GitPopoverDivider />
-              <GitLinksGroup role='menu' aria-label='User and repository links'>
+              <GitLinksGroup role='menu' aria-label={t('git.linksAria')}>
                 {repoUrl && (
                   <GitLinkItem
                     href={repoUrl}
@@ -175,12 +177,12 @@ export function GitMenu({
                     rel='noopener noreferrer'
                     role='menuitem'
                     onClick={() => setMenuOpen(false)}
-                    title={`Open repository ${repoLabel ?? ''} on GitHub`}
+                    title={t('git.openRepo', { label: repoLabel ?? '' })}
                   >
                     <GitLinkItemLeft>
                       <RepoBookIcon size={14} />
                       <GitLinkLabel>
-                        <GitLinkTitle>Repository</GitLinkTitle>
+                        <GitLinkTitle>{t('git.repository')}</GitLinkTitle>
                         {repoLabel && <GitLinkSubtitle>{repoLabel}</GitLinkSubtitle>}
                       </GitLinkLabel>
                     </GitLinkItemLeft>
@@ -195,12 +197,12 @@ export function GitMenu({
                     rel='noopener noreferrer'
                     role='menuitem'
                     onClick={() => setMenuOpen(false)}
-                    title={`Open @${username} profile on GitHub`}
+                    title={t('git.openProfile', { username })}
                   >
                     <GitLinkItemLeft>
                       <UserIcon size={14} />
                       <GitLinkLabel>
-                        <GitLinkTitle>GitHub Profile</GitLinkTitle>
+                        <GitLinkTitle>{t('git.profile')}</GitLinkTitle>
                         <GitLinkSubtitle>@{username}</GitLinkSubtitle>
                       </GitLinkLabel>
                     </GitLinkItemLeft>

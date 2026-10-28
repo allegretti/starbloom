@@ -20,17 +20,19 @@ import {
   EmptyState,
   EmptyResetButton,
 } from './SpotlightSearch.style';
+import { useTranslation } from '@/i18n/I18nContext';
+import type { MessageKey } from '@/i18n';
 
 export type SpotlightLayer = 'all' | 'dep' | 'devDep' | 'script' | 'config' | 'folder' | 'file';
 
-export const SPOTLIGHT_LAYERS: { id: SpotlightLayer; label: string; prefix: string }[] = [
-  { id: 'all', label: 'All', prefix: '' },
-  { id: 'dep', label: 'Deps', prefix: '@deps' },
-  { id: 'devDep', label: 'DevDeps', prefix: '@dev' },
-  { id: 'script', label: 'Scripts', prefix: '@scripts' },
-  { id: 'file', label: 'Files', prefix: '@files' },
-  { id: 'config', label: 'Configs', prefix: '@configs' },
-  { id: 'folder', label: 'Folders', prefix: '@folders' },
+export const SPOTLIGHT_LAYERS: { id: SpotlightLayer; labelKey: MessageKey; prefix: string }[] = [
+  { id: 'all', labelKey: 'spotlight.layer.all', prefix: '' },
+  { id: 'dep', labelKey: 'spotlight.layer.dep', prefix: '@deps' },
+  { id: 'devDep', labelKey: 'spotlight.layer.devDep', prefix: '@dev' },
+  { id: 'script', labelKey: 'spotlight.layer.script', prefix: '@scripts' },
+  { id: 'file', labelKey: 'spotlight.layer.file', prefix: '@files' },
+  { id: 'config', labelKey: 'spotlight.layer.config', prefix: '@configs' },
+  { id: 'folder', labelKey: 'spotlight.layer.folder', prefix: '@folders' },
 ];
 
 export interface SpotlightItemData {
@@ -42,6 +44,7 @@ export interface SpotlightItemData {
 }
 
 export function SpotlightSearch() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeLayer, setActiveLayer] = useState<SpotlightLayer>('all');
@@ -131,9 +134,9 @@ export function SpotlightSearch() {
       } else if (id === 'npm-scripts') {
         items.push({
           id,
-          name: 'npm scripts',
+          name: t('spotlight.npmScripts'),
           kind: 'script',
-          subtitle: 'Available project scripts',
+          subtitle: t('spotlight.availableScripts'),
         });
       } else if (cfg.kind === 'dep' || cfg.kind === 'devDep') {
         items.push({
@@ -147,14 +150,14 @@ export function SpotlightSearch() {
           id,
           name: cfg.label || id,
           kind: 'config',
-          subtitle: 'Configuration file',
+          subtitle: t('spotlight.configurationFile'),
         });
       } else if (cfg.kind === 'folder') {
         items.push({
           id,
           name: cfg.label || id,
           kind: 'folder',
-          subtitle: 'Directory',
+          subtitle: t('spotlight.directory'),
         });
       } else if (cfg.kind === 'file') {
         items.push({
@@ -167,7 +170,7 @@ export function SpotlightSearch() {
     }
 
     return items;
-  }, [scanData]);
+  }, [scanData, t]);
 
   // Contagem dinâmica por camada/tipo de nó
   const layerCounts = useMemo<Record<SpotlightLayer, number>>(() => {
@@ -349,7 +352,7 @@ export function SpotlightSearch() {
         data-testid='spotlight-container'
         role='dialog'
         aria-modal='true'
-        aria-label='Command Palette & Node Search'
+        aria-label={t('spotlight.dialogAria')}
         onClick={(e) => e.stopPropagation()}
       >
         <SpotlightInputWrapper>
@@ -373,14 +376,14 @@ export function SpotlightSearch() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder='Search dependencies, scripts, configs, files... (Tip: @deps, @scripts, or Tab)'
-            aria-label='Search nodes in grove'
+            placeholder={t('spotlight.placeholder')}
+            aria-label={t('spotlight.inputAria')}
             data-testid='spotlight-input'
           />
           <ShortcutBadge>ESC</ShortcutBadge>
         </SpotlightInputWrapper>
 
-        <SpotlightTabsRow role='tablist' aria-label='Filter by node type' data-testid='spotlight-tabs'>
+        <SpotlightTabsRow role='tablist' aria-label={t('spotlight.tabsAria')} data-testid='spotlight-tabs'>
           {SPOTLIGHT_LAYERS.map((layer) => {
             const isTabActive = effectiveLayer === layer.id;
             const count = layerCounts[layer.id];
@@ -397,7 +400,7 @@ export function SpotlightSearch() {
                 }}
                 data-testid={`spotlight-tab-${layer.id}`}
               >
-                <span>{layer.label}</span>
+                <span>{t(layer.labelKey)}</span>
                 <TabCountBadge $active={isTabActive}>{count}</TabCountBadge>
               </SpotlightTabButton>
             );
@@ -430,7 +433,12 @@ export function SpotlightSearch() {
         ) : (
           <EmptyState data-testid='spotlight-empty-state'>
             <span>
-              No {effectiveLayer !== 'all' ? effectiveLayer : 'matching'} nodes found for &ldquo;{query}&rdquo;
+              {effectiveLayer === 'all'
+                ? t('spotlight.emptyMatching', { query })
+                : t('spotlight.emptyLayer', {
+                    layer: t(SPOTLIGHT_LAYERS.find((layer) => layer.id === effectiveLayer)!.labelKey),
+                    query,
+                  })}
             </span>
             {effectiveLayer !== 'all' && (
               <EmptyResetButton
@@ -441,7 +449,7 @@ export function SpotlightSearch() {
                 }}
                 data-testid='spotlight-reset-filter'
               >
-                Reset layer filter to All
+                {t('spotlight.reset')}
               </EmptyResetButton>
             )}
           </EmptyState>
@@ -450,19 +458,19 @@ export function SpotlightSearch() {
         <SpotlightFooter>
           <FooterHints>
             <span>
-              <ShortcutBadge>Tab</ShortcutBadge> Filter Layer
+              <ShortcutBadge>Tab</ShortcutBadge> {t('spotlight.filterLayer')}
             </span>
             <span>
-              <ShortcutBadge>↑</ShortcutBadge> <ShortcutBadge>↓</ShortcutBadge> Navigate
+              <ShortcutBadge>↑</ShortcutBadge> <ShortcutBadge>↓</ShortcutBadge> {t('spotlight.navigate')}
             </span>
             <span>
-              <ShortcutBadge>↵</ShortcutBadge> Focus Node
+              <ShortcutBadge>↵</ShortcutBadge> {t('spotlight.focusNode')}
             </span>
             <span>
-              <ShortcutBadge>ESC</ShortcutBadge> Close
+              <ShortcutBadge>ESC</ShortcutBadge> {t('spotlight.close')}
             </span>
           </FooterHints>
-          <span data-testid='spotlight-count'>{filteredResults.length} items</span>
+          <span data-testid='spotlight-count'>{t('spotlight.itemsCount', { count: filteredResults.length })}</span>
         </SpotlightFooter>
       </SpotlightContainer>
     </SpotlightOverlay>

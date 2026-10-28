@@ -1,3 +1,6 @@
+import { useTranslation } from '@/i18n/I18nContext';
+
 export default function Error() {
-  return <h1>404 - Something went wrong</h1>;
+  const { t } = useTranslation();
+  return <h1>{t('pages.notFound')}</h1>;
 }

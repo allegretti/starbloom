@@ -61,6 +61,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
+import { useTranslation } from '@/i18n/I18nContext';
 
 export type InspectorItem =
   | { type: 'file'; path: string; ref: string }
@@ -127,6 +128,8 @@ export interface InspectorSidebarProps {
 }
 
 export default function InspectorSidebar({ item, onClose, onSelectScript }: InspectorSidebarProps) {
+  const { t } = useTranslation();
+
   // --- Package Mode State ---
   const [packageInfo, setPackageInfo] = useState<PackageInfoData | null>(null);
   const [packageLoading, setPackageLoading] = useState(false);
@@ -272,14 +275,14 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
       });
       const data = await res.json();
       if (data.ok) {
-        setEditorStatus('Aberto no editor!');
+        setEditorStatus(t('inspector.openEditorOk'));
         setTimeout(() => setEditorStatus(null), 3500);
       } else {
-        setEditorStatus(data.error || 'Erro ao abrir editor');
+        setEditorStatus(data.error || t('inspector.openEditorError'));
         setTimeout(() => setEditorStatus(null), 4000);
       }
     } catch {
-      setEditorStatus('Erro de conexão');
+      setEditorStatus(t('inspector.connectionError'));
       setTimeout(() => setEditorStatus(null), 4000);
     } finally {
       setOpeningEditor(false);
@@ -353,13 +356,13 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
         }) => {
           if (cancelled) return;
           setFileData(data);
-          setFileContent(data.content ?? `// No content (${data.error ?? 'unknown error'})`);
+          setFileContent(data.content ?? t('inspector.noContent', { error: data.error ?? t('common.unknownError') }));
           setFileLoading(false);
         },
       )
       .catch((err: Error) => {
         if (cancelled) return;
-        setFileContent('Error: ' + err.message);
+        setFileContent(t('inspector.errorPrefix', { message: err.message }));
         setFileData({ error: err.message, isImage: false });
         setFileLoading(false);
       });
@@ -367,7 +370,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
     return () => {
       cancelled = true;
     };
-  }, [item]);
+  }, [item, t]);
 
   // Execute Script
   const handleRunScript = async (scriptName: string) => {
@@ -389,7 +392,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
       setScriptResult({
         ok: false,
         script: scriptName,
-        stderr: err instanceof Error ? err.message : 'Execution failed',
+        stderr: err instanceof Error ? err.message : t('inspector.executionFailed'),
         exitCode: 1,
         durationMs: 0,
       });
@@ -433,18 +436,18 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             }
           >
             {item.type === 'package'
-              ? '📦 Package'
+              ? t('inspector.modePackage')
               : item.type === 'script'
-                ? '⚡ Script Runner'
+                ? t('inspector.modeScript')
                 : item.type === 'scripts-group'
-                  ? '⚡ npm Scripts'
+                  ? t('inspector.modeScriptsGroup')
                   : item.type === 'aggregator'
                     ? item.kind === 'folder'
-                      ? '📁 Folder'
-                      : '📦 Aggregator'
-                    : '📄 File'}
+                      ? t('inspector.modeFolder')
+                      : t('inspector.modeAggregator')
+                    : t('inspector.modeFile')}
           </ModeTag>
-          <CloseButton onClick={onClose} aria-label='Close inspector' title='Close (Esc)'>
+          <CloseButton onClick={onClose} aria-label={t('inspector.close')} title={t('inspector.closeShort')}>
             ×
           </CloseButton>
         </HeaderTopRow>
@@ -455,19 +458,21 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             : item.type === 'script'
               ? item.name
               : item.type === 'scripts-group'
-                ? 'Project Scripts'
+                ? t('inspector.projectScripts')
                 : item.type === 'aggregator'
                   ? item.label || item.id
                   : item.path}
         </ItemTitle>
 
         {item.type === 'package' && item.label && item.label !== item.name && (
-          <ItemSubtitle>Label: {item.label}</ItemSubtitle>
+          <ItemSubtitle>{t('inspector.label', { label: item.label })}</ItemSubtitle>
         )}
-        {item.type === 'file' && <ItemSubtitle>Ref: {item.ref}</ItemSubtitle>}
+        {item.type === 'file' && <ItemSubtitle>{t('inspector.ref', { ref: item.ref })}</ItemSubtitle>}
         {item.type === 'aggregator' && (
           <ItemSubtitle>
-            {item.kind === 'folder' ? 'Folder' : 'Aggregator'} • {item.id}
+            {item.kind === 'folder'
+              ? t('inspector.folderMeta', { id: item.id })
+              : t('inspector.aggregatorMeta', { id: item.id })}
           </ItemSubtitle>
         )}
       </SidebarHeader>
@@ -482,7 +487,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               bg={item.kind === 'dep' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(192, 132, 252, 0.15)'}
               color={item.kind === 'dep' ? '#38bdf8' : '#c084fc'}
             >
-              {item.kind === 'dep' ? 'Production Dependency' : 'Dev Dependency'}
+              {item.kind === 'dep' ? t('inspector.prodDep') : t('inspector.devDep')}
             </Badge>
             {(packageInfo?.version || item.version) && (
               <Badge bg='rgba(255, 255, 255, 0.08)' color='#f1f5f9'>
@@ -498,7 +503,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
 
           {packageLoading ? (
             <ContentCard>
-              <ItemSubtitle>Loading package metadata...</ItemSubtitle>
+              <ItemSubtitle>{t('inspector.loadingPackage')}</ItemSubtitle>
             </ContentCard>
           ) : (
             <>
@@ -522,7 +527,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         marginBottom: 6,
                       }}
                     >
-                      <SpecLabel style={{ color: sevColor, fontWeight: 600 }}>🛡️ Security Advisory</SpecLabel>
+                      <SpecLabel style={{ color: sevColor, fontWeight: 600 }}>
+                        {t('inspector.securityAdvisory')}
+                      </SpecLabel>
                       <Badge bg={`${sevColor}33`} color={sevColor}>
                         {sev.toUpperCase()}
                       </Badge>
@@ -534,7 +541,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     )}
                     {depAudit && !pkgAudit && (
                       <div style={{ fontSize: '0.8rem', color: '#cbd5e1', marginBottom: 6 }}>
-                        Transitive vulnerabilities in dependencies ({depAudit.count} total)
+                        {t('inspector.transitiveVulns', { count: depAudit.count })}
                       </div>
                     )}
                     <button
@@ -553,7 +560,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         marginTop: 4,
                       }}
                     >
-                      View Full Security Report ↗
+                      {t('inspector.viewReport')}
                     </button>
                   </ContentCard>
                 );
@@ -561,30 +568,30 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
 
               <SpecsGrid>
                 <SpecItem>
-                  <SpecLabel>Installed</SpecLabel>
-                  <SpecValue title={packageInfo?.version ?? 'Not installed'}>
-                    {packageInfo?.installed ? `v${packageInfo.version}` : 'Not installed'}
+                  <SpecLabel>{t('inspector.installed')}</SpecLabel>
+                  <SpecValue title={packageInfo?.version ?? t('inspector.notInstalled')}>
+                    {packageInfo?.installed ? `v${packageInfo.version}` : t('inspector.notInstalled')}
                   </SpecValue>
                 </SpecItem>
                 <SpecItem>
-                  <SpecLabel>Requested</SpecLabel>
-                  <SpecValue title={packageInfo?.requestedVersion ?? item.version ?? 'latest'}>
-                    {packageInfo?.requestedVersion ?? item.version ?? 'latest'}
+                  <SpecLabel>{t('inspector.requested')}</SpecLabel>
+                  <SpecValue title={packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}>
+                    {packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}
                   </SpecValue>
                 </SpecItem>
                 <SpecItem>
-                  <SpecLabel>Dependencies</SpecLabel>
-                  <SpecValue>{packageInfo?.dependenciesCount ?? 0} direct</SpecValue>
+                  <SpecLabel>{t('inspector.dependencies')}</SpecLabel>
+                  <SpecValue>{t('inspector.directCount', { count: packageInfo?.dependenciesCount ?? 0 })}</SpecValue>
                 </SpecItem>
                 <SpecItem>
-                  <SpecLabel>Size on Disk</SpecLabel>
-                  <SpecValue>{packageInfo?.sizeFormatted ?? 'N/A'}</SpecValue>
+                  <SpecLabel>{t('inspector.sizeOnDisk')}</SpecLabel>
+                  <SpecValue>{packageInfo?.sizeFormatted ?? t('inspector.na')}</SpecValue>
                 </SpecItem>
               </SpecsGrid>
 
               {packageInfo?.dependencies && packageInfo.dependencies.length > 0 && (
                 <ContentCard>
-                  <SpecLabel>Direct Dependencies ({packageInfo.dependencies.length})</SpecLabel>
+                  <SpecLabel>{t('inspector.directDeps', { count: packageInfo.dependencies.length })}</SpecLabel>
                   <BadgeRow>
                     {packageInfo.dependencies.map((dep) => (
                       <Badge key={dep} bg='rgba(0,0,0,0.3)'>
@@ -599,9 +606,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 <ContentCard style={{ borderColor: 'rgba(251, 191, 36, 0.3)' }}>
                   <MeshSection>
                     <MeshSubTitle>
-                      <span>🕸️ Architecture Mesh — Imported By</span>
+                      <span>{t('inspector.importedBy')}</span>
                       <Badge bg='rgba(251, 191, 36, 0.2)' color='#fbbf24'>
-                        {nodeDeps.dependents.length} files
+                        {t('inspector.filesCount', { count: nodeDeps.dependents.length })}
                       </Badge>
                     </MeshSubTitle>
                     <MeshChipsGrid>
@@ -611,7 +618,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                           type='button'
                           $variant='inbound'
                           onClick={() => handleNavigateToNode(dep)}
-                          title={`Focus ${dep} in 3D`}
+                          title={t('inspector.focusIn3d', { id: dep })}
                         >
                           <span>📄</span>
                           <span>{dep.split('/').pop()}</span>
@@ -623,13 +630,13 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               )}
 
               <ContentCard>
-                <SpecLabel>Install Command</SpecLabel>
+                <SpecLabel>{t('inspector.installCommand')}</SpecLabel>
                 <CodeBlock>
                   <CodeText>{`yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}`}</CodeText>
                   <CopyButton
                     onClick={() => copyToClipboard(`yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}`)}
                   >
-                    {copySuccess ? 'Copied! ✨' : 'Copy'}
+                    {copySuccess ? t('common.copied') : t('common.copy')}
                   </CopyButton>
                 </CodeBlock>
               </ContentCard>
@@ -640,16 +647,16 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   target='_blank'
                   rel='noreferrer'
                 >
-                  npm package ↗
+                  {t('inspector.npmPackage')}
                 </LinkButton>
                 {packageInfo?.repository && (
                   <LinkButton href={packageInfo.repository} target='_blank' rel='noreferrer'>
-                    Repository ↗
+                    {t('inspector.repository')}
                   </LinkButton>
                 )}
                 {packageInfo?.homepage && (
                   <LinkButton href={packageInfo.homepage} target='_blank' rel='noreferrer'>
-                    Homepage ↗
+                    {t('inspector.homepage')}
                   </LinkButton>
                 )}
               </LinksRow>
@@ -665,18 +672,18 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
         <>
           <BadgeRow>
             <Badge bg='rgba(245, 158, 11, 0.15)' color='#fbbf24'>
-              npm script
+              {t('inspector.npmScript')}
             </Badge>
             <Badge bg='rgba(255, 255, 255, 0.08)'>$ yarn run {item.name}</Badge>
           </BadgeRow>
 
           {item.command && (
             <ContentCard>
-              <SpecLabel>Executable Command</SpecLabel>
+              <SpecLabel>{t('inspector.executableCommand')}</SpecLabel>
               <CodeBlock>
                 <CodeText>{item.command}</CodeText>
                 <CopyButton onClick={() => copyToClipboard(item.command ?? '')}>
-                  {copySuccess ? 'Copied! ✨' : 'Copy'}
+                  {copySuccess ? t('common.copied') : t('common.copy')}
                 </CopyButton>
               </CodeBlock>
             </ContentCard>
@@ -685,17 +692,17 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           <PlayButton
             running={scriptRunning}
             onClick={() => handleRunScript(item.name)}
-            aria-label='Execute script'
+            aria-label={t('inspector.executeScript')}
             data-testid='run-script-button'
           >
             {scriptRunning ? (
               <>
-                <SpinnerIcon /> Running yarn run {item.name}...
+                <SpinnerIcon /> {t('inspector.runningScript', { name: item.name })}
               </>
             ) : scriptResult ? (
-              <>↻ Run Again</>
+              <>{t('inspector.runAgain')}</>
             ) : (
-              <>▶ Run Script</>
+              <>{t('inspector.runScript')}</>
             )}
           </PlayButton>
 
@@ -706,7 +713,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 <TerminalDot color='#ffbd2e' />
                 <TerminalDot color='#27c93f' />
               </TerminalDots>
-              <TerminalTitle>Terminal — yarn run {item.name}</TerminalTitle>
+              <TerminalTitle>{t('inspector.terminalTitle', { name: item.name })}</TerminalTitle>
               <TerminalActions>
                 {scriptResult && (
                   <Badge
@@ -720,7 +727,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   <CopyButton
                     onClick={() => copyToClipboard(`${scriptResult.stdout ?? ''}\n${scriptResult.stderr ?? ''}`.trim())}
                   >
-                    Copy Output
+                    {t('common.copyOutput')}
                   </CopyButton>
                 )}
               </TerminalActions>
@@ -728,7 +735,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
 
             <TerminalBody ref={terminalRef} data-testid='terminal-output'>
               {scriptRunning ? (
-                `$ yarn run ${item.name}\nExecuting process in project directory...\n`
+                `$ yarn run ${item.name}\n${t('inspector.executing')}\n`
               ) : scriptResult ? (
                 <>
                   {`$ yarn run ${item.name}\n`}
@@ -736,12 +743,15 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   {scriptResult.stderr ? `\n[stderr]\n${scriptResult.stderr}` : ''}
                   {`\n----------------------------------------\n${
                     scriptResult.ok
-                      ? `✔ Process exited with code 0 in ${scriptResult.durationMs ?? 0}ms`
-                      : `✖ Process failed with code ${scriptResult.exitCode ?? 1} in ${scriptResult.durationMs ?? 0}ms`
+                      ? t('inspector.processExited', { ms: scriptResult.durationMs ?? 0 })
+                      : t('inspector.processFailed', {
+                          code: scriptResult.exitCode ?? 1,
+                          ms: scriptResult.durationMs ?? 0,
+                        })
                   }`}
                 </>
               ) : (
-                `$ yarn run ${item.name}\nReady. Click "Run Script" to execute this script in your project root.`
+                `$ yarn run ${item.name}\n${t('inspector.scriptReady')}`
               )}
             </TerminalBody>
           </TerminalContainer>
@@ -754,7 +764,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 );
               }}
             >
-              ← View all scripts
+              {t('inspector.viewAllScripts')}
             </BackButton>
           )}
         </>
@@ -765,11 +775,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           ========================================================================= */}
       {item.type === 'scripts-group' && (
         <>
-          <ItemSubtitle>{Object.keys(item.scripts).length} scripts defined in package.json</ItemSubtitle>
+          <ItemSubtitle>{t('inspector.scriptsDefined', { count: Object.keys(item.scripts).length })}</ItemSubtitle>
 
           <SearchInput
             type='text'
-            placeholder='Filter scripts by name or command...'
+            placeholder={t('inspector.filterScripts')}
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
           />
@@ -782,7 +792,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   cmd.toLowerCase().includes(searchFilter.toLowerCase()),
               )
               .map(([name, cmd]) => (
-                <ScriptRow key={name} onClick={() => onSelectScript?.(name, cmd)} title={`Inspect and run "${name}"`}>
+                <ScriptRow
+                  key={name}
+                  onClick={() => onSelectScript?.(name, cmd)}
+                  title={t('inspector.inspectAndRun', { name })}
+                >
                   <ScriptInfo>
                     <ScriptName>{name}</ScriptName>
                     <ScriptCommand>{cmd}</ScriptCommand>
@@ -792,9 +806,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       e.stopPropagation();
                       onSelectScript?.(name, cmd);
                     }}
-                    title='Run this script'
+                    title={t('inspector.runThisScript')}
                   >
-                    ▶ Run
+                    {t('common.run')}
                   </SmallPlayButton>
                 </ScriptRow>
               ))}
@@ -818,11 +832,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             <>
               <BadgeRow>
                 <Badge bg='rgba(52, 211, 153, 0.15)' color='#34d399'>
-                  {item.path.split('.').pop()?.toUpperCase() || 'FILE'}
+                  {item.path.split('.').pop()?.toUpperCase() || t('inspector.fileFallback')}
                 </Badge>
                 {isImage && (
                   <Badge bg='rgba(168, 85, 247, 0.15)' color='#c084fc'>
-                    {isSvg ? 'Vector SVG' : 'Image'}
+                    {isSvg ? t('inspector.vectorSvg') : t('inspector.image')}
                   </Badge>
                 )}
                 {fileData?.sizeBytes !== undefined && (
@@ -836,17 +850,23 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 <ParentBackButton
                   type='button'
                   onClick={() => handleNavigateToNode(hierarchyInfo.parentId!)}
-                  title={`Voltar para ${hierarchyInfo.parentLabel || hierarchyInfo.parentId}`}
+                  title={t('inspector.backToParent', {
+                    label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
+                  })}
                   data-testid='parent-back-button'
                 >
                   <span>←</span>
-                  <span>Voltar para {hierarchyInfo.parentLabel || hierarchyInfo.parentId}</span>
+                  <span>
+                    {t('inspector.backToParent', {
+                      label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
+                    })}
+                  </span>
                 </ParentBackButton>
               )}
 
               {fileLoading ? (
                 <ContentCard>
-                  <ItemSubtitle>Carregando informações do arquivo...</ItemSubtitle>
+                  <ItemSubtitle>{t('inspector.loadingFile')}</ItemSubtitle>
                 </ContentCard>
               ) : isImage && previewDataUrl ? (
                 <>
@@ -866,26 +886,28 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     disabled={openingEditor}
                     $loading={openingEditor}
                     data-testid='open-editor-button'
-                    title='Abrir este arquivo no VS Code ou editor padrão do sistema'
+                    title={t('inspector.openInEditorTitle')}
                   >
-                    <span>{openingEditor ? '⏳ Abrindo no editor...' : (editorStatus ?? 'Abrir no Editor ↗')}</span>
+                    <span>
+                      {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
+                    </span>
                   </EditorActionButton>
 
                   <SpecsGrid>
                     <SpecItem>
-                      <SpecLabel>Formato</SpecLabel>
-                      <SpecValue>{item.path.split('.').pop()?.toUpperCase() || 'IMG'}</SpecValue>
+                      <SpecLabel>{t('inspector.format')}</SpecLabel>
+                      <SpecValue>{item.path.split('.').pop()?.toUpperCase() || t('inspector.imgFallback')}</SpecValue>
                     </SpecItem>
                     <SpecItem>
-                      <SpecLabel>Tamanho</SpecLabel>
+                      <SpecLabel>{t('inspector.size')}</SpecLabel>
                       <SpecValue>{formatBytes(fileData?.sizeBytes)}</SpecValue>
                     </SpecItem>
                     <SpecItem>
-                      <SpecLabel>Git Ref</SpecLabel>
+                      <SpecLabel>{t('inspector.gitRef')}</SpecLabel>
                       <SpecValue title={item.ref}>{item.ref}</SpecValue>
                     </SpecItem>
                     <SpecItem>
-                      <SpecLabel>Linhas</SpecLabel>
+                      <SpecLabel>{t('inspector.linesLabel')}</SpecLabel>
                       <SpecValue>
                         {fileData?.linesCount ??
                           (isSvg && fileData?.content ? fileData.content.split('\n').length : '-')}
@@ -900,15 +922,16 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         onClick={() => setShowRawCode((prev) => !prev)}
                         data-testid='toggle-raw-code-button'
                       >
-                        <span>{showRawCode ? '▲ Ocultar XML do SVG' : '▼ Ver código XML do SVG'}</span>
-                        <span>{showRawCode ? 'Fechar' : 'Expandir'}</span>
+                        <span>{showRawCode ? t('inspector.hideSvgXml') : t('inspector.showSvgXml')}</span>
+                        <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
                       </RawCodeToggle>
 
                       {showRawCode && (
                         <FileCodeContainer data-testid='file-code-container'>
                           <FileCodeHeader>
                             <span>
-                              {item.path.split('/').pop()} • {fileData.content.split('\n').length} linhas
+                              {item.path.split('/').pop()} •{' '}
+                              {t('common.lineCount', { count: fileData.content.split('\n').length })}
                             </span>
                             <CopyButton
                               type='button'
@@ -917,9 +940,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 setCopySuccess(true);
                                 setTimeout(() => setCopySuccess(false), 2000);
                               }}
-                              title='Copiar código SVG'
+                              title={t('inspector.copySvg')}
                             >
-                              {copySuccess ? 'Copiado!' : 'Copiar'}
+                              {copySuccess ? t('common.copiedShort') : t('common.copy')}
                             </CopyButton>
                           </FileCodeHeader>
                           <FileCodeBody>{fileData.content}</FileCodeBody>
@@ -936,28 +959,30 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     disabled={openingEditor}
                     $loading={openingEditor}
                     data-testid='open-editor-button'
-                    title='Abrir este arquivo no VS Code ou editor padrão do sistema'
+                    title={t('inspector.openInEditorTitle')}
                   >
-                    <span>{openingEditor ? '⏳ Abrindo no editor...' : (editorStatus ?? 'Abrir no Editor ↗')}</span>
+                    <span>
+                      {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
+                    </span>
                   </EditorActionButton>
 
                   <SpecsGrid>
                     <SpecItem>
-                      <SpecLabel>Extensão</SpecLabel>
+                      <SpecLabel>{t('inspector.extension')}</SpecLabel>
                       <SpecValue>.{item.path.split('.').pop() || '-'}</SpecValue>
                     </SpecItem>
                     <SpecItem>
-                      <SpecLabel>Linhas</SpecLabel>
+                      <SpecLabel>{t('inspector.linesLabel')}</SpecLabel>
                       <SpecValue>
                         {fileData?.linesCount ?? (fileData?.content ? fileData.content.split('\n').length : 0)}
                       </SpecValue>
                     </SpecItem>
                     <SpecItem>
-                      <SpecLabel>Tamanho</SpecLabel>
+                      <SpecLabel>{t('inspector.size')}</SpecLabel>
                       <SpecValue>{formatBytes(fileData?.sizeBytes)}</SpecValue>
                     </SpecItem>
                     <SpecItem>
-                      <SpecLabel>Git Ref</SpecLabel>
+                      <SpecLabel>{t('inspector.gitRef')}</SpecLabel>
                       <SpecValue title={item.ref}>{item.ref}</SpecValue>
                     </SpecItem>
                   </SpecsGrid>
@@ -967,9 +992,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       {nodeDeps.imports.length > 0 && (
                         <MeshSection>
                           <MeshSubTitle>
-                            <span>🕸️ Imports ({nodeDeps.imports.length})</span>
+                            <span>{t('inspector.imports', { count: nodeDeps.imports.length })}</span>
                             <Badge bg='rgba(56, 189, 248, 0.15)' color='#38bdf8'>
-                              Outbound
+                              {t('inspector.outbound')}
                             </Badge>
                           </MeshSubTitle>
                           <MeshChipsGrid>
@@ -979,7 +1004,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 type='button'
                                 $variant='outbound'
                                 onClick={() => handleNavigateToNode(imp)}
-                                title={`Focar ${imp} no mapa 3D`}
+                                title={t('inspector.focusInMap', { id: imp })}
                               >
                                 <span>{imp.includes('/') ? '📄' : '📦'}</span>
                                 <span>{imp.split('/').pop()}</span>
@@ -992,9 +1017,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       {nodeDeps.dependents.length > 0 && (
                         <MeshSection style={{ marginTop: nodeDeps.imports.length > 0 ? '0.75rem' : 0 }}>
                           <MeshSubTitle>
-                            <span>🕸️ Importado por ({nodeDeps.dependents.length})</span>
+                            <span>{t('inspector.importedByShort', { count: nodeDeps.dependents.length })}</span>
                             <Badge bg='rgba(251, 191, 36, 0.15)' color='#fbbf24'>
-                              Inbound
+                              {t('inspector.inbound')}
                             </Badge>
                           </MeshSubTitle>
                           <MeshChipsGrid>
@@ -1004,7 +1029,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 type='button'
                                 $variant='inbound'
                                 onClick={() => handleNavigateToNode(dep)}
-                                title={`Focar ${dep} no mapa 3D`}
+                                title={t('inspector.focusInMap', { id: dep })}
                               >
                                 <span>📄</span>
                                 <span>{dep.split('/').pop()}</span>
@@ -1021,15 +1046,18 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     onClick={() => setShowRawCode((prev) => !prev)}
                     data-testid='toggle-raw-code-button'
                   >
-                    <span>{showRawCode ? '▲ Ocultar prévia do código' : '▼ Ver prévia do código bruto'}</span>
-                    <span>{showRawCode ? 'Fechar' : 'Expandir'}</span>
+                    <span>{showRawCode ? t('inspector.hideCodePreview') : t('inspector.showCodePreview')}</span>
+                    <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
                   </RawCodeToggle>
 
                   {showRawCode && (
                     <FileCodeContainer data-testid='file-code-container'>
                       <FileCodeHeader>
                         <span>
-                          {item.path.split('/').pop()} • {fileData?.linesCount ?? fileContent.split('\n').length} linhas
+                          {item.path.split('/').pop()} •{' '}
+                          {t('common.lineCount', {
+                            count: fileData?.linesCount ?? fileContent.split('\n').length,
+                          })}
                         </span>
                         <CopyButton
                           type='button'
@@ -1038,9 +1066,9 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                             setCopySuccess(true);
                             setTimeout(() => setCopySuccess(false), 2000);
                           }}
-                          title='Copiar conteúdo'
+                          title={t('inspector.copyContent')}
                         >
-                          {copySuccess ? 'Copiado!' : 'Copiar'}
+                          {copySuccess ? t('common.copiedShort') : t('common.copy')}
                         </CopyButton>
                       </FileCodeHeader>
                       <FileCodeBody>{fileContent}</FileCodeBody>
@@ -1059,10 +1087,10 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
         <>
           <BadgeRow>
             <Badge bg='rgba(16, 185, 129, 0.15)' color='#34d399'>
-              {item.kind === 'folder' ? 'Folder' : 'Aggregator'}
+              {item.kind === 'folder' ? t('common.folder') : t('common.aggregator')}
             </Badge>
             <Badge bg='rgba(255, 255, 255, 0.08)' color='#f1f5f9'>
-              {hierarchyInfo.children.length} {hierarchyInfo.children.length === 1 ? 'item' : 'itens'}
+              {t('common.itemsCount', { count: hierarchyInfo.children.length })}
             </Badge>
           </BadgeRow>
 
@@ -1070,11 +1098,13 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             <ParentBackButton
               type='button'
               onClick={() => handleNavigateToNode(hierarchyInfo.parentId!)}
-              title={`Voltar para ${hierarchyInfo.parentLabel || hierarchyInfo.parentId}`}
+              title={t('inspector.backToParent', {
+                label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
+              })}
               data-testid='parent-back-button'
             >
               <span>←</span>
-              <span>Voltar para {hierarchyInfo.parentLabel || hierarchyInfo.parentId}</span>
+              <span>{t('inspector.backToParent', { label: hierarchyInfo.parentLabel || hierarchyInfo.parentId })}</span>
             </ParentBackButton>
           )}
 
@@ -1082,7 +1112,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             {hierarchyInfo.children.length > 4 && (
               <SearchInput
                 type='text'
-                placeholder='Filtrar filhos por nome...'
+                placeholder={t('inspector.filterChildren')}
                 value={aggregatorFilter}
                 onChange={(e) => setAggregatorFilter(e.target.value)}
                 data-testid='aggregator-filter-input'
@@ -1092,9 +1122,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             <ChildrenList data-testid='aggregator-children-list'>
               {filteredChildren.length === 0 ? (
                 <ItemSubtitle style={{ padding: '1rem', textAlign: 'center' }}>
-                  {hierarchyInfo.children.length === 0
-                    ? 'Nenhum filho encontrado'
-                    : 'Nenhum item corresponde ao filtro'}
+                  {hierarchyInfo.children.length === 0 ? t('inspector.noChildren') : t('inspector.noFilterMatch')}
                 </ItemSubtitle>
               ) : (
                 filteredChildren.map((child) => (
@@ -1102,7 +1130,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     key={child.id}
                     type='button'
                     onClick={() => handleNavigateToNode(child.id)}
-                    title={`Selecionar ${child.label} no mapa 3D`}
+                    title={t('inspector.selectInMap', { label: child.label })}
                     data-testid={`child-node-${child.id}`}
                   >
                     <ChildItemLeft>
@@ -1120,8 +1148,8 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
         </>
       )}
 
-      <BackButton type='button' onClick={onClose} aria-label='Back to project'>
-        ← Back to project
+      <BackButton type='button' onClick={onClose} aria-label={t('inspector.backAria')}>
+        {t('inspector.back')}
       </BackButton>
     </SidebarWrapper>
   );

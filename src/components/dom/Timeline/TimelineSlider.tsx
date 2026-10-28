@@ -14,6 +14,8 @@ import {
   SpeedSelect,
   RangeEnds,
 } from './Timeline.style';
+import { useTranslation } from '@/i18n/I18nContext';
+import type { Locale } from '@/i18n';
 
 interface TimelineSliderProps {
   currentCommit: TimelineCommit | null;
@@ -30,11 +32,11 @@ interface TimelineSliderProps {
   newestDate?: string;
 }
 
-function formatDate(iso?: string): string {
+function formatDate(iso: string | undefined, locale: Locale): string {
   if (!iso) return '';
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -58,6 +60,7 @@ export function TimelineSlider({
   oldestDate,
   newestDate,
 }: TimelineSliderProps) {
+  const { t, locale } = useTranslation();
   const rangeRef = useRef<HTMLInputElement | null>(null);
 
   const max = Math.max(totalCount - 1, 0);
@@ -107,27 +110,29 @@ export function TimelineSlider({
 
   const statusLabel =
     scanStatus === 'loading'
-      ? 'Scanning commit tree...'
+      ? t('timeline.scanning')
       : scanStatus === 'ready'
-        ? '3D Tree ready'
+        ? t('timeline.ready')
         : scanStatus === 'error'
-          ? 'Scan failed'
-          : 'Idle';
+          ? t('timeline.scanFailed')
+          : t('timeline.idle');
 
   return (
-    <Dock aria-label='Timeline Playback Controls'>
+    <Dock aria-label={t('timeline.playbackControls')}>
       <DockHeader>
         <ScanState $state={scanStatus} title={statusLabel} aria-label={statusLabel} />
         {currentCommit ? (
           <>
             <ShaChip>{currentCommit.shortSha}</ShaChip>
-            <CommitMessage title={currentCommit.message}>{currentCommit.message || 'Untitled commit'}</CommitMessage>
+            <CommitMessage title={currentCommit.message}>
+              {currentCommit.message || t('timeline.untitled')}
+            </CommitMessage>
             <Meta>
-              {currentCommit.authorName} · {formatDate(currentCommit.date)}
+              {currentCommit.authorName} · {formatDate(currentCommit.date, locale)}
             </Meta>
           </>
         ) : (
-          <CommitMessage>No commit selected</CommitMessage>
+          <CommitMessage>{t('timeline.noCommitSelected')}</CommitMessage>
         )}
       </DockHeader>
 
@@ -136,8 +141,8 @@ export function TimelineSlider({
           type='button'
           onClick={() => onStep(-1)}
           disabled={currentIndex <= 0}
-          title='Previous commit (←)'
-          aria-label='Previous commit'
+          title={t('timeline.prevCommitTitle')}
+          aria-label={t('timeline.prevCommit')}
         >
           <svg width='13' height='13' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
             <polygon points='19,20 9,12 19,4' />
@@ -149,8 +154,8 @@ export function TimelineSlider({
           type='button'
           $primary
           onClick={onTogglePlay}
-          title={isPlaying ? 'Pause playback (Space)' : 'Play timeline (Space)'}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
+          title={isPlaying ? t('timeline.pauseTitle') : t('timeline.playTitle')}
+          aria-label={isPlaying ? t('timeline.pause') : t('timeline.play')}
         >
           {isPlaying ? (
             <svg width='14' height='14' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
@@ -168,8 +173,8 @@ export function TimelineSlider({
           type='button'
           onClick={() => onStep(1)}
           disabled={currentIndex >= max}
-          title='Next commit (→)'
-          aria-label='Next commit'
+          title={t('timeline.nextCommitTitle')}
+          aria-label={t('timeline.nextCommit')}
         >
           <svg width='13' height='13' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
             <polygon points='5,4 15,12 5,20' />
@@ -184,19 +189,23 @@ export function TimelineSlider({
           value={currentIndex}
           onChange={(e) => onSeek(Number(e.target.value))}
           disabled={totalCount <= 1}
-          aria-label='Timeline scrub slider'
+          aria-label={t('timeline.scrubAria')}
           aria-valuetext={
             currentCommit
-              ? `Commit ${currentIndex + 1} of ${totalCount}: ${currentCommit.message}`
-              : `Commit ${currentIndex + 1} of ${totalCount}`
+              ? t('timeline.commitOfMessage', {
+                  index: currentIndex + 1,
+                  total: totalCount,
+                  message: currentCommit.message,
+                })
+              : t('timeline.commitOf', { index: currentIndex + 1, total: totalCount })
           }
         />
 
         <SpeedSelect
           value={speed}
           onChange={(e) => onSpeedChange(Number(e.target.value) as TimelineSpeed)}
-          aria-label='Playback speed'
-          title='Playback speed'
+          aria-label={t('timeline.playbackSpeed')}
+          title={t('timeline.playbackSpeed')}
         >
           {TIMELINE_SPEEDS.map((s) => (
             <option key={s} value={s}>
@@ -207,11 +216,9 @@ export function TimelineSlider({
       </Controls>
 
       <RangeEnds aria-hidden='true'>
-        <span>{formatDate(oldestDate)}</span>
-        <span>
-          Commit {totalCount > 0 ? currentIndex + 1 : 0} of {totalCount}
-        </span>
-        <span>{formatDate(newestDate)}</span>
+        <span>{formatDate(oldestDate, locale)}</span>
+        <span>{t('timeline.commitOf', { index: totalCount > 0 ? currentIndex + 1 : 0, total: totalCount })}</span>
+        <span>{formatDate(newestDate, locale)}</span>
       </RangeEnds>
     </Dock>
   );

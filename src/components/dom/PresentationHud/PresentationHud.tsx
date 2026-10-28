@@ -12,6 +12,7 @@ import {
   HudButton,
 } from './PresentationHud.style';
 import type { TourWaypoint } from '@/components/canvas/PresentationMode';
+import { useTranslation } from '@/i18n/I18nContext';
 
 export interface PresentationHudProps {
   waypoint: TourWaypoint | null;
@@ -36,6 +37,8 @@ export function PresentationHud({
   onJump,
   onClose,
 }: PresentationHudProps) {
+  const { t } = useTranslation();
+
   // Keyboard navigation for HUD: Space = pause/resume, ArrowRight = next, ArrowLeft = prev, Escape = stop
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -61,11 +64,11 @@ export function PresentationHud({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onTogglePause, onNext, onPrev, onClose]);
 
-  const label = waypoint?.label || 'Overview';
-  const desc = waypoint?.description || 'Navigating grove architecture';
+  const label = waypoint?.label || t('presentation.overview');
+  const desc = waypoint?.description || t('presentation.navigating');
 
   return (
-    <HudOverlay data-testid='presentation-hud' role='region' aria-label='Presentation Tour Navigation'>
+    <HudOverlay data-testid='presentation-hud' role='region' aria-label={t('presentation.regionAria')}>
       <TourBadge>
         <BeaconDot aria-hidden='true' />
         <svg
@@ -95,22 +98,27 @@ export function PresentationHud({
       </WaypointInfo>
 
       {total > 1 && (
-        <DotsContainer aria-label='Tour step indicator'>
+        <DotsContainer aria-label={t('presentation.stepIndicator')}>
           {Array.from({ length: total }).map((_, i) => (
             <StepDot
               key={`dot-${i}`}
               type='button'
               $active={i === index}
               onClick={() => onJump?.(i)}
-              title={`Jump to cluster ${i + 1}`}
-              aria-label={`Jump to cluster ${i + 1}`}
+              title={t('presentation.jump', { index: i + 1 })}
+              aria-label={t('presentation.jump', { index: i + 1 })}
             />
           ))}
         </DotsContainer>
       )}
 
       <ControlsGroup>
-        <HudButton type='button' onClick={onPrev} title='Previous Cluster (←)' aria-label='Previous Cluster'>
+        <HudButton
+          type='button'
+          onClick={onPrev}
+          title={t('presentation.prevTitle')}
+          aria-label={t('presentation.prev')}
+        >
           <svg
             width='12'
             height='12'
@@ -130,8 +138,8 @@ export function PresentationHud({
           type='button'
           $variant='primary'
           onClick={onTogglePause}
-          title={isPaused ? 'Resume Tour (Space)' : 'Pause Tour (Space)'}
-          aria-label={isPaused ? 'Resume Tour' : 'Pause Tour'}
+          title={isPaused ? t('presentation.resumeTitle') : t('presentation.pauseTitle')}
+          aria-label={isPaused ? t('presentation.resume') : t('presentation.pause')}
           data-testid='presentation-pause-button'
         >
           {isPaused ? (
@@ -146,7 +154,12 @@ export function PresentationHud({
           )}
         </HudButton>
 
-        <HudButton type='button' onClick={onNext} title='Next Cluster (→)' aria-label='Next Cluster'>
+        <HudButton
+          type='button'
+          onClick={onNext}
+          title={t('presentation.nextTitle')}
+          aria-label={t('presentation.next')}
+        >
           <svg
             width='12'
             height='12'
@@ -166,8 +179,8 @@ export function PresentationHud({
           type='button'
           $variant='danger'
           onClick={onClose}
-          title='Exit Presentation Mode (Esc or P)'
-          aria-label='Exit Presentation Mode'
+          title={t('presentation.exitTitle')}
+          aria-label={t('presentation.exit')}
           data-testid='presentation-close-button'
         >
           <svg

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { setProgrammaticCamera, isProgrammaticCameraActive } from './physicsControl';
 import { prefersReducedMotion } from '@/lib/motion';
 import type { TechConfig } from '@/config/techIcons';
+import { useTranslation } from '@/i18n/I18nContext';
+import { DEFAULT_LOCALE, translate, type MessageKey, type TranslationVars } from '@/i18n';
 
 export interface TourWaypoint {
   id: string;
@@ -73,18 +75,23 @@ export function quinticEaseInOut(t: number): number {
 /**
  * Discovers tour waypoints based on the project's node data and active simulated positions.
  */
+export type TourTranslator = (key: MessageKey, vars?: TranslationVars) => string;
+
+const defaultTourTranslator: TourTranslator = (key, vars) => translate(DEFAULT_LOCALE, key, vars);
+
 export function getTourWaypoints(
   data: Record<string, TechConfig>,
   positions: Map<string, THREE.Vector3>,
+  t: TourTranslator = defaultTourTranslator,
 ): TourWaypoint[] {
   const waypoints: TourWaypoint[] = [];
 
   // 1. Overview Waypoint
   waypoints.push({
     id: 'overview',
-    label: 'Grove Cosmos',
+    label: t('tour.overview.label'),
     kind: 'overview',
-    description: 'Panoramic architecture of the entire codebase',
+    description: t('tour.overview.desc'),
     isOverview: true,
   });
 
@@ -92,9 +99,9 @@ export function getTourWaypoints(
   if (data['root'] && positions.has('root')) {
     waypoints.push({
       id: 'root',
-      label: data['root']?.label || 'Project Root',
+      label: data['root']?.label || t('tour.root.label'),
       kind: 'root',
-      description: 'Central foundation & project anchor',
+      description: t('tour.root.desc'),
       nodeId: 'root',
     });
   }
@@ -103,9 +110,9 @@ export function getTourWaypoints(
   if (data['deps'] && positions.has('deps')) {
     waypoints.push({
       id: 'deps',
-      label: 'Dependencies',
+      label: t('tour.deps.label'),
       kind: 'dep',
-      description: 'Production runtime packages & external modules',
+      description: t('tour.deps.desc'),
       nodeId: 'deps',
     });
   }
@@ -114,9 +121,9 @@ export function getTourWaypoints(
   if (data['devDeps'] && positions.has('devDeps')) {
     waypoints.push({
       id: 'devDeps',
-      label: 'Dev Dependencies',
+      label: t('tour.devDeps.label'),
       kind: 'devDep',
-      description: 'Development, compilation & testing tooling',
+      description: t('tour.devDeps.desc'),
       nodeId: 'devDeps',
     });
   }
@@ -125,9 +132,9 @@ export function getTourWaypoints(
   if (data['configs'] && positions.has('configs')) {
     waypoints.push({
       id: 'configs',
-      label: 'Configuration Files',
+      label: t('tour.configs.label'),
       kind: 'config',
-      description: 'Linter, bundler & runtime environment configs',
+      description: t('tour.configs.desc'),
       nodeId: 'configs',
     });
   }
@@ -136,9 +143,9 @@ export function getTourWaypoints(
   if (data['npm-scripts'] && positions.has('npm-scripts')) {
     waypoints.push({
       id: 'npm-scripts',
-      label: 'NPM Scripts',
+      label: t('tour.scripts.label'),
       kind: 'group',
-      description: 'Interactive execution commands and tasks',
+      description: t('tour.scripts.desc'),
       nodeId: 'npm-scripts',
     });
   }
@@ -163,7 +170,7 @@ export function getTourWaypoints(
         id,
         label: cfg.label || id,
         kind: 'folder',
-        description: `Source directory cluster: ${id}`,
+        description: t('tour.folder.desc', { id }),
         nodeId: id,
       });
     }
@@ -181,6 +188,7 @@ export function PresentationMode({
   onActiveChange,
   onSelectNode,
 }: PresentationModeProps) {
+  const { t } = useTranslation();
   const { camera } = useThree();
   const controls = useThree((state) => (state as { controls?: any }).controls);
 
@@ -191,7 +199,7 @@ export function PresentationMode({
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
-  const waypoints = useMemo(() => getTourWaypoints(data, positions), [data, positions]);
+  const waypoints = useMemo(() => getTourWaypoints(data, positions, t), [data, positions, t]);
 
   const [waypointIndex, setWaypointIndex] = useState(0);
   const waypointIndexRef = useRef(0);

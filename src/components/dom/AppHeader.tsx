@@ -17,23 +17,27 @@ import {
 import { NodeGroveLogo } from './NodeGroveLogo';
 import { ProjectIcon, TimelineIcon, SettingsIcon } from './NavIcons';
 import { GitMenu, GitMenuProps } from './GitMenu';
+import { LanguageSelector } from './LanguageSelector';
+import { useTranslation } from '@/i18n/I18nContext';
+import type { MessageKey } from '@/i18n';
 
 export interface NavLinkConfig {
   path: string;
-  label: string;
+  labelKey: MessageKey;
   Icon: (props: { size?: number; className?: string }) => JSX.Element;
 }
 
 export const NAV_LINKS: NavLinkConfig[] = [
-  { path: '/', label: 'Project', Icon: ProjectIcon },
-  { path: '/timeline', label: 'Timeline', Icon: TimelineIcon },
-  { path: '/settings', label: 'Settings', Icon: SettingsIcon },
+  { path: '/', labelKey: 'nav.project', Icon: ProjectIcon },
+  { path: '/timeline', labelKey: 'nav.timeline', Icon: TimelineIcon },
+  { path: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon },
 ];
 
 /**
  * Reusable horizontal navigation tabs component, rendered in the secondary HUD bar.
  */
 export function GlobalNav() {
+  const { t } = useTranslation();
   let currentPath = '/';
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -44,14 +48,14 @@ export function GlobalNav() {
   }
 
   return (
-    <NavContainer aria-label='Global navigation'>
-      {NAV_LINKS.map(({ path, label, Icon }) => {
+    <NavContainer aria-label={t('nav.aria')}>
+      {NAV_LINKS.map(({ path, labelKey, Icon }) => {
         const isActive = currentPath === path;
         return (
           <Link key={path} href={path} passHref legacyBehavior>
             <NavItem $active={isActive} aria-current={isActive ? 'page' : undefined}>
               <Icon size={14} />
-              <span>{label}</span>
+              <span>{t(labelKey)}</span>
               {isActive && <ActivePip />}
             </NavItem>
           </Link>
@@ -70,12 +74,14 @@ export interface AppHeaderProps {
  * and Git repository controls combobox on the right.
  */
 export function AppHeader({ gitProps }: AppHeaderProps = {}) {
+  const { t } = useTranslation();
+
   return (
     <HeaderBar role='banner' onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <HeaderLeft>
-        <VersionBadge title='Node Grove version'>v0.2.29</VersionBadge>
+        <VersionBadge title={t('header.version')}>v0.2.29</VersionBadge>
         <Link href='/' passHref legacyBehavior>
-          <Brand aria-label='Node Grove home'>
+          <Brand aria-label={t('header.home')}>
             <NodeGroveLogo size={22} />
             <BrandName>node grove</BrandName>
           </Brand>
@@ -86,8 +92,8 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         <SearchTriggerButton
           type='button'
           onClick={() => window.dispatchEvent(new CustomEvent('grove:openspotlight'))}
-          title='Search nodes, scripts, configs (Shortcut: ⌘K)'
-          aria-label='Search nodes, scripts, configs'
+          title={t('header.searchTitle')}
+          aria-label={t('header.searchAria')}
           data-testid='header-search-button'
         >
           <div className='search-left'>
@@ -105,13 +111,14 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               <circle cx='11' cy='11' r='8' />
               <line x1='21' y1='21' x2='16.65' y2='16.65' />
             </svg>
-            <span className='search-text-full'>Search nodes, packages, scripts...</span>
+            <span className='search-text-full'>{t('header.searchPlaceholder')}</span>
           </div>
           <kbd>⌘K</kbd>
         </SearchTriggerButton>
       </HeaderCenter>
 
       <HeaderRight>
+        <LanguageSelector />
         <GitMenu {...gitProps} />
       </HeaderRight>
     </HeaderBar>

@@ -153,6 +153,23 @@ See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.
    - `scripts/scanProject.mjs` → `KNOWN_TECH`
    - `src/pages/api/git/scan.api.ts` → `KNOWN_TECH`
 
+### Add a translation
+
+The UI ships with English (`en`), Portuguese (`pt`), German (`de`), Italian
+(`it`) and Spanish (`es`). All copy lives in a flat, typed catalogue:
+
+1. Add the key to `src/i18n/locales/en.ts` (the source of truth). Use
+   `{placeholder}` for interpolation and a `_one` / `_other` pair for plurals.
+2. Add the same key to every other locale file. They are typed as `Messages`,
+   so a missing key fails `tsc`; `yarn tsc --noEmit` is the parity check.
+3. Render it with `const { t } = useTranslation();` → `t('my.key', { count })`.
+4. Keep English wording stable when a test asserts the exact string.
+
+The provider lives in `src/pages/_app.tsx`; the language picker is in the
+header. The choice persists in `localStorage` under `grove:locale`, and the
+first render is always English so the static export (`yarn export`) hydrates
+deterministically.
+
 ### Inspect packages, scripts and files
 
 The **InspectorSidebar** slide-in panel (right side) shows detailed info for

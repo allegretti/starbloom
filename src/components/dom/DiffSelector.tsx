@@ -9,6 +9,7 @@ import {
   DiffIsolateButton,
   DiffResetLayerButton,
 } from './DiffSelector.style';
+import { useTranslation } from '@/i18n/I18nContext';
 import type { BranchLists } from '../../../server/git.mjs';
 
 export type DiffLayer = 'all' | 'added' | 'removed' | 'modified';
@@ -44,6 +45,7 @@ interface DiffSelectorProps {
  */
 export function DiffSelector({ branches }: DiffSelectorProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const queryRef = router.query['ref'] as string | undefined;
   const [currentRef, setCurrentRef] = useState<string>(() => queryRef || 'WORKTREE');
 
@@ -174,14 +176,14 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
       <ControlGroup>
         <ControlLabel htmlFor='diff-select'>
           <GitCompareIcon size={12} />
-          Diff
+          {t('diff.label')}
         </ControlLabel>
         <ControlSelect id='diff-select' value={base} onChange={handleChange} disabled={empty}>
-          <option value=''>off</option>
-          {offersWorktree && <option value='WORKTREE'>Working Tree</option>}
+          <option value=''>{t('diff.off')}</option>
+          {offersWorktree && <option value='WORKTREE'>{t('diff.worktree')}</option>}
           {offersHead && <option value='HEAD'>HEAD</option>}
           {local.length > 0 && (
-            <optgroup label='local'>
+            <optgroup label={t('diff.localGroup')}>
               {local.map((branch) => (
                 <option key={branch} value={branch}>
                   {branch}
@@ -190,7 +192,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
             </optgroup>
           )}
           {remote.length > 0 && (
-            <optgroup label='remote'>
+            <optgroup label={t('diff.remoteGroup')}>
               {remote.map((branch) => (
                 <option key={branch} value={branch}>
                   {branch}
@@ -208,9 +210,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               type='button'
               $active={isIsolated}
               onClick={handleToggleIsolate}
-              title={
-                isIsolated ? 'Show full tree (Shortcut: I)' : 'Isolate changed subgraph and focus camera (Shortcut: I)'
-              }
+              title={isIsolated ? t('diff.showFull') : t('diff.isolate')}
               aria-pressed={isIsolated}
               data-testid='diff-isolate-button'
             >
@@ -231,7 +231,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 <line x1='12' y1='6' x2='12' y2='2' />
                 <line x1='12' y1='22' x2='12' y2='18' />
               </svg>
-              <span>{isIsolated ? 'Isolated' : 'Isolate'}</span>
+              <span>{isIsolated ? t('diff.isolated') : t('diff.isolateShort')}</span>
             </DiffIsolateButton>
           )}
 
@@ -239,10 +239,10 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
             <DiffResetLayerButton
               type='button'
               onClick={handleResetLayer}
-              title='Reset filter to show all changes'
+              title={t('diff.resetFilter')}
               data-testid='diff-reset-layer'
             >
-              All
+              {t('common.all')}
             </DiffResetLayerButton>
           )}
 
@@ -252,7 +252,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               $tone='added'
               $active={activeLayer === 'added'}
               onClick={() => handleSelectLayer('added')}
-              title={`+${result.added} node(s) added (click to filter/focus added layer)`}
+              title={t('diff.addedTitle', { count: result.added })}
               data-testid='diff-badge-added'
             >
               +{result.added}
@@ -264,7 +264,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               $tone='removed'
               $active={activeLayer === 'removed'}
               onClick={() => handleSelectLayer('removed')}
-              title={`−${result.removed} node(s) removed (click to filter/focus removed layer)`}
+              title={t('diff.removedTitle', { count: result.removed })}
               data-testid='diff-badge-removed'
             >
               −{result.removed}
@@ -276,13 +276,13 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               $tone='modified'
               $active={activeLayer === 'modified'}
               onClick={() => handleSelectLayer('modified')}
-              title={`~${result.modified} node(s) modified (click to filter/focus modified layer)`}
+              title={t('diff.modifiedTitle', { count: result.modified })}
               data-testid='diff-badge-modified'
             >
               ~{result.modified}
             </DiffBadgeButton>
           )}
-          {!hasChanges && <DiffZeroBadge title='no changes detected'>+0 −0</DiffZeroBadge>}
+          {!hasChanges && <DiffZeroBadge title={t('diff.noChanges')}>+0 −0</DiffZeroBadge>}
         </DiffBadgesContainer>
       )}
     </>

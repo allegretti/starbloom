@@ -7,6 +7,7 @@ import {
 } from '@/components/dom/Instructions.style';
 import { ReactNode, Fragment, useEffect, useState } from 'react';
 import { useInteractions } from '@/context/InteractionContext';
+import { useTranslation } from '@/i18n/I18nContext';
 
 interface InstructionsProps {
   children: ReactNode;
@@ -33,6 +34,7 @@ const AUTO_DISMISS_MS = 10000;
  * <AppHeader>.
  */
 export default function Instructions({ children }: InstructionsProps) {
+  const { t } = useTranslation();
   const { rotated, zoomed, moved } = useInteractions();
   const [timedOut, setTimedOut] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -48,7 +50,9 @@ export default function Instructions({ children }: InstructionsProps) {
       key: 'rotate',
       content: (
         <Fragment>
-          To <InstructionsHighlight>rotate</InstructionsHighlight>, <strong>drag</strong> with mouse.
+          {t('instructions.rotatePrefix')}{' '}
+          <InstructionsHighlight>{t('instructions.rotateHighlight')}</InstructionsHighlight>
+          {t('instructions.rotateSuffix')}
         </Fragment>
       ),
     });
@@ -58,7 +62,9 @@ export default function Instructions({ children }: InstructionsProps) {
       key: 'zoom',
       content: (
         <Fragment>
-          Use scroll to <InstructionsHighlight>zoom</InstructionsHighlight>.
+          {t('instructions.zoomPrefix')}{' '}
+          <InstructionsHighlight>{t('instructions.zoomHighlight')}</InstructionsHighlight>
+          {t('instructions.zoomSuffix')}
         </Fragment>
       ),
     });
@@ -68,7 +74,10 @@ export default function Instructions({ children }: InstructionsProps) {
       key: 'move',
       content: (
         <Fragment>
-          Press <strong>Shift</strong> key <InstructionsHighlight>to move</InstructionsHighlight>.
+          {t('instructions.movePrefix')} <strong>{t('instructions.moveStrong')}</strong>
+          {t('instructions.moveMiddle')}{' '}
+          <InstructionsHighlight>{t('instructions.moveHighlight')}</InstructionsHighlight>
+          {t('instructions.moveSuffix')}
         </Fragment>
       ),
     });

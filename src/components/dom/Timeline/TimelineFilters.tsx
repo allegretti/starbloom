@@ -1,6 +1,7 @@
 import React from 'react';
 import { FilterRow, SearchInput, AuthorSelect } from './Timeline.style';
 import type { TimelineFilter } from '@/lib/timelineTypes';
+import { useTranslation } from '@/i18n/I18nContext';
 
 interface TimelineFiltersProps {
   filter: TimelineFilter;
@@ -9,21 +10,23 @@ interface TimelineFiltersProps {
 }
 
 export function TimelineFilters({ filter, onChange, authors }: TimelineFiltersProps) {
+  const { t } = useTranslation();
+
   return (
-    <FilterRow role='search' aria-label='Filter commits'>
+    <FilterRow role='search' aria-label={t('timeline.filterCommits')}>
       <SearchInput
         type='search'
-        placeholder='Filter commits...'
+        placeholder={t('timeline.filterPlaceholder')}
         value={filter.query}
         onChange={(e) => onChange({ ...filter, query: e.target.value })}
-        aria-label='Search commit messages, hashes or authors'
+        aria-label={t('timeline.searchAria')}
       />
       <AuthorSelect
         value={filter.author ?? ''}
         onChange={(e) => onChange({ ...filter, author: e.target.value || null })}
-        aria-label='Filter by author'
+        aria-label={t('timeline.filterAuthor')}
       >
-        <option value=''>All authors ({authors.length})</option>
+        <option value=''>{t('timeline.allAuthors', { count: authors.length })}</option>
         {authors.map(({ name, count }) => (
           <option key={name} value={name}>
             {name} ({count})

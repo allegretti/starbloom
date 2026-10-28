@@ -26,6 +26,7 @@ import {
   EmptyState,
 } from './AuditModal.style';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
+import { useTranslation } from '@/i18n/I18nContext';
 
 export interface AuditModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export interface AuditModalProps {
 }
 
 export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = false }: AuditModalProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
 
@@ -105,6 +107,15 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
     });
   }, [auditReport, search, severityFilter]);
 
+  const severityLabel = (severity: AuditSeverity) =>
+    severity === 'critical'
+      ? t('audit.critical')
+      : severity === 'high'
+        ? t('audit.high')
+        : severity === 'moderate'
+          ? t('audit.moderate')
+          : t('audit.lowInfo');
+
   const handleFocusNode = (nodeId: string) => {
     window.dispatchEvent(
       new CustomEvent('grove:selectnode', {
@@ -123,7 +134,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
       }}
       data-testid='audit-modal-overlay'
     >
-      <AuditContainer role='dialog' aria-modal='true' aria-label='Security Audit Report'>
+      <AuditContainer role='dialog' aria-modal='true' aria-label={t('audit.dialogAria')}>
         {/* Header */}
         <AuditHeader>
           <AuditTitleWrapper>
@@ -143,7 +154,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
               </svg>
             </ShieldIcon>
             <div>
-              <h2>Security Audit & Advisories</h2>
+              <h2>{t('audit.title')}</h2>
             </div>
           </AuditTitleWrapper>
 
@@ -153,7 +164,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                 type='button'
                 onClick={onRescan}
                 disabled={loading}
-                title='Run fresh audit scan'
+                title={t('audit.rescanTitle')}
                 data-testid='rescan-audit-button'
               >
                 <svg
@@ -169,11 +180,11 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                 >
                   <path d='M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2' />
                 </svg>
-                <span>{loading ? 'Scanning...' : 'Re-scan'}</span>
+                <span>{loading ? t('audit.scanning') : t('audit.rescan')}</span>
               </RescanButton>
             )}
 
-            <CloseButton type='button' onClick={onClose} aria-label='Close Audit Modal'>
+            <CloseButton type='button' onClick={onClose} aria-label={t('audit.closeAria')}>
               <svg
                 width='18'
                 height='18'
@@ -204,7 +215,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
             data-testid='filter-critical'
           >
             <span className='count'>{summary.critical}</span>
-            <span className='label'>Critical</span>
+            <span className='label'>{t('audit.critical')}</span>
           </MetricCard>
 
           <MetricCard
@@ -215,7 +226,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
             data-testid='filter-high'
           >
             <span className='count'>{summary.high}</span>
-            <span className='label'>High</span>
+            <span className='label'>{t('audit.high')}</span>
           </MetricCard>
 
           <MetricCard
@@ -228,7 +239,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
             data-testid='filter-moderate'
           >
             <span className='count'>{summary.moderate}</span>
-            <span className='label'>Moderate</span>
+            <span className='label'>{t('audit.moderate')}</span>
           </MetricCard>
 
           <MetricCard
@@ -239,7 +250,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
             data-testid='filter-low'
           >
             <span className='count'>{summary.low + summary.info}</span>
-            <span className='label'>Low / Info</span>
+            <span className='label'>{t('audit.lowInfo')}</span>
           </MetricCard>
         </MetricsGrid>
 
@@ -261,7 +272,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
           </svg>
           <input
             type='text'
-            placeholder='Search package name, CVE, advisory...'
+            placeholder={t('audit.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             data-testid='audit-search-input'
@@ -273,12 +284,8 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
           {filteredPackages.length === 0 ? (
             <EmptyState>
               <div className='icon'>🛡️</div>
-              <h3>{summary.total === 0 ? 'No Known Vulnerabilities Found' : 'No Matching Advisories'}</h3>
-              <p>
-                {summary.total === 0
-                  ? 'All dependencies match clean security advisory criteria.'
-                  : 'Try clearing your search query or selecting a different severity filter.'}
-              </p>
+              <h3>{summary.total === 0 ? t('audit.noVulnsTitle') : t('audit.noMatchTitle')}</h3>
+              <p>{summary.total === 0 ? t('audit.noVulnsDesc') : t('audit.noMatchDesc')}</p>
             </EmptyState>
           ) : (
             filteredPackages.map((pkg) => {
@@ -295,11 +302,13 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                   <ItemHeader>
                     <PackageTitle>
                       <strong>{pkg.packageName}</strong>
-                      {parentPath && <span className='via'>via {parentPath}</span>}
+                      {parentPath && <span className='via'>{t('audit.via', { parents: parentPath })}</span>}
                     </PackageTitle>
 
                     <BadgesRow>
-                      <SeverityBadge $severity={pkg.highestSeverity}>{pkg.highestSeverity}</SeverityBadge>
+                      <SeverityBadge $severity={pkg.highestSeverity}>
+                        {severityLabel(pkg.highestSeverity)}
+                      </SeverityBadge>
                       {cves.map((cve) => (
                         <CveChip key={cve}>{cve}</CveChip>
                       ))}
@@ -309,13 +318,13 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                   {primaryAdv && (
                     <AdvisoryTitle>
                       {primaryAdv.title}
-                      {pkg.advisories.length > 1 && ` (+${pkg.advisories.length - 1} more)`}
+                      {pkg.advisories.length > 1 && ` ${t('audit.more', { count: pkg.advisories.length - 1 })}`}
                     </AdvisoryTitle>
                   )}
 
                   {primaryAdv?.recommendation && (
                     <RecommendationBox>
-                      <span>Recommendation:</span>
+                      <span>{t('audit.recommendation')}</span>
                       <code>{primaryAdv.recommendation}</code>
                     </RecommendationBox>
                   )}
@@ -324,7 +333,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                     <FocusButton
                       type='button'
                       onClick={() => handleFocusNode(pkg.packageName)}
-                      title={`Focus on ${pkg.packageName} in 3D Grove`}
+                      title={t('audit.focusTitle', { name: pkg.packageName })}
                       data-testid={`focus-node-${pkg.packageName}`}
                     >
                       <svg
@@ -344,12 +353,12 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                         <line x1='12' y1='6' x2='12' y2='2' />
                         <line x1='12' y1='22' x2='12' y2='18' />
                       </svg>
-                      <span>Focus 3D</span>
+                      <span>{t('audit.focus')}</span>
                     </FocusButton>
 
                     {primaryAdv?.url && (
                       <AdvisoryLink href={primaryAdv.url} target='_blank' rel='noopener noreferrer'>
-                        <span>Advisory Details</span>
+                        <span>{t('audit.details')}</span>
                         <svg
                           width='11'
                           height='11'

@@ -38,6 +38,7 @@ import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 import type { TimeMachineToggleDetail } from './TimeMachine/types';
+import { useTranslation } from '@/i18n/I18nContext';
 
 export interface GraphMetricsDetail {
   nodesCount: number;
@@ -74,6 +75,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const isTimeline = currentPath === '/timeline';
   const isSettings = currentPath === '/settings';
   const isProject = !isTimeline && !isSettings;
+  const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
   const [metrics, setMetrics] = useState<GraphMetricsDetail>({
     nodesCount: 0,
@@ -162,9 +164,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     const handleScreenshotCompleted = (event: Event) => {
       const detail = (event as CustomEvent<{ ok: boolean; copied?: boolean; error?: string }>).detail;
       if (detail?.ok) {
-        setToastMessage(detail.copied ? 'Copied 4K snapshot to clipboard! 📋' : 'Screenshot saved in 4K Ultra HD! 📸');
+        setToastMessage(detail.copied ? t('status.toastCopied') : t('status.toastSaved'));
       } else {
-        setToastMessage(`Snapshot failed: ${detail?.error || 'Unknown error'}`);
+        setToastMessage(t('status.toastSnapshotFailed', { error: detail?.error || t('common.unknownError') }));
       }
       setTimeout(() => setToastMessage(null), 3000);
     };
@@ -172,9 +174,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     const handleVideoExportCompleted = (event: Event) => {
       const detail = (event as CustomEvent<VideoExportEventDetail>).detail;
       if (detail?.ok) {
-        setToastMessage(`Video exported successfully (${detail.format.toUpperCase()})! 🎬`);
+        setToastMessage(t('status.toastVideoExported', { format: detail.format.toUpperCase() }));
       } else {
-        setToastMessage(`Video export failed: ${detail?.error || 'Unknown error'}`);
+        setToastMessage(t('status.toastVideoFailed', { error: detail?.error || t('common.unknownError') }));
       }
       setTimeout(() => setToastMessage(null), 3500);
     };
@@ -220,7 +222,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       window.removeEventListener('grove:timemachinetoggle', handleTimeMachineToggle);
       window.removeEventListener('grove:timemachineexit', handleTimeMachineExit);
     };
-  }, []);
+  }, [t]);
 
   // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, P = presentation tour, T = time machine, + / = = zoom in, - / _ = zoom out
   useEffect(() => {
@@ -374,12 +376,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             const nextMode = settings.viewMode === '2d' ? '3d' : '2d';
             updateSetting('viewMode', nextMode);
           }}
-          title={
-            settings.viewMode === '2d'
-              ? 'Switch to 3D Orbit Perspective (Shortcut: 3)'
-              : 'Switch to 2D Planar Mode (Gource style, Shortcut: 2)'
-          }
-          aria-label={settings.viewMode === '2d' ? 'Switch to 3D Mode' : 'Switch to 2D Mode'}
+          title={settings.viewMode === '2d' ? t('status.viewMode3dTitle') : t('status.viewMode2dTitle')}
+          aria-label={settings.viewMode === '2d' ? t('status.switch3d') : t('status.switch2d')}
           data-testid='view-mode-button'
         >
           <svg
@@ -401,7 +399,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           <ShortcutKbd>{settings.viewMode === '2d' ? '3' : '2'}</ShortcutKbd>
         </ViewModeButton>
 
-        <MetricBadge title='Total visual nodes in the grove'>
+        <MetricBadge title={t('status.nodesTitle')}>
           <svg
             width='13'
             height='13'
@@ -419,10 +417,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             <path d='M10.4 10.4 6.4 17.6' />
             <path d='M13.6 13.6 17.6 6.4' />
           </svg>
-          <strong>{metrics.nodesCount}</strong> nodes
+          <strong>{metrics.nodesCount}</strong> {t('status.nodes')}
         </MetricBadge>
 
-        <MetricBadge title='Active connections in the grove'>
+        <MetricBadge title={t('status.linksTitle')}>
           <svg
             width='13'
             height='13'
@@ -437,14 +435,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             <path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' />
             <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />
           </svg>
-          <strong>{metrics.linksCount}</strong> links
+          <strong>{metrics.linksCount}</strong> {t('status.links')}
         </MetricBadge>
       </StatusLeft>
 
       <StatusCenter>
         {isProject && (
           <>
-            <StatusPillGroup aria-label='Project Tools'>
+            <StatusPillGroup aria-label={t('status.projectTools')}>
               <MeshButton
                 type='button'
                 $active={settings.showArchitectureMesh}
@@ -453,12 +451,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   updateSetting('showArchitectureMesh', next);
                   window.dispatchEvent(new CustomEvent('grove:togglemesh', { detail: { enabled: next } }));
                 }}
-                title={
-                  settings.showArchitectureMesh
-                    ? 'Hide Architecture Mesh (Shortcut: A)'
-                    : 'Show Architecture Mesh (Shortcut: A)'
-                }
-                aria-label='Toggle Architecture Mesh'
+                title={settings.showArchitectureMesh ? t('status.meshHide') : t('status.meshShow')}
+                aria-label={t('status.meshToggle')}
                 data-testid='architecture-mesh-button'
               >
                 <svg
@@ -478,15 +472,15 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   <line x1='8.59' y1='13.51' x2='15.42' y2='17.49' />
                   <line x1='15.41' y1='6.51' x2='8.59' y2='10.49' />
                 </svg>
-                <span>Mesh</span>
+                <span>{t('status.mesh')}</span>
                 <ShortcutKbd>A</ShortcutKbd>
               </MeshButton>
 
               <RadarButton
                 type='button'
                 onClick={() => window.dispatchEvent(new CustomEvent('grove:minimaptoggle'))}
-                title='Toggle Radar Minimap (Shortcut: M)'
-                aria-label='Toggle Radar Minimap'
+                title={t('status.radarTitle')}
+                aria-label={t('status.radarToggle')}
                 data-testid='radar-minimap-button'
               >
                 <svg
@@ -505,7 +499,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   <line x1='12' y1='2' x2='12' y2='12' />
                   <line x1='12' y1='12' x2='19.07' y2='4.93' />
                 </svg>
-                <span>Radar</span>
+                <span>{t('status.radar')}</span>
                 <ShortcutKbd>M</ShortcutKbd>
               </RadarButton>
 
@@ -519,12 +513,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                     }),
                   )
                 }
-                title={
-                  isTimeMachineActive
-                    ? 'Exit Time Machine (Shortcut: T or Esc)'
-                    : 'Open Time Machine Git History Slider (Shortcut: T)'
-                }
-                aria-label={isTimeMachineActive ? 'Exit Time Machine' : 'Time Machine'}
+                title={isTimeMachineActive ? t('status.timeMachineExitTitle') : t('status.timeMachineOpenTitle')}
+                aria-label={isTimeMachineActive ? t('status.timeMachineExit') : t('status.timeMachine')}
                 data-testid='time-machine-button'
               >
                 <svg
@@ -541,7 +531,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   <circle cx='12' cy='12' r='10' />
                   <polyline points='12 6 12 12 16 14' />
                 </svg>
-                <span>{isTimeMachineActive ? 'Historical' : 'History'}</span>
+                <span>{isTimeMachineActive ? t('status.historical') : t('status.history')}</span>
                 <ShortcutKbd>T</ShortcutKbd>
               </TimeMachineButton>
 
@@ -555,12 +545,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                     }),
                   )
                 }
-                title={
-                  isPresentationActive
-                    ? 'Stop Presentation Auto-Tour (Shortcut: P or Esc)'
-                    : 'Cinematic Presentation Auto-Tour (Shortcut: P)'
-                }
-                aria-label={isPresentationActive ? 'Stop Auto-Tour' : 'Auto-Tour'}
+                title={isPresentationActive ? t('status.presentationStopTitle') : t('status.presentationStartTitle')}
+                aria-label={isPresentationActive ? t('status.presentationStop') : t('status.presentation')}
                 data-testid='presentation-mode-button'
               >
                 <svg
@@ -576,7 +562,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 >
                   <polygon points='5 3 19 12 5 21 5 3' />
                 </svg>
-                <span>{isPresentationActive ? 'Touring' : 'Auto-Tour'}</span>
+                <span>{isPresentationActive ? t('status.touring') : t('status.presentation')}</span>
                 <ShortcutKbd>P</ShortcutKbd>
               </PresentationButton>
             </StatusPillGroup>
@@ -599,10 +585,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               onClick={() => setIsAuditModalOpen(true)}
               title={
                 auditReport
-                  ? `Security Audit: ${auditReport.summary.total} vulnerabilities (${auditReport.summary.critical} critical, ${auditReport.summary.high} high). Shortcut: U`
-                  : 'Checking security vulnerabilities... (Shortcut: U)'
+                  ? t('status.auditTitle', {
+                      total: auditReport.summary.total,
+                      critical: auditReport.summary.critical,
+                      high: auditReport.summary.high,
+                    })
+                  : t('status.auditChecking')
               }
-              aria-label='Security Audit Report'
+              aria-label={t('status.auditAria')}
               data-testid='audit-badge-button'
             >
               <svg
@@ -620,16 +610,16 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               </svg>
               <span>
                 {isAuditing && !auditReport
-                  ? 'Auditing...'
+                  ? t('status.auditing')
                   : auditReport?.summary.critical
-                    ? `${auditReport.summary.critical} critical`
+                    ? t('status.criticalCount', { count: auditReport.summary.critical })
                     : auditReport?.summary.high
-                      ? `${auditReport.summary.high} high`
+                      ? t('status.highCount', { count: auditReport.summary.high })
                       : auditReport?.summary.total
-                        ? `${auditReport.summary.total} vulns`
+                        ? t('status.vulnsCount', { count: auditReport.summary.total })
                         : auditReport
-                          ? 'Secure'
-                          : 'Audit'}
+                          ? t('status.secure')
+                          : t('status.audit')}
               </span>
               <ShortcutKbd>U</ShortcutKbd>
             </AuditBadgeButton>
@@ -637,26 +627,22 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             <PhysicsButton
               type='button'
               onClick={handleTogglePhysics}
-              title={
-                metrics.isPhysicsFrozen
-                  ? 'Physics engine settled (frozen to save CPU). Click to re-agitate simulation.'
-                  : 'Physics engine actively computing repulsion and springs.'
-              }
+              title={metrics.isPhysicsFrozen ? t('status.physicsFrozenTitle') : t('status.physicsActiveTitle')}
             >
               <PhysicsPip $active={!metrics.isPhysicsFrozen} />
-              <span>{metrics.isPhysicsFrozen ? 'Physics Settled' : 'Physics Active'}</span>
+              <span>{metrics.isPhysicsFrozen ? t('status.physicsSettled') : t('status.physicsActive')}</span>
             </PhysicsButton>
           </>
         )}
 
         {isTimeline && (
-          <StatusPillGroup aria-label='Media Capture & Export'>
+          <StatusPillGroup aria-label={t('status.mediaCapture')}>
             <ScreenshotGroup>
               <ScreenshotButton
                 type='button'
                 onClick={() => triggerScreenshot({ highRes: true })}
-                title='Export 4K Ultra HD Screenshot (Shortcut: S)'
-                aria-label='Export 4K Screenshot'
+                title={t('status.screenshotTitle')}
+                aria-label={t('status.screenshotAria')}
               >
                 <svg
                   width='13'
@@ -672,11 +658,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   <path d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z' />
                   <circle cx='12' cy='13' r='4' />
                 </svg>
-                <span>Screenshot</span>
+                <span>{t('status.screenshot')}</span>
                 <ShortcutKbd>S</ShortcutKbd>
               </ScreenshotButton>
               <ScreenshotSelect
-                aria-label='Screenshot options'
+                aria-label={t('status.screenshotOptions')}
                 value=''
                 onChange={(e) => {
                   const val = e.target.value;
@@ -685,14 +671,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   else if (val === 'copy') triggerScreenshot({ highRes: true, copyToClipboard: true });
                   e.target.value = '';
                 }}
-                title='Screenshot Resolution & Options'
+                title={t('status.screenshotResTitle')}
               >
                 <option value='' disabled hidden>
                   ▾
                 </option>
-                <option value='4k'>4K Ultra HD (2x)</option>
-                <option value='1k'>Standard HD (1x)</option>
-                <option value='copy'>Copy to Clipboard (4K)</option>
+                <option value='4k'>{t('status.screenshot4k')}</option>
+                <option value='1k'>{t('status.screenshotHd')}</option>
+                <option value='copy'>{t('status.screenshotCopy')}</option>
               </ScreenshotSelect>
             </ScreenshotGroup>
 
@@ -706,8 +692,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   setIsVideoModalOpen(true);
                 }
               }}
-              title={isRecording ? 'Stop Recording (Shortcut: V)' : 'Record Video at 60fps (Shortcut: V)'}
-              aria-label={isRecording ? 'Stop Recording' : 'Record Video'}
+              title={isRecording ? t('status.recordStopTitle') : t('status.recordTitle')}
+              aria-label={isRecording ? t('status.recordStop') : t('status.record')}
               data-testid='record-video-button'
             >
               <svg
@@ -724,23 +710,23 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 <polygon points='23 7 16 12 23 17 23 7' />
                 <rect x='1' y='5' width='15' height='14' rx='2' ry='2' />
               </svg>
-              <span>{isRecording ? 'Stop REC' : 'Record'}</span>
+              <span>{isRecording ? t('status.stopRec') : t('status.recordLabel')}</span>
               <ShortcutKbd>V</ShortcutKbd>
             </RecordButton>
           </StatusPillGroup>
         )}
 
         {isSettings && (
-          <StatusPillGroup aria-label='Settings Information'>
+          <StatusPillGroup aria-label={t('status.settingsInfoAria')}>
             <span style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.6)', padding: '2px 8px' }}>
-              ⚙️ Engine & Workspace Settings (Synced with 3D Canvas)
+              {t('status.settingsInfo')}
             </span>
           </StatusPillGroup>
         )}
       </StatusCenter>
 
       <StatusRight>
-        <FitButton type='button' onClick={handleFit} title='Fit grove to screen (Shortcut: F)'>
+        <FitButton type='button' onClick={handleFit} title={t('status.fitTitle')}>
           <svg
             width='13'
             height='13'
@@ -757,13 +743,18 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             <path d='M3 16v3a2 2 0 0 0 2 2h3' />
             <path d='M16 21h3a2 2 0 0 0 2-2v-3' />
           </svg>
-          <span>Fit Screen</span>
+          <span>{t('status.fit')}</span>
           <ShortcutKbd>F</ShortcutKbd>
         </FitButton>
 
-        <StatusPillGroup aria-label='Camera & View Navigation'>
+        <StatusPillGroup aria-label={t('status.cameraNav')}>
           <ZoomGroup>
-            <ZoomButton type='button' onClick={() => handleZoomStep(-1)} title='Zoom Out (-)' aria-label='Zoom Out'>
+            <ZoomButton
+              type='button'
+              onClick={() => handleZoomStep(-1)}
+              title={t('status.zoomOut')}
+              aria-label={t('status.zoomOutAria')}
+            >
               <svg
                 width='12'
                 height='12'
@@ -780,19 +771,24 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
             <ZoomScrubber
               onMouseDown={handleScrubberMouseDown}
-              title='Click & drag horizontally to scrub zoom'
+              title={t('status.scrubTitle')}
               role='slider'
               aria-valuenow={zoomPercent}
-              aria-label='Zoom percentage scrubber'
+              aria-label={t('status.scrubAria')}
             >
               {zoomPercent}%
             </ZoomScrubber>
 
-            <PresetSelect aria-label='Scale presets' value='' onChange={handlePresetSelect} title='Zoom Presets'>
+            <PresetSelect
+              aria-label={t('status.presetsAria')}
+              value=''
+              onChange={handlePresetSelect}
+              title={t('status.presetsTitle')}
+            >
               <option value='' disabled hidden>
                 ▾
               </option>
-              <option value='fit'>Fit Screen (F)</option>
+              <option value='fit'>{t('status.fitOption')}</option>
               <option value='12'>12%</option>
               <option value='25'>25%</option>
               <option value='50'>50%</option>
@@ -805,7 +801,12 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               <option value='1000'>1000%</option>
             </PresetSelect>
 
-            <ZoomButton type='button' onClick={() => handleZoomStep(1)} title='Zoom In (+)' aria-label='Zoom In'>
+            <ZoomButton
+              type='button'
+              onClick={() => handleZoomStep(1)}
+              title={t('status.zoomIn')}
+              aria-label={t('status.zoomInAria')}
+            >
               <svg
                 width='12'
                 height='12'

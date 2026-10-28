@@ -1,5 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
+import { useTranslation } from '@/i18n/I18nContext';
 
 const SliderContainer = styled.div`
   display: flex;
@@ -255,6 +256,8 @@ const HexInput = styled.input`
 const SWATCH_PRESETS = ['#38bdf8', '#34d399', '#a855f7', '#fbbf24', '#f43f5e', '#e2e8f0'];
 
 export function ColorSwatches({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const { t } = useTranslation();
+
   return (
     <SwatchesContainer>
       {SWATCH_PRESETS.map((hex) => (
@@ -271,7 +274,7 @@ export function ColorSwatches({ value, onChange }: { value: string; onChange: (h
         type='text'
         maxLength={7}
         value={value}
-        aria-label='Custom Hex Color'
+        aria-label={t('settings.aria.customColor')}
         onChange={(e) => {
           const val = e.target.value;
           if (val.startsWith('#') || val === '') {

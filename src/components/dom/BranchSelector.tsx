@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect, ControlStatus } from './AppHeader.style';
 import { GitBranchIcon } from './NavIcons';
+import { useTranslation } from '@/i18n/I18nContext';
 import type { BranchLists } from '../../../server/git.mjs';
 
 interface BranchSelectorProps {
@@ -19,6 +20,7 @@ interface BranchSelectorProps {
  */
 export function BranchSelector({ branches, offline = false, defaultRef }: BranchSelectorProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const queryRef = router.query['ref'] as string | undefined;
 
   const [ref, setRef] = useState<string>(
@@ -31,8 +33,8 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
   }, [queryRef]);
 
   const options = [
-    { value: 'WORKTREE', label: 'Working Tree (local changes)' },
-    { value: 'HEAD', label: 'HEAD (latest commit)' },
+    { value: 'WORKTREE', label: t('branch.worktree') },
+    { value: 'HEAD', label: t('branch.head') },
     ...(branches?.local ?? []).map((branch) => ({ value: branch, label: branch })),
     ...(branches?.remote ?? []).map((branch) => ({ value: branch, label: branch })),
   ];
@@ -49,7 +51,7 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
     <ControlGroup>
       <ControlLabel htmlFor='branch-select'>
         <GitBranchIcon size={12} />
-        Branch
+        {t('branch.label')}
       </ControlLabel>
       <ControlSelect id='branch-select' value={ref} onChange={handleChange}>
         {options.map((option) => (
@@ -58,7 +60,7 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
           </option>
         ))}
       </ControlSelect>
-      {offline && <ControlStatus title='the git backend is not reachable'>offline</ControlStatus>}
+      {offline && <ControlStatus title={t('branch.offlineTitle')}>{t('common.offline')}</ControlStatus>}
     </ControlGroup>
   );
 }

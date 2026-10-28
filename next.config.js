@@ -111,22 +111,6 @@ const nextConfig = {
 };
 
 /**
- * Internationalization (i18n) Configuration
- *
- * Disabled when EXPORT=true (static export doesn't support i18n routes).
- * When enabled:
- * - /en/* → English locale
- * - /jp/* → Japanese locale
- * - Default: /en/*
- */
-if (process.env.EXPORT !== 'true') {
-  nextConfig.i18n = {
-    locales: ['en', 'jp'],
-    defaultLocale: 'en',
-  };
-}
-
-/**
  * Keys to omit from final config
  *
  * These are Next.js internal properties that shouldn't be merged
@@ -140,6 +124,7 @@ const KEYS_TO_OMIT = [
   'webpack5', // Webpack 5 flag (internal)
   'amp', // AMP configuration
   'assetPrefix', // CDN asset prefix
+  'i18n', // We use client-side i18n (src/i18n); Next's null default triggers a config warning
 ];
 
 /**

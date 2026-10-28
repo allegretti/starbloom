@@ -28,12 +28,14 @@ import {
   DateLabelsRow,
 } from './TimeMachineDock.style';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail, TimeMachineToggleDetail } from './types';
+import { useTranslation } from '@/i18n/I18nContext';
+import type { Locale } from '@/i18n';
 
-function formatDate(iso?: string): string {
+function formatDate(iso: string | undefined, locale: Locale): string {
   if (!iso) return '';
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -44,6 +46,7 @@ function formatDate(iso?: string): string {
 }
 
 export function TimeMachineDock() {
+  const { t, locale } = useTranslation();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [ref, setRef] = useState<string>('HEAD');
@@ -192,15 +195,19 @@ export function TimeMachineDock() {
       <DockHeader>
         <TitleGroup>
           <AmberIndicator />
-          <TitleLabel>TIME MACHINE // BRANCH HISTORY</TitleLabel>
+          <TitleLabel>{t('timeMachine.title')}</TitleLabel>
           <CounterBadge>
-            {commits.length > 0 ? `${index + 1} / ${commits.length}` : loading ? 'LOADING...' : '0 COMMITS'}
+            {commits.length > 0
+              ? `${index + 1} / ${commits.length}`
+              : loading
+                ? t('timeMachine.loading')
+                : t('timeMachine.zeroCommits')}
           </CounterBadge>
         </TitleGroup>
 
         <HeaderActions>
           <SpeedSelect
-            aria-label='Playback speed'
+            aria-label={t('timeMachine.playbackSpeed')}
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value) as TimelineSpeed)}
           >
@@ -214,11 +221,11 @@ export function TimeMachineDock() {
           <ReturnButton
             type='button'
             onClick={handleClose}
-            title='Return to Present Tree (Esc)'
-            aria-label='Return to Present Tree'
+            title={t('timeMachine.returnTitle')}
+            aria-label={t('timeMachine.returnAria')}
             data-testid='timemachine-exit-button'
           >
-            ✕ Present
+            {t('timeMachine.present')}
           </ReturnButton>
         </HeaderActions>
       </DockHeader>
@@ -230,18 +237,24 @@ export function TimeMachineDock() {
           </AuthorAvatar>
           <CommitInfo>
             <CommitMessageText title={activeCommit?.message}>
-              {activeCommit?.message || (loading ? 'Loading commits...' : 'No commit selected')}
+              {activeCommit?.message || (loading ? t('timeMachine.loadingCommits') : t('timeMachine.noCommit'))}
             </CommitMessageText>
             <CommitMeta>
               {activeCommit && <ShaBadge>{activeCommit.shortSha}</ShaBadge>}
               <span>{activeCommit?.authorName}</span>
-              {activeCommit?.date && <span>• {formatDate(activeCommit.date)}</span>}
+              {activeCommit?.date && <span>• {formatDate(activeCommit.date, locale)}</span>}
             </CommitMeta>
           </CommitInfo>
         </CommitMain>
 
         <ScanStatusChip $status={scanStatus} data-testid='timemachine-scan-status'>
-          {scanStatus === 'loading' ? '● Scanning' : scanStatus === 'ready' ? '● Rendered' : scanStatus}
+          {scanStatus === 'loading'
+            ? t('timeMachine.scanning')
+            : scanStatus === 'ready'
+              ? t('timeMachine.rendered')
+              : scanStatus === 'error'
+                ? t('timeMachine.scanError')
+                : scanStatus}
         </ScanStatusChip>
       </CommitCard>
 
@@ -251,8 +264,8 @@ export function TimeMachineDock() {
             type='button'
             onClick={() => setIndex(0)}
             disabled={index <= 0}
-            title='Oldest Commit (Home)'
-            aria-label='Oldest Commit'
+            title={t('timeMachine.oldestTitle')}
+            aria-label={t('timeMachine.oldest')}
           >
             |◀
           </TransportBtn>
@@ -260,8 +273,8 @@ export function TimeMachineDock() {
             type='button'
             onClick={() => step(-1)}
             disabled={index <= 0}
-            title='Step Back (←)'
-            aria-label='Step Back'
+            title={t('timeMachine.stepBackTitle')}
+            aria-label={t('timeMachine.stepBack')}
             data-testid='timemachine-step-back'
           >
             ◀
@@ -270,8 +283,8 @@ export function TimeMachineDock() {
             type='button'
             $primary
             onClick={togglePlay}
-            title={isPlaying ? 'Pause Replay (Space)' : 'Play History Replay (Space)'}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            title={isPlaying ? t('timeMachine.pauseTitle') : t('timeMachine.playTitle')}
+            aria-label={isPlaying ? t('timeline.pause') : t('timeline.play')}
             data-testid='timemachine-play-button'
           >
             {isPlaying ? '⏸' : '▶'}
@@ -280,8 +293,8 @@ export function TimeMachineDock() {
             type='button'
             onClick={() => step(1)}
             disabled={index >= max}
-            title='Step Forward (→)'
-            aria-label='Step Forward'
+            title={t('timeMachine.stepForwardTitle')}
+            aria-label={t('timeMachine.stepForward')}
             data-testid='timemachine-step-forward'
           >
             ▶
@@ -290,8 +303,8 @@ export function TimeMachineDock() {
             type='button'
             onClick={() => setIndex(max)}
             disabled={index >= max}
-            title='Latest Commit (End)'
-            aria-label='Latest Commit'
+            title={t('timeMachine.latestTitle')}
+            aria-label={t('timeMachine.latest')}
           >
             ▶|
           </TransportBtn>
@@ -304,13 +317,13 @@ export function TimeMachineDock() {
             min={0}
             max={max}
             value={index}
-            aria-label='Commit history scrubber'
+            aria-label={t('timeMachine.scrubber')}
             onChange={(e) => setIndex(Number(e.target.value))}
             data-testid='timemachine-range'
           />
           <DateLabelsRow>
-            <span>{formatDate(oldestDate)}</span>
-            <span>{formatDate(newestDate)}</span>
+            <span>{formatDate(oldestDate, locale)}</span>
+            <span>{formatDate(newestDate, locale)}</span>
           </DateLabelsRow>
         </SliderTrackWrapper>
       </TransportRow>

@@ -26,6 +26,7 @@ import type {
   CameraPanDetail,
   MinimapToggleDetail,
 } from './types';
+import { useTranslation } from '@/i18n/I18nContext';
 
 const CANVAS_WIDTH = 260;
 const CANVAS_HEIGHT = 240;
@@ -53,6 +54,7 @@ function getNodeColor(kind: string): string {
 }
 
 export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {}) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [zoom, setZoom] = useState(1.0);
@@ -529,12 +531,12 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
         <RadarPill
           type='button'
           onClick={() => setIsCollapsed(false)}
-          title='Expand Spatial Radar (Shortcut: M)'
-          aria-label='Expand Spatial Radar'
+          title={t('minimap.expandTitle')}
+          aria-label={t('minimap.expand')}
           data-testid='minimap-pill'
         >
           <LiveIndicator />
-          <span>RADAR</span>
+          <span>{t('minimap.radar')}</span>
           <NodeCountBadge>{nodeCount}n</NodeCountBadge>
           <KeyBadge>M</KeyBadge>
         </RadarPill>
@@ -548,35 +550,40 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
         <MinimapHeader>
           <HeaderTitleRow>
             <LiveIndicator />
-            <TitleText>RADAR // SPATIAL</TitleText>
-            <NodeCountBadge>{nodeCount} NODES</NodeCountBadge>
+            <TitleText>{t('minimap.title')}</TitleText>
+            <NodeCountBadge>{t('minimap.nodes', { count: nodeCount })}</NodeCountBadge>
           </HeaderTitleRow>
 
           <HeaderControls>
             <IconButton
               type='button'
               onClick={() => setZoom((z) => Math.min(3.0, z * 1.25))}
-              title='Zoom In Radar (+)'
-              aria-label='Zoom In'
+              title={t('minimap.zoomInTitle')}
+              aria-label={t('minimap.zoomIn')}
             >
               +
             </IconButton>
             <IconButton
               type='button'
               onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}
-              title='Zoom Out Radar (-)'
-              aria-label='Zoom Out'
+              title={t('minimap.zoomOutTitle')}
+              aria-label={t('minimap.zoomOut')}
             >
               -
             </IconButton>
-            <IconButton type='button' onClick={() => setZoom(1.0)} title='Recenter Radar' aria-label='Recenter'>
+            <IconButton
+              type='button'
+              onClick={() => setZoom(1.0)}
+              title={t('minimap.recenterTitle')}
+              aria-label={t('minimap.recenter')}
+            >
               ⊙
             </IconButton>
             <IconButton
               type='button'
               onClick={() => setIsCollapsed(true)}
-              title='Minimize Radar (M)'
-              aria-label='Minimize'
+              title={t('minimap.minimizeTitle')}
+              aria-label={t('minimap.minimize')}
               data-testid='minimap-minimize-button'
             >
               _
@@ -584,8 +591,8 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
             <IconButton
               type='button'
               onClick={() => setIsOpen(false)}
-              title='Close Radar (M)'
-              aria-label='Close'
+              title={t('minimap.closeTitle')}
+              aria-label={t('minimap.close')}
               data-testid='minimap-close-button'
             >
               ✕
@@ -614,12 +621,12 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
 
         <MinimapFooter>
           <LegendRow>
-            <LegendDot $color='#fbbf24'>Root</LegendDot>
-            <LegendDot $color='#34d399'>Deps</LegendDot>
-            <LegendDot $color='#a78bfa'>Dev</LegendDot>
-            <LegendDot $color='#38bdf8'>Config</LegendDot>
+            <LegendDot $color='#fbbf24'>{t('minimap.root')}</LegendDot>
+            <LegendDot $color='#34d399'>{t('minimap.deps')}</LegendDot>
+            <LegendDot $color='#a78bfa'>{t('minimap.dev')}</LegendDot>
+            <LegendDot $color='#38bdf8'>{t('minimap.config')}</LegendDot>
           </LegendRow>
-          <HotkeyHint>Pan • [M]</HotkeyHint>
+          <HotkeyHint>{t('minimap.hotkey')}</HotkeyHint>
         </MinimapFooter>
       </MinimapCard>
     </MinimapContainer>

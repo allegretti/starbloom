@@ -25,6 +25,8 @@ import {
   ActiveFilterBanner,
 } from './Timeline.style';
 import TimelineFilters from './TimelineFilters';
+import { useTranslation } from '@/i18n/I18nContext';
+import type { Locale } from '@/i18n';
 
 interface CommitListProps {
   commits: TimelineCommit[];
@@ -39,10 +41,10 @@ interface CommitListProps {
   error?: string | null;
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, locale: Locale): string {
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -64,6 +66,7 @@ export function CommitList({
   loading,
   error,
 }: CommitListProps) {
+  const { t, locale } = useTranslation();
   const [activeTab, setActiveTab] = useState<'commits' | 'authors'>('commits');
   const activeRowRef = useRef<HTMLButtonElement | null>(null);
 
@@ -79,9 +82,9 @@ export function CommitList({
   const totalCommits = commits.length;
 
   return (
-    <ListPanel aria-label='Commit History'>
+    <ListPanel aria-label={t('timeline.commitHistory')}>
       <div style={{ padding: '8px 8px 0 8px' }}>
-        <TabsHeader role='tablist' aria-label='Timeline Views'>
+        <TabsHeader role='tablist' aria-label={t('timeline.views')}>
           <TabButton
             type='button'
             role='tab'
@@ -89,7 +92,7 @@ export function CommitList({
             $active={activeTab === 'commits'}
             onClick={() => setActiveTab('commits')}
           >
-            <span>Commits</span>
+            <span>{t('timeline.commits')}</span>
             <small>{commits.length}</small>
           </TabButton>
           <TabButton
@@ -99,7 +102,7 @@ export function CommitList({
             $active={activeTab === 'authors'}
             onClick={() => setActiveTab('authors')}
           >
-            <span>Authors</span>
+            <span>{t('timeline.authors')}</span>
             <small>{authors.length}</small>
           </TabButton>
         </TabsHeader>
@@ -109,7 +112,7 @@ export function CommitList({
         <>
           <ListHeader>
             <ListTitle>
-              <span>History</span>
+              <span>{t('timeline.history')}</span>
               <small>
                 {filteredCommits.length}
                 {filteredCommits.length !== commits.length && ` / ${commits.length}`}
@@ -122,10 +125,10 @@ export function CommitList({
             <div style={{ padding: '0 8px 6px 8px' }}>
               <ActiveFilterBanner>
                 <span>
-                  By: <strong>{filter.author}</strong>
+                  {t('timeline.by')} <strong>{filter.author}</strong>
                 </span>
                 <button type='button' onClick={() => onFilterChange({ ...filter, author: null })}>
-                  Clear
+                  {t('timeline.clear')}
                 </button>
               </ActiveFilterBanner>
             </div>
@@ -136,11 +139,11 @@ export function CommitList({
               {error}
             </Notice>
           ) : loading && commits.length === 0 ? (
-            <Notice>Loading timeline...</Notice>
+            <Notice>{t('timeline.loading')}</Notice>
           ) : filteredCommits.length === 0 ? (
-            <Notice>No commits match the current filter.</Notice>
+            <Notice>{t('timeline.noCommits')}</Notice>
           ) : (
-            <List role='listbox' aria-label='Commits'>
+            <List role='listbox' aria-label={t('timeline.commitsAria')}>
               {filteredCommits.map((commit, i) => {
                 const isActive = commit.sha === activeSha;
                 const isPast = i <= activeOrderIndex;
@@ -156,9 +159,9 @@ export function CommitList({
                       onClick={() => onSelectCommit(commit.sha)}
                     >
                       <Dot $active={isActive} $past={isPast} aria-hidden='true' />
-                      <RowMessage title={commit.message}>{commit.message || 'Untitled commit'}</RowMessage>
+                      <RowMessage title={commit.message}>{commit.message || t('timeline.untitled')}</RowMessage>
                       <RowMeta>
-                        <code>{commit.shortSha}</code> · {commit.authorName} · {formatDate(commit.date)}
+                        <code>{commit.shortSha}</code> · {commit.authorName} · {formatDate(commit.date, locale)}
                       </RowMeta>
                     </Row>
                   </li>
@@ -173,19 +176,19 @@ export function CommitList({
             <div style={{ padding: '8px 8px 4px 8px' }}>
               <ActiveFilterBanner>
                 <span>
-                  Active filter: <strong>{filter.author}</strong>
+                  {t('timeline.activeFilter')} <strong>{filter.author}</strong>
                 </span>
                 <button type='button' onClick={() => onFilterChange({ ...filter, author: null })}>
-                  Reset
+                  {t('timeline.reset')}
                 </button>
               </ActiveFilterBanner>
             </div>
           )}
 
           {authors.length === 0 ? (
-            <Notice>No authors found.</Notice>
+            <Notice>{t('timeline.noAuthors')}</Notice>
           ) : (
-            <AuthorsList role='listbox' aria-label='Contributors'>
+            <AuthorsList role='listbox' aria-label={t('timeline.contributors')}>
               {authors.map((author) => {
                 const isSelected = filter.author === author.name;
                 const color = getAuthorColor(author.name);
@@ -213,7 +216,7 @@ export function CommitList({
                         <AuthorInfo>
                           <AuthorName title={author.name}>{author.name}</AuthorName>
                           <AuthorCountBadge>
-                            {author.count} {author.count === 1 ? 'commit' : 'commits'} ({Math.round(percent)}%)
+                            {t('timeline.commitCount', { count: author.count })} ({Math.round(percent)}%)
                           </AuthorCountBadge>
                         </AuthorInfo>
                       </AuthorTopRow>

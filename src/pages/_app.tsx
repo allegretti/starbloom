@@ -11,6 +11,7 @@ import { Minimap } from '@/components/dom/Minimap';
 import { TimeMachineDock } from '@/components/dom/TimeMachine';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
+import { I18nProvider } from '@/i18n/I18nContext';
 import '@/styles/index.css';
 
 const Scene = dynamic(() => import('@/components/canvas/Scene'), { ssr: true });
@@ -69,7 +70,7 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
     canvas?: (props: PageProps) => React.ReactElement;
   };
   return (
-    <>
+    <I18nProvider>
       <Header title={pageProps.title} />
       <SettingsProvider>
         <InteractionProvider>
@@ -97,6 +98,6 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
           <SpotlightSearch />
         </InteractionProvider>
       </SettingsProvider>
-    </>
+    </I18nProvider>
   );
 }

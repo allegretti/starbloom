@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from '@/i18n/I18nContext';
 
 export interface SidebarFile {
   /** Path of the file within the repository (e.g. `src/pages/index.tsx`). */
@@ -19,6 +20,7 @@ interface FileSidebarProps {
  * `{ content }` (not raw text), so the response is parsed accordingly.
  */
 export default function FileSidebar({ file, onClose }: FileSidebarProps) {
+  const { t } = useTranslation();
   const [content, setContent] = useState('');
   const [loaded, setLoaded] = useState(false);
 
@@ -30,19 +32,19 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
       .then((res) => res.json())
       .then((result: { content?: string; error?: string }) => {
         if (cancelled) return;
-        setContent(result.content ?? `// No content (${result.error ?? 'unknown error'})`);
+        setContent(result.content ?? t('file.noContent', { error: result.error ?? t('common.unknownError') }));
         setLoaded(true);
       })
       .catch((err: Error) => {
         if (cancelled) return;
-        setContent('Error: ' + err.message);
+        setContent(t('file.error', { message: err.message }));
         setLoaded(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [file.path, file.ref]);
+  }, [file.path, file.ref, t]);
 
   return (
     <div
@@ -97,7 +99,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
               letterSpacing: '0.06em',
             }}
           >
-            File
+            {t('file.badge')}
           </span>
           <h1
             style={{
@@ -109,12 +111,12 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
               wordBreak: 'break-all',
             }}
           >
-            File: {file.path}
+            {t('file.title', { path: file.path })}
           </h1>
         </div>
         <button
           onClick={onClose}
-          aria-label='Close file panel'
+          aria-label={t('file.close')}
           style={{
             background: 'rgba(255, 255, 255, 0.04)',
             border: '1px solid rgba(255, 255, 255, 0.1)',
@@ -144,8 +146,8 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
         }}
       >
-        Ref: {file.ref}
-        {file.ref !== 'HEAD' && <span style={{ color: '#64748b', fontSize: '0.78rem' }}> (not HEAD)</span>}
+        {t('file.ref', { ref: file.ref })}
+        {file.ref !== 'HEAD' && <span style={{ color: '#64748b', fontSize: '0.78rem' }}> {t('file.notHead')}</span>}
       </p>
 
       {loaded ? (
@@ -173,7 +175,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             }}
           >
             <span>{file.path.split('/').pop()}</span>
-            <span>{content.split('\n').length} lines</span>
+            <span>{t('common.lineCount', { count: content.split('\n').length })}</span>
           </div>
           <div
             style={{
@@ -203,7 +205,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             fontSize: '0.82rem',
           }}
         >
-          Loading file content...
+          {t('file.loading')}
         </div>
       )}
 
@@ -211,7 +213,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
         <button
           type='button'
           onClick={onClose}
-          aria-label='Back to project'
+          aria-label={t('file.back')}
           style={{
             background: 'none',
             border: 'none',
@@ -228,7 +230,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             transition: 'color 0.15s ease',
           }}
         >
-          ← Back to project
+          {t('file.back')}
         </button>
       </div>
     </div>

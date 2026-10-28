@@ -88,6 +88,10 @@ src/
 ├── context/
 │   ├── InteractionContext.tsx
 │   └── SettingsContext.tsx
+├── i18n/                        # client-side i18n (no route-based locales)
+│   ├── index.ts                 # LOCALES, translate, detectLocale, storage
+│   ├── I18nContext.tsx          # <I18nProvider> + useTranslation (English fallback)
+│   └── locales/                 # en.ts (source of truth) + pt, de, it, es
 └── templates/                   # copy-paste templates (Scroll, Shader, postprocess)
 
 scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
@@ -184,6 +188,30 @@ caller and was removed.
 > `useForceLayout` is **incremental**: surviving nodes keep their positions and
 > new nodes are seeded next to their parent. Do not go back to clearing positions
 > on every node-set change — it reshuffles the whole tree on branch switches.
+
+### 5. Internationalization
+
+Copy is **client-side** (`src/i18n/`), not Next's route-based `i18n` config — the
+CLI ships a static export, where locale routes are unsupported. `en.ts` is the
+typed source of truth; the other locales are typed as `Messages`, so a missing or
+extra key fails `tsc`.
+
+```tsx
+const { t, locale, setLocale } = useTranslation();
+t('inspector.filesCount', { count: files.length }); // _one / _other
+```
+
+- `I18nProvider` wraps `_app.tsx`. The first render is always English (stable
+  hydration for `out/`); an effect restores `localStorage['grove:locale']` or the
+  browser language. The choice is persisted and mirrored to `<html lang>`.
+- `useTranslation` never throws: outside the provider (unit tests) it returns the
+  English catalogue and a no-op `setLocale`.
+- Locale-aware dates use `toLocaleDateString(locale, …)`; `locale` comes from the
+  same hook.
+- The picker lives in `AppHeader` (`LanguageSelector`); native language names are
+  never translated.
+- To add a string: add the key to `en.ts`, then to every locale, and render it
+  with `t(...)`. `yarn tsc --noEmit` verifies key parity.
 
 ---
 

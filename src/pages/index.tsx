@@ -4,6 +4,7 @@ import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSideb
 import { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
+import { useTranslation } from '@/i18n/I18nContext';
 
 interface PageProps {
   title: string;
@@ -14,6 +15,7 @@ interface PageProps {
  * the DOM tree, not inside the R3F canvas (where HomeTree renders).
  */
 export default function Page() {
+  const { t } = useTranslation();
   const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
 
   useEffect(() => {
@@ -54,11 +56,11 @@ export default function Page() {
   return (
     <div>
       <Instructions>
-        Interactive 3D structural visualization of Node projects. Created by{' '}
+        {t('pages.home.introBefore')}{' '}
         <a href='https://www.github.com/allegretti' target={'_blank'} rel='noreferrer'>
           Daniel Allegretti
         </a>
-        . Original idea by Juan Bernabó.
+        {t('pages.home.introAfter')}
       </Instructions>
       {inspectorItem && (
         <InspectorSidebar

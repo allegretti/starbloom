@@ -300,6 +300,27 @@ export const ControlStatus = styled.span`
   flex-shrink: 0;
 `;
 
+export const LanguageGroup = styled(ControlGroup)`
+  width: auto;
+  flex-shrink: 0;
+  gap: 5px;
+
+  @media (max-width: 900px) {
+    padding: 4px 6px;
+  }
+`;
+
+export const LanguageGlyph = styled.svg`
+  flex-shrink: 0;
+  color: #38bdf8;
+`;
+
+export const LanguageLabelText = styled.span`
+  @media (max-width: 900px) {
+    display: none;
+  }
+`;
+
 export const RemoteLink = styled.a`
   flex: 1;
   min-width: 0;
