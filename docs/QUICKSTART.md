@@ -4,7 +4,7 @@ See your Node.js project as an interactive 3D "atomic grove" in under a minute.
 
 ## 1. Requirements
 
-- **Node.js 18+**
+- **Node.js 24+**
 - A target directory with a `package.json`
 
 ## 2. Install
