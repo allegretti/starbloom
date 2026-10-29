@@ -1,7 +1,7 @@
 import React from 'react';
 import { LOCALES, LOCALE_LABELS, isLocale } from '@/i18n';
 import { useTranslation } from '@/i18n/I18nContext';
-import { LanguageGroup, LanguageGlyph, LanguageLabelText, ControlLabel, ControlSelect } from './AppHeader.style';
+import { ControlGroup, ControlLabel, ControlSelect } from './Controls';
 
 /**
  * Language picker for the persistent header.
@@ -14,9 +14,9 @@ export function LanguageSelector() {
   const { locale, setLocale, t } = useTranslation();
 
   return (
-    <LanguageGroup>
+    <ControlGroup className='w-auto flex-shrink-0 gap-1.5 max-[900px]:px-1.5'>
       <ControlLabel htmlFor='grove-locale'>
-        <LanguageGlyph
+        <svg
           width='13'
           height='13'
           viewBox='0 0 24 24'
@@ -26,12 +26,13 @@ export function LanguageSelector() {
           strokeLinecap='round'
           strokeLinejoin='round'
           aria-hidden='true'
+          className='flex-shrink-0 text-sky-400'
         >
           <circle cx='12' cy='12' r='9' />
           <path d='M3 12h18' />
           <path d='M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z' />
-        </LanguageGlyph>
-        <LanguageLabelText>{t('header.language')}</LanguageLabelText>
+        </svg>
+        <span className='max-[900px]:hidden'>{t('header.language')}</span>
       </ControlLabel>
       <ControlSelect
         id='grove-locale'
@@ -50,7 +51,7 @@ export function LanguageSelector() {
           </option>
         ))}
       </ControlSelect>
-    </LanguageGroup>
+    </ControlGroup>
   );
 }
 

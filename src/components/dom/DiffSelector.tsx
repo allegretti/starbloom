@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
-import { ControlGroup, ControlLabel, ControlSelect } from './AppHeader.style';
+import { ControlGroup, ControlLabel, ControlSelect } from './Controls';
 import { GitCompareIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
