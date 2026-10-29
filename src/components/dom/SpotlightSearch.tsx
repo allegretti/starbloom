@@ -1,27 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { TechConfig } from '@/config/techIcons';
-import {
-  SpotlightOverlay,
-  SpotlightContainer,
-  SpotlightInputWrapper,
-  SpotlightInput,
-  ShortcutBadge,
-  SpotlightTabsRow,
-  SpotlightTabButton,
-  TabCountBadge,
-  SpotlightResultsList,
-  SpotlightItem,
-  ItemLeft,
-  ItemTitle,
-  ItemSubtitle,
-  KindBadge,
-  SpotlightFooter,
-  FooterHints,
-  EmptyState,
-  EmptyResetButton,
-} from './SpotlightSearch.style';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useGroveEvent, emit } from '@/lib/groveEvents';
+import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
 
 export type SpotlightLayer = 'all' | 'dep' | 'devDep' | 'script' | 'config' | 'folder' | 'file';
@@ -42,6 +23,32 @@ export interface SpotlightItemData {
   kind: 'dep' | 'devDep' | 'script' | 'config' | 'folder' | 'file';
   subtitle?: string;
   command?: string;
+}
+
+function ShortcutBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className='rounded-[5px] border border-white/[0.14] bg-white/[0.08] px-1.5 py-0.5 font-mono text-[0.7rem] font-semibold tracking-wider text-slate-400'>
+      {children}
+    </kbd>
+  );
+}
+
+function getKindBadgeClasses(kind: string): string {
+  switch (kind) {
+    case 'dep':
+      return 'border-sky-400/25 bg-sky-400/[0.12] text-sky-400';
+    case 'devDep':
+      return 'border-purple-400/25 bg-purple-400/[0.12] text-purple-400';
+    case 'script':
+      return 'border-emerald-400/25 bg-emerald-400/[0.12] text-emerald-400';
+    case 'config':
+      return 'border-amber-400/25 bg-amber-400/[0.12] text-amber-400';
+    case 'folder':
+      return 'border-orange-400/25 bg-orange-400/[0.12] text-orange-400';
+    case 'file':
+    default:
+      return 'border-slate-400/25 bg-slate-400/[0.12] text-slate-400';
+  }
 }
 
 export function SpotlightSearch() {
@@ -312,15 +319,20 @@ export function SpotlightSearch() {
   if (!open) return null;
 
   return (
-    <SpotlightOverlay data-testid='spotlight-overlay' onClick={() => setOpen(false)}>
-      <SpotlightContainer
+    <div
+      data-testid='spotlight-overlay'
+      onClick={() => setOpen(false)}
+      className='fixed inset-0 z-[2000] flex items-start justify-center bg-black/65 px-4 pb-8 pt-[15vh] backdrop-blur-[10px] animate-fade-in'
+    >
+      <div
         data-testid='spotlight-container'
         role='dialog'
         aria-modal='true'
         aria-label={t('spotlight.dialogAria')}
         onClick={(e) => e.stopPropagation()}
+        className='flex w-full max-w-[580px] animate-scale-up flex-col overflow-hidden rounded-[14px] border border-white/[0.14] bg-slate-900/90 font-compact text-slate-50 shadow-[0_24px_60px_rgba(0,0,0,0.7),0_0_1px_1px_rgba(56,189,248,0.25)] backdrop-blur-[20px]'
       >
-        <SpotlightInputWrapper>
+        <div className='flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.02] px-[18px] py-[14px] [&>svg]:flex-shrink-0 [&>svg]:text-sky-400'>
           <svg
             width='18'
             height='18'
@@ -335,7 +347,7 @@ export function SpotlightSearch() {
             <circle cx='11' cy='11' r='8' />
             <line x1='21' y1='21' x2='16.65' y2='16.65' />
           </svg>
-          <SpotlightInput
+          <input
             ref={inputRef}
             type='text'
             value={query}
@@ -344,59 +356,108 @@ export function SpotlightSearch() {
             placeholder={t('spotlight.placeholder')}
             aria-label={t('spotlight.inputAria')}
             data-testid='spotlight-input'
+            className='flex-1 border-none bg-transparent font-sans text-base font-medium text-white placeholder-slate-500 outline-none'
           />
           <ShortcutBadge>ESC</ShortcutBadge>
-        </SpotlightInputWrapper>
+        </div>
 
-        <SpotlightTabsRow role='tablist' aria-label={t('spotlight.tabsAria')} data-testid='spotlight-tabs'>
+        <div
+          role='tablist'
+          aria-label={t('spotlight.tabsAria')}
+          data-testid='spotlight-tabs'
+          className='flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-black/[0.22] px-4 py-2 select-none [scrollbar-width:thin]'
+        >
           {SPOTLIGHT_LAYERS.map((layer) => {
             const isTabActive = effectiveLayer === layer.id;
             const count = layerCounts[layer.id];
             return (
-              <SpotlightTabButton
+              <button
                 key={layer.id}
                 type='button'
                 role='tab'
-                $active={isTabActive}
                 aria-selected={isTabActive}
                 onClick={() => {
                   setActiveLayer(layer.id);
                   inputRef.current?.focus();
                 }}
                 data-testid={`spotlight-tab-${layer.id}`}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-[9px] py-1 font-sans text-[0.74rem] font-medium whitespace-nowrap transition-all duration-150',
+                  isTabActive
+                    ? 'border border-sky-400/45 bg-sky-400/[0.18] text-white shadow-[0_0_10px_rgba(56,189,248,0.18)]'
+                    : 'border border-white/[0.08] bg-white/[0.04] text-slate-400 hover:border-white/[0.16] hover:bg-white/[0.08] hover:text-slate-100',
+                )}
               >
                 <span>{t(layer.labelKey)}</span>
-                <TabCountBadge $active={isTabActive}>{count}</TabCountBadge>
-              </SpotlightTabButton>
+                <span
+                  className={cn(
+                    'rounded-[10px] px-[5px] py-px font-mono text-[0.65rem]',
+                    isTabActive ? 'bg-sky-400/[0.35] text-white' : 'bg-white/[0.08] text-slate-400',
+                  )}
+                >
+                  {count}
+                </span>
+              </button>
             );
           })}
-        </SpotlightTabsRow>
+        </div>
 
         {filteredResults.length > 0 ? (
-          <SpotlightResultsList ref={listRef} data-testid='spotlight-results-list' role='listbox'>
+          <div
+            ref={listRef}
+            data-testid='spotlight-results-list'
+            role='listbox'
+            className='flex max-h-[360px] flex-col gap-[3px] overflow-y-auto p-2 [scrollbar-width:thin]'
+          >
             {filteredResults.map((item, index) => {
               const isActive = index === activeIndex;
               return (
-                <SpotlightItem
+                <div
                   key={item.id}
-                  $active={isActive}
                   onClick={() => handleSelect(item)}
                   onMouseEnter={() => setActiveIndex(index)}
                   data-testid={`spotlight-item-${item.id}`}
                   role='option'
                   aria-selected={isActive}
+                  className={cn(
+                    'flex items-center justify-between rounded-lg px-3 py-[9px] cursor-pointer transition-all duration-100 select-none border',
+                    isActive
+                      ? 'border-sky-400/35 bg-sky-400/[0.14] shadow-[0_0_12px_rgba(56,189,248,0.15)]'
+                      : 'border-transparent bg-transparent hover:bg-white/[0.04]',
+                  )}
                 >
-                  <ItemLeft>
-                    <ItemTitle $active={isActive}>{item.name}</ItemTitle>
-                    {item.subtitle && <ItemSubtitle>{item.subtitle}</ItemSubtitle>}
-                  </ItemLeft>
-                  <KindBadge $kind={item.kind}>{item.kind}</KindBadge>
-                </SpotlightItem>
+                  <div className='flex min-w-0 flex-1 items-center gap-2.5'>
+                    <span
+                      className={cn(
+                        'truncate whitespace-nowrap text-[0.86rem]',
+                        isActive ? 'font-semibold text-white' : 'font-medium text-slate-200',
+                      )}
+                    >
+                      {item.name}
+                    </span>
+                    {item.subtitle && (
+                      <span className='ml-1 truncate whitespace-nowrap font-mono text-[0.72rem] text-slate-400'>
+                        {item.subtitle}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={cn(
+                      'flex-shrink-0 rounded border px-[7px] py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider',
+                      getKindBadgeClasses(item.kind),
+                    )}
+                  >
+                    {item.kind}
+                  </span>
+                </div>
               );
             })}
-          </SpotlightResultsList>
+          </div>
         ) : (
-          <EmptyState data-testid='spotlight-empty-state'>
+          <div
+            data-testid='spotlight-empty-state'
+            className='flex flex-col items-center justify-center gap-2 px-4 py-8 text-center text-[0.85rem] text-slate-400'
+          >
             <span>
               {effectiveLayer === 'all'
                 ? t('spotlight.emptyMatching', { query })
@@ -406,22 +467,23 @@ export function SpotlightSearch() {
                   })}
             </span>
             {effectiveLayer !== 'all' && (
-              <EmptyResetButton
+              <button
                 type='button'
                 onClick={() => {
                   setActiveLayer('all');
                   inputRef.current?.focus();
                 }}
                 data-testid='spotlight-reset-filter'
+                className='mt-1.5 cursor-pointer rounded-md border border-sky-400/30 bg-sky-400/[0.12] px-3 py-1 text-[0.75rem] font-medium text-sky-400 transition-all hover:border-sky-400/45 hover:bg-sky-400/[0.22] hover:text-white'
               >
                 {t('spotlight.reset')}
-              </EmptyResetButton>
+              </button>
             )}
-          </EmptyState>
+          </div>
         )}
 
-        <SpotlightFooter>
-          <FooterHints>
+        <div className='flex items-center justify-between border-t border-white/[0.06] bg-black/[0.35] px-4 py-[9px] text-[0.7rem] text-slate-400'>
+          <div className='flex items-center gap-3 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1'>
             <span>
               <ShortcutBadge>Tab</ShortcutBadge> {t('spotlight.filterLayer')}
             </span>
@@ -434,11 +496,11 @@ export function SpotlightSearch() {
             <span>
               <ShortcutBadge>ESC</ShortcutBadge> {t('spotlight.close')}
             </span>
-          </FooterHints>
+          </div>
           <span data-testid='spotlight-count'>{t('spotlight.itemsCount', { count: filteredResults.length })}</span>
-        </SpotlightFooter>
-      </SpotlightContainer>
-    </SpotlightOverlay>
+        </div>
+      </div>
+    </div>
   );
 }
 
