@@ -29,6 +29,10 @@ const SECRET_PATTERNS = [
 // Files and paths allowed to contain mock or documentation references
 const ALLOWED_FILES = new Set(['scripts/auditSecrets.mjs', 'docs/ROADMAP.md', 'docs/OPEN_SOURCE.md']);
 
+// Vendored package-manager artifacts are third-party code, not project source.
+// Their minified bundles trip the generic password heuristic.
+const IGNORED_PATHS = ['.yarn/releases/', '.yarn/cache/', '.yarn/plugins/', '.yarn/sdks/'];
+
 const ALLOWED_MATCHES = [
   'password',
   'example',
@@ -40,8 +44,13 @@ const ALLOWED_MATCHES = [
   'https://user:token@host/',
 ];
 
+function isIgnoredPath(filePath) {
+  return IGNORED_PATHS.some((prefix) => filePath.startsWith(prefix));
+}
+
 function isAllowlisted(filePath, line) {
   if (ALLOWED_FILES.has(filePath)) return true;
+  if (isIgnoredPath(filePath)) return true;
   for (const allowed of ALLOWED_MATCHES) {
     if (line.includes(allowed)) return true;
   }
@@ -85,6 +94,7 @@ try {
 let filesScanned = 0;
 for (const file of trackedFiles) {
   if (ALLOWED_FILES.has(file)) continue;
+  if (isIgnoredPath(file)) continue;
   if (!existsSync(file)) continue;
 
   filesScanned++;
@@ -130,6 +140,7 @@ try {
       currentFile = line.slice(6);
     } else if (line.startsWith('+') && !line.startsWith('+++')) {
       if (ALLOWED_FILES.has(currentFile)) continue;
+      if (isIgnoredPath(currentFile)) continue;
 
       for (const pattern of SECRET_PATTERNS) {
         if (pattern.regex.test(line)) {
