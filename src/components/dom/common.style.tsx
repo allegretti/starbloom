@@ -18,12 +18,17 @@ export const focusRing = (color: string, offset = 1) => css`
 
 /** Frosted panel used by the floating docks (timeline, time machine, settings). */
 export const glassPanel = css`
-  background: rgba(14, 17, 26, 0.88);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--grove-bg-panel, rgba(14, 17, 26, 0.88));
+  -webkit-backdrop-filter: blur(var(--grove-glass-blur, 20px));
+  backdrop-filter: blur(var(--grove-glass-blur, 20px));
+  border: 1px solid var(--grove-border, rgba(255, 255, 255, 0.08));
   border-radius: 14px;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
   font-family: ${SANS_FONT};
-  color: #e5e7eb;
+  color: var(--grove-text, #e5e7eb);
 `;
+
+/** Utility class equivalents for Tailwind migration */
+export const FOCUS_RING_CLASS =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent)] focus-visible:outline-offset-1';
+export const GLASS_PANEL_CLASS = 'grove-glass-panel';

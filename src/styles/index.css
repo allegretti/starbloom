@@ -30,7 +30,7 @@
 
 [data-theme='midnight-emerald'] {
   --grove-bg: rgba(8, 12, 16, 0.88);
-  --grove-bg-panel: rgba(12, 18, 24, 0.90);
+  --grove-bg-panel: rgba(12, 18, 24, 0.9);
   --grove-text: #e5e7eb;
   --grove-text-muted: #94a3b8;
   --grove-accent: #10b981;
@@ -63,5 +63,16 @@
     border-radius: 14px;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
     color: var(--grove-text);
+  }
+}
+
+@layer utilities {
+  .focus-ring {
+    outline: 2px solid var(--grove-accent);
+    outline-offset: 1px;
+  }
+  .focus-ring-2 {
+    outline: 2px solid var(--grove-accent);
+    outline-offset: 2px;
   }
 }
