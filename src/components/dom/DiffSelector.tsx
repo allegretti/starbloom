@@ -2,15 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect } from './AppHeader.style';
 import { GitCompareIcon } from './NavIcons';
-import {
-  DiffBadgesContainer,
-  DiffBadgeButton,
-  DiffZeroBadge,
-  DiffIsolateButton,
-  DiffResetLayerButton,
-} from './DiffSelector.style';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { cn } from '@/lib/cn';
 import type { BranchLists } from '../../../server/git.mjs';
 
 export type DiffLayer = 'all' | 'added' | 'removed' | 'modified';
@@ -37,6 +31,22 @@ export interface DiffSubgraphFocusDetail {
 interface DiffSelectorProps {
   branches: BranchLists | null;
 }
+
+const TONE_CLASSES: Record<'added' | 'removed' | 'modified', { active: string; inactive: string }> = {
+  added: {
+    active: 'bg-emerald-500/20 border-emerald-400 text-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.35)]',
+    inactive:
+      'bg-white/5 border-white/10 text-emerald-400 hover:bg-emerald-500/15 hover:border-emerald-400 hover:text-white',
+  },
+  removed: {
+    active: 'bg-rose-500/20 border-rose-400 text-rose-400 shadow-[0_0_8px_rgba(248,113,113,0.35)]',
+    inactive: 'bg-white/5 border-white/10 text-rose-400 hover:bg-rose-500/15 hover:border-rose-400 hover:text-white',
+  },
+  modified: {
+    active: 'bg-amber-500/20 border-amber-400 text-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.35)]',
+    inactive: 'bg-white/5 border-white/10 text-amber-400 hover:bg-amber-500/15 hover:border-amber-400 hover:text-white',
+  },
+};
 
 /**
  * "Compare with…" control.
@@ -170,15 +180,21 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
       </ControlGroup>
 
       {result && (
-        <DiffBadgesContainer data-testid='diff-badges-container'>
+        <div className='inline-flex select-none items-center gap-1' data-testid='diff-badges-container'>
           {hasChanges && (
-            <DiffIsolateButton
+            <button
               type='button'
-              $active={isIsolated}
               onClick={handleToggleIsolate}
               title={isIsolated ? t('diff.showFull') : t('diff.isolate')}
               aria-pressed={isIsolated}
               data-testid='diff-isolate-button'
+              className={cn(
+                'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded border px-2 text-[11px] font-semibold outline-none transition-all active:scale-95',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                isIsolated
+                  ? 'border-sky-400 bg-sky-500/20 text-sky-100 shadow-[0_0_8px_rgba(56,189,248,0.4)]'
+                  : 'border-white/15 bg-white/5 text-slate-400 hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white',
+              )}
             >
               <svg
                 width='11'
@@ -198,58 +214,75 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 <line x1='12' y1='22' x2='12' y2='18' />
               </svg>
               <span>{isIsolated ? t('diff.isolated') : t('diff.isolateShort')}</span>
-            </DiffIsolateButton>
+            </button>
           )}
 
           {activeLayer !== 'all' && (
-            <DiffResetLayerButton
+            <button
               type='button'
               onClick={handleResetLayer}
               title={t('diff.resetFilter')}
               data-testid='diff-reset-layer'
+              className='cursor-pointer rounded border border-white/15 bg-white/10 px-1.5 py-px text-[10px] font-semibold text-slate-300 transition-all hover:bg-white/20 hover:text-white'
             >
               {t('common.all')}
-            </DiffResetLayerButton>
+            </button>
           )}
 
           {result.added > 0 && (
-            <DiffBadgeButton
+            <button
               type='button'
-              $tone='added'
-              $active={activeLayer === 'added'}
               onClick={() => handleSelectLayer('added')}
               title={t('diff.addedTitle', { count: result.added })}
               data-testid='diff-badge-added'
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                activeLayer === 'added' ? TONE_CLASSES.added.active : TONE_CLASSES.added.inactive,
+              )}
             >
               +{result.added}
-            </DiffBadgeButton>
+            </button>
           )}
           {result.removed > 0 && (
-            <DiffBadgeButton
+            <button
               type='button'
-              $tone='removed'
-              $active={activeLayer === 'removed'}
               onClick={() => handleSelectLayer('removed')}
               title={t('diff.removedTitle', { count: result.removed })}
               data-testid='diff-badge-removed'
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                activeLayer === 'removed' ? TONE_CLASSES.removed.active : TONE_CLASSES.removed.inactive,
+              )}
             >
               −{result.removed}
-            </DiffBadgeButton>
+            </button>
           )}
           {result.modified > 0 && (
-            <DiffBadgeButton
+            <button
               type='button'
-              $tone='modified'
-              $active={activeLayer === 'modified'}
               onClick={() => handleSelectLayer('modified')}
               title={t('diff.modifiedTitle', { count: result.modified })}
               data-testid='diff-badge-modified'
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                activeLayer === 'modified' ? TONE_CLASSES.modified.active : TONE_CLASSES.modified.inactive,
+              )}
             >
               ~{result.modified}
-            </DiffBadgeButton>
+            </button>
           )}
-          {!hasChanges && <DiffZeroBadge title={t('diff.noChanges')}>+0 −0</DiffZeroBadge>}
-        </DiffBadgesContainer>
+          {!hasChanges && (
+            <span
+              title={t('diff.noChanges')}
+              className='inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-400'
+            >
+              +0 −0
+            </span>
+          )}
+        </div>
       )}
     </>
   );
