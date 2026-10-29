@@ -15,7 +15,7 @@ import {
   RangeEnds,
 } from './Timeline.style';
 import { useTranslation } from '@/i18n/I18nContext';
-import type { Locale } from '@/i18n';
+import { formatDate } from '@/lib/formatDate';
 
 interface TimelineSliderProps {
   currentCommit: TimelineCommit | null;
@@ -30,20 +30,6 @@ interface TimelineSliderProps {
   onSpeedChange: (speed: TimelineSpeed) => void;
   oldestDate?: string;
   newestDate?: string;
-}
-
-function formatDate(iso: string | undefined, locale: Locale): string {
-  if (!iso) return '';
-  try {
-    const d = new Date(iso);
-    return d.toLocaleDateString(locale, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
 }
 
 export function TimelineSlider({

@@ -26,7 +26,7 @@ import {
 } from './Timeline.style';
 import TimelineFilters from './TimelineFilters';
 import { useTranslation } from '@/i18n/I18nContext';
-import type { Locale } from '@/i18n';
+import { formatDate } from '@/lib/formatDate';
 
 interface CommitListProps {
   commits: TimelineCommit[];
@@ -39,19 +39,6 @@ interface CommitListProps {
   authors: Array<{ name: string; count: number }>;
   loading?: boolean;
   error?: string | null;
-}
-
-function formatDate(iso: string, locale: Locale): string {
-  try {
-    const d = new Date(iso);
-    return d.toLocaleDateString(locale, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
 }
 
 export function CommitList({

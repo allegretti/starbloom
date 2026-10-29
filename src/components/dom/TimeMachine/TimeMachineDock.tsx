@@ -29,21 +29,7 @@ import {
 } from './TimeMachineDock.style';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail, TimeMachineToggleDetail } from './types';
 import { useTranslation } from '@/i18n/I18nContext';
-import type { Locale } from '@/i18n';
-
-function formatDate(iso: string | undefined, locale: Locale): string {
-  if (!iso) return '';
-  try {
-    const d = new Date(iso);
-    return d.toLocaleDateString(locale, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
-}
+import { formatDate } from '@/lib/formatDate';
 
 export function TimeMachineDock() {
   const { t, locale } = useTranslation();
