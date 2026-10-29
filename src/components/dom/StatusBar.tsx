@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   StatusBarWrapper,
@@ -22,6 +22,7 @@ import { requestFit, requestZoomStep } from './StatusBar/camera';
 import type { ScreenshotOptions } from './StatusBar/CaptureControls';
 import { useSettings } from '@/context/SettingsContext';
 import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
+import { useTimeouts } from '@/hooks/useTimeouts';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
@@ -82,35 +83,42 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
 
-  const fetchAuditReport = async (fresh = false) => {
+  const { schedule } = useTimeouts();
+
+  const fetchAuditReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
     try {
       setIsAuditing(true);
-      const res = await fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`);
-      if (res.ok) {
-        const data: AuditReport = await res.json();
-        setAuditReport(data);
-        emit('grove:auditreport', data);
-      }
+      const res = await fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`, { signal });
+      if (!res.ok || signal?.aborted) return;
+      const data: AuditReport = await res.json();
+      if (signal?.aborted) return;
+      setAuditReport(data);
+      emit('grove:auditreport', data);
     } catch {
-      // Ignore network errors silently
+      // Network failures and cancellations are silent: the badge stays empty.
     } finally {
-      setIsAuditing(false);
+      if (!signal?.aborted) setIsAuditing(false);
     }
-  };
-
-  useEffect(() => {
-    fetchAuditReport(false);
   }, []);
 
-  const triggerScreenshot = (options?: ScreenshotOptions) => {
-    setIsFlashing(true);
-    setTimeout(() => setIsFlashing(false), 350);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAuditReport(false, controller.signal);
+    return () => controller.abort();
+  }, [fetchAuditReport]);
 
-    emit('grove:capturescreenshot', {
-      highRes: options?.highRes ?? true,
-      copyToClipboard: options?.copyToClipboard ?? false,
-    });
-  };
+  const triggerScreenshot = useCallback(
+    (options?: ScreenshotOptions) => {
+      setIsFlashing(true);
+      schedule('flash', () => setIsFlashing(false), 350);
+
+      emit('grove:capturescreenshot', {
+        highRes: options?.highRes ?? true,
+        copyToClipboard: options?.copyToClipboard ?? false,
+      });
+    },
+    [schedule],
+  );
 
   useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
     if (detail) {
@@ -136,7 +144,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     } else {
       setToastMessage(t('status.toastSnapshotFailed', { error: detail?.error || t('common.unknownError') }));
     }
-    setTimeout(() => setToastMessage(null), 3000);
+    schedule('toast', () => setToastMessage(null), 3000);
   });
 
   useGroveEvent<VideoExportEventDetail>('grove:videoexportcompleted', (detail) => {
@@ -145,7 +153,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     } else {
       setToastMessage(t('status.toastVideoFailed', { error: detail?.error || t('common.unknownError') }));
     }
-    setTimeout(() => setToastMessage(null), 3500);
+    schedule('toast', () => setToastMessage(null), 3500);
   });
 
   useGroveEvent('grove:openauditmodal', () => setIsAuditModalOpen(true));
@@ -221,7 +229,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stopRecording, updateSetting]);
+  }, [stopRecording, updateSetting, triggerScreenshot]);
 
   return (
     <StatusBarWrapper
