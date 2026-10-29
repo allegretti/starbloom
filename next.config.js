@@ -12,16 +12,6 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /**
-   * Styled Components Compiler Support
-   *
-   * Enables SSR for styled-components by extracting critical CSS during build.
-   * Without this, styled-components would need runtime CSS injection.
-   */
-  compiler: {
-    styledComponents: true,
-  },
-
-  /**
    * Experimental Features
    *
    * Empty object - reserved for future experimental features.

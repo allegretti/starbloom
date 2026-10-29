@@ -193,6 +193,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Synchronize data-theme and custom properties to document element
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset['theme'] = settings.themePreset;
+      document.documentElement.style.setProperty('--grove-accent', settings.accentColor);
+      document.documentElement.style.setProperty('--grove-glass-blur', `${settings.uiGlassBlur}px`);
+    }
+  }, [settings.themePreset, settings.accentColor, settings.uiGlassBlur]);
+
   // Save to localStorage and notify global listeners
   const persistAndNotify = useCallback((newSettings: GroveSettings) => {
     try {
