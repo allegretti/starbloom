@@ -54,7 +54,7 @@
     "@studio-freight/lenis": "^0.2.28",
     "@testing-library/react": "14.3.1",
     "@types/node": "18.14.0",
-    "@types/react": "17.0.43",
+    "@types/react": "18.0.27",
     "@types/styled-components": "5.1.26",
     "@types/three": "0.149.0",
     "eslint": "8.33.0",

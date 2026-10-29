@@ -2568,7 +2568,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react@npm:*":
+"@types/react@npm:*, @types/react@npm:18.0.27":
   version: 18.0.27
   resolution: "@types/react@npm:18.0.27"
   dependencies:
@@ -2576,17 +2576,6 @@ __metadata:
     "@types/scheduler": "npm:*"
     csstype: "npm:^3.0.2"
   checksum: 10c0/87711931b14cdca07c4149531b4c96e7a56609ed2d010c52bf6bde14b417ac128c326924b14b25667fdaeddacfe98c31fa9625a95af52dae45061df8e30b46a3
-  languageName: node
-  linkType: hard
-
-"@types/react@npm:17.0.43":
-  version: 17.0.43
-  resolution: "@types/react@npm:17.0.43"
-  dependencies:
-    "@types/prop-types": "npm:*"
-    "@types/scheduler": "npm:*"
-    csstype: "npm:^3.0.2"
-  checksum: 10c0/0262fae6519a1ade347e6c2daba900973da8bb5b30275f4eb095c7a1895cfd1e8e0e771722ad24e270e761f66aec8774030606aa521f3854d25e9107f9645736
   languageName: node
   linkType: hard
 
@@ -6535,7 +6524,7 @@ __metadata:
     "@studio-freight/lenis": "npm:^0.2.28"
     "@testing-library/react": "npm:14.3.1"
     "@types/node": "npm:18.14.0"
-    "@types/react": "npm:17.0.43"
+    "@types/react": "npm:18.0.27"
     "@types/styled-components": "npm:5.1.26"
     "@types/three": "npm:0.149.0"
     commander: "npm:^12.0.0"
