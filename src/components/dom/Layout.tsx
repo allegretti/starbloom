@@ -1,5 +1,5 @@
-import { LayoutStyle } from '@/components/dom/Layout.style';
 import { useRef, forwardRef, useImperativeHandle, HTMLAttributes } from 'react';
+import { cn } from '@/lib/cn';
 
 /**
  * Props for the Layout component.
@@ -17,21 +17,27 @@ interface LayoutProps extends HTMLAttributes<HTMLDivElement> {
  * Root layout wrapper for DOM content.
  * Uses forwardRef to expose ref to parent (_app.tsx) for event source sharing
  * between DOM and Canvas (via eventSource prop on Scene).
- * Styled with LayoutStyle for full-screen absolute positioning.
  *
  * @component
  * @param {LayoutProps} props - Component props
- * @returns {JSX.Element} Styled layout div
+ * @returns {JSX.Element} Layout div
  */
-const Layout = forwardRef<HTMLDivElement, LayoutProps>(({ children, ...props }, ref) => {
+const Layout = forwardRef<HTMLDivElement, LayoutProps>(({ children, className, ...props }, ref) => {
   const localRef = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => localRef.current as HTMLDivElement);
 
   return (
-    <LayoutStyle {...props} ref={localRef}>
+    <div
+      {...props}
+      ref={localRef}
+      className={cn(
+        'absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-[var(--grove-bg,#18181b)] text-[#f9fafb] transition-colors duration-300',
+        className,
+      )}
+    >
       {children}
-    </LayoutStyle>
+    </div>
   );
 });
 Layout.displayName = 'Layout';
