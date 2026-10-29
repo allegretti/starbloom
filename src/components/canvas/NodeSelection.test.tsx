@@ -75,11 +75,13 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} />);
     await renderer.advanceFrames(2, 0.016);
 
-    window.dispatchEvent(
-      new CustomEvent('grove:selectnode', {
-        detail: { nodeId: 'react' },
-      }),
-    );
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(
+        new CustomEvent('grove:selectnode', {
+          detail: { nodeId: 'react' },
+        }),
+      );
+    });
 
     expect(events).toContain('react');
 
@@ -99,7 +101,9 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} selectedNodeId='react' />);
     await renderer.advanceFrames(2, 0.016);
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
 
     expect(events).toContain(null);
 

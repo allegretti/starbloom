@@ -283,7 +283,10 @@ yarn test:watch
   guard, config patterns, `selectCloserPlate`) is tested directly.
 - DOM components use RTL with `fireEvent` and a mocked `fetch` / `next/router`.
   New DOM test files: `InspectorSidebar.test.tsx`, `StatusBar.test.tsx`,
-  `GitToolbar.test.tsx`, `ScreenshotCapture.test.tsx`.
+  `GitToolbar.test.tsx`, `ScreenshotCapture.test.tsx`. Async effects (the audit
+  report fetched on mount) are flushed inside `act`, and direct
+  `window.dispatchEvent` calls are wrapped in `act` too, so the suite runs
+  without React's "not wrapped in act" warnings.
 - R3F components (`Plate`, `NodeAtom`, `DiffHalos`, `NodeSelection`) use the test renderer;
   drei's `<Text>` is mocked because troika needs fonts/workers.
 - Out of scope: Canvas/Scene/Camera/OrbitControls (WebGL), `Tree` integration,

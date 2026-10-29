@@ -1,12 +1,34 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StatusBar, { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar';
 import * as physicsControl from '@/components/canvas/physicsControl';
 import { SettingsProvider } from '@/context/SettingsContext';
 
+/** Let the audit-report request on mount settle inside `act`. */
+async function flushAsyncUpdates() {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+async function renderStatusBar(props: { pathname?: string } = {}) {
+  const result = render(<StatusBar {...props} />);
+  await flushAsyncUpdates();
+  return result;
+}
+
 describe('StatusBar', () => {
-  it('renders status bar with metrics and controls', () => {
-    render(<StatusBar />);
+  beforeEach(() => {
+    // The status bar fetches the audit report on mount; tests must not hit the
+    // network, so the request resolves deterministically to "no report".
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, json: () => Promise.resolve({}) })),
+    );
+  });
+
+  it('renders status bar with metrics and controls', async () => {
+    await renderStatusBar();
 
     expect(screen.getByTestId('status-bar')).toBeDefined();
     expect(screen.getByText('nodes')).toBeDefined();
@@ -14,8 +36,8 @@ describe('StatusBar', () => {
     expect(screen.getByText('Fit Screen')).toBeDefined();
   });
 
-  it('updates node and link counts on grove:graphmetrics event', () => {
-    render(<StatusBar />);
+  it('updates node and link counts on grove:graphmetrics event', async () => {
+    await renderStatusBar();
 
     act(() => {
       window.dispatchEvent(
@@ -35,9 +57,9 @@ describe('StatusBar', () => {
     expect(screen.getByText('Physics Settled')).toBeDefined();
   });
 
-  it('calls unfreezePhysics when physics status chip is clicked', () => {
+  it('calls unfreezePhysics when physics status chip is clicked', async () => {
     const unfreezeSpy = vi.spyOn(physicsControl, 'unfreezePhysics');
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const physicsBtn = screen.getByText('Physics Active');
     fireEvent.click(physicsBtn);
@@ -46,8 +68,8 @@ describe('StatusBar', () => {
     unfreezeSpy.mockRestore();
   });
 
-  it('updates zoom percentage on grove:cameradistance event', () => {
-    render(<StatusBar />);
+  it('updates zoom percentage on grove:cameradistance event', async () => {
+    await renderStatusBar();
 
     act(() => {
       window.dispatchEvent(
@@ -76,8 +98,8 @@ describe('StatusBar', () => {
     expect(scrubber.textContent).toBe('200%');
   });
 
-  it('clamps zoom percentage to minimum 12% and maximum 1000%', () => {
-    render(<StatusBar />);
+  it('clamps zoom percentage to minimum 12% and maximum 1000%', async () => {
+    await renderStatusBar();
 
     act(() => {
       window.dispatchEvent(
@@ -115,14 +137,14 @@ describe('StatusBar', () => {
     expect(scrubber.textContent).toBe('1000%');
   });
 
-  it('dispatches grove:fitcamera and grove:camerazoom on Fit Screen click', () => {
+  it('dispatches grove:fitcamera and grove:camerazoom on Fit Screen click', async () => {
     const fitCameraSpy = vi.fn();
     const cameraZoomSpy = vi.fn();
 
     window.addEventListener('grove:fitcamera', fitCameraSpy);
     window.addEventListener('grove:camerazoom', cameraZoomSpy);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const fitBtn = screen.getByText('Fit Screen');
     fireEvent.click(fitBtn);
@@ -134,11 +156,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:camerazoom', cameraZoomSpy);
   });
 
-  it('dispatches step zoom events on + and - button clicks', () => {
+  it('dispatches step zoom events on + and - button clicks', async () => {
     const zoomHandler = vi.fn();
     window.addEventListener('grove:camerazoom', zoomHandler);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const zoomInBtn = screen.getByLabelText('Zoom In');
     const zoomOutBtn = screen.getByLabelText('Zoom Out');
@@ -160,11 +182,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:camerazoom', zoomHandler);
   });
 
-  it('dispatches preset zoom when option is chosen from dropdown', () => {
+  it('dispatches preset zoom when option is chosen from dropdown', async () => {
     const zoomHandler = vi.fn();
     window.addEventListener('grove:camerazoom', zoomHandler);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const select = screen.getByLabelText('Scale presets');
     fireEvent.change(select, { target: { value: '150' } });
@@ -178,11 +200,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:camerazoom', zoomHandler);
   });
 
-  it('triggers fit screen on F key press', () => {
+  it('triggers fit screen on F key press', async () => {
     const fitCameraSpy = vi.fn();
     window.addEventListener('grove:fitcamera', fitCameraSpy);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     fireEvent.keyDown(window, { key: 'f' });
     expect(fitCameraSpy).toHaveBeenCalledTimes(1);
@@ -190,11 +212,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:fitcamera', fitCameraSpy);
   });
 
-  it('dispatches scrub zoom events on mouse dragging over the scrubber', () => {
+  it('dispatches scrub zoom events on mouse dragging over the scrubber', async () => {
     const zoomHandler = vi.fn();
     window.addEventListener('grove:camerazoom', zoomHandler);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const scrubber = screen.getByLabelText('Zoom percentage scrubber');
     fireEvent.mouseDown(scrubber, { clientX: 100, button: 0 });
@@ -210,11 +232,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:camerazoom', zoomHandler);
   });
 
-  it('dispatches grove:capturescreenshot and shows shutter flash on screenshot button click', () => {
+  it('dispatches grove:capturescreenshot and shows shutter flash on screenshot button click', async () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
-    render(<StatusBar pathname='/timeline' />);
+    await renderStatusBar({ pathname: '/timeline' });
 
     const screenshotBtn = screen.getByLabelText('Export 4K Screenshot');
     fireEvent.click(screenshotBtn);
@@ -229,11 +251,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:capturescreenshot', screenshotSpy);
   });
 
-  it('dispatches appropriate options when selecting from screenshot dropdown', () => {
+  it('dispatches appropriate options when selecting from screenshot dropdown', async () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
-    render(<StatusBar pathname='/timeline' />);
+    await renderStatusBar({ pathname: '/timeline' });
 
     const select = screen.getByLabelText('Screenshot options');
 
@@ -256,11 +278,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:capturescreenshot', screenshotSpy);
   });
 
-  it('triggers screenshot on S key press', () => {
+  it('triggers screenshot on S key press', async () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
-    render(<StatusBar pathname='/timeline' />);
+    await renderStatusBar({ pathname: '/timeline' });
 
     fireEvent.keyDown(window, { key: 's' });
     expect(screenshotSpy).toHaveBeenCalledWith(
@@ -272,8 +294,8 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:capturescreenshot', screenshotSpy);
   });
 
-  it('displays toast message upon grove:screenshotcompleted event', () => {
-    render(<StatusBar pathname='/timeline' />);
+  it('displays toast message upon grove:screenshotcompleted event', async () => {
+    await renderStatusBar({ pathname: '/timeline' });
 
     // Test successful download
     act(() => {
@@ -306,8 +328,8 @@ describe('StatusBar', () => {
     expect(screen.getByRole('status').textContent).toContain('Snapshot failed: Permission denied');
   });
 
-  it('renders record video button and opens export modal on click', () => {
-    render(<StatusBar pathname='/timeline' />);
+  it('renders record video button and opens export modal on click', async () => {
+    await renderStatusBar({ pathname: '/timeline' });
 
     const recordBtn = screen.getByTestId('record-video-button');
     expect(recordBtn).toBeDefined();
@@ -317,16 +339,16 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('video-export-dialog')).toBeDefined();
   });
 
-  it('opens video export modal on V key press', () => {
-    render(<StatusBar pathname='/timeline' />);
+  it('opens video export modal on V key press', async () => {
+    await renderStatusBar({ pathname: '/timeline' });
 
     expect(screen.queryByTestId('video-export-dialog')).toBeNull();
     fireEvent.keyDown(window, { key: 'v' });
     expect(screen.getByTestId('video-export-dialog')).toBeDefined();
   });
 
-  it('displays toast message upon grove:videoexportcompleted event', () => {
-    render(<StatusBar />);
+  it('displays toast message upon grove:videoexportcompleted event', async () => {
+    await renderStatusBar();
 
     act(() => {
       window.dispatchEvent(
@@ -347,8 +369,8 @@ describe('StatusBar', () => {
     expect(screen.getByRole('status').textContent).toContain('Video export failed: Encoder crashed');
   });
 
-  it('renders audit badge button and opens audit modal on click', () => {
-    render(<StatusBar />);
+  it('renders audit badge button and opens audit modal on click', async () => {
+    await renderStatusBar();
 
     const auditBtn = screen.getByTestId('audit-badge-button');
     expect(auditBtn).toBeDefined();
@@ -358,16 +380,16 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
   });
 
-  it('opens audit modal on U key press', () => {
-    render(<StatusBar />);
+  it('opens audit modal on U key press', async () => {
+    await renderStatusBar();
 
     expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
     fireEvent.keyDown(window, { key: 'u' });
     expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
   });
 
-  it('opens audit modal on grove:openauditmodal custom event', () => {
-    render(<StatusBar />);
+  it('opens audit modal on grove:openauditmodal custom event', async () => {
+    await renderStatusBar();
 
     expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
     act(() => {
@@ -376,11 +398,11 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
   });
 
-  it('renders presentation mode Auto-Tour button and dispatches toggle event on click', () => {
+  it('renders presentation mode Auto-Tour button and dispatches toggle event on click', async () => {
     const toggleSpy = vi.fn();
     window.addEventListener('grove:presentationtoggle', toggleSpy);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const presentationBtn = screen.getByTestId('presentation-mode-button');
     expect(presentationBtn).toBeDefined();
@@ -397,11 +419,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:presentationtoggle', toggleSpy);
   });
 
-  it('toggles presentation mode on P key press and stops on Escape', () => {
+  it('toggles presentation mode on P key press and stops on Escape', async () => {
     const toggleSpy = vi.fn();
     window.addEventListener('grove:presentationtoggle', toggleSpy);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     // Press P to toggle on
     fireEvent.keyDown(window, { key: 'p' });
@@ -443,11 +465,11 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:presentationtoggle', toggleSpy);
   });
 
-  it('toggles time machine when TimeMachineButton is clicked or T key is pressed', () => {
+  it('toggles time machine when TimeMachineButton is clicked or T key is pressed', async () => {
     const toggleSpy = vi.fn();
     window.addEventListener('grove:timemachinetoggle', toggleSpy);
 
-    render(<StatusBar />);
+    await renderStatusBar();
 
     const tmBtn = screen.getByTestId('time-machine-button');
     expect(tmBtn).toBeDefined();
@@ -479,12 +501,13 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:timemachinetoggle', toggleSpy);
   });
 
-  it('renders ViewModeButton and toggles between 3D and 2D mode', () => {
+  it('renders ViewModeButton and toggles between 3D and 2D mode', async () => {
     render(
       <SettingsProvider>
         <StatusBar />
       </SettingsProvider>,
     );
+    await flushAsyncUpdates();
 
     const viewBtn = screen.getByTestId('view-mode-button');
     expect(viewBtn).toBeDefined();
@@ -509,9 +532,9 @@ describe('StatusBar', () => {
     expect(viewBtn.textContent).toContain('2D');
   });
 
-  it('renders contextual items depending on the route', () => {
+  it('renders contextual items depending on the route', async () => {
     // Project page (/)
-    const { unmount: unmountProject } = render(<StatusBar pathname='/' />);
+    const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
     expect(screen.getByTestId('architecture-mesh-button')).toBeDefined();
     expect(screen.getByTestId('radar-minimap-button')).toBeDefined();
     expect(screen.getByTestId('time-machine-button')).toBeDefined();
@@ -520,7 +543,7 @@ describe('StatusBar', () => {
     unmountProject();
 
     // Timeline page (/timeline)
-    const { unmount: unmountTimeline } = render(<StatusBar pathname='/timeline' />);
+    const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
     expect(screen.getByTestId('record-video-button')).toBeDefined();
     expect(screen.getByLabelText('Export 4K Screenshot')).toBeDefined();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
@@ -528,7 +551,7 @@ describe('StatusBar', () => {
     unmountTimeline();
 
     // Settings page (/settings)
-    render(<StatusBar pathname='/settings' />);
+    await renderStatusBar({ pathname: '/settings' });
     expect(screen.getByText(/Engine & Workspace Settings/i)).toBeDefined();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
