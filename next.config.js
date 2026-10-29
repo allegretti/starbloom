@@ -1,20 +1,12 @@
 /**
  * Next.js Configuration for Node Grove
  *
- * This file uses a plugin composition pattern to apply:
- * 1. next-pwa - Progressive Web App support (service worker)
- * 2. @next/bundle-analyzer - Bundle size analysis (ANALYZE=true)
- *
- * Plugin order matters: PWA first, then bundle analyzer
+ * This file uses a plugin composition pattern to apply
+ * @next/bundle-analyzer - Bundle size analysis (ANALYZE=true)
  */
 
 const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true', // Enable with: ANALYZE=true yarn build
-});
-
-const withPWA = require('next-pwa')({
-  dest: 'public', // Service worker output directory
-  disable: true, // PWA disabled (stale sw.js caused precache 404 errors)
 });
 
 /** @type {import('next').NextConfig} */
@@ -133,15 +125,14 @@ const KEYS_TO_OMIT = [
  * Next.js calls this function with (phase, { defaultConfig }).
  * 1. Start with defaultConfig
  * 2. Merge nextConfig
- * 3. Apply plugins in order: PWA → Bundle Analyzer
+ * 3. Apply the bundle analyzer plugin
  * 4. Remove internal keys
  * 5. Return final config
  */
 module.exports = (_phase, { defaultConfig }) => {
   // Plugin definitions: [plugin, pluginConfig]
   const plugins = [
-    [withPWA], // PWA first (generates SW)
-    [withBundleAnalyzer, {}], // Analyzer second
+    [withBundleAnalyzer, {}],
   ];
 
   // Reduce: apply each plugin to accumulated config

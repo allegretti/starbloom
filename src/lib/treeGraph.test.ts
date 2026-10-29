@@ -178,27 +178,27 @@ describe('resolveEffectiveIcons', () => {
     expect(icons(map).get('src/components')).toBe('folder');
   });
 
-  it('inherits custom icon for grouped child packages (three-stdlib, next-pwa) but not for grandchildren or raw-loader', () => {
+  it('inherits custom icon for grouped child packages (three-stdlib, eslint-config-next) but not for grandchildren or raw-loader', () => {
     const map = {
       ...base,
       three: node('devDep', 'three'),
       'three-stdlib': node('devDep', null),
       'three-stdlib-addon': node('devDep', null),
-      next: node('devDep', 'next'),
-      'next-pwa': node('devDep', null),
+      eslint: node('devDep', 'eslint'),
+      'eslint-config-next': node('devDep', null),
       'raw-loader': node('devDep', null),
     };
     const p = parents(map);
     // Prefix grouping verification
     expect(p.get('three-stdlib')).toBe('three');
     expect(p.get('three-stdlib-addon')).toBe('three-stdlib');
-    expect(p.get('next-pwa')).toBe('next');
+    expect(p.get('eslint-config-next')).toBe('eslint');
     expect(p.get('raw-loader')).toBe('devDeps');
 
     const effective = resolveEffectiveIcons(p, map);
     // Direct child inherits custom icon
     expect(effective.get('three-stdlib')).toBe('three');
-    expect(effective.get('next-pwa')).toBe('next');
+    expect(effective.get('eslint-config-next')).toBe('eslint');
 
     // Grandchild (>= 2 generations away) falls back to default atom (null)
     expect(effective.get('three-stdlib-addon')).toBeNull();

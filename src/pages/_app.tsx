@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { AppProps } from 'next/app';
 import Header from '@/config';
@@ -55,15 +55,6 @@ interface PageProps {
  */
 export default function App({ Component, pageProps }: AppProps<PageProps>) {
   const ref = useRef();
-
-  // Unregister any previously installed service workers (PWA disabled)
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        registrations.forEach((registration) => registration.unregister());
-      });
-    }
-  }, []);
 
   // @ts-ignore - Next.js AppProps Component type issue
   const Comp = Component as React.ComponentType<PageProps> & {

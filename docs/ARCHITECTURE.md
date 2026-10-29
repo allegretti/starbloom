@@ -278,7 +278,7 @@ Node Grove supports two primary visual projection modes:
 
 ## Build pipeline
 
-`next.config.js` uses a plugin-composition pattern (PWA → bundle analyzer).
+`next.config.js` uses a plugin-composition pattern (bundle analyzer only).
 `EXPORT=true` disables i18n and excludes API routes (`pageExtensions`) so
 `next export` produces `out/`, which the CLI ships and serves.
 
@@ -293,7 +293,7 @@ TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
 Next 13.1.6 → React 18.2.0
 @react-three/fiber 8.10.1 → three 0.149.0
 @react-three/drei 9.56.5 → three 0.149.0
-styled-components 5.3.6 · next-pwa · lenis
+styled-components 5.3.6 · lenis
 server: express · commander · open · simple-git
 ```
 
