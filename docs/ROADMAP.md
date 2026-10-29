@@ -66,6 +66,25 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ---
 
+### [ ] Próxima Tarefa — Migração de Styling: `styled-components` → Tailwind v3 + shadcn/ui
+
+> **Refactor técnico** — não altera a versão de release. Plano completo em
+> [`docs/PLAN_TAILWIND_SHADCN.md`](./PLAN_TAILWIND_SHADCN.md).
+
+- [ ] **Infraestrutura**: instalar Tailwind v3 + PostCSS, criar `tailwind.config.ts` e
+      `postcss.config.js`, substituir `src/styles/index.css` pelas diretivas `@tailwind`.
+- [ ] **Theming completo**: tokens CSS `--grove-*` para os 4 presets + `accentColor`,
+      com `data-theme` no `<html>` controlado pelo `SettingsContext`.
+- [ ] **Migração dos 18 arquivos** com `styled-components` (320 usos de `styled.*`),
+      em baby steps: um componente por commit, validando `tsc + lint + test + build`
+      antes do próximo.
+- [ ] **shadcn/ui**: copiar `button`, `input`, `select`, `dialog`, `dropdown-menu` e
+      `scroll-area` para `src/components/ui/`.
+- [ ] **Limpeza**: remover `styled-components` e `@types/styled-components`, atualizar
+      `AGENTS.md` e demais docs.
+
+---
+
 ### [ ] `v0.2.30` — Bug Hunt & Testes E2E Determinísticos (Playwright)
 
 - [ ] **1. Catalogação dos Bugs Existentes**:
