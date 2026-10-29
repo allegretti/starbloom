@@ -1,13 +1,7 @@
-import {
-  InstructionsWrapper,
-  InstructionsChildrenWrapper,
-  InstructionsContentWrapper,
-  InstructionsHintItem,
-  InstructionsHighlight,
-} from '@/components/dom/Instructions.style';
 import { ReactNode, Fragment, useEffect, useState } from 'react';
 import { useInteractions } from '@/context/InteractionContext';
 import { useTranslation } from '@/i18n/I18nContext';
+import { cn } from '@/lib/cn';
 
 interface InstructionsProps {
   children: ReactNode;
@@ -50,8 +44,7 @@ export default function Instructions({ children }: InstructionsProps) {
       key: 'rotate',
       content: (
         <Fragment>
-          {t('instructions.rotatePrefix')}{' '}
-          <InstructionsHighlight>{t('instructions.rotateHighlight')}</InstructionsHighlight>
+          {t('instructions.rotatePrefix')} <span className='text-green-200'>{t('instructions.rotateHighlight')}</span>
           {t('instructions.rotateSuffix')}
         </Fragment>
       ),
@@ -62,8 +55,7 @@ export default function Instructions({ children }: InstructionsProps) {
       key: 'zoom',
       content: (
         <Fragment>
-          {t('instructions.zoomPrefix')}{' '}
-          <InstructionsHighlight>{t('instructions.zoomHighlight')}</InstructionsHighlight>
+          {t('instructions.zoomPrefix')} <span className='text-green-200'>{t('instructions.zoomHighlight')}</span>
           {t('instructions.zoomSuffix')}
         </Fragment>
       ),
@@ -75,8 +67,7 @@ export default function Instructions({ children }: InstructionsProps) {
       content: (
         <Fragment>
           {t('instructions.movePrefix')} <strong>{t('instructions.moveStrong')}</strong>
-          {t('instructions.moveMiddle')}{' '}
-          <InstructionsHighlight>{t('instructions.moveHighlight')}</InstructionsHighlight>
+          {t('instructions.moveMiddle')} <span className='text-green-200'>{t('instructions.moveHighlight')}</span>
           {t('instructions.moveSuffix')}
         </Fragment>
       ),
@@ -98,14 +89,29 @@ export default function Instructions({ children }: InstructionsProps) {
   if (dismissed) return null;
 
   return (
-    <InstructionsWrapper data-testid='instructions-card' data-done={done} style={{ maxWidth: 'calc(100% - 28px)' }}>
+    <div
+      data-testid='instructions-card'
+      data-done={done}
+      style={{ maxWidth: 'calc(100% - 28px)' }}
+      className={cn(
+        'absolute z-20 max-w-lg rounded-lg bg-zinc-800/75 p-8 text-sm leading-5 shadow-xl transition-all duration-[220ms] ease-out motion-reduce:transition-none md:p-10 md:text-base md:leading-6',
+        'left-1/2 top-[calc(50%+50px)] -translate-x-1/2',
+        done ? 'pointer-events-none -translate-y-[calc(50%+8px)] opacity-0' : '-translate-y-1/2 opacity-100',
+      )}
+    >
       {/* Intro copy stays until the user performs their first interaction. */}
-      {!hasInteracted && <InstructionsChildrenWrapper>{children}</InstructionsChildrenWrapper>}
-      <InstructionsContentWrapper>
+      {!hasInteracted && (
+        <p className='mb-6 hidden leading-normal md:block [&_a:hover]:text-blue-300 [&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors'>
+          {children}
+        </p>
+      )}
+      <div className='flex flex-col gap-2 tracking-wider'>
         {hints.map((hint) => (
-          <InstructionsHintItem key={hint.key}>{hint.content}</InstructionsHintItem>
+          <p key={hint.key} className='m-0 leading-6'>
+            {hint.content}
+          </p>
         ))}
-      </InstructionsContentWrapper>
-    </InstructionsWrapper>
+      </div>
+    </div>
   );
 }
