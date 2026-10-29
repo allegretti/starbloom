@@ -52,7 +52,8 @@ src/
 │       ├── Layout.tsx           # forwardRef → Canvas eventSource
 │       ├── AppHeader.tsx        # persistent chrome: brand, navigation, remote chip
 │       ├── GitToolbar.tsx       # branch selector, diff selector, remote & user menu
-│       ├── StatusBar.tsx        # bottom fixed bar: metrics, zoom, record, screenshot, audit
+│       ├── StatusBar.tsx        # bottom fixed bar shell: state, keyboard, overlays
+│       ├── StatusBar/           # bar sections: metrics, project tools, capture, camera zoom
 │       ├── RemoteChip.tsx       # remote label + ahead/behind + fetch button
 │       ├── BranchSelector.tsx   # git branch dropdown (with Working Tree support)
 │       ├── DiffSelector.tsx     # base-ref dropdown + +/-/~ counts
