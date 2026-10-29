@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { MONO_FONT, SANS_FONT } from '../common.style';
 
 const slideUp = keyframes`
   from {
@@ -41,7 +42,7 @@ export const DockContainer = styled.aside`
   flex-direction: column;
   gap: 10px;
   user-select: none;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: ${SANS_FONT};
   animation: ${slideUp} 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 `;
 
@@ -85,7 +86,7 @@ export const CounterBadge = styled.span`
   background: rgba(245, 158, 11, 0.12);
   color: #fde68a;
   border: 1px solid rgba(245, 158, 11, 0.25);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const HeaderActions = styled.div`
@@ -195,7 +196,7 @@ export const CommitMeta = styled.div`
 `;
 
 export const ShaBadge = styled.span`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.66rem;
   font-weight: 700;
   padding: 1px 5px;

@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { focusRing, MONO_FONT, SANS_FONT } from './common.style';
 
 const pulseIndigo = keyframes`
   0%, 100% {
@@ -49,7 +50,7 @@ export const StatusBarWrapper = styled.footer`
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.35);
   user-select: none;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: ${SANS_FONT};
 `;
 
 export const StatusLeft = styled.div`
@@ -101,7 +102,7 @@ export const ShortcutKbd = styled.kbd`
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.6rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.45);
@@ -130,7 +131,7 @@ export const MetricBadge = styled.div`
   gap: 0.35rem;
   font-size: 0.72rem;
   color: rgba(255, 255, 255, 0.6);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   white-space: nowrap;
   background-color: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -172,7 +173,7 @@ export const PhysicsButton = styled.button`
   background-color: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 0.72rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: rgba(255, 255, 255, 0.75);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -184,10 +185,7 @@ export const PhysicsButton = styled.button`
     color: #ffffff;
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 1px;
-  }
+  ${focusRing('#34d399', 1)}
 `;
 
 export const PhysicsPip = styled.span<{ $active?: boolean }>`
@@ -231,10 +229,7 @@ export const ZoomButton = styled.button`
     background-color: rgba(255, 255, 255, 0.14);
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: -1px;
-  }
+  ${focusRing('#34d399', -1)}
 `;
 
 export const ZoomScrubber = styled.div`
@@ -244,7 +239,7 @@ export const ZoomScrubber = styled.div`
   padding: 0 8px;
   height: 25px;
   font-size: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-weight: 500;
   color: #f1f5f9;
   cursor: ew-resize;
@@ -263,7 +258,7 @@ export const PresetSelect = styled.select`
   height: 25px;
   padding: 0 6px;
   font-size: 0.72rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: rgba(255, 255, 255, 0.75);
   background-color: transparent;
   border: none;
@@ -276,10 +271,7 @@ export const PresetSelect = styled.select`
     color: #ffffff;
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: -1px;
-  }
+  ${focusRing('#34d399', -1)}
 
   option {
     background-color: #18181b;
@@ -312,10 +304,7 @@ export const FitButton = styled.button`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 1px;
-  }
+  ${focusRing('#34d399', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -350,10 +339,7 @@ export const ViewModeButton = styled.button<{ $mode?: string }>`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 1px;
-  }
+  ${focusRing('#34d399', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -393,10 +379,7 @@ export const PresentationButton = styled.button<{ $active?: boolean }>`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #818cf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#818cf8', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -431,10 +414,7 @@ export const MeshButton = styled.button<{ $active?: boolean }>`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #c084fc;
-    outline-offset: 1px;
-  }
+  ${focusRing('#c084fc', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -469,10 +449,7 @@ export const RadarButton = styled.button`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -512,10 +489,7 @@ export const TimeMachineButton = styled.button<{ $active?: boolean }>`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #f59e0b;
-    outline-offset: 1px;
-  }
+  ${focusRing('#f59e0b', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -577,10 +551,7 @@ export const ScreenshotButton = styled.button`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -608,10 +579,7 @@ export const ScreenshotSelect = styled.select`
     color: #bae6fd;
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;
 
 export const RecordButton = styled.button<{ $recording?: boolean }>`
@@ -639,10 +607,7 @@ export const RecordButton = styled.button<{ $recording?: boolean }>`
     transform: translateY(0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #ef4444;
-    outline-offset: 1px;
-  }
+  ${focusRing('#ef4444', 1)}
 
   @media (max-width: 640px) {
     span {
@@ -704,7 +669,7 @@ export const AuditBadgeButton = styled.button<{ $severity?: string }>`
               : 'rgba(255, 255, 255, 0.1)'};
   border-radius: 6px;
   font-size: 0.72rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: ${({ $severity }) =>
     $severity === 'critical'
       ? '#f87171'
@@ -734,8 +699,5 @@ export const AuditBadgeButton = styled.button<{ $severity?: string }>`
     color: #ffffff;
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;

@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { focusRing } from '../common.style';
 
 export const SettingsContainer = styled.div`
   position: fixed;
@@ -280,10 +281,7 @@ export const ActionButton = styled.button<{ $variant?: 'primary' | 'danger' | 'g
     }
   }}
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;
 
 export const ActionLink = styled.a`
@@ -306,10 +304,7 @@ export const ActionLink = styled.a`
     background-color: #0369a1;
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;
 
 export const BodyLayout = styled.div`
@@ -381,10 +376,7 @@ export const TabButton = styled.button<{ $active: boolean }>`
     background-color: ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.05)')};
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 
   @media (max-width: 768px) {
     width: auto;

@@ -1,4 +1,5 @@
 import styled, { keyframes } from 'styled-components';
+import { SANS_FONT_COMPACT } from '../common.style';
 
 const fadeIn = keyframes`
   from { opacity: 0; }
@@ -46,7 +47,7 @@ export const AuditContainer = styled.div`
   display: flex;
   flex-direction: column;
   animation: ${scaleUp} 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: ${SANS_FONT_COMPACT};
   color: #f8fafc;
 `;
 

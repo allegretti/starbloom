@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { focusRing, MONO_FONT, SANS_FONT_COMPACT } from '../common.style';
 
 const pulseGlow = keyframes`
   0%, 100% {
@@ -43,7 +44,7 @@ export const HudOverlay = styled.div`
     0 10px 30px rgba(0, 0, 0, 0.6),
     0 0 20px rgba(99, 102, 241, 0.25);
   color: #f8fafc;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: ${SANS_FONT_COMPACT};
   user-select: none;
   animation: ${slideDownFade} 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   max-width: calc(100vw - 32px);
@@ -81,7 +82,7 @@ export const WaypointLabel = styled.div`
 
   span.counter {
     font-size: 0.7rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: ${MONO_FONT};
     font-weight: 500;
     color: #818cf8;
     background: rgba(129, 140, 248, 0.14);
@@ -177,8 +178,5 @@ export const HudButton = styled.button<{ $variant?: 'primary' | 'danger' }>`
     transform: scale(0.95);
   }
 
-  &:focus-visible {
-    outline: 2px solid #818cf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#818cf8', 1)}
 `;

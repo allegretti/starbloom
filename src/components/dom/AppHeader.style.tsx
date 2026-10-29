@@ -1,4 +1,5 @@
 import styled, { keyframes } from 'styled-components';
+import { focusRing, MONO_FONT } from './common.style';
 
 /**
  * Persistent application chrome. It sits above the canvas and must never be
@@ -35,10 +36,7 @@ export const Brand = styled.a`
   border-radius: 6px;
   text-decoration: none;
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 4px;
-  }
+  ${focusRing('#34d399', 4)}
 `;
 
 export const BrandName = styled.span`
@@ -100,10 +98,7 @@ export const NavItem = styled.a<{ $active?: boolean }>`
     background-color: ${({ $active }) => ($active ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.06)')};
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 2px;
-  }
+  ${focusRing('#34d399', 2)}
 
   @media (max-width: 520px) {
     padding: 4px 8px;
@@ -183,7 +178,7 @@ export const SearchTriggerButton = styled.button`
   }
 
   kbd {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: ${MONO_FONT};
     font-size: 0.7rem;
     padding: 2px 6px;
     background: rgba(255, 255, 255, 0.08);
@@ -214,7 +209,7 @@ export const SearchTriggerButton = styled.button`
 `;
 
 export const VersionBadge = styled.span`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.68rem;
   font-weight: 500;
   color: #38bdf8;
@@ -275,7 +270,7 @@ export const ControlSelect = styled.select`
   width: 100%;
   padding: 2px 4px;
   font-size: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-weight: 500;
   color: #f8fafc;
   background-color: transparent;
@@ -328,7 +323,7 @@ export const RemoteLink = styled.a`
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.74rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: #cbd5e1;
   text-decoration: none;
   transition: color 0.15s ease;
@@ -338,10 +333,7 @@ export const RemoteLink = styled.a`
     text-decoration: underline;
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 2px;
-  }
+  ${focusRing('#38bdf8', 2)}
 `;
 
 export const RemoteLabel = styled.span`
@@ -351,14 +343,14 @@ export const RemoteLabel = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.74rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: #cbd5e1;
 `;
 
 export const AheadBehind = styled.span`
   flex-shrink: 0;
   font-size: 0.6875rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: #34d399;
@@ -406,10 +398,7 @@ export const FetchButton = styled.button`
     cursor: progress;
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;
 
 export const DiffBadge = styled.span<{ $tone: 'added' | 'removed' | 'modified' }>`

@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { MONO_FONT, SANS_FONT } from '../common.style';
 
 const pulseGlow = keyframes`
   0%, 100% {
@@ -42,7 +43,7 @@ export const MinimapContainer = styled.aside<{ $collapsed?: boolean }>`
   right: 16px;
   z-index: 85;
   user-select: none;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: ${SANS_FONT};
   animation: ${fadeIn} 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   ${({ $collapsed }) =>
@@ -227,7 +228,7 @@ export const LegendDot = styled.span<{ $color: string }>`
 export const HotkeyHint = styled.span`
   font-size: 0.58rem;
   color: #64748b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const RadarPill = styled.button`
@@ -262,7 +263,7 @@ export const RadarPill = styled.button`
 `;
 
 export const KeyBadge = styled.kbd`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.58rem;
   padding: 1px 4px;
   border-radius: 3px;

@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { focusRing, MONO_FONT } from './common.style';
 
 export const ToolbarBar = styled.div`
   position: fixed;
@@ -96,10 +97,7 @@ export const GitLogoAnchor = styled.a`
     background-color: rgba(255, 255, 255, 0.08);
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 2px;
-  }
+  ${focusRing('#34d399', 2)}
 `;
 
 export const UserMenuWrapper = styled.div`
@@ -119,7 +117,7 @@ export const UserChipButton = styled.button`
   color: rgba(250, 250, 250, 0.88);
   font-size: 0.78rem;
   font-weight: 500;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   cursor: pointer;
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
@@ -131,10 +129,7 @@ export const UserChipButton = styled.button`
     transform: translateY(-0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 2px;
-  }
+  ${focusRing('#34d399', 2)}
 `;
 
 export const UserChevron = styled.span<{ $open?: boolean }>`
@@ -193,7 +188,7 @@ export const UserDropdownItem = styled.a`
   border-radius: 6px;
   text-decoration: none;
   font-size: 0.78rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: rgba(255, 255, 255, 0.88);
   transition: all 0.14s ease;
 
@@ -202,10 +197,7 @@ export const UserDropdownItem = styled.a`
     color: #ffffff;
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: -1px;
-  }
+  ${focusRing('#34d399', -1)}
 `;
 
 export const UserDropdownItemLeft = styled.div`
@@ -265,7 +257,7 @@ export const UserChip = styled.a`
   color: rgba(250, 250, 250, 0.88);
   font-size: 0.78rem;
   font-weight: 500;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
 
@@ -276,10 +268,7 @@ export const UserChip = styled.a`
     transform: translateY(-0.5px);
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: 2px;
-  }
+  ${focusRing('#34d399', 2)}
 `;
 
 export const UserAvatar = styled.img`
@@ -317,7 +306,7 @@ export const RepoLink = styled.a`
   color: rgba(255, 255, 255, 0.5);
   text-decoration: none;
   transition: all 0.15s ease;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   flex-shrink: 0;
 
   &:hover {
@@ -417,7 +406,7 @@ export const GitLinkItem = styled.a`
   border-radius: 6px;
   text-decoration: none;
   font-size: 0.78rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   color: rgba(255, 255, 255, 0.88);
   transition: all 0.14s ease;
 
@@ -426,10 +415,7 @@ export const GitLinkItem = styled.a`
     color: #ffffff;
   }
 
-  &:focus-visible {
-    outline: 2px solid #34d399;
-    outline-offset: -1px;
-  }
+  ${focusRing('#34d399', -1)}
 `;
 
 export const GitLinkItemLeft = styled.div`

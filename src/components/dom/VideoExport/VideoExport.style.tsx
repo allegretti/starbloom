@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { SANS_FONT_COMPACT } from '../common.style';
 
 const pulseRed = keyframes`
   0%, 100% { opacity: 1; transform: scale(1); }
@@ -23,7 +24,7 @@ export const RecordingHudWrapper = styled.div`
     0 8px 24px rgba(0, 0, 0, 0.5),
     0 0 16px rgba(239, 68, 68, 0.3);
   color: #f8fafc;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: ${SANS_FONT_COMPACT};
   user-select: none;
   animation: fadeIn 0.2s ease;
 `;
@@ -101,7 +102,7 @@ export const ModalDialog = styled.div`
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
   padding: 20px 22px;
   color: #e2e8f0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: ${SANS_FONT_COMPACT};
   display: flex;
   flex-direction: column;
   gap: 16px;

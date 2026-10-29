@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components';
+import { focusRing, MONO_FONT } from './common.style';
 
 const pulseActive = keyframes`
   0%, 100% {
@@ -20,7 +21,7 @@ export const DiffBadgeButton = styled.button<{
   $tone: 'added' | 'removed' | 'modified';
   $active?: boolean;
 }>`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.6875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -73,14 +74,11 @@ export const DiffBadgeButton = styled.button<{
     transform: scale(0.94);
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;
 
 export const DiffZeroBadge = styled.span`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   padding: 2px 6px;
@@ -128,10 +126,7 @@ export const DiffIsolateButton = styled.button<{ $active?: boolean }>`
     transform: scale(0.95);
   }
 
-  &:focus-visible {
-    outline: 2px solid #38bdf8;
-    outline-offset: 1px;
-  }
+  ${focusRing('#38bdf8', 1)}
 `;
 
 export const DiffResetLayerButton = styled.button`

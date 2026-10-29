@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { MONO_FONT, SANS_FONT_COMPACT } from './common.style';
 
 const fadeIn = keyframes`
   from { opacity: 0; }
@@ -48,7 +49,7 @@ export const SpotlightContainer = styled.div`
   display: flex;
   flex-direction: column;
   animation: ${scaleUp} 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: ${SANS_FONT_COMPACT};
   color: #f8fafc;
 `;
 
@@ -82,7 +83,7 @@ export const SpotlightInput = styled.input`
 `;
 
 export const ShortcutBadge = styled.kbd`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.7rem;
   padding: 2px 6px;
   border-radius: 5px;

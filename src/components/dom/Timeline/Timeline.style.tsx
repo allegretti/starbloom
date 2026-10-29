@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components';
+import { focusRing, glassPanel } from '../common.style';
 
 // Layout constants shared with the fixed chrome: header (50) + gap (12)
 // on top, status bar (38) at the bottom.
@@ -10,28 +11,12 @@ export const DOCK_HEIGHT = 128;
 const ACCENT = '#a78bfa';
 const ACCENT_RGB = '167, 139, 250';
 
-const glass = css`
-  background: rgba(14, 17, 26, 0.88);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: #e5e7eb;
-`;
-
-const focusRing = css`
-  &:focus-visible {
-    outline: 2px solid ${ACCENT};
-    outline-offset: 2px;
-  }
-`;
+const dockFocusRing = focusRing(ACCENT, 2);
 
 /* ───────────────────────── Dock (slider + transport) ───────────────────────── */
 
 export const Dock = styled.section`
-  ${glass};
+  ${glassPanel};
   position: fixed;
   left: ${GAP + 316}px;
   right: ${GAP}px;
@@ -114,7 +99,7 @@ export const Controls = styled.div`
 `;
 
 export const TransportButton = styled.button<{ $primary?: boolean }>`
-  ${focusRing};
+  ${dockFocusRing};
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -149,7 +134,7 @@ export const TransportButton = styled.button<{ $primary?: boolean }>`
 `;
 
 export const SpeedSelect = styled.select`
-  ${focusRing};
+  ${dockFocusRing};
   flex-shrink: 0;
   height: 26px;
   padding: 0 6px;
@@ -165,7 +150,7 @@ export const Range = styled.input.attrs({ type: 'range' })`
   --track: 6px;
   --thumb: 16px;
 
-  ${focusRing};
+  ${dockFocusRing};
   flex: 1;
   min-width: 0;
   appearance: none;
@@ -234,7 +219,7 @@ export const RangeEnds = styled.div`
 /* ───────────────────────────── Commit list panel ───────────────────────────── */
 
 export const ListPanel = styled.aside`
-  ${glass};
+  ${glassPanel};
   position: fixed;
   top: ${TOP}px;
   left: ${GAP}px;
@@ -279,7 +264,7 @@ export const FilterRow = styled.div`
 `;
 
 const field = css`
-  ${focusRing};
+  ${dockFocusRing};
   height: 28px;
   min-width: 0;
   border-radius: 7px;
@@ -318,7 +303,7 @@ export const List = styled.ol`
 `;
 
 export const Row = styled.button<{ $active: boolean; $past: boolean }>`
-  ${focusRing};
+  ${dockFocusRing};
   position: relative;
   display: grid;
   grid-template-columns: 14px 1fr;
@@ -451,7 +436,7 @@ export const AuthorsList = styled.ol`
 `;
 
 export const AuthorCard = styled.button<{ $selected?: boolean }>`
-  ${focusRing};
+  ${dockFocusRing};
   display: flex;
   flex-direction: column;
   gap: 6px;

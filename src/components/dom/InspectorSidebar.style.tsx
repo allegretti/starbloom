@@ -1,4 +1,5 @@
 import styled, { keyframes, css } from 'styled-components';
+import { MONO_FONT, SANS_FONT } from './common.style';
 
 const slideIn = keyframes`
   from {
@@ -42,7 +43,7 @@ export const SidebarWrapper = styled.aside`
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: -8px 0 32px rgba(0, 0, 0, 0.6);
   color: #e2e8f0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: ${SANS_FONT};
   padding: 1.25rem;
   overflow-y: auto;
   overflow-x: hidden;
@@ -160,7 +161,7 @@ export const ItemTitle = styled.h2`
   color: #ffffff;
   word-break: break-all;
   line-height: 1.3;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const ItemSubtitle = styled.p`
@@ -187,7 +188,7 @@ export const Badge = styled.span<{ color?: string; bg?: string }>`
   background: ${({ bg }) => bg ?? 'rgba(255, 255, 255, 0.08)'};
   color: ${({ color }) => color ?? '#cbd5e1'};
   border: 1px solid rgba(255, 255, 255, 0.06);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const ContentCard = styled.div`
@@ -238,7 +239,7 @@ export const SpecValue = styled.span`
   font-size: 0.82rem;
   color: #f1f5f9;
   font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -256,7 +257,7 @@ export const CodeBlock = styled.div`
 `;
 
 export const CodeText = styled.code`
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.8rem;
   color: #38bdf8;
   word-break: break-all;
@@ -389,7 +390,7 @@ export const TerminalDot = styled.span<{ color: string }>`
 export const TerminalTitle = styled.span`
   font-size: 0.72rem;
   color: #94a3b8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const TerminalActions = styled.div`
@@ -404,7 +405,7 @@ export const TerminalBody = styled.pre`
   height: 180px;
   max-height: 280px;
   overflow-y: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.75rem;
   line-height: 1.45;
   color: #cbd5e1;
@@ -450,13 +451,13 @@ export const ScriptName = styled.span`
   font-weight: 600;
   font-size: 0.85rem;
   color: #f8fafc;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const ScriptCommand = styled.span`
   font-size: 0.72rem;
   color: #64748b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -563,7 +564,7 @@ export const MeshChip = styled.button<{ $variant?: 'inbound' | 'outbound' }>`
   border-radius: 6px;
   padding: 0.25rem 0.55rem;
   font-size: 0.73rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -599,7 +600,7 @@ export const FileCodeHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.72rem;
   color: #94a3b8;
 `;
@@ -609,7 +610,7 @@ export const FileCodeBody = styled.pre`
   padding: 12px;
   height: 38vh;
   overflow: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   font-size: 0.78rem;
   line-height: 1.55;
   color: #cbd5e1;
@@ -698,7 +699,7 @@ export const ImagePreviewMeta = styled.div`
   justify-content: space-between;
   font-size: 0.72rem;
   color: #94a3b8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
 `;
 
 export const AggregatorChildrenSection = styled.div`
@@ -762,7 +763,7 @@ export const ChildName = styled.span`
   font-size: 0.82rem;
   font-weight: 500;
   color: #f1f5f9;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: ${MONO_FONT};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
