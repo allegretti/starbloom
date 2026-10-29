@@ -20,8 +20,8 @@
     "url": "https://github.com/allegretti/node-grove.git"
   },
   "bin": {
-    "node-grove": "./bin/node-grove.mjs",
     "ngrove": "./bin/node-grove.mjs",
+    "node-grove": "./bin/node-grove.mjs",
     "nodegrove": "./bin/node-grove.mjs"
   },
   "main": "./server/index.mjs",
@@ -95,5 +95,6 @@
   },
   "resolutions": {
     "three-mesh-bvh": "0.5.22"
-  }
+  },
+  "packageManager": "yarn@4.18.1"
 }
