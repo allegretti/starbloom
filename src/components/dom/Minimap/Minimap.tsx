@@ -1,24 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import {
-  MinimapContainer,
-  MinimapCard,
-  MinimapHeader,
-  HeaderTitleRow,
-  LiveIndicator,
-  TitleText,
-  NodeCountBadge,
-  HeaderControls,
-  IconButton,
-  CanvasWrapper,
-  RadarCanvas,
-  MinimapTooltip,
-  MinimapFooter,
-  LegendRow,
-  LegendDot,
-  HotkeyHint,
-  RadarPill,
-  KeyBadge,
-} from './Minimap.style';
 import type {
   MinimapNodeData,
   MinimapNodesDetail,
@@ -52,6 +32,18 @@ function getNodeColor(kind: string): string {
     default:
       return '#94a3b8';
   }
+}
+
+function LegendDot({ color, children }: { color: string; children: React.ReactNode }) {
+  return (
+    <span className='inline-flex items-center gap-[3px] text-[0.58rem] text-slate-300'>
+      <span
+        className='inline-block h-[5px] w-[5px] rounded-full'
+        style={{ backgroundColor: color, boxShadow: `0 0 3px ${color}` }}
+      />
+      {children}
+    </span>
+  );
 }
 
 export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {}) {
@@ -498,81 +490,104 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
 
   if (isCollapsed) {
     return (
-      <MinimapContainer $collapsed data-testid='minimap-container'>
-        <RadarPill
+      <aside
+        data-testid='minimap-container'
+        className='fixed bottom-[48px] right-4 z-[85] select-none font-sans animate-fade-in'
+      >
+        <button
           type='button'
           onClick={() => setIsCollapsed(false)}
           title={t('minimap.expandTitle')}
           aria-label={t('minimap.expand')}
           data-testid='minimap-pill'
+          className='inline-flex cursor-pointer items-center gap-1.5 rounded-[20px] border border-sky-400/35 bg-[rgba(10,14,24,0.9)] px-2.5 py-[5px] text-[0.68rem] font-semibold tracking-wider text-slate-200 shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[12px] transition-all duration-200 hover:-translate-y-px hover:border-sky-400 hover:bg-slate-900/95 hover:shadow-[0_8px_24px_rgba(56,189,248,0.3)] active:scale-[0.96]'
         >
-          <LiveIndicator />
+          <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse' />
           <span>{t('minimap.radar')}</span>
-          <NodeCountBadge>{nodeCount}n</NodeCountBadge>
-          <KeyBadge>M</KeyBadge>
-        </RadarPill>
-      </MinimapContainer>
+          <span className='rounded border border-sky-400/20 bg-sky-400/[0.12] px-[5px] py-px text-[0.62rem] font-semibold text-sky-300'>
+            {nodeCount}n
+          </span>
+          <kbd className='rounded-[3px] border border-white/15 bg-white/10 px-1 py-px font-mono text-[0.58rem] text-sky-300'>
+            M
+          </kbd>
+        </button>
+      </aside>
     );
   }
 
   return (
-    <MinimapContainer data-testid='minimap-container'>
-      <MinimapCard data-testid='minimap-card'>
-        <MinimapHeader>
-          <HeaderTitleRow>
-            <LiveIndicator />
-            <TitleText>{t('minimap.title')}</TitleText>
-            <NodeCountBadge>{t('minimap.nodes', { count: nodeCount })}</NodeCountBadge>
-          </HeaderTitleRow>
+    <aside
+      data-testid='minimap-container'
+      className='fixed bottom-[48px] right-4 z-[85] select-none font-sans animate-fade-in'
+    >
+      <div
+        data-testid='minimap-card'
+        className='flex w-[260px] flex-col overflow-hidden rounded-xl border border-sky-400/25 bg-[rgba(10,14,24,0.88)] shadow-[0_12px_36px_rgba(0,0,0,0.65),0_0_1px_rgba(56,189,248,0.4)] backdrop-blur-[16px] transition-all duration-200 hover:border-sky-400/45 hover:shadow-[0_16px_40px_rgba(0,0,0,0.75),0_0_12px_rgba(56,189,248,0.25)]'
+      >
+        <div className='flex items-center justify-between border-b border-sky-400/15 bg-slate-900/65 px-2.5 py-2'>
+          <div className='flex items-center gap-1.5'>
+            <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse' />
+            <span className='text-[0.68rem] font-bold uppercase tracking-[0.08em] text-sky-400'>
+              {t('minimap.title')}
+            </span>
+            <span className='rounded border border-sky-400/20 bg-sky-400/[0.12] px-[5px] py-px text-[0.62rem] font-semibold text-sky-300'>
+              {t('minimap.nodes', { count: nodeCount })}
+            </span>
+          </div>
 
-          <HeaderControls>
-            <IconButton
+          <div className='flex items-center gap-[3px]'>
+            <button
               type='button'
               onClick={() => setZoom((z) => Math.min(3.0, z * 1.25))}
               title={t('minimap.zoomInTitle')}
               aria-label={t('minimap.zoomIn')}
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
             >
               +
-            </IconButton>
-            <IconButton
+            </button>
+            <button
               type='button'
               onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}
               title={t('minimap.zoomOutTitle')}
               aria-label={t('minimap.zoomOut')}
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
             >
               -
-            </IconButton>
-            <IconButton
+            </button>
+            <button
               type='button'
               onClick={() => setZoom(1.0)}
               title={t('minimap.recenterTitle')}
               aria-label={t('minimap.recenter')}
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
             >
               ⊙
-            </IconButton>
-            <IconButton
+            </button>
+            <button
               type='button'
               onClick={() => setIsCollapsed(true)}
               title={t('minimap.minimizeTitle')}
               aria-label={t('minimap.minimize')}
               data-testid='minimap-minimize-button'
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
             >
               _
-            </IconButton>
-            <IconButton
+            </button>
+            <button
               type='button'
               onClick={() => setIsOpen(false)}
               title={t('minimap.closeTitle')}
               aria-label={t('minimap.close')}
               data-testid='minimap-close-button'
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
             >
               ✕
-            </IconButton>
-          </HeaderControls>
-        </MinimapHeader>
+            </button>
+          </div>
+        </div>
 
-        <CanvasWrapper>
-          <RadarCanvas
+        <div className='relative h-[240px] w-[260px] cursor-crosshair overflow-hidden bg-[radial-gradient(circle_at_center,#070d19_0%,#030712_100%)]'>
+          <canvas
             ref={canvasRef}
             width={CANVAS_WIDTH}
             height={CANVAS_HEIGHT}
@@ -581,25 +596,30 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
             onMouseUp={handleCanvasMouseUp}
             onMouseLeave={handleCanvasMouseLeave}
             data-testid='radar-canvas'
+            className='absolute left-0 top-0 block h-[240px] w-[260px]'
           />
           {hoveredNode && (
-            <MinimapTooltip $x={tooltipPos.x} $y={tooltipPos.y} data-testid='minimap-tooltip'>
+            <div
+              style={{ top: `${tooltipPos.y}px`, left: `${tooltipPos.x}px` }}
+              data-testid='minimap-tooltip'
+              className='pointer-events-none absolute z-10 flex -translate-x-1/2 -translate-y-[130%] items-center gap-1 whitespace-nowrap rounded border border-sky-400/40 bg-slate-900/95 px-1.5 py-[3px] text-[0.62rem] font-semibold text-slate-50 shadow-[0_4px_12px_rgba(0,0,0,0.5)] backdrop-blur-[8px]'
+            >
               <span>{hoveredNode.label}</span>
               <span style={{ color: getNodeColor(hoveredNode.kind), fontSize: '0.55rem' }}>({hoveredNode.kind})</span>
-            </MinimapTooltip>
+            </div>
           )}
-        </CanvasWrapper>
+        </div>
 
-        <MinimapFooter>
-          <LegendRow>
-            <LegendDot $color='#fbbf24'>{t('minimap.root')}</LegendDot>
-            <LegendDot $color='#34d399'>{t('minimap.deps')}</LegendDot>
-            <LegendDot $color='#a78bfa'>{t('minimap.dev')}</LegendDot>
-            <LegendDot $color='#38bdf8'>{t('minimap.config')}</LegendDot>
-          </LegendRow>
-          <HotkeyHint>{t('minimap.hotkey')}</HotkeyHint>
-        </MinimapFooter>
-      </MinimapCard>
-    </MinimapContainer>
+        <div className='flex items-center justify-between border-t border-sky-400/10 bg-slate-900/50 px-2.5 py-1.5 text-[0.62rem] text-slate-400'>
+          <div className='flex items-center gap-2'>
+            <LegendDot color='#fbbf24'>{t('minimap.root')}</LegendDot>
+            <LegendDot color='#34d399'>{t('minimap.deps')}</LegendDot>
+            <LegendDot color='#a78bfa'>{t('minimap.dev')}</LegendDot>
+            <LegendDot color='#38bdf8'>{t('minimap.config')}</LegendDot>
+          </div>
+          <span className='font-mono text-[0.58rem] text-slate-500'>{t('minimap.hotkey')}</span>
+        </div>
+      </div>
+    </aside>
   );
 }
