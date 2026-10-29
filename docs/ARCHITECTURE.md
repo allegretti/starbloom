@@ -279,8 +279,9 @@ Node Grove supports two primary visual projection modes:
 ## Build pipeline
 
 `next.config.js` uses a plugin-composition pattern (bundle analyzer only).
-`EXPORT=true` disables i18n and excludes API routes (`pageExtensions`) so
-`next export` produces `out/`, which the CLI ships and serves.
+`EXPORT=true` disables i18n and excludes API routes (`pageExtensions`), and
+sets `output: 'export'`, so `next build` writes `out/`, which the CLI ships and
+serves.
 
 TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
 `noPropertyAccessFromIndexSignature`, `noUnusedLocals`.

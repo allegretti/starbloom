@@ -99,8 +99,8 @@ Canvas in Scene.tsx persists across route changes
 Tree.tsx is a generic consumer of Record<nodeId, TechConfig> data; the
 home page fetches it from /api/scan
 scripts/scanProject.mjs is the scanner library, also used by the CLI
-server; EXPORT=true builds exclude API routes via pageExtensions so next
-export works
+server; EXPORT=true builds exclude API routes via pageExtensions and set
+output: 'export', so next build writes the static out/ bundle
 Publishing runs prepack → yarn export, so the npm tarball always ships a
 fresh UI bundle; runtime dependencies stay minimal (express, commander,
 open, simple-git)

@@ -34,9 +34,17 @@ const nextConfig = {
    *
    * Normal pages use .tsx; API routes use .api.ts so `EXPORT=true` builds
    * (static export for the CLI bundle) can exclude them via ['tsx'] only —
-   * `next export` does not support API routes.
+   * a static export does not support API routes.
    */
   pageExtensions: process.env.EXPORT === 'true' ? ['tsx'] : ['tsx', 'api.ts'],
+
+  /**
+   * Static Export
+   *
+   * `EXPORT=true` produces `out/` for the CLI bundle. Next 13.5 deprecates the
+   * standalone `next export` command in favour of this config option.
+   */
+  output: process.env.EXPORT === 'true' ? 'export' : undefined,
 
   /**
    * Image Optimization
