@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { emit } from '@/lib/groveEvents';
 
 export interface ScreenshotEventDetail {
   highRes?: boolean;
@@ -58,11 +59,7 @@ export default function ScreenshotCapture() {
             }, 'image/png');
           });
 
-          window.dispatchEvent(
-            new CustomEvent<ScreenshotCompletedDetail>('grove:screenshotcompleted', {
-              detail: { ok: true, copied: true, fileName: filename },
-            }),
-          );
+          emit<ScreenshotCompletedDetail>('grove:screenshotcompleted', { ok: true, copied: true, fileName: filename });
         } else {
           const dataUrl = gl.domElement.toDataURL('image/png');
           const link = document.createElement('a');
@@ -72,18 +69,13 @@ export default function ScreenshotCapture() {
           link.click();
           document.body.removeChild(link);
 
-          window.dispatchEvent(
-            new CustomEvent<ScreenshotCompletedDetail>('grove:screenshotcompleted', {
-              detail: { ok: true, copied: false, fileName: filename },
-            }),
-          );
+          emit<ScreenshotCompletedDetail>('grove:screenshotcompleted', { ok: true, copied: false, fileName: filename });
         }
       } catch (err) {
-        window.dispatchEvent(
-          new CustomEvent<ScreenshotCompletedDetail>('grove:screenshotcompleted', {
-            detail: { ok: false, error: err instanceof Error ? err.message : 'Screenshot capture failed' },
-          }),
-        );
+        emit<ScreenshotCompletedDetail>('grove:screenshotcompleted', {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Screenshot capture failed',
+        });
       } finally {
         gl.setPixelRatio(originalPixelRatio);
         gl.setSize(originalSize.x, originalSize.y);

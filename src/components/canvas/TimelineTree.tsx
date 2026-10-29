@@ -3,6 +3,7 @@ import type { TechConfig } from '@/config/techIcons';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import { UserParticles, AuthorInfo } from '@/components/canvas/UserParticles';
 import { diffScans } from '@/lib/gitDiff';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
 type Scan = Record<string, TechConfig>;
@@ -12,8 +13,7 @@ interface Frame {
   scan: Scan;
 }
 
-const emitScan = (detail: TimelineScanDetail) =>
-  window.dispatchEvent(new CustomEvent<TimelineScanDetail>('grove:timelinescan', { detail }));
+const emitScan = (detail: TimelineScanDetail) => emit<TimelineScanDetail>('grove:timelinescan', detail);
 
 /**
  * Canvas side of the Timeline page. Renders the tree at the commit picked in
@@ -32,21 +32,19 @@ export function TimelineTree() {
   const [previous, setPrevious] = useState<Frame | null>(null);
   const shown = useRef<Frame | null>(null);
 
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<TimelineCommitDetail>).detail;
-      if (detail?.sha) {
-        setSha(detail.sha);
-        if (detail.authorName) {
-          setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
-        }
+  useGroveEvent<TimelineCommitDetail>('grove:timelinecommit', (detail) => {
+    if (detail?.sha) {
+      setSha(detail.sha);
+      if (detail.authorName) {
+        setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
       }
-    };
-    window.addEventListener('grove:timelinecommit', handler);
+    }
+  });
+
+  useEffect(() => {
     // The canvas mounts after the DOM page (Scene is loaded dynamically), so
     // ask for the commit that may already have been announced.
-    window.dispatchEvent(new CustomEvent('grove:timelinerequest'));
-    return () => window.removeEventListener('grove:timelinecommit', handler);
+    emit('grove:timelinerequest');
   }, []);
 
   useEffect(() => {
@@ -108,31 +106,23 @@ export function TimelineTree() {
     const config = current.scan[id];
     if (!config) return;
     if (config.kind === 'file' || config.kind === 'config' || id === 'package.json') {
-      window.dispatchEvent(new CustomEvent('grove:inspect', { detail: { type: 'file', path: id, ref: current.sha } }));
+      emit('grove:inspect', { type: 'file', path: id, ref: current.sha });
     } else if (config.kind === 'dep' || config.kind === 'devDep') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'package',
-            name: id,
-            kind: config.kind,
-            version: config.version,
-            label: config.label,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'package',
+        name: id,
+        kind: config.kind,
+        version: config.version,
+        label: config.label,
+      });
     } else if (config.kind === 'folder' || config.kind === 'group') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'aggregator',
-            id,
-            label: config.label || id,
-            kind: config.kind,
-            ref: current.sha,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'aggregator',
+        id,
+        label: config.label || id,
+        kind: config.kind,
+        ref: current.sha,
+      });
     }
   };
 

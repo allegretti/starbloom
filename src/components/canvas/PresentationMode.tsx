@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '@/lib/motion';
 import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { DEFAULT_LOCALE, translate, type MessageKey, type TranslationVars } from '@/i18n';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 export interface TourWaypoint {
   id: string;
@@ -346,19 +347,15 @@ export function PresentationMode({
         setActiveBeaconPos(null);
       }
 
-      window.dispatchEvent(
-        new CustomEvent<PresentationStateDetail>('grove:presentationstate', {
-          detail: {
-            active: true,
-            paused: isPausedRef.current,
-            currentWaypointIndex: nextIndex,
-            totalWaypoints: waypoints.length,
-            currentWaypoint: targetWp,
-            phase: 'transit',
-            progress: 0,
-          },
-        }),
-      );
+      emit<PresentationStateDetail>('grove:presentationstate', {
+        active: true,
+        paused: isPausedRef.current,
+        currentWaypointIndex: nextIndex,
+        totalWaypoints: waypoints.length,
+        currentWaypoint: targetWp,
+        phase: 'transit',
+        progress: 0,
+      });
     },
     [camera, controls, waypoints, calculateWaypointWorldTarget, onSelectNode, positions],
   );
@@ -373,19 +370,15 @@ export function PresentationMode({
 
       if (!nextActive) {
         setActiveBeaconPos(null);
-        window.dispatchEvent(
-          new CustomEvent<PresentationStateDetail>('grove:presentationstate', {
-            detail: {
-              active: false,
-              paused: false,
-              currentWaypointIndex: waypointIndexRef.current,
-              totalWaypoints: waypoints.length,
-              currentWaypoint: null,
-              phase: 'dwell',
-              progress: 0,
-            },
-          }),
-        );
+        emit<PresentationStateDetail>('grove:presentationstate', {
+          active: false,
+          paused: false,
+          currentWaypointIndex: waypointIndexRef.current,
+          totalWaypoints: waypoints.length,
+          currentWaypoint: null,
+          phase: 'dwell',
+          progress: 0,
+        });
       } else {
         initTransitToWaypoint(0);
       }
@@ -429,44 +422,33 @@ export function PresentationMode({
   }, [isActive, controls, handleSetActive]);
 
   // Listen to external toggle events (e.g. shortcut P or StatusBar button)
-  useEffect(() => {
-    const handleToggle = (e: Event) => {
-      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
-      const next = detail?.active !== undefined ? detail.active : !isActive;
-      handleSetActive(next);
-    };
+  useGroveEvent<{ active?: boolean }>('grove:presentationtoggle', (detail) => {
+    const next = detail?.active !== undefined ? detail.active : !isActive;
+    handleSetActive(next);
+  });
 
-    const handleNav = (e: Event) => {
-      const detail = (e as CustomEvent<PresentationNavDetail>).detail;
-      if (!detail || !isActive) return;
+  useGroveEvent<PresentationNavDetail>('grove:presentationnav', (detail) => {
+    if (!detail || !isActive) return;
 
-      if (detail.action === 'stop') {
-        handleSetActive(false);
-      } else if (detail.action === 'pause') {
-        setIsPaused(true);
-      } else if (detail.action === 'resume') {
-        setIsPaused(false);
-      } else if (detail.action === 'togglePause') {
-        setIsPaused((p) => !p);
-      } else if (detail.action === 'next') {
-        const nextIdx = (waypointIndexRef.current + 1) % waypoints.length;
-        initTransitToWaypoint(nextIdx);
-      } else if (detail.action === 'prev') {
-        const prevIdx = (waypointIndexRef.current - 1 + waypoints.length) % waypoints.length;
-        initTransitToWaypoint(prevIdx);
-      } else if (detail.action === 'jump' && typeof detail.index === 'number') {
-        const jumpIdx = Math.max(0, Math.min(waypoints.length - 1, detail.index));
-        initTransitToWaypoint(jumpIdx);
-      }
-    };
-
-    window.addEventListener('grove:presentationtoggle', handleToggle);
-    window.addEventListener('grove:presentationnav', handleNav);
-    return () => {
-      window.removeEventListener('grove:presentationtoggle', handleToggle);
-      window.removeEventListener('grove:presentationnav', handleNav);
-    };
-  }, [isActive, handleSetActive, waypoints.length, initTransitToWaypoint]);
+    if (detail.action === 'stop') {
+      handleSetActive(false);
+    } else if (detail.action === 'pause') {
+      setIsPaused(true);
+    } else if (detail.action === 'resume') {
+      setIsPaused(false);
+    } else if (detail.action === 'togglePause') {
+      setIsPaused((p) => !p);
+    } else if (detail.action === 'next') {
+      const nextIdx = (waypointIndexRef.current + 1) % waypoints.length;
+      initTransitToWaypoint(nextIdx);
+    } else if (detail.action === 'prev') {
+      const prevIdx = (waypointIndexRef.current - 1 + waypoints.length) % waypoints.length;
+      initTransitToWaypoint(prevIdx);
+    } else if (detail.action === 'jump' && typeof detail.index === 'number') {
+      const jumpIdx = Math.max(0, Math.min(waypoints.length - 1, detail.index));
+      initTransitToWaypoint(jumpIdx);
+    }
+  });
 
   // Main 60fps cinematic animation loop
   useFrame((_, delta) => {
@@ -525,24 +507,20 @@ export function PresentationMode({
       }
 
       const curDist = camera.position.distanceTo(targetVector);
-      window.dispatchEvent(new CustomEvent('grove:cameradistance', { detail: { distance: curDist } }));
+      emit('grove:cameradistance', { distance: curDist });
 
       if (u >= 1) {
         phaseRef.current = 'dwell';
         dwellTimeRef.current = 0;
-        window.dispatchEvent(
-          new CustomEvent<PresentationStateDetail>('grove:presentationstate', {
-            detail: {
-              active: true,
-              paused: false,
-              currentWaypointIndex: waypointIndexRef.current,
-              totalWaypoints: waypoints.length,
-              currentWaypoint: currentWp,
-              phase: 'dwell',
-              progress: 0,
-            },
-          }),
-        );
+        emit<PresentationStateDetail>('grove:presentationstate', {
+          active: true,
+          paused: false,
+          currentWaypointIndex: waypointIndexRef.current,
+          totalWaypoints: waypoints.length,
+          currentWaypoint: currentWp,
+          phase: 'dwell',
+          progress: 0,
+        });
       }
       return;
     }

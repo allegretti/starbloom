@@ -4,6 +4,7 @@ import { TechConfig } from '@/config/techIcons';
 import { useLiveScan } from '@/hooks/useLiveScan';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans } from '@/lib/gitDiff';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
 import { UserParticles, AuthorInfo } from '@/components/canvas/UserParticles';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail } from '@/components/dom/TimeMachine';
@@ -46,7 +47,7 @@ export function HomeTree() {
 
   useEffect(() => {
     if (lastScan) {
-      window.dispatchEvent(new CustomEvent('grove:livescandata', { detail: lastScan }));
+      emit('grove:livescandata', lastScan);
     }
   }, [lastScan]);
 
@@ -66,7 +67,7 @@ export function HomeTree() {
       .then((result) => {
         if (!cancelled) {
           setData(result.scan);
-          window.dispatchEvent(new CustomEvent('grove:scandata', { detail: result.scan }));
+          emit('grove:scandata', result.scan);
         }
       })
       .catch((err) => {
@@ -81,42 +82,28 @@ export function HomeTree() {
 
   // A finished fetch moves the remote-tracking refs, so a scan of e.g.
   // `origin/main` (or a diff against it) is out of date.
-  useEffect(() => {
-    const handler = () => setRevision((value) => value + 1);
-    window.addEventListener('grove:gitrefresh', handler);
-    return () => window.removeEventListener('grove:gitrefresh', handler);
-  }, []);
+  useGroveEvent('grove:gitrefresh', () => setRevision((value) => value + 1));
 
   // The branch is the source of truth for the diff: switching it invalidates
   // any comparison against the previous branch.
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ ref?: string }>).detail;
-      if (detail?.ref) setRef(detail.ref);
-      setDiffBase(null);
-      setDiffBaseData(null);
-      if (isTimeMachineActiveRef.current) {
-        isTimeMachineActiveRef.current = false;
-        currentFrameRef.current = null;
-        setTimeMachineData(null);
-        setTimeMachineDiff(null);
-        setTimeMachineAuthor(null);
-        setTimeMachineTargetIds([]);
-      }
-    };
-    window.addEventListener('grove:branchchange', handler);
-    return () => window.removeEventListener('grove:branchchange', handler);
-  }, []);
+  useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
+    if (detail?.ref) setRef(detail.ref);
+    setDiffBase(null);
+    setDiffBaseData(null);
+    if (isTimeMachineActiveRef.current) {
+      isTimeMachineActiveRef.current = false;
+      currentFrameRef.current = null;
+      setTimeMachineData(null);
+      setTimeMachineDiff(null);
+      setTimeMachineAuthor(null);
+      setTimeMachineTargetIds([]);
+    }
+  });
 
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ base?: string | null }>).detail;
-      setDiffBase(detail?.base ?? null);
-      setDiffBaseData(null);
-    };
-    window.addEventListener('grove:diffbasechange', handler);
-    return () => window.removeEventListener('grove:diffbasechange', handler);
-  }, []);
+  useGroveEvent<{ base?: string | null }>('grove:diffbasechange', (detail) => {
+    setDiffBase(detail?.base ?? null);
+    setDiffBaseData(null);
+  });
 
   // Fetch the base scan only once per selected ref.
   useEffect(() => {
@@ -173,12 +160,8 @@ export function HomeTree() {
         }
 
         setTimeMachineData(scan);
-        window.dispatchEvent(new CustomEvent('grove:scandata', { detail: scan }));
-        window.dispatchEvent(
-          new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
-            detail: { sha, status: 'ready' },
-          }),
-        );
+        emit('grove:scandata', scan);
+        emit<TimeMachineScanDetail>('grove:timemachinescan', { sha, status: 'ready' });
       };
 
       const cached = commitScansCache.current.get(detail.sha);
@@ -192,11 +175,7 @@ export function HomeTree() {
       }
       abortController = new AbortController();
 
-      window.dispatchEvent(
-        new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
-          detail: { sha: detail.sha, status: 'loading' },
-        }),
-      );
+      emit<TimeMachineScanDetail>('grove:timemachinescan', { sha: detail.sha, status: 'loading' });
 
       fetch(`/api/git/scan?ref=${encodeURIComponent(detail.sha)}`, { signal: abortController.signal })
         .then((res) => {
@@ -210,11 +189,7 @@ export function HomeTree() {
         .catch((err) => {
           if (err instanceof Error && err.name === 'AbortError') return;
           console.error('Failed to fetch commit scan for Time Machine:', err);
-          window.dispatchEvent(
-            new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
-              detail: { sha: detail.sha, status: 'error' },
-            }),
-          );
+          emit<TimeMachineScanDetail>('grove:timemachinescan', { sha: detail.sha, status: 'error' });
         });
     };
 
@@ -228,14 +203,10 @@ export function HomeTree() {
 
       if (presentDataRef.current) {
         setData(presentDataRef.current);
-        window.dispatchEvent(new CustomEvent('grove:scandata', { detail: presentDataRef.current }));
+        emit('grove:scandata', presentDataRef.current);
       }
 
-      window.dispatchEvent(
-        new CustomEvent<TimeMachineScanDetail>('grove:timemachinescan', {
-          detail: { sha: '', status: 'idle' },
-        }),
-      );
+      emit<TimeMachineScanDetail>('grove:timemachinescan', { sha: '', status: 'idle' });
     };
 
     window.addEventListener('grove:timemachinecommit', handleCommit);
@@ -256,33 +227,24 @@ export function HomeTree() {
   useEffect(() => {
     if (isTimeMachineActiveRef.current) return;
     if (!diff || !data) {
-      window.dispatchEvent(new CustomEvent<DiffResultDetail | null>('grove:diffresult', { detail: null }));
+      emit<DiffResultDetail | null>('grove:diffresult', null);
       return;
     }
     const result = diffScans(diff.base, data, diff.baseRef);
-    window.dispatchEvent(
-      new CustomEvent<DiffResultDetail>('grove:diffresult', {
-        detail: {
-          baseRef: diff.baseRef,
-          added: result.added.size,
-          removed: result.removed.size,
-          modified: result.modified.size,
-        },
-      }),
-    );
+    emit<DiffResultDetail>('grove:diffresult', {
+      baseRef: diff.baseRef,
+      added: result.added.size,
+      removed: result.removed.size,
+      modified: result.modified.size,
+    });
   }, [diff, data]);
 
   // Live Watcher: atualizar data a partir do WebSocket do servidor
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<Record<string, TechConfig>>).detail;
-      if (detail && !isTimeMachineActiveRef.current) {
-        setData(detail);
-      }
-    };
-    window.addEventListener('grove:livescandata', handler);
-    return () => window.removeEventListener('grove:livescandata', handler);
-  }, [data]);
+  useGroveEvent<Record<string, TechConfig>>('grove:livescandata', (detail) => {
+    if (detail && !isTimeMachineActiveRef.current) {
+      setData(detail);
+    }
+  });
 
   const isTimeMachine = Boolean(timeMachineData && isTimeMachineActiveRef.current);
   const activeData = isTimeMachine && timeMachineData ? timeMachineData : data;
@@ -295,23 +257,15 @@ export function HomeTree() {
     const currentRef = isTimeMachine && currentFrameRef.current?.sha ? currentFrameRef.current.sha : ref;
 
     if (config.kind === 'file' || config.kind === 'config') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: { type: 'file', path: id, ref: currentRef },
-        }),
-      );
-      window.dispatchEvent(new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: id, ref: currentRef } }));
+      emit('grove:inspect', { type: 'file', path: id, ref: currentRef });
+      emit<SidebarFile>('grove:fileopen', { path: id, ref: currentRef });
     } else if (id.startsWith('script:')) {
       const scriptName = id.slice('script:'.length);
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'script',
-            name: scriptName,
-            command: config.command,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'script',
+        name: scriptName,
+        command: config.command,
+      });
     } else if (id === 'npm-scripts') {
       const scripts: Record<string, string> = {};
       if (activeData) {
@@ -322,47 +276,29 @@ export function HomeTree() {
           }
         }
       }
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'scripts-group',
-            scripts,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'scripts-group',
+        scripts,
+      });
     } else if (config.kind === 'dep' || config.kind === 'devDep') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'package',
-            name: id,
-            kind: config.kind,
-            version: config.version,
-            label: config.label,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'package',
+        name: id,
+        kind: config.kind,
+        version: config.version,
+        label: config.label,
+      });
     } else if (id === 'package.json') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: { type: 'file', path: 'package.json', ref: currentRef },
-        }),
-      );
-      window.dispatchEvent(
-        new CustomEvent<SidebarFile>('grove:fileopen', { detail: { path: 'package.json', ref: currentRef } }),
-      );
+      emit('grove:inspect', { type: 'file', path: 'package.json', ref: currentRef });
+      emit<SidebarFile>('grove:fileopen', { path: 'package.json', ref: currentRef });
     } else if (config.kind === 'folder' || config.kind === 'group') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'aggregator',
-            id,
-            label: config.label || id,
-            kind: config.kind,
-            ref: currentRef,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'aggregator',
+        id,
+        label: config.label || id,
+        kind: config.kind,
+        ref: currentRef,
+      });
     }
   };
 

@@ -14,6 +14,7 @@ import { useDiffPlayback } from './useDiffPlayback';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import type { AuditReport } from '@/lib/auditTypes';
 import { diffScans } from '@/lib/gitDiff';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
 import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
@@ -52,6 +53,11 @@ interface TreeProps extends GroupProps {
 
 const EMPTY_IDS: string[] = [];
 const scratchDir = new THREE.Vector3();
+
+/** HUD readout for the zoom percentage (called every frame while the camera moves). */
+function broadcastCameraDistance(distance: number): void {
+  emit('grove:cameradistance', { distance });
+}
 
 function PhysicsNode({
   nodeId,
@@ -245,29 +251,19 @@ export default function Tree({
   const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
   const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
 
-  useEffect(() => {
-    const handleAudit = (event: Event) => {
-      const detail = (event as CustomEvent<AuditReport>).detail;
-      if (detail) {
-        setInternalAuditReport(detail);
-      }
-    };
-    window.addEventListener('grove:auditreport', handleAudit);
-    return () => window.removeEventListener('grove:auditreport', handleAudit);
-  }, []);
+  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+    if (detail) {
+      setInternalAuditReport(detail);
+    }
+  });
 
   const [isPresentationActive, setIsPresentationActive] = useState(false);
   const isPresentationActiveRef = useRef(false);
   isPresentationActiveRef.current = isPresentationActive;
 
-  useEffect(() => {
-    const handleToggle = (e: Event) => {
-      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
-      setIsPresentationActive((prev) => (detail?.active !== undefined ? detail.active : !prev));
-    };
-    window.addEventListener('grove:presentationtoggle', handleToggle);
-    return () => window.removeEventListener('grove:presentationtoggle', handleToggle);
-  }, []);
+  useGroveEvent<{ active?: boolean }>('grove:presentationtoggle', (detail) => {
+    setIsPresentationActive((prev) => (detail?.active !== undefined ? detail.active : !prev));
+  });
 
   const handleSelect = useCallback(
     (id: string | null) => {
@@ -276,7 +272,7 @@ export default function Tree({
         setInternalSelectedId(id);
       }
       onNodeSelect?.(id);
-      window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: id } }));
+      emit('grove:nodeselect', { nodeId: id });
     },
     [selectedNodeId, onNodeSelect],
   );
@@ -369,7 +365,7 @@ export default function Tree({
 
     if (isPresentationActiveRef.current) {
       setIsPresentationActive(false);
-      window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
+      emit('grove:presentationtoggle', { active: false });
     }
 
     const currentSelectedId = selectedIdRef.current;
@@ -427,29 +423,19 @@ export default function Tree({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSelect, settings.showArchitectureMesh, updateSetting]);
 
-  useEffect(() => {
-    const handleToggleMesh = (event: Event) => {
-      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail;
-      if (detail && detail.enabled !== undefined) {
-        updateSetting('showArchitectureMesh', detail.enabled);
-      } else {
-        updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
-      }
-    };
-    window.addEventListener('grove:togglemesh', handleToggleMesh);
-    return () => window.removeEventListener('grove:togglemesh', handleToggleMesh);
-  }, [settings.showArchitectureMesh, updateSetting]);
+  useGroveEvent<{ enabled?: boolean }>('grove:togglemesh', (detail) => {
+    if (detail && detail.enabled !== undefined) {
+      updateSetting('showArchitectureMesh', detail.enabled);
+    } else {
+      updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
+    }
+  });
 
-  useEffect(() => {
-    const handleSelectNode = (event: Event) => {
-      const detail = (event as CustomEvent<{ nodeId: string | null }>).detail;
-      if (detail && detail.nodeId !== undefined) {
-        handleSelect(detail.nodeId);
-      }
-    };
-    window.addEventListener('grove:selectnode', handleSelectNode);
-    return () => window.removeEventListener('grove:selectnode', handleSelectNode);
-  }, [handleSelect]);
+  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
+    if (detail && detail.nodeId !== undefined) {
+      handleSelect(detail.nodeId);
+    }
+  });
 
   const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
   const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
@@ -826,166 +812,136 @@ export default function Tree({
   }, [settings.viewMode, resetInteractions]);
 
   // Handle Fit Camera and user camera interaction events
-  useEffect(() => {
-    const handleFitCamera = (event?: Event) => {
-      const detail = (event as CustomEvent<{ preview?: boolean }> | undefined)?.detail;
-      // Do not disrupt user's custom viewpoint on Settings preview mount/resize
-      if (detail?.preview && userInteractedRef.current) {
-        return;
-      }
-      if (selectedId !== null) {
-        handleSelect(null);
-      }
-      userInteractedRef.current = false;
-      isFittingRef.current = true;
-      resetInteractions();
-    };
+  useGroveEvent<{ preview?: boolean }>('grove:fitcamera', (detail) => {
+    // Do not disrupt user's custom viewpoint on Settings preview mount/resize
+    if (detail?.preview && userInteractedRef.current) {
+      return;
+    }
+    if (selectedId !== null) {
+      handleSelect(null);
+    }
+    userInteractedRef.current = false;
+    isFittingRef.current = true;
+    resetInteractions();
+  });
 
-    const handleUserCameraInteraction = () => {
-      userInteractedRef.current = true;
-      if (isFittingRef.current) {
-        isFittingRef.current = false;
-      }
-      if (isPresentationActiveRef.current) {
-        setIsPresentationActive(false);
-        window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
-      }
-    };
-
-    const handleCameraPan = () => {
-      userInteractedRef.current = true;
+  useGroveEvent('grove:usercamerainteraction', () => {
+    userInteractedRef.current = true;
+    if (isFittingRef.current) {
       isFittingRef.current = false;
-      if (isPresentationActiveRef.current) {
-        setIsPresentationActive(false);
-        window.dispatchEvent(new CustomEvent('grove:presentationtoggle', { detail: { active: false } }));
-      }
-    };
+    }
+    if (isPresentationActiveRef.current) {
+      setIsPresentationActive(false);
+      emit('grove:presentationtoggle', { active: false });
+    }
+  });
 
-    window.addEventListener('grove:fitcamera', handleFitCamera);
-    window.addEventListener('grove:camerapan', handleCameraPan);
-    window.addEventListener('grove:usercamerainteraction', handleUserCameraInteraction);
-    return () => {
-      window.removeEventListener('grove:fitcamera', handleFitCamera);
-      window.removeEventListener('grove:camerapan', handleCameraPan);
-      window.removeEventListener('grove:usercamerainteraction', handleUserCameraInteraction);
-    };
-  }, [resetInteractions, selectedId, handleSelect]);
+  useGroveEvent('grove:camerapan', () => {
+    userInteractedRef.current = true;
+    isFittingRef.current = false;
+    if (isPresentationActiveRef.current) {
+      setIsPresentationActive(false);
+      emit('grove:presentationtoggle', { active: false });
+    }
+  });
 
   // Handle Diff Isolation, Layer Filter, and Subgraph Focus events
-  useEffect(() => {
-    const handleDiffIsolate = (event: Event) => {
-      const detail = (event as CustomEvent<DiffIsolateDetail>).detail;
-      if (detail) {
-        setIsDiffIsolated(detail.isolate);
-        unfreeze();
-      }
-    };
+  useGroveEvent<DiffIsolateDetail>('grove:diffisolate', (detail) => {
+    if (detail) {
+      setIsDiffIsolated(detail.isolate);
+      unfreeze();
+    }
+  });
 
-    const handleDiffFilter = (event: Event) => {
-      const detail = (event as CustomEvent<DiffFilterDetail>).detail;
-      if (detail?.layer) {
-        setDiffLayer(detail.layer);
-        unfreeze();
-      }
-    };
+  useGroveEvent<DiffFilterDetail>('grove:difffilter', (detail) => {
+    if (detail?.layer) {
+      setDiffLayer(detail.layer);
+      unfreeze();
+    }
+  });
 
-    const handleDiffSubgraphFocus = (event: Event) => {
-      if (!controls || !('target' in controls) || !camera) return;
-      const detail = (event as CustomEvent<DiffSubgraphFocusDetail>).detail;
-      const layer = detail?.layer ?? diffLayerRef.current;
+  useGroveEvent<DiffSubgraphFocusDetail>('grove:diffsubgraphfocus', (detail) => {
+    if (!controls || !('target' in controls) || !camera) return;
+    const layer = detail?.layer ?? diffLayerRef.current;
 
-      const layerIds =
-        layer === 'added'
-          ? addedIds
-          : layer === 'modified'
-            ? modifiedIds
-            : layer === 'removed'
-              ? removedIds
-              : [...addedIds, ...removedIds, ...modifiedIds];
+    const layerIds =
+      layer === 'added'
+        ? addedIds
+        : layer === 'modified'
+          ? modifiedIds
+          : layer === 'removed'
+            ? removedIds
+            : [...addedIds, ...removedIds, ...modifiedIds];
 
-      if (layerIds.length === 0) return;
+    if (layerIds.length === 0) return;
 
-      const s = scale ?? 0.5;
-      const py = positionY ?? -4;
+    const s = scale ?? 0.5;
+    const py = positionY ?? -4;
 
-      let minX = Infinity,
-        maxX = -Infinity;
-      let minY = Infinity,
-        maxY = -Infinity;
-      let minZ = Infinity,
-        maxZ = -Infinity;
-      let count = 0;
+    let minX = Infinity,
+      maxX = -Infinity;
+    let minY = Infinity,
+      maxY = -Infinity;
+    let minZ = Infinity,
+      maxZ = -Infinity;
+    let count = 0;
 
-      for (let i = 0; i < layerIds.length; i++) {
-        const id = layerIds[i];
-        if (!id) continue;
-        const pos = positions.get(id);
-        if (!pos) continue;
-        const wx = pos.x * s;
-        const wy = py + pos.y * s;
-        const wz = (pos.z ?? 0) * s;
-        if (wx < minX) minX = wx;
-        if (wx > maxX) maxX = wx;
-        if (wy < minY) minY = wy;
-        if (wy > maxY) maxY = wy;
-        if (wz < minZ) minZ = wz;
-        if (wz > maxZ) maxZ = wz;
-        count++;
-      }
+    for (let i = 0; i < layerIds.length; i++) {
+      const id = layerIds[i];
+      if (!id) continue;
+      const pos = positions.get(id);
+      if (!pos) continue;
+      const wx = pos.x * s;
+      const wy = py + pos.y * s;
+      const wz = (pos.z ?? 0) * s;
+      if (wx < minX) minX = wx;
+      if (wx > maxX) maxX = wx;
+      if (wy < minY) minY = wy;
+      if (wy > maxY) maxY = wy;
+      if (wz < minZ) minZ = wz;
+      if (wz > maxZ) maxZ = wz;
+      count++;
+    }
 
-      if (count === 0 || minX === Infinity) return;
+    if (count === 0 || minX === Infinity) return;
 
-      const cx = (minX + maxX) / 2;
-      const cy = (minY + maxY) / 2;
-      const cz = (minZ + maxZ) / 2;
-      diffCenterTargetRef.current.set(cx, cy, cz);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const cz = (minZ + maxZ) / 2;
+    diffCenterTargetRef.current.set(cx, cy, cz);
 
-      const dx = maxX - minX;
-      const dy = maxY - minY;
-      const dz = maxZ - minZ;
-      const maxSpan = Math.max(dx, dy, dz, 8);
-      const desiredDist = Math.max(14, Math.min(180, maxSpan * 1.5 + 8));
-      diffDesiredDistRef.current = desiredDist;
+    const dx = maxX - minX;
+    const dy = maxY - minY;
+    const dz = maxZ - minZ;
+    const maxSpan = Math.max(dx, dy, dz, 8);
+    const desiredDist = Math.max(14, Math.min(180, maxSpan * 1.5 + 8));
+    diffDesiredDistRef.current = desiredDist;
 
-      flightStartTarget.current.copy(controls.target as THREE.Vector3);
-      flightStartCamPos.current.copy(camera.position);
+    flightStartTarget.current.copy(controls.target as THREE.Vector3);
+    flightStartCamPos.current.copy(camera.position);
 
-      scratchDir.subVectors(camera.position, diffCenterTargetRef.current).normalize();
-      if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.3, 1).normalize();
-      scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
-      scratchDir.normalize();
+    scratchDir.subVectors(camera.position, diffCenterTargetRef.current).normalize();
+    if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.3, 1).normalize();
+    scratchDir.y = Math.max(0.12, Math.min(0.45, scratchDir.y));
+    scratchDir.normalize();
 
-      flightEndTarget.current.copy(diffCenterTargetRef.current);
-      flightEndCamPos.current.copy(diffCenterTargetRef.current).addScaledVector(scratchDir, desiredDist);
+    flightEndTarget.current.copy(diffCenterTargetRef.current);
+    flightEndCamPos.current.copy(diffCenterTargetRef.current).addScaledVector(scratchDir, desiredDist);
 
-      focusProgressRef.current = 0;
-      focusPhaseRef.current = 'flying-to-diff';
-      userInteractedRef.current = false;
-      isFittingRef.current = false;
-    };
-
-    window.addEventListener('grove:diffisolate', handleDiffIsolate);
-    window.addEventListener('grove:difffilter', handleDiffFilter);
-    window.addEventListener('grove:diffsubgraphfocus', handleDiffSubgraphFocus);
-    return () => {
-      window.removeEventListener('grove:diffisolate', handleDiffIsolate);
-      window.removeEventListener('grove:difffilter', handleDiffFilter);
-      window.removeEventListener('grove:diffsubgraphfocus', handleDiffSubgraphFocus);
-    };
-  }, [addedIds, modifiedIds, removedIds, scale, positionY, positions, controls, camera, unfreeze]);
+    focusProgressRef.current = 0;
+    focusPhaseRef.current = 'flying-to-diff';
+    userInteractedRef.current = false;
+    isFittingRef.current = false;
+  });
 
   // Broadcast graph metrics when node counts change
   useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent('grove:graphmetrics', {
-        detail: {
-          nodesCount: visibleNodes.length,
-          linksCount: visibleLinks.length,
-          isPhysicsFrozen: isFrozen(),
-          fitDistance: fitDistanceRef.current,
-        },
-      }),
-    );
+    emit('grove:graphmetrics', {
+      nodesCount: visibleNodes.length,
+      linksCount: visibleLinks.length,
+      isPhysicsFrozen: isFrozen(),
+      fitDistance: fitDistanceRef.current,
+    });
   }, [visibleNodes.length, visibleLinks.length, isFrozen]);
 
   const broadcastMinimapNodes = useCallback(() => {
@@ -1010,11 +966,7 @@ export default function Tree({
       });
     }
 
-    window.dispatchEvent(
-      new CustomEvent('grove:minimapnodes', {
-        detail: { nodes: items },
-      }),
-    );
+    emit('grove:minimapnodes', { nodes: items });
   }, [visibleNodes, positions, scale, positionY, effectiveLayoutData]);
 
   // Broadcast minimap nodes on visible nodes change
@@ -1034,16 +986,12 @@ export default function Tree({
     const currentFrozen = isFrozen();
     if (currentFrozen !== wasFrozenRef.current) {
       wasFrozenRef.current = currentFrozen;
-      window.dispatchEvent(
-        new CustomEvent('grove:graphmetrics', {
-          detail: {
-            nodesCount: visibleNodes.length,
-            linksCount: visibleLinks.length,
-            isPhysicsFrozen: currentFrozen,
-            fitDistance: fitDistanceRef.current,
-          },
-        }),
-      );
+      emit('grove:graphmetrics', {
+        nodesCount: visibleNodes.length,
+        linksCount: visibleLinks.length,
+        isPhysicsFrozen: currentFrozen,
+        fitDistance: fitDistanceRef.current,
+      });
       if (currentFrozen) {
         broadcastMinimapNodes();
       }
@@ -1067,20 +1015,16 @@ export default function Tree({
         lastBroadcastTarget.current.copy(target);
         const isPersp =
           'isPerspectiveCamera' in camera && Boolean((camera as THREE.PerspectiveCamera).isPerspectiveCamera);
-        window.dispatchEvent(
-          new CustomEvent('grove:cameraupdate', {
-            detail: {
-              camX: camera.position.x,
-              camY: camera.position.y,
-              camZ: camera.position.z,
-              targetX: target.x,
-              targetY: target.y,
-              targetZ: target.z,
-              fov: isPersp ? (camera as THREE.PerspectiveCamera).fov : 45,
-              aspect: isPersp ? (camera as THREE.PerspectiveCamera).aspect : 1.6,
-            },
-          }),
-        );
+        emit('grove:cameraupdate', {
+          camX: camera.position.x,
+          camY: camera.position.y,
+          camZ: camera.position.z,
+          targetX: target.x,
+          targetY: target.y,
+          targetZ: target.z,
+          fov: isPersp ? (camera as THREE.PerspectiveCamera).fov : 45,
+          aspect: isPersp ? (camera as THREE.PerspectiveCamera).aspect : 1.6,
+        });
       }
     }
 
@@ -1257,11 +1201,7 @@ export default function Tree({
         }
 
         const curDist = camera.position.distanceTo(target);
-        window.dispatchEvent(
-          new CustomEvent('grove:cameradistance', {
-            detail: { distance: curDist },
-          }),
-        );
+        broadcastCameraDistance(curDist);
 
         if (t >= 1) {
           focusPhaseRef.current = 'tracking-node';
@@ -1303,11 +1243,7 @@ export default function Tree({
       }
 
       const curDist = camera.position.distanceTo(target);
-      window.dispatchEvent(
-        new CustomEvent('grove:cameradistance', {
-          detail: { distance: curDist },
-        }),
-      );
+      broadcastCameraDistance(curDist);
 
       if (t >= 1) {
         focusPhaseRef.current = 'idle';
@@ -1339,11 +1275,7 @@ export default function Tree({
       }
 
       const curDist = camera.position.distanceTo(target);
-      window.dispatchEvent(
-        new CustomEvent('grove:cameradistance', {
-          detail: { distance: curDist },
-        }),
-      );
+      broadcastCameraDistance(curDist);
 
       if (t >= 1) {
         focusPhaseRef.current = 'idle';
@@ -1386,11 +1318,7 @@ export default function Tree({
         }
 
         const curDist = camera.position.distanceTo(target);
-        window.dispatchEvent(
-          new CustomEvent('grove:cameradistance', {
-            detail: { distance: curDist },
-          }),
-        );
+        broadcastCameraDistance(curDist);
       }
       return;
     }
@@ -1398,16 +1326,12 @@ export default function Tree({
     // Always keep graphmetrics fitDistance updated for the StatusBar HUD
     if (Math.abs(desiredDistance - fitDistanceRef.current) > 1.5) {
       fitDistanceRef.current = desiredDistance;
-      window.dispatchEvent(
-        new CustomEvent('grove:graphmetrics', {
-          detail: {
-            nodesCount: visibleNodes.length,
-            linksCount: visibleLinks.length,
-            isPhysicsFrozen: currentFrozen,
-            fitDistance: desiredDistance,
-          },
-        }),
-      );
+      emit('grove:graphmetrics', {
+        nodesCount: visibleNodes.length,
+        linksCount: visibleLinks.length,
+        isPhysicsFrozen: currentFrozen,
+        fitDistance: desiredDistance,
+      });
     }
 
     // While a node is selected, or if user manually navigated (and is not explicitly fitting),
@@ -1443,11 +1367,7 @@ export default function Tree({
         orthoCam.zoom = newZoom;
         orthoCam.updateProjectionMatrix();
         const curDist = VIRTUAL_ORTHO_CONSTANT / newZoom;
-        window.dispatchEvent(
-          new CustomEvent('grove:cameradistance', {
-            detail: { distance: curDist },
-          }),
-        );
+        broadcastCameraDistance(curDist);
       }
 
       if (
@@ -1472,11 +1392,7 @@ export default function Tree({
       }
 
       if (Math.abs(newDistance - currentDistance) > 0.05) {
-        window.dispatchEvent(
-          new CustomEvent('grove:cameradistance', {
-            detail: { distance: newDistance },
-          }),
-        );
+        broadcastCameraDistance(newDistance);
       }
 
       scratchDir.subVectors(camera.position, target).normalize();

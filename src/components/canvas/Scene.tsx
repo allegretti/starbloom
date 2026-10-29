@@ -12,6 +12,7 @@ import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 import type { CameraPanDetail } from '@/components/dom/Minimap';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 export interface ThemeVisualConfig {
   bg: string;
@@ -120,20 +121,20 @@ function broadcastCameraUpdate(controls: OrbitControlsRef): void {
   const cam = controls.object;
   const isPersp = 'isPerspectiveCamera' in cam && Boolean((cam as THREE.PerspectiveCamera).isPerspectiveCamera);
   const perspCam = cam as THREE.PerspectiveCamera;
-  window.dispatchEvent(
-    new CustomEvent('grove:cameraupdate', {
-      detail: {
-        camX: cam.position.x,
-        camY: cam.position.y,
-        camZ: cam.position.z,
-        targetX: controls.target.x,
-        targetY: controls.target.y,
-        targetZ: controls.target.z,
-        fov: isPersp ? perspCam.fov : 45,
-        aspect: isPersp ? perspCam.aspect : 1.6,
-      },
-    }),
-  );
+  emit('grove:cameraupdate', {
+    camX: cam.position.x,
+    camY: cam.position.y,
+    camZ: cam.position.z,
+    targetX: controls.target.x,
+    targetY: controls.target.y,
+    targetZ: controls.target.z,
+    fov: isPersp ? perspCam.fov : 45,
+    aspect: isPersp ? perspCam.aspect : 1.6,
+  });
+}
+
+function broadcastCameraDistance(distance: number): void {
+  emit('grove:cameradistance', { distance });
 }
 
 export default function Scene({ children, ...props }: SceneProps) {
@@ -156,11 +157,7 @@ export default function Scene({ children, ...props }: SceneProps) {
     if (!controls) return;
     writeSnapshot(controls, prevSnapshotRef.current!);
     hasPrevRef.current = true;
-    window.dispatchEvent(
-      new CustomEvent('grove:cameradistance', {
-        detail: { distance: prevSnapshotRef.current!.distance },
-      }),
-    );
+    broadcastCameraDistance(prevSnapshotRef.current!.distance);
     broadcastCameraUpdate(controls);
   }, []);
 
@@ -202,11 +199,7 @@ export default function Scene({ children, ...props }: SceneProps) {
           try {
             controls.update();
             const updatedDist = VIRTUAL_ORTHO_CONSTANT / ortho.zoom;
-            window.dispatchEvent(
-              new CustomEvent('grove:cameradistance', {
-                detail: { distance: updatedDist },
-              }),
-            );
+            broadcastCameraDistance(updatedDist);
             broadcastCameraUpdate(controls);
           } finally {
             setProgrammaticCamera(false);
@@ -239,16 +232,12 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
 
       if (detail.type !== 'fit') {
-        window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+        emit('grove:usercamerainteraction');
         setProgrammaticCamera(true);
         try {
           controls.update();
           const updatedDist = controls.object.position.distanceTo(controls.target);
-          window.dispatchEvent(
-            new CustomEvent('grove:cameradistance', {
-              detail: { distance: updatedDist },
-            }),
-          );
+          broadcastCameraDistance(updatedDist);
           broadcastCameraUpdate(controls);
         } finally {
           setProgrammaticCamera(false);
@@ -262,7 +251,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       const detail = (event as CustomEvent<CameraPanDetail>).detail;
       if (!detail) return;
 
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      emit('grove:usercamerainteraction');
 
       const dx = detail.x - controls.target.x;
       const dz = detail.z - controls.target.z;
@@ -284,26 +273,23 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
     };
 
-    const handleMetrics = (event: Event) => {
-      const detail = (event as CustomEvent<GraphMetricsDetail>).detail;
-      if (detail?.fitDistance) {
-        lastFitDistRef.current = detail.fitDistance;
-      }
-    };
-
     window.addEventListener('grove:camerazoom', handleCameraZoom);
-    window.addEventListener('grove:graphmetrics', handleMetrics);
     window.addEventListener('grove:camerapan', handleCameraPan);
     return () => {
       window.removeEventListener('grove:camerazoom', handleCameraZoom);
-      window.removeEventListener('grove:graphmetrics', handleMetrics);
       window.removeEventListener('grove:camerapan', handleCameraPan);
     };
   }, []);
 
+  useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
+    if (detail?.fitDistance) {
+      lastFitDistRef.current = detail.fitDistance;
+    }
+  });
+
   const handleOrbitStart = () => {
     if (!isProgrammaticCameraActive()) {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      emit('grove:usercamerainteraction');
     }
   };
 
@@ -328,11 +314,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
       if (Math.abs(current.distance - prev.distance) > EPS_DISTANCE) {
         markInteraction('zoom');
-        window.dispatchEvent(
-          new CustomEvent('grove:cameradistance', {
-            detail: { distance: current.distance },
-          }),
-        );
+        broadcastCameraDistance(current.distance);
         isUserInteraction = true;
       }
       if (current.target.distanceTo(prev.target) > EPS_DISTANCE) {
@@ -340,7 +322,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         isUserInteraction = true;
       }
       if (isUserInteraction) {
-        window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+        emit('grove:usercamerainteraction');
       }
     }
 
