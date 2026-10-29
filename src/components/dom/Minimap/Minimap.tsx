@@ -27,6 +27,7 @@ import type {
   MinimapToggleDetail,
 } from './types';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 const CANVAS_WIDTH = 260;
 const CANVAS_HEIGHT = 240;
@@ -80,59 +81,41 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
   const animFrameRef = useRef<number | null>(null);
 
   // Synchronize state and custom events
-  useEffect(() => {
-    const handleMinimapNodes = (e: Event) => {
-      const detail = (e as CustomEvent<MinimapNodesDetail>).detail;
-      if (detail?.nodes) {
-        nodesRef.current = detail.nodes;
-        setNodeCount(detail.nodes.length);
-      }
-    };
+  useGroveEvent<MinimapNodesDetail>('grove:minimapnodes', (detail) => {
+    if (detail?.nodes) {
+      nodesRef.current = detail.nodes;
+      setNodeCount(detail.nodes.length);
+    }
+  });
 
-    const handleCameraUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<CameraUpdateDetail>).detail;
-      if (detail) {
-        cameraRef.current = detail;
-      }
-    };
+  useGroveEvent<CameraUpdateDetail>('grove:cameraupdate', (detail) => {
+    if (detail) {
+      cameraRef.current = detail;
+    }
+  });
 
-    const handleSelectNode = (e: Event) => {
-      const detail = (e as CustomEvent<{ nodeId: string | null }>).detail;
-      if (detail) {
-        selectedIdRef.current = detail.nodeId;
-      }
-    };
+  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
+    if (detail) {
+      selectedIdRef.current = detail.nodeId;
+    }
+  });
 
-    const handleToggle = (e: Event) => {
-      const detail = (e as CustomEvent<MinimapToggleDetail>).detail;
-      if (detail?.open !== undefined) {
-        setIsOpen(detail.open);
-        if (detail.open) setIsCollapsed(false);
-      } else {
-        // Toggle collapsed state if open, or open if closed
-        setIsOpen((prev) => {
-          if (!prev) {
-            setIsCollapsed(false);
-            return true;
-          }
-          setIsCollapsed((c) => !c);
+  useGroveEvent<MinimapToggleDetail>('grove:minimaptoggle', (detail) => {
+    if (detail?.open !== undefined) {
+      setIsOpen(detail.open);
+      if (detail.open) setIsCollapsed(false);
+    } else {
+      // Toggle collapsed state if open, or open if closed
+      setIsOpen((prev) => {
+        if (!prev) {
+          setIsCollapsed(false);
           return true;
-        });
-      }
-    };
-
-    window.addEventListener('grove:minimapnodes', handleMinimapNodes);
-    window.addEventListener('grove:cameraupdate', handleCameraUpdate);
-    window.addEventListener('grove:selectnode', handleSelectNode);
-    window.addEventListener('grove:minimaptoggle', handleToggle);
-
-    return () => {
-      window.removeEventListener('grove:minimapnodes', handleMinimapNodes);
-      window.removeEventListener('grove:cameraupdate', handleCameraUpdate);
-      window.removeEventListener('grove:selectnode', handleSelectNode);
-      window.removeEventListener('grove:minimaptoggle', handleToggle);
-    };
-  }, []);
+        }
+        setIsCollapsed((c) => !c);
+        return true;
+      });
+    }
+  });
 
   // Compute world bounds and coordinate transformation factors
   const getTransform = useCallback(() => {
@@ -454,22 +437,14 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
     }
 
     if (closestNode) {
-      window.dispatchEvent(
-        new CustomEvent('grove:selectnode', {
-          detail: { nodeId: closestNode.id, source: 'minimap' },
-        }),
-      );
+      emit('grove:selectnode', { nodeId: closestNode.id, source: 'minimap' });
       return;
     }
 
     // Pan camera to clicked world coordinate
     isDraggingRef.current = true;
     const world = canvasToWorld(u, v);
-    window.dispatchEvent(
-      new CustomEvent<CameraPanDetail>('grove:camerapan', {
-        detail: { x: world.x, z: world.z },
-      }),
-    );
+    emit<CameraPanDetail>('grove:camerapan', { x: world.x, z: world.z });
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -481,11 +456,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
 
     if (isDraggingRef.current) {
       const world = canvasToWorld(u, v);
-      window.dispatchEvent(
-        new CustomEvent<CameraPanDetail>('grove:camerapan', {
-          detail: { x: world.x, z: world.z },
-        }),
-      );
+      emit<CameraPanDetail>('grove:camerapan', { x: world.x, z: world.z });
     }
 
     // Find hovered node

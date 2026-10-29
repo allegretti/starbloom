@@ -10,6 +10,7 @@ import {
   DiffResetLayerButton,
 } from './DiffSelector.style';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { BranchLists } from '../../../server/git.mjs';
 
 export type DiffLayer = 'all' | 'added' | 'removed' | 'modified';
@@ -63,17 +64,9 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   const handleToggleIsolate = useCallback(() => {
     setIsIsolated((prev) => {
       const next = !prev;
-      window.dispatchEvent(
-        new CustomEvent<DiffIsolateDetail>('grove:diffisolate', {
-          detail: { isolate: next },
-        }),
-      );
+      emit('grove:diffisolate', { isolate: next });
       if (next) {
-        window.dispatchEvent(
-          new CustomEvent<DiffSubgraphFocusDetail>('grove:diffsubgraphfocus', {
-            detail: { layer: activeLayer },
-          }),
-        );
+        emit('grove:diffsubgraphfocus', { layer: activeLayer });
       }
       return next;
     });
@@ -82,60 +75,33 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   const handleSelectLayer = (layer: 'added' | 'removed' | 'modified') => {
     const nextLayer: DiffLayer = activeLayer === layer ? 'all' : layer;
     setActiveLayer(nextLayer);
-    window.dispatchEvent(
-      new CustomEvent<DiffFilterDetail>('grove:difffilter', {
-        detail: { layer: nextLayer },
-      }),
-    );
-    window.dispatchEvent(
-      new CustomEvent<DiffSubgraphFocusDetail>('grove:diffsubgraphfocus', {
-        detail: { layer: nextLayer },
-      }),
-    );
+    emit('grove:difffilter', { layer: nextLayer });
+    emit('grove:diffsubgraphfocus', { layer: nextLayer });
   };
 
   const handleResetLayer = () => {
     setActiveLayer('all');
-    window.dispatchEvent(
-      new CustomEvent<DiffFilterDetail>('grove:difffilter', {
-        detail: { layer: 'all' },
-      }),
-    );
-    window.dispatchEvent(
-      new CustomEvent<DiffSubgraphFocusDetail>('grove:diffsubgraphfocus', {
-        detail: { layer: 'all' },
-      }),
-    );
+    emit('grove:difffilter', { layer: 'all' });
+    emit('grove:diffsubgraphfocus', { layer: 'all' });
   };
 
-  useEffect(() => {
-    const onBranchChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ ref?: string }>).detail;
-      if (detail?.ref) setCurrentRef(detail.ref);
-      setBase('');
-      setResult(null);
+  useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
+    if (detail?.ref) setCurrentRef(detail.ref);
+    setBase('');
+    setResult(null);
+    setIsIsolated(false);
+    setActiveLayer('all');
+    emit('grove:diffisolate', { isolate: false });
+    emit('grove:difffilter', { layer: 'all' });
+  });
+
+  useGroveEvent<DiffResultDetail | null>('grove:diffresult', (detail) => {
+    setResult(detail ?? null);
+    if (!detail) {
       setIsIsolated(false);
       setActiveLayer('all');
-      window.dispatchEvent(new CustomEvent<DiffIsolateDetail>('grove:diffisolate', { detail: { isolate: false } }));
-      window.dispatchEvent(new CustomEvent<DiffFilterDetail>('grove:difffilter', { detail: { layer: 'all' } }));
-    };
-
-    const onResult = (event: Event) => {
-      const detail = (event as CustomEvent<DiffResultDetail | null>).detail;
-      setResult(detail);
-      if (!detail) {
-        setIsIsolated(false);
-        setActiveLayer('all');
-      }
-    };
-
-    window.addEventListener('grove:branchchange', onBranchChange);
-    window.addEventListener('grove:diffresult', onResult);
-    return () => {
-      window.removeEventListener('grove:branchchange', onBranchChange);
-      window.removeEventListener('grove:diffresult', onResult);
-    };
-  }, []);
+    }
+  });
 
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const value = event.target.value;
@@ -143,9 +109,9 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
     setResult(null);
     setIsIsolated(false);
     setActiveLayer('all');
-    window.dispatchEvent(new CustomEvent<DiffIsolateDetail>('grove:diffisolate', { detail: { isolate: false } }));
-    window.dispatchEvent(new CustomEvent<DiffFilterDetail>('grove:difffilter', { detail: { layer: 'all' } }));
-    window.dispatchEvent(new CustomEvent('grove:diffbasechange', { detail: { base: value || null } }));
+    emit('grove:diffisolate', { isolate: false });
+    emit('grove:difffilter', { layer: 'all' });
+    emit('grove:diffbasechange', { base: value || null });
   };
 
   // Keyboard shortcut I to toggle diff isolation when diff has changes

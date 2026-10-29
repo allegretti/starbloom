@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
 import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
 import { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 interface PageProps {
   title: string;
@@ -18,39 +19,26 @@ export default function Page() {
   const { t } = useTranslation();
   const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
 
-  useEffect(() => {
-    const inspectHandler = (event: Event) => {
-      const detail = (event as CustomEvent<InspectorItem>).detail;
-      if (detail) setInspectorItem(detail);
-    };
-    const openHandler = (event: Event) => {
-      const detail = (event as CustomEvent<SidebarFile>).detail;
-      if (detail) setInspectorItem({ type: 'file', path: detail.path, ref: detail.ref });
-    };
-    const branchHandler = () => setInspectorItem(null);
-    const nodeSelectHandler = (event: Event) => {
-      const detail = (event as CustomEvent<{ nodeId: string | null }>).detail;
-      if (detail && detail.nodeId === null) {
-        setInspectorItem(null);
-      }
-    };
+  useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
+    if (detail) setInspectorItem(detail);
+  });
 
-    window.addEventListener('grove:inspect', inspectHandler);
-    window.addEventListener('grove:fileopen', openHandler);
-    window.addEventListener('grove:branchchange', branchHandler);
-    window.addEventListener('grove:nodeselect', nodeSelectHandler);
-    return () => {
-      window.removeEventListener('grove:inspect', inspectHandler);
-      window.removeEventListener('grove:fileopen', openHandler);
-      window.removeEventListener('grove:branchchange', branchHandler);
-      window.removeEventListener('grove:nodeselect', nodeSelectHandler);
-    };
-  }, []);
+  useGroveEvent<SidebarFile>('grove:fileopen', (detail) => {
+    if (detail) setInspectorItem({ type: 'file', path: detail.path, ref: detail.ref });
+  });
+
+  useGroveEvent('grove:branchchange', () => setInspectorItem(null));
+
+  useGroveEvent<{ nodeId: string | null }>('grove:nodeselect', (detail) => {
+    if (detail && detail.nodeId === null) {
+      setInspectorItem(null);
+    }
+  });
 
   const handleClose = () => {
     setInspectorItem(null);
-    window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: null } }));
-    window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: null } }));
+    emit('grove:selectnode', { nodeId: null });
+    emit('grove:nodeselect', { nodeId: null });
   };
 
   return (

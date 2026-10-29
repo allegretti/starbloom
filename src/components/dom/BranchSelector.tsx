@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect, ControlStatus } from './AppHeader.style';
 import { GitBranchIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit } from '@/lib/groveEvents';
 import type { BranchLists } from '../../../server/git.mjs';
 
 interface BranchSelectorProps {
@@ -43,7 +44,7 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
     const newRef = e.target.value;
     setRef(newRef);
     // Announce the change; the tree fetches the scan for this ref exactly once.
-    window.dispatchEvent(new CustomEvent('grove:branchchange', { detail: { ref: newRef } }));
+    emit('grove:branchchange', { ref: newRef });
     router.push(window.location.pathname + '?ref=' + encodeURIComponent(newRef));
   };
 

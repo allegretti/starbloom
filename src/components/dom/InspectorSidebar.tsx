@@ -62,6 +62,7 @@ import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 export type InspectorItem =
   | { type: 'file'; path: string; ref: string }
@@ -176,18 +177,16 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
   // --- Scan Data State for Architecture Mesh & Hierarchy ---
   const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
 
-  useEffect(() => {
-    const handleScanData = (e: Event) => {
-      const raw = (e as CustomEvent<any>).detail;
-      if (!raw) return;
-      const data = (raw.scan ? raw.scan : raw) as Record<string, TechConfig>;
-      if (data && typeof data === 'object') {
-        setScanData(data);
-      }
-    };
-    window.addEventListener('grove:scandata', handleScanData);
-    return () => window.removeEventListener('grove:scandata', handleScanData);
-  }, []);
+  useGroveEvent<unknown>('grove:scandata', (raw) => {
+    if (!raw) return;
+    const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
+      string,
+      TechConfig
+    >;
+    if (data && typeof data === 'object') {
+      setScanData(data);
+    }
+  });
 
   const nodeDeps = useMemo(() => {
     const nodeId = item.type === 'file' ? item.path : item.type === 'package' ? item.name : null;
@@ -216,47 +215,31 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
   }, [hierarchyInfo.children, aggregatorFilter]);
 
   const handleNavigateToNode = (targetId: string) => {
-    window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: targetId } }));
-    window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: targetId } }));
+    emit('grove:selectnode', { nodeId: targetId });
+    emit('grove:nodeselect', { nodeId: targetId });
     const targetConfig = scanData[targetId];
     if (targetConfig) {
       if (targetConfig.kind === 'dep' || targetConfig.kind === 'devDep') {
-        window.dispatchEvent(
-          new CustomEvent('grove:inspect', {
-            detail: {
-              type: 'package',
-              name: targetId,
-              kind: targetConfig.kind,
-              version: targetConfig.version,
-              label: targetConfig.label,
-            },
-          }),
-        );
+        emit('grove:inspect', {
+          type: 'package',
+          name: targetId,
+          kind: targetConfig.kind,
+          version: targetConfig.version,
+          label: targetConfig.label,
+        });
       } else if (targetConfig.kind === 'file' || targetConfig.kind === 'config') {
         const currentRef = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
-        window.dispatchEvent(
-          new CustomEvent('grove:inspect', {
-            detail: { type: 'file', path: targetId, ref: currentRef },
-          }),
-        );
-        window.dispatchEvent(
-          new CustomEvent('grove:fileopen', {
-            detail: { path: targetId, ref: currentRef },
-          }),
-        );
+        emit('grove:inspect', { type: 'file', path: targetId, ref: currentRef });
+        emit('grove:fileopen', { path: targetId, ref: currentRef });
       } else if (targetConfig.kind === 'folder' || targetConfig.kind === 'group') {
         const currentRef = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
-        window.dispatchEvent(
-          new CustomEvent('grove:inspect', {
-            detail: {
-              type: 'aggregator',
-              id: targetId,
-              label: targetConfig.label || targetId,
-              kind: targetConfig.kind,
-              ref: currentRef,
-            },
-          }),
-        );
+        emit('grove:inspect', {
+          type: 'aggregator',
+          id: targetId,
+          label: targetConfig.label || targetId,
+          kind: targetConfig.kind,
+          ref: currentRef,
+        });
       }
     }
   };
@@ -546,7 +529,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     )}
                     <button
                       type='button'
-                      onClick={() => window.dispatchEvent(new CustomEvent('grove:openauditmodal'))}
+                      onClick={() => emit('grove:openauditmodal')}
                       style={{
                         background: `${sevColor}22`,
                         border: `1px solid ${sevColor}44`,
@@ -759,9 +742,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           {onSelectScript && (
             <BackButton
               onClick={() => {
-                window.dispatchEvent(
-                  new CustomEvent('grove:inspect', { detail: { type: 'scripts-group', scripts: {} } }),
-                );
+                emit('grove:inspect', { type: 'scripts-group', scripts: {} });
               }}
             >
               {t('inspector.viewAllScripts')}

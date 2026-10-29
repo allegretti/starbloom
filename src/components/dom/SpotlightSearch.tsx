@@ -21,6 +21,7 @@ import {
   EmptyResetButton,
 } from './SpotlightSearch.style';
 import { useTranslation } from '@/i18n/I18nContext';
+import { useGroveEvent, emit } from '@/lib/groveEvents';
 import type { MessageKey } from '@/i18n';
 
 export type SpotlightLayer = 'all' | 'dep' | 'devDep' | 'script' | 'config' | 'folder' | 'file';
@@ -54,21 +55,13 @@ export function SpotlightSearch() {
   const listRef = useRef<HTMLDivElement>(null);
 
   // Escuta dados de scan em tempo real
-  useEffect(() => {
-    const handleScanData = (event: Event) => {
-      const detail = (event as CustomEvent<Record<string, TechConfig>>).detail;
-      if (detail && typeof detail === 'object') {
-        setScanData(detail);
-      }
-    };
-
-    window.addEventListener('grove:scandata', handleScanData);
-    window.addEventListener('grove:livescandata', handleScanData);
-    return () => {
-      window.removeEventListener('grove:scandata', handleScanData);
-      window.removeEventListener('grove:livescandata', handleScanData);
-    };
-  }, []);
+  const handleScanData = (detail: Record<string, TechConfig> | undefined) => {
+    if (detail && typeof detail === 'object') {
+      setScanData(detail);
+    }
+  };
+  useGroveEvent('grove:scandata', handleScanData);
+  useGroveEvent('grove:livescandata', handleScanData);
 
   // Atalho global: ⌘K / Ctrl+K e evento customizado para abrir o Spotlight
   useEffect(() => {
@@ -82,15 +75,11 @@ export function SpotlightSearch() {
       }
     };
 
-    const handleOpenEvent = () => setOpen(true);
-
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('grove:openspotlight', handleOpenEvent);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('grove:openspotlight', handleOpenEvent);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open]);
+
+  useGroveEvent('grove:openspotlight', () => setOpen(true));
 
   // Se abrir sem scanData carregado, faz um fetch de fallback
   useEffect(() => {
@@ -254,57 +243,33 @@ export function SpotlightSearch() {
     setOpen(false);
 
     // 1. Foco cinemático de câmera no nó 3D selecionado
-    window.dispatchEvent(
-      new CustomEvent('grove:selectnode', {
-        detail: { nodeId: item.id },
-      }),
-    );
+    emit('grove:selectnode', { nodeId: item.id });
 
     // 2. Abre a sidebar correspondente (inspeção ou arquivo)
     if (item.kind === 'file' || item.kind === 'config') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: { type: 'file', path: item.id },
-        }),
-      );
-      window.dispatchEvent(
-        new CustomEvent('grove:fileopen', {
-          detail: { path: item.id, ref: 'WORKTREE' },
-        }),
-      );
+      emit('grove:inspect', { type: 'file', path: item.id });
+      emit('grove:fileopen', { path: item.id, ref: 'WORKTREE' });
     } else if (item.kind === 'script') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'script',
-            name: item.name,
-            command: item.command,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'script',
+        name: item.name,
+        command: item.command,
+      });
     } else if (item.kind === 'dep' || item.kind === 'devDep') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'package',
-            name: item.id,
-            kind: item.kind,
-            label: item.name,
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'package',
+        name: item.id,
+        kind: item.kind,
+        label: item.name,
+      });
     } else if (item.kind === 'folder' || item.kind === 'group') {
-      window.dispatchEvent(
-        new CustomEvent('grove:inspect', {
-          detail: {
-            type: 'aggregator',
-            id: item.id,
-            label: item.name || item.id,
-            kind: item.kind,
-            ref: 'WORKTREE',
-          },
-        }),
-      );
+      emit('grove:inspect', {
+        type: 'aggregator',
+        id: item.id,
+        label: item.name || item.id,
+        kind: item.kind,
+        ref: 'WORKTREE',
+      });
     }
   }, []);
 

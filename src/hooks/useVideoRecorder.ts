@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { emit } from '@/lib/groveEvents';
 
 export interface VideoRecordOptions {
   fps?: 30 | 60;
@@ -116,11 +117,7 @@ export function useVideoRecorder() {
           link.click();
           document.body.removeChild(link);
 
-          window.dispatchEvent(
-            new CustomEvent<VideoExportEventDetail>('grove:videoexportcompleted', {
-              detail: { ok: true, format, downloadUrl },
-            }),
-          );
+          emit<VideoExportEventDetail>('grove:videoexportcompleted', { ok: true, format, downloadUrl });
         } catch (uploadErr) {
           // Fallback: direct browser download of the captured WebM blob
           const localUrl = URL.createObjectURL(blob);
@@ -132,16 +129,12 @@ export function useVideoRecorder() {
           link.click();
           document.body.removeChild(link);
 
-          window.dispatchEvent(
-            new CustomEvent<VideoExportEventDetail>('grove:videoexportcompleted', {
-              detail: {
-                ok: true,
-                format: 'webm',
-                downloadUrl: localUrl,
-                error: uploadErr instanceof Error ? uploadErr.message : 'Server transcode fallback',
-              },
-            }),
-          );
+          emit<VideoExportEventDetail>('grove:videoexportcompleted', {
+            ok: true,
+            format: 'webm',
+            downloadUrl: localUrl,
+            error: uploadErr instanceof Error ? uploadErr.message : 'Server transcode fallback',
+          });
         } finally {
           setIsProcessing(false);
         }

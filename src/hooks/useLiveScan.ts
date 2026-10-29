@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { TechConfig } from '@/config/techIcons';
+import { emit } from '@/lib/groveEvents';
 
 // Type para o payload que o servidor envia
 export interface LiveScanPayload {
@@ -53,7 +54,7 @@ export function useLiveScan(port: number = 3042) {
         if (data.type === 'scan-updated') {
           setLastScan(data.data);
           // Dispatch CustomEvent para o restante da aplicação
-          window.dispatchEvent(new CustomEvent('grove:livescandata', { detail: data }));
+          emit('grove:livescandata', data);
         }
       } catch (e) {
         // Ignora mensagens não-JSON

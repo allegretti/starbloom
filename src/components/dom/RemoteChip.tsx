@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ControlGroup, ControlStatus, RemoteLabel, RemoteLink, AheadBehind, FetchButton } from './AppHeader.style';
 import { RefreshCwIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit } from '@/lib/groveEvents';
 import type { GitStatus } from '../../../server/git.mjs';
 
 // Type-only import on purpose: `server/` touches node:child_process and must
@@ -54,7 +55,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
       const result = await response.json().catch(() => null);
       if (!result?.ok) throw new Error(result?.message ?? t('remote.fetchFailed'));
       setState('done');
-      window.dispatchEvent(new CustomEvent('grove:gitrefresh'));
+      emit('grove:gitrefresh');
     } catch (err) {
       setState('error');
       setMessage(err instanceof Error ? err.message : t('remote.fetchFailed'));

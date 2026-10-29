@@ -15,6 +15,7 @@ import {
 } from '@/context/SettingsContext';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit } from '@/lib/groveEvents';
 import type { MessageKey } from '@/i18n';
 import {
   SettingsContainer,
@@ -171,12 +172,12 @@ export default function SettingsPage() {
   // On mount and unmount, re-frame camera to center the grove in the preview area
   useEffect(() => {
     const t = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { preview: true } }));
+      emit('grove:fitcamera', { preview: true });
     }, 60);
     return () => {
       clearTimeout(t);
       document.documentElement.style.setProperty('--grove-settings-width', '0px');
-      window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { preview: true } }));
+      emit('grove:fitcamera', { preview: true });
     };
   }, []);
 

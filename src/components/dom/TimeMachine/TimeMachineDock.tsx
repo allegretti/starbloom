@@ -30,6 +30,7 @@ import {
 import type { TimeMachineCommitDetail, TimeMachineScanDetail, TimeMachineToggleDetail } from './types';
 import { useTranslation } from '@/i18n/I18nContext';
 import { formatDate } from '@/lib/formatDate';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 export function TimeMachineDock() {
   const { t, locale } = useTranslation();
@@ -47,14 +48,9 @@ export function TimeMachineDock() {
     if (qRef) setRef(qRef === 'WORKTREE' ? 'HEAD' : qRef);
   }, [router.query]);
 
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ ref?: string }>).detail;
-      if (detail?.ref) setRef(detail.ref === 'WORKTREE' ? 'HEAD' : detail.ref);
-    };
-    window.addEventListener('grove:branchchange', handler);
-    return () => window.removeEventListener('grove:branchchange', handler);
-  }, []);
+  useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
+    if (detail?.ref) setRef(detail.ref === 'WORKTREE' ? 'HEAD' : detail.ref);
+  });
 
   const { commits, loading } = useTimeline(ref);
 
@@ -72,56 +68,40 @@ export function TimeMachineDock() {
   const activeCommit = commits[index] ?? null;
 
   // Listen to toggle events
-  useEffect(() => {
-    const handleToggle = (e: Event) => {
-      const detail = (e as CustomEvent<TimeMachineToggleDetail>).detail;
-      if (detail?.active !== undefined) {
-        setIsOpen(detail.active);
-      } else {
-        setIsOpen((prev) => !prev);
+  useGroveEvent<TimeMachineToggleDetail>('grove:timemachinetoggle', (detail) => {
+    if (detail?.active !== undefined) {
+      setIsOpen(detail.active);
+    } else {
+      setIsOpen((prev) => !prev);
+    }
+  });
+
+  useGroveEvent<TimeMachineScanDetail>('grove:timemachinescan', (detail) => {
+    if (detail) {
+      setScanStatus(detail.status);
+      if (detail.status === 'ready') {
+        setReadySha(detail.sha);
       }
-    };
-
-    const handleScanStatus = (e: Event) => {
-      const detail = (e as CustomEvent<TimeMachineScanDetail>).detail;
-      if (detail) {
-        setScanStatus(detail.status);
-        if (detail.status === 'ready') {
-          setReadySha(detail.sha);
-        }
-      }
-    };
-
-    window.addEventListener('grove:timemachinetoggle', handleToggle);
-    window.addEventListener('grove:timemachinescan', handleScanStatus);
-
-    return () => {
-      window.removeEventListener('grove:timemachinetoggle', handleToggle);
-      window.removeEventListener('grove:timemachinescan', handleScanStatus);
-    };
-  }, []);
+    }
+  });
 
   // Broadcast the selected commit to 3D canvas when active
   useEffect(() => {
     if (isOpen && activeCommit) {
-      window.dispatchEvent(
-        new CustomEvent<TimeMachineCommitDetail>('grove:timemachinecommit', {
-          detail: {
-            sha: activeCommit.sha,
-            authorName: activeCommit.authorName,
-            authorEmail: activeCommit.authorEmail,
-            message: activeCommit.message,
-            date: activeCommit.date,
-          },
-        }),
-      );
+      emit<TimeMachineCommitDetail>('grove:timemachinecommit', {
+        sha: activeCommit.sha,
+        authorName: activeCommit.authorName,
+        authorEmail: activeCommit.authorEmail,
+        message: activeCommit.message,
+        date: activeCommit.date,
+      });
     }
   }, [isOpen, activeCommit]);
 
   // Handle closing/returning to current working tree
   const handleClose = () => {
     setIsOpen(false);
-    window.dispatchEvent(new CustomEvent('grove:timemachineexit'));
+    emit('grove:timemachineexit');
   };
 
   // Keyboard navigation when dock is active

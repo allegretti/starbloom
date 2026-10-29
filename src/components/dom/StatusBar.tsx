@@ -39,6 +39,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 import type { TimeMachineToggleDetail } from './TimeMachine/types';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 export interface GraphMetricsDetail {
   nodesCount: number;
@@ -113,7 +114,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       if (res.ok) {
         const data: AuditReport = await res.json();
         setAuditReport(data);
-        window.dispatchEvent(new CustomEvent('grove:auditreport', { detail: data }));
+        emit('grove:auditreport', data);
       }
     } catch {
       // Ignore network errors silently
@@ -130,99 +131,66 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     setIsFlashing(true);
     setTimeout(() => setIsFlashing(false), 350);
 
-    window.dispatchEvent(
-      new CustomEvent('grove:capturescreenshot', {
-        detail: {
-          highRes: options?.highRes ?? true,
-          copyToClipboard: options?.copyToClipboard ?? false,
-        },
-      }),
-    );
+    emit('grove:capturescreenshot', {
+      highRes: options?.highRes ?? true,
+      copyToClipboard: options?.copyToClipboard ?? false,
+    });
   };
 
-  useEffect(() => {
-    const handleMetrics = (event: Event) => {
-      const detail = (event as CustomEvent<GraphMetricsDetail>).detail;
-      if (detail) {
-        setMetrics((prev) => ({
-          ...prev,
-          nodesCount: detail.nodesCount ?? prev.nodesCount,
-          linksCount: detail.linksCount ?? prev.linksCount,
-          isPhysicsFrozen: detail.isPhysicsFrozen ?? prev.isPhysicsFrozen,
-          fitDistance: detail.fitDistance && detail.fitDistance > 0 ? detail.fitDistance : prev.fitDistance,
-        }));
-      }
-    };
+  useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
+    if (detail) {
+      setMetrics((prev) => ({
+        ...prev,
+        nodesCount: detail.nodesCount ?? prev.nodesCount,
+        linksCount: detail.linksCount ?? prev.linksCount,
+        isPhysicsFrozen: detail.isPhysicsFrozen ?? prev.isPhysicsFrozen,
+        fitDistance: detail.fitDistance && detail.fitDistance > 0 ? detail.fitDistance : prev.fitDistance,
+      }));
+    }
+  });
 
-    const handleDistance = (event: Event) => {
-      const detail = (event as CustomEvent<CameraDistanceDetail>).detail;
-      if (detail?.distance) {
-        setCurrentDistance(detail.distance);
-      }
-    };
+  useGroveEvent<CameraDistanceDetail>('grove:cameradistance', (detail) => {
+    if (detail?.distance) {
+      setCurrentDistance(detail.distance);
+    }
+  });
 
-    const handleScreenshotCompleted = (event: Event) => {
-      const detail = (event as CustomEvent<{ ok: boolean; copied?: boolean; error?: string }>).detail;
-      if (detail?.ok) {
-        setToastMessage(detail.copied ? t('status.toastCopied') : t('status.toastSaved'));
-      } else {
-        setToastMessage(t('status.toastSnapshotFailed', { error: detail?.error || t('common.unknownError') }));
-      }
-      setTimeout(() => setToastMessage(null), 3000);
-    };
+  useGroveEvent<{ ok: boolean; copied?: boolean; error?: string }>('grove:screenshotcompleted', (detail) => {
+    if (detail?.ok) {
+      setToastMessage(detail.copied ? t('status.toastCopied') : t('status.toastSaved'));
+    } else {
+      setToastMessage(t('status.toastSnapshotFailed', { error: detail?.error || t('common.unknownError') }));
+    }
+    setTimeout(() => setToastMessage(null), 3000);
+  });
 
-    const handleVideoExportCompleted = (event: Event) => {
-      const detail = (event as CustomEvent<VideoExportEventDetail>).detail;
-      if (detail?.ok) {
-        setToastMessage(t('status.toastVideoExported', { format: detail.format.toUpperCase() }));
-      } else {
-        setToastMessage(t('status.toastVideoFailed', { error: detail?.error || t('common.unknownError') }));
-      }
-      setTimeout(() => setToastMessage(null), 3500);
-    };
+  useGroveEvent<VideoExportEventDetail>('grove:videoexportcompleted', (detail) => {
+    if (detail?.ok) {
+      setToastMessage(t('status.toastVideoExported', { format: detail.format.toUpperCase() }));
+    } else {
+      setToastMessage(t('status.toastVideoFailed', { error: detail?.error || t('common.unknownError') }));
+    }
+    setTimeout(() => setToastMessage(null), 3500);
+  });
 
-    const handleOpenAuditModal = () => setIsAuditModalOpen(true);
+  useGroveEvent('grove:openauditmodal', () => setIsAuditModalOpen(true));
 
-    const handlePresentationState = (event: Event) => {
-      const detail = (event as CustomEvent<PresentationStateDetail>).detail;
-      if (detail) {
-        setPresentationState(detail);
-        setIsPresentationActive(detail.active);
-      }
-    };
+  useGroveEvent<PresentationStateDetail>('grove:presentationstate', (detail) => {
+    if (detail) {
+      setPresentationState(detail);
+      setIsPresentationActive(detail.active);
+    }
+  });
 
-    const handleTimeMachineToggle = (event: Event) => {
-      const detail = (event as CustomEvent<TimeMachineToggleDetail>).detail;
-      if (detail?.active !== undefined) {
-        setIsTimeMachineActive(detail.active);
-      } else {
-        setIsTimeMachineActive((prev) => !prev);
-      }
-    };
+  useGroveEvent<TimeMachineToggleDetail>('grove:timemachinetoggle', (detail) => {
+    if (detail?.active !== undefined) {
+      setIsTimeMachineActive(detail.active);
+    } else {
+      setIsTimeMachineActive((prev) => !prev);
+    }
+  });
 
-    const handleTimeMachineExit = () => {
-      setIsTimeMachineActive(false);
-    };
-
-    window.addEventListener('grove:graphmetrics', handleMetrics);
-    window.addEventListener('grove:cameradistance', handleDistance);
-    window.addEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
-    window.addEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
-    window.addEventListener('grove:openauditmodal', handleOpenAuditModal);
-    window.addEventListener('grove:presentationstate', handlePresentationState);
-    window.addEventListener('grove:timemachinetoggle', handleTimeMachineToggle);
-    window.addEventListener('grove:timemachineexit', handleTimeMachineExit);
-    return () => {
-      window.removeEventListener('grove:graphmetrics', handleMetrics);
-      window.removeEventListener('grove:cameradistance', handleDistance);
-      window.removeEventListener('grove:screenshotcompleted', handleScreenshotCompleted);
-      window.removeEventListener('grove:videoexportcompleted', handleVideoExportCompleted);
-      window.removeEventListener('grove:openauditmodal', handleOpenAuditModal);
-      window.removeEventListener('grove:presentationstate', handlePresentationState);
-      window.removeEventListener('grove:timemachinetoggle', handleTimeMachineToggle);
-      window.removeEventListener('grove:timemachineexit', handleTimeMachineExit);
-    };
-  }, [t]);
+  useGroveEvent('grove:timemachineexit', () => setIsTimeMachineActive(false));
 
   // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, P = presentation tour, T = time machine, + / = = zoom in, - / _ = zoom out
   useEffect(() => {
@@ -245,38 +213,22 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         }
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
-        window.dispatchEvent(
-          new CustomEvent('grove:presentationtoggle', {
-            detail: { active: !isPresentationActiveRef.current },
-          }),
-        );
+        emit('grove:presentationtoggle', { active: !isPresentationActiveRef.current });
       } else if (e.key === 'Escape' && isPresentationActiveRef.current) {
         e.preventDefault();
-        window.dispatchEvent(
-          new CustomEvent('grove:presentationtoggle', {
-            detail: { active: false },
-          }),
-        );
+        emit('grove:presentationtoggle', { active: false });
       } else if (e.key === 't' || e.key === 'T') {
         e.preventDefault();
-        window.dispatchEvent(
-          new CustomEvent('grove:timemachinetoggle', {
-            detail: { active: !isTimeMachineActiveRef.current },
-          }),
-        );
+        emit('grove:timemachinetoggle', { active: !isTimeMachineActiveRef.current });
       } else if (e.key === 'Escape' && isTimeMachineActiveRef.current) {
         e.preventDefault();
-        window.dispatchEvent(
-          new CustomEvent('grove:timemachinetoggle', {
-            detail: { active: false },
-          }),
-        );
+        emit('grove:timemachinetoggle', { active: false });
       } else if (e.key === 'u' || e.key === 'U') {
         e.preventDefault();
         setIsAuditModalOpen((prev) => !prev);
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
-        window.dispatchEvent(new CustomEvent('grove:minimaptoggle'));
+        emit('grove:minimaptoggle');
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         handleZoomStep(1);
@@ -301,20 +253,12 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const zoomPercent = Math.max(12, Math.min(1000, rawPercent));
 
   const handleZoomStep = (direction: number) => {
-    window.dispatchEvent(
-      new CustomEvent<CameraZoomDetail>('grove:camerazoom', {
-        detail: { type: 'step', value: direction },
-      }),
-    );
+    emit<CameraZoomDetail>('grove:camerazoom', { type: 'step', value: direction });
   };
 
   const handleFit = () => {
-    window.dispatchEvent(new CustomEvent('grove:fitcamera'));
-    window.dispatchEvent(
-      new CustomEvent<CameraZoomDetail>('grove:camerazoom', {
-        detail: { type: 'fit' },
-      }),
-    );
+    emit('grove:fitcamera');
+    emit<CameraZoomDetail>('grove:camerazoom', { type: 'fit' });
   };
 
   const handlePresetSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -324,11 +268,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     } else {
       const targetPercent = Number(val);
       if (!isNaN(targetPercent) && targetPercent > 0) {
-        window.dispatchEvent(
-          new CustomEvent<CameraZoomDetail>('grove:camerazoom', {
-            detail: { type: 'preset', value: targetPercent },
-          }),
-        );
+        emit<CameraZoomDetail>('grove:camerazoom', { type: 'preset', value: targetPercent });
       }
     }
   };
@@ -341,11 +281,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       const dx = moveEvent.clientX - lastX;
       lastX = moveEvent.clientX;
       if (dx !== 0) {
-        window.dispatchEvent(
-          new CustomEvent<CameraZoomDetail>('grove:camerazoom', {
-            detail: { type: 'scrub', value: dx },
-          }),
-        );
+        emit<CameraZoomDetail>('grove:camerazoom', { type: 'scrub', value: dx });
       }
     };
 
@@ -449,7 +385,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 onClick={() => {
                   const next = !settings.showArchitectureMesh;
                   updateSetting('showArchitectureMesh', next);
-                  window.dispatchEvent(new CustomEvent('grove:togglemesh', { detail: { enabled: next } }));
+                  emit('grove:togglemesh', { enabled: next });
                 }}
                 title={settings.showArchitectureMesh ? t('status.meshHide') : t('status.meshShow')}
                 aria-label={t('status.meshToggle')}
@@ -478,7 +414,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
               <RadarButton
                 type='button'
-                onClick={() => window.dispatchEvent(new CustomEvent('grove:minimaptoggle'))}
+                onClick={() => emit('grove:minimaptoggle')}
                 title={t('status.radarTitle')}
                 aria-label={t('status.radarToggle')}
                 data-testid='radar-minimap-button'
@@ -506,13 +442,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               <TimeMachineButton
                 type='button'
                 $active={isTimeMachineActive}
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent('grove:timemachinetoggle', {
-                      detail: { active: !isTimeMachineActive },
-                    }),
-                  )
-                }
+                onClick={() => emit('grove:timemachinetoggle', { active: !isTimeMachineActive })}
                 title={isTimeMachineActive ? t('status.timeMachineExitTitle') : t('status.timeMachineOpenTitle')}
                 aria-label={isTimeMachineActive ? t('status.timeMachineExit') : t('status.timeMachine')}
                 data-testid='time-machine-button'
@@ -538,13 +468,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               <PresentationButton
                 type='button'
                 $active={isPresentationActive}
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent('grove:presentationtoggle', {
-                      detail: { active: !isPresentationActive },
-                    }),
-                  )
-                }
+                onClick={() => emit('grove:presentationtoggle', { active: !isPresentationActive })}
                 title={isPresentationActive ? t('status.presentationStopTitle') : t('status.presentationStartTitle')}
                 aria-label={isPresentationActive ? t('status.presentationStop') : t('status.presentation')}
                 data-testid='presentation-mode-button'
@@ -836,41 +760,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           index={presentationState?.currentWaypointIndex ?? 0}
           total={presentationState?.totalWaypoints ?? 1}
           isPaused={Boolean(presentationState?.paused)}
-          onTogglePause={() =>
-            window.dispatchEvent(
-              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
-                detail: { action: 'togglePause' },
-              }),
-            )
-          }
-          onNext={() =>
-            window.dispatchEvent(
-              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
-                detail: { action: 'next' },
-              }),
-            )
-          }
-          onPrev={() =>
-            window.dispatchEvent(
-              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
-                detail: { action: 'prev' },
-              }),
-            )
-          }
-          onJump={(idx) =>
-            window.dispatchEvent(
-              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
-                detail: { action: 'jump', index: idx },
-              }),
-            )
-          }
-          onClose={() =>
-            window.dispatchEvent(
-              new CustomEvent<PresentationNavDetail>('grove:presentationnav', {
-                detail: { action: 'stop' },
-              }),
-            )
-          }
+          onTogglePause={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'togglePause' })}
+          onNext={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'next' })}
+          onPrev={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'prev' })}
+          onJump={(idx) => emit<PresentationNavDetail>('grove:presentationnav', { action: 'jump', index: idx })}
+          onClose={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'stop' })}
         />
       )}
 

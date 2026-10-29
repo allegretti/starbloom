@@ -27,6 +27,7 @@ import {
 } from './AuditModal.style';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit } from '@/lib/groveEvents';
 
 export interface AuditModalProps {
   isOpen: boolean;
@@ -117,11 +118,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
           : t('audit.lowInfo');
 
   const handleFocusNode = (nodeId: string) => {
-    window.dispatchEvent(
-      new CustomEvent('grove:selectnode', {
-        detail: { nodeId },
-      }),
-    );
+    emit('grove:selectnode', { nodeId });
     onClose();
   };
 

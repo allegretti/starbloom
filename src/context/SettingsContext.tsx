@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { emit } from '@/lib/groveEvents';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
 export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
@@ -199,7 +200,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore quota errors
     }
-    window.dispatchEvent(new CustomEvent('grove:settingschange', { detail: newSettings }));
+    emit('grove:settingschange', newSettings);
   }, []);
 
   const updateSetting = useCallback(

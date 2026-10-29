@@ -19,6 +19,7 @@ import { ProjectIcon, TimelineIcon, SettingsIcon } from './NavIcons';
 import { GitMenu, GitMenuProps } from './GitMenu';
 import { LanguageSelector } from './LanguageSelector';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit } from '@/lib/groveEvents';
 import type { MessageKey } from '@/i18n';
 
 export interface NavLinkConfig {
@@ -91,7 +92,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
       <HeaderCenter>
         <SearchTriggerButton
           type='button'
-          onClick={() => window.dispatchEvent(new CustomEvent('grove:openspotlight'))}
+          onClick={() => emit('grove:openspotlight')}
           title={t('header.searchTitle')}
           aria-label={t('header.searchAria')}
           data-testid='header-search-button'

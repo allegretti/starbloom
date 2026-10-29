@@ -22,6 +22,7 @@ import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
 import { GithubIcon, ExternalLinkIcon, RepoBookIcon, UserIcon, ChevronDownIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
+import { useGroveEvent } from '@/lib/groveEvents';
 import type { BranchLists, GitStatus } from '../../../server/git.mjs';
 
 async function readJson<T>(url: string): Promise<T | null> {
@@ -79,10 +80,7 @@ export function GitMenu({
   }, [revision]);
 
   // A finished fetch moves the remote-tracking refs: re-read both.
-  useEffect(() => {
-    window.addEventListener('grove:gitrefresh', reload);
-    return () => window.removeEventListener('grove:gitrefresh', reload);
-  }, [reload]);
+  useGroveEvent('grove:gitrefresh', reload);
 
   // Close dropdown on click outside or Escape key
   useEffect(() => {

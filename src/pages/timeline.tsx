@@ -7,6 +7,7 @@ import CommitList from '@/components/dom/Timeline/CommitList';
 import TimelineSlider from '@/components/dom/Timeline/TimelineSlider';
 import TimelineTree from '@/components/canvas/TimelineTree';
 import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 interface PageProps {
   title: string;
@@ -26,14 +27,9 @@ export default function TimelinePage() {
     if (qRef) setRef(qRef === 'WORKTREE' ? 'HEAD' : qRef);
   }, [router.query]);
 
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ ref?: string }>).detail;
-      if (detail?.ref) setRef(detail.ref === 'WORKTREE' ? 'HEAD' : detail.ref);
-    };
-    window.addEventListener('grove:branchchange', handler);
-    return () => window.removeEventListener('grove:branchchange', handler);
-  }, []);
+  useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
+    if (detail?.ref) setRef(detail.ref === 'WORKTREE' ? 'HEAD' : detail.ref);
+  });
 
   const { commits, loading, error } = useTimeline(ref);
 
@@ -57,72 +53,46 @@ export default function TimelinePage() {
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
     if (activeCommit) {
-      window.dispatchEvent(
-        new CustomEvent('grove:timelinecommit', {
-          detail: {
-            sha: activeCommit.sha,
-            authorName: activeCommit.authorName,
-            authorEmail: activeCommit.authorEmail,
-          },
-        }),
-      );
+      emit('grove:timelinecommit', {
+        sha: activeCommit.sha,
+        authorName: activeCommit.authorName,
+        authorEmail: activeCommit.authorEmail,
+      });
     }
   }, [activeCommit]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
-  useEffect(() => {
-    const handler = () => {
-      if (activeCommit) {
-        window.dispatchEvent(
-          new CustomEvent('grove:timelinecommit', {
-            detail: {
-              sha: activeCommit.sha,
-              authorName: activeCommit.authorName,
-              authorEmail: activeCommit.authorEmail,
-            },
-          }),
-        );
-      }
-    };
-    window.addEventListener('grove:timelinerequest', handler);
-    return () => window.removeEventListener('grove:timelinerequest', handler);
-  }, [activeCommit]);
+  useGroveEvent('grove:timelinerequest', () => {
+    if (activeCommit) {
+      emit('grove:timelinecommit', {
+        sha: activeCommit.sha,
+        authorName: activeCommit.authorName,
+        authorEmail: activeCommit.authorEmail,
+      });
+    }
+  });
 
   // Track scan status emitted by the 3D canvas
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<TimelineScanDetail>).detail;
-      if (!detail) return;
-      if (detail.sha === activeCommit?.sha) {
-        setScanStatus(detail.status);
-      }
-      if (detail.status === 'ready') {
-        setReadySha(detail.sha);
-      }
-    };
-    window.addEventListener('grove:timelinescan', handler);
-    return () => window.removeEventListener('grove:timelinescan', handler);
-  }, [activeCommit]);
+  useGroveEvent<TimelineScanDetail>('grove:timelinescan', (detail) => {
+    if (!detail) return;
+    if (detail.sha === activeCommit?.sha) {
+      setScanStatus(detail.status);
+    }
+    if (detail.status === 'ready') {
+      setReadySha(detail.sha);
+    }
+  });
 
   // Inspector sidebar support
-  useEffect(() => {
-    const inspectHandler = (event: Event) => {
-      const detail = (event as CustomEvent<InspectorItem>).detail;
-      if (detail) setInspectorItem(detail);
-    };
-    const nodeSelectHandler = (event: Event) => {
-      const detail = (event as CustomEvent<{ nodeId: string | null }>).detail;
-      if (detail && detail.nodeId === null) {
-        setInspectorItem(null);
-      }
-    };
-    window.addEventListener('grove:inspect', inspectHandler);
-    window.addEventListener('grove:nodeselect', nodeSelectHandler);
-    return () => {
-      window.removeEventListener('grove:inspect', inspectHandler);
-      window.removeEventListener('grove:nodeselect', nodeSelectHandler);
-    };
-  }, []);
+  useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
+    if (detail) setInspectorItem(detail);
+  });
+
+  useGroveEvent<{ nodeId: string | null }>('grove:nodeselect', (detail) => {
+    if (detail && detail.nodeId === null) {
+      setInspectorItem(null);
+    }
+  });
 
   const handleSelectCommit = (sha: string) => {
     const idx = filteredCommits.findIndex((c) => c.sha === sha);
@@ -167,8 +137,8 @@ export default function TimelinePage() {
           item={inspectorItem}
           onClose={() => {
             setInspectorItem(null);
-            window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: null } }));
-            window.dispatchEvent(new CustomEvent('grove:nodeselect', { detail: { nodeId: null } }));
+            emit('grove:selectnode', { nodeId: null });
+            emit('grove:nodeselect', { nodeId: null });
           }}
           onSelectScript={(name, command) => setInspectorItem({ type: 'script', name, command })}
         />
