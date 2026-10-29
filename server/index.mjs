@@ -364,7 +364,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
-  // POST /api/scripts/run - execute a package.json script via yarn
+  // POST /api/scripts/run - execute a package.json script in the project shell
   app.post('/api/scripts/run', express.json(), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!isJsonRequest(req.headers) || !isSameOriginRequest(req.headers)) {

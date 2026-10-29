@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isSafeScriptName, runProjectScript } from '../../server/scriptRunner.mjs';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -60,5 +60,34 @@ describe('scriptRunner helper', () => {
         rmSync(dir, { recursive: true, force: true });
       }
     }, 60000);
+
+    it.skipIf(process.platform === 'win32')(
+      'resolves binaries from node_modules/.bin without a package manager',
+      async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'grove-script-bin-'));
+        try {
+          const binDir = join(dir, 'node_modules', '.bin');
+          mkdirSync(binDir, { recursive: true });
+          const binPath = join(binDir, 'grove-fixture');
+          writeFileSync(binPath, '#!/bin/sh\necho "local bin ok"\n');
+          chmodSync(binPath, 0o755);
+          writeFileSync(
+            join(dir, 'package.json'),
+            JSON.stringify({
+              name: 'script-fixture-bin',
+              version: '1.0.0',
+              scripts: { hello: 'grove-fixture' },
+            }),
+          );
+
+          const result = await runProjectScript(dir, 'hello', { timeout: 30000 });
+          expect(result.ok).toBe(true);
+          expect(result.stdout).toContain('local bin ok');
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      },
+      60000,
+    );
   });
 });
