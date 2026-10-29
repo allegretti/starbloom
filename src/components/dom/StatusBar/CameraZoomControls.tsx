@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  StatusPillGroup,
-  ShortcutKbd,
-  ZoomGroup,
-  ZoomButton,
-  ZoomScrubber,
-  PresetSelect,
-  FitButton,
-} from '../StatusBar.style';
+import { ShortcutKbd } from './ShortcutKbd';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/groveEvents';
 import { requestFit, requestZoomStep } from './camera';
@@ -65,7 +57,12 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
 
   return (
     <>
-      <FitButton type='button' onClick={requestFit} title={t('status.fitTitle')}>
+      <button
+        type='button'
+        onClick={requestFit}
+        title={t('status.fitTitle')}
+        className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.08] bg-white/[0.04] px-2 text-[11px] font-semibold text-slate-300 transition-all hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1'
+      >
         <svg
           width='13'
           height='13'
@@ -84,15 +81,19 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
         </svg>
         <span>{t('status.fit')}</span>
         <ShortcutKbd>F</ShortcutKbd>
-      </FitButton>
+      </button>
 
-      <StatusPillGroup aria-label={t('status.cameraNav')}>
-        <ZoomGroup>
-          <ZoomButton
+      <div
+        aria-label={t('status.cameraNav')}
+        className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'
+      >
+        <div className='inline-flex items-center gap-0.5'>
+          <button
             type='button'
             onClick={() => requestZoomStep(-1)}
             title={t('status.zoomOut')}
             aria-label={t('status.zoomOutAria')}
+            className='inline-flex h-[24px] w-[22px] cursor-pointer items-center justify-center rounded border border-white/[0.08] bg-white/[0.04] text-slate-300 transition-all hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1'
           >
             <svg
               width='12'
@@ -106,23 +107,25 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
             >
               <line x1='5' y1='12' x2='19' y2='12' />
             </svg>
-          </ZoomButton>
+          </button>
 
-          <ZoomScrubber
+          <div
             onMouseDown={handleScrubberMouseDown}
             title={t('status.scrubTitle')}
             role='slider'
             aria-valuenow={zoomPercent}
             aria-label={t('status.scrubAria')}
+            className='inline-flex h-[24px] cursor-ew-resize select-none items-center justify-center rounded border border-white/[0.08] bg-white/[0.04] px-1.5 font-mono text-[11px] font-semibold tabular-nums text-slate-200 transition-all hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white active:bg-sky-500/25'
           >
             {zoomPercent}%
-          </ZoomScrubber>
+          </div>
 
-          <PresetSelect
+          <select
             aria-label={t('status.presetsAria')}
             value=''
             onChange={handlePresetSelect}
             title={t('status.presetsTitle')}
+            className='h-[24px] cursor-pointer appearance-none rounded border border-white/[0.08] bg-white/[0.04] px-1 text-center font-mono text-[10px] text-slate-400 outline-none transition-all hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 [&>option]:bg-slate-900 [&>option]:text-slate-100'
           >
             <option value='' disabled hidden>
               ▾
@@ -133,13 +136,14 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
                 {preset}%
               </option>
             ))}
-          </PresetSelect>
+          </select>
 
-          <ZoomButton
+          <button
             type='button'
             onClick={() => requestZoomStep(1)}
             title={t('status.zoomIn')}
             aria-label={t('status.zoomInAria')}
+            className='inline-flex h-[24px] w-[22px] cursor-pointer items-center justify-center rounded border border-white/[0.08] bg-white/[0.04] text-slate-300 transition-all hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1'
           >
             <svg
               width='12'
@@ -154,9 +158,9 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
               <line x1='12' y1='5' x2='12' y2='19' />
               <line x1='5' y1='12' x2='19' y2='12' />
             </svg>
-          </ZoomButton>
-        </ZoomGroup>
-      </StatusPillGroup>
+          </button>
+        </div>
+      </div>
     </>
   );
 }

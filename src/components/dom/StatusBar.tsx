@@ -1,16 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import {
-  StatusBarWrapper,
-  StatusLeft,
-  StatusCenter,
-  StatusRight,
-  StatusPillGroup,
-  ShortcutKbd,
-  ViewModeButton,
-  ShutterFlash,
-  ToastNotification,
-} from './StatusBar.style';
+import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
 import { AuditModal } from './AuditModal';
@@ -24,6 +14,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { useTimeouts } from '@/hooks/useTimeouts';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
+import { cn } from '@/lib/cn';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 import type { TimeMachineToggleDetail } from './TimeMachine/types';
@@ -232,15 +223,15 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   }, [stopRecording, updateSetting, triggerScreenshot]);
 
   return (
-    <StatusBarWrapper
+    <footer
       data-testid='status-bar'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
+      className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-3 border-t border-white/[0.08] bg-[rgba(13,14,18,0.88)] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'
     >
-      <StatusLeft>
-        <ViewModeButton
+      <div className='flex flex-shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+        <button
           type='button'
-          $mode={settings.viewMode}
           onClick={() => {
             const nextMode = settings.viewMode === '2d' ? '3d' : '2d';
             updateSetting('viewMode', nextMode);
@@ -248,6 +239,12 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           title={settings.viewMode === '2d' ? t('status.viewMode3dTitle') : t('status.viewMode2dTitle')}
           aria-label={settings.viewMode === '2d' ? t('status.switch3d') : t('status.switch2d')}
           data-testid='view-mode-button'
+          className={cn(
+            'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1',
+            settings.viewMode === '2d'
+              ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.25)]'
+              : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white',
+          )}
         >
           <svg
             width='13'
@@ -266,12 +263,12 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           </svg>
           <span>{settings.viewMode.toUpperCase()}</span>
           <ShortcutKbd>{settings.viewMode === '2d' ? '3' : '2'}</ShortcutKbd>
-        </ViewModeButton>
+        </button>
 
         <MetricsBadges nodesCount={metrics.nodesCount} linksCount={metrics.linksCount} />
-      </StatusLeft>
+      </div>
 
-      <StatusCenter>
+      <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
         {isProject && (
           <ProjectTools
             isTimeMachineActive={isTimeMachineActive}
@@ -299,20 +296,33 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         )}
 
         {isSettings && (
-          <StatusPillGroup aria-label={t('status.settingsInfoAria')}>
-            <span style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.6)', padding: '2px 8px' }}>
-              {t('status.settingsInfo')}
-            </span>
-          </StatusPillGroup>
+          <div
+            aria-label={t('status.settingsInfoAria')}
+            className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'
+          >
+            <span className='px-2 py-0.5 text-xs text-white/60'>{t('status.settingsInfo')}</span>
+          </div>
         )}
-      </StatusCenter>
+      </div>
 
-      <StatusRight>
+      <div className='flex flex-shrink-0 items-center gap-[0.45rem]'>
         <CameraZoomControls fitDistance={metrics.fitDistance} distance={currentDistance} />
-      </StatusRight>
+      </div>
 
-      {isFlashing && <ShutterFlash data-testid='shutter-flash' />}
-      {toastMessage && <ToastNotification role='status'>{toastMessage}</ToastNotification>}
+      {isFlashing && (
+        <div
+          data-testid='shutter-flash'
+          className='pointer-events-none fixed inset-0 z-[9999] bg-white transition-opacity duration-300 ease-out'
+        />
+      )}
+      {toastMessage && (
+        <div
+          role='status'
+          className='pointer-events-none fixed bottom-14 left-1/2 z-[100] -translate-x-1/2 rounded-lg border border-sky-400/30 bg-slate-900/90 px-3.5 py-1.5 text-center font-mono text-xs text-sky-200 shadow-xl backdrop-blur-md'
+        >
+          {toastMessage}
+        </div>
+      )}
 
       {isRecording && <RecordingHud durationSec={durationSec} fps={60} onStop={stopRecording} />}
 
@@ -343,7 +353,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         onRescan={() => fetchAuditReport(true)}
         loading={isAuditing}
       />
-    </StatusBarWrapper>
+    </footer>
   );
 }
 

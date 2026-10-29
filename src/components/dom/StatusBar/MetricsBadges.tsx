@@ -1,4 +1,3 @@
-import { MetricBadge } from '../StatusBar.style';
 import { useTranslation } from '@/i18n/I18nContext';
 
 interface MetricsBadgesProps {
@@ -12,7 +11,10 @@ export function MetricsBadges({ nodesCount, linksCount }: MetricsBadgesProps) {
 
   return (
     <>
-      <MetricBadge title={t('status.nodesTitle')}>
+      <div
+        title={t('status.nodesTitle')}
+        className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.06] bg-white/[0.03] px-[7px] py-0.5 font-mono text-[11.5px] text-white/60 transition-all hover:border-white/[0.12] hover:bg-white/[0.06] [&>strong]:font-semibold [&>strong]:text-slate-100 [&>svg]:flex-shrink-0 [&>svg]:opacity-70'
+      >
         <svg
           width='13'
           height='13'
@@ -31,9 +33,12 @@ export function MetricsBadges({ nodesCount, linksCount }: MetricsBadgesProps) {
           <path d='M13.6 13.6 17.6 6.4' />
         </svg>
         <strong>{nodesCount}</strong> {t('status.nodes')}
-      </MetricBadge>
+      </div>
 
-      <MetricBadge title={t('status.linksTitle')}>
+      <div
+        title={t('status.linksTitle')}
+        className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.06] bg-white/[0.03] px-[7px] py-0.5 font-mono text-[11.5px] text-white/60 transition-all hover:border-white/[0.12] hover:bg-white/[0.06] [&>strong]:font-semibold [&>strong]:text-slate-100 [&>svg]:flex-shrink-0 [&>svg]:opacity-70'
+      >
         <svg
           width='13'
           height='13'
@@ -49,7 +54,7 @@ export function MetricsBadges({ nodesCount, linksCount }: MetricsBadgesProps) {
           <path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' />
         </svg>
         <strong>{linksCount}</strong> {t('status.links')}
-      </MetricBadge>
+      </div>
     </>
   );
 }
