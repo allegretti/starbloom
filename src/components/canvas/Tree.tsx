@@ -56,6 +56,8 @@ interface TreeProps extends GroupProps {
   targetNodeIds?: string[];
   /** Explicit per-target actions (added = green, modified = yellow, removed = red) */
   targetActions?: TargetAction[];
+  /** Playback speed multiplier (0.5x, 1x, 2x, 5x, 10x, 50x, 100x) */
+  speed?: number;
 }
 
 const EMPTY_IDS: string[] = [];
@@ -248,6 +250,7 @@ export default function Tree({
   author,
   targetNodeIds,
   targetActions,
+  speed = 1,
   ...props
 }: TreeProps) {
   const { camera, size } = useThree();
@@ -1710,6 +1713,7 @@ export default function Tree({
           targetNodeIds={targetNodeIds}
           targetActions={computedTargetActions}
           positions={positions}
+          speed={speed}
         />
       )}
     </group>

@@ -24,6 +24,8 @@ export interface UserParticlesProps {
   positions?: Map<string, THREE.Vector3>;
   /** Optional fallback action type when only targetNodeIds is provided ('added' | 'modified' | 'removed') */
   actionType?: ActionType;
+  /** Playback speed factor to scale laser and shockwave timings */
+  speed?: number;
 }
 
 export function getActionLaserColors(type: ActionType): { outer: string; inner: string } {
@@ -143,6 +145,7 @@ export function UserParticles({
   targetActions = EMPTY_ACTIONS,
   positions,
   actionType = 'modified',
+  speed = 1,
 }: UserParticlesProps) {
   const authorsMapRef = useRef<Map<string, AuthorSlot>>(new Map());
   const [authorsList, setAuthorsList] = useState<AuthorSlot[]>([]);
@@ -370,7 +373,7 @@ export function UserParticles({
     <group name='user-particles'>
       {authorsList.map((slot) => (
         <group key={slot.name} name={`author-${slot.name}`}>
-          <UserAuthorEntity slot={slot} positions={positions} />
+          <UserAuthorEntity slot={slot} positions={positions} speed={speed} />
         </group>
       ))}
     </group>
@@ -380,9 +383,10 @@ export function UserParticles({
 interface UserAuthorEntityProps {
   slot: AuthorSlot;
   positions?: Map<string, THREE.Vector3>;
+  speed?: number;
 }
 
-function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
+function UserAuthorEntity({ slot, positions, speed = 1 }: UserAuthorEntityProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const avatarTexture = useAvatarTexture(slot.avatarUrl);
@@ -512,12 +516,14 @@ function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
             targetId={action.id}
             actionType={action.type}
             positions={positions}
+            speed={speed}
           />
           <ImpactShockwave
             slot={slot}
             targetId={action.id}
             actionType={action.type}
             positions={positions}
+            speed={speed}
           />
         </React.Fragment>
       ))}
@@ -579,9 +585,10 @@ interface ConicalLaserBeamProps {
   targetId: string;
   actionType: ActionType;
   positions?: Map<string, THREE.Vector3>;
+  speed?: number;
 }
 
-function ConicalLaserBeam({ slot, targetId, actionType, positions }: ConicalLaserBeamProps) {
+function ConicalLaserBeam({ slot, targetId, actionType, positions, speed = 1 }: ConicalLaserBeamProps) {
   const outerMeshRef = useRef<THREE.Mesh>(null);
   const innerMeshRef = useRef<THREE.Mesh>(null);
 
@@ -629,9 +636,11 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions }: ConicalLase
       return;
     }
 
-    // Start hard (solid strike for 100ms), then begin a visible, smooth fade-out into transparency
-    const HARD_STRIKE_S = 0.10;
-    const FADE_OUT_S = 0.65; // Total lifetime 0.75s
+    // Start hard (solid strike), then begin a visible, smooth fade-out into transparency
+    // Lifetime inversely scales with playback speed so fast forward (2x, 10x, 50x, 100x) stays sharp and responsive
+    const speedFactor = Math.max(0.5, speed || 1.0);
+    const HARD_STRIKE_S = Math.max(0.012, 0.10 / speedFactor);
+    const FADE_OUT_S = Math.max(0.025, 0.65 / speedFactor);
 
     let fadeFactor = 0;
     if (slot.idleTime < HARD_STRIKE_S) {
@@ -687,9 +696,10 @@ interface ImpactShockwaveProps {
   targetId: string;
   actionType: ActionType;
   positions?: Map<string, THREE.Vector3>;
+  speed?: number;
 }
 
-function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockwaveProps) {
+function ImpactShockwave({ slot, targetId, actionType, positions, speed = 1 }: ImpactShockwaveProps) {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const colors = useMemo(() => getActionLaserColors(actionType), [actionType]);
@@ -713,7 +723,8 @@ function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockw
       return;
     }
 
-    const SHOCKWAVE_DURATION = 0.75;
+    const speedFactor = Math.max(0.5, speed || 1.0);
+    const SHOCKWAVE_DURATION = Math.max(0.035, 0.75 / speedFactor);
     if (slot.idleTime >= SHOCKWAVE_DURATION) {
       groupRef.current.visible = false;
       return;

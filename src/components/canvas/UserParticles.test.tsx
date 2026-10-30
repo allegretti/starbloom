@@ -125,4 +125,24 @@ describe('UserParticles', () => {
 
     await renderer.unmount();
   });
+
+  it('accepts playback speed multiplier for dynamic beam timing', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('test.ts', new THREE.Vector3(2, 0, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Speed Tester' }}
+        targetNodeIds={['test.ts']}
+        positions={positions}
+        speed={10}
+      />,
+    );
+
+    await renderer.advanceFrames(2, 0.005);
+    const beam = renderer.scene.findByProps({ name: 'laser-modified' });
+    expect(beam).toBeDefined();
+
+    await renderer.unmount();
+  });
 });

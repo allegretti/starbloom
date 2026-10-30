@@ -29,15 +29,23 @@ export function TimelineTree() {
   const cache = useRef(new Map<string, Scan>());
   const [sha, setSha] = useState<string | null>(null);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
+  const [speed, setSpeed] = useState<number>(1);
   const [current, setCurrent] = useState<Frame | null>(null);
   const [previous, setPrevious] = useState<Frame | null>(null);
   const shown = useRef<Frame | null>(null);
 
-  useGroveEvent<TimelineCommitDetail>('grove:timelinecommit', (detail) => {
+  useGroveEvent<{ speed?: number }>('grove:timelinespeed', (detail) => {
+    if (detail?.speed) setSpeed(detail.speed);
+  });
+
+  useGroveEvent<TimelineCommitDetail & { speed?: number }>('grove:timelinecommit', (detail) => {
     if (detail?.sha) {
       setSha(detail.sha);
       if (detail.authorName) {
         setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
+      }
+      if (detail.speed) {
+        setSpeed(detail.speed);
       }
     }
   });
@@ -136,6 +144,7 @@ export function TimelineTree() {
       diff={diff}
       onNodeClick={handleNodeClick}
       author={settings.showTimelineAvatar ? currentAuthor : null}
+      speed={speed}
     />
   );
 }

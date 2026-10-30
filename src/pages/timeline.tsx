@@ -79,6 +79,11 @@ export default function TimelinePage() {
 
   const activeCommit = filteredCommits[index] ?? null;
 
+  // Broadcast current playback speed to the 3D canvas for adaptive laser timings
+  useEffect(() => {
+    emit('grove:timelinespeed', { speed });
+  }, [speed]);
+
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
     if (activeCommit) {
@@ -86,9 +91,10 @@ export default function TimelinePage() {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
+        speed,
       });
     }
-  }, [activeCommit]);
+  }, [activeCommit, speed]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
   useGroveEvent('grove:timelinerequest', () => {
@@ -97,6 +103,7 @@ export default function TimelinePage() {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
+        speed,
       });
     }
   });
