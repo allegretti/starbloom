@@ -656,15 +656,18 @@ export default function SettingsPage() {
           >
             {TABS.map((tab) => {
               const selected = activeTab === tab.key;
+              const label = t(tab.labelKey);
               return (
                 <button
                   key={tab.key}
                   type='button'
                   role='tab'
                   aria-selected={selected}
+                  aria-label={label}
+                  title={label}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    'flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-1.5 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                    'flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
                     selected
                       ? 'border-grove-accent/45 bg-grove-accent/15 text-grove-accent shadow-[0_2px_10px_rgb(var(--grove-accent-rgb)/0.14)]'
                       : 'border-transparent bg-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/90',
@@ -673,7 +676,9 @@ export default function SettingsPage() {
                   <span aria-hidden='true' className='text-[13px] leading-none'>
                     {tab.icon}
                   </span>
-                  <span className='w-full truncate text-[10.5px] font-semibold leading-tight'>{t(tab.labelKey)}</span>
+                  <span className='line-clamp-2 w-full break-words text-center text-[10px] font-semibold leading-tight'>
+                    {label}
+                  </span>
                 </button>
               );
             })}
