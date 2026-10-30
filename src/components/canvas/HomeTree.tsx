@@ -362,14 +362,7 @@ export function HomeTree() {
   if (!activeData) return null;
 
   return (
-    <Tree
-      scale={0.5}
-      positionY={-4}
-      data={activeData}
-      onNodeClick={handleNodeClick}
-      diff={activeDiff}
-      author={null}
-    />
+    <Tree scale={0.5} positionY={-4} data={activeData} onNodeClick={handleNodeClick} diff={activeDiff} author={null} />
   );
 }
 

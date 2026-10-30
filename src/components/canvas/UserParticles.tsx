@@ -429,12 +429,14 @@ function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
       meshGroupRef.current.visible = slot.opacity > 0.01;
 
       // Pulse slightly when actively moving or firing lasers
-      const activityScale = 1.0 + (slot.idleTime < 1.2 ? (1.2 - slot.idleTime) * 0.22 : 0);
+      const activityScale = 1.0 + (slot.idleTime < 0.8 ? (0.8 - slot.idleTime) * 0.25 : 0);
 
-      // Perspective compensation: scale with distance to camera so apparent screen size remains stable
+      // Perspective compensation:
+      // Avatar must be at least double the previous size (base factor 2.4),
+      // and as the camera moves further away, it scales up so it always stays distinctly large and prominent!
       const distToCam = state.camera.position.distanceTo(meshGroupRef.current.position);
-      const perspectiveScale = THREE.MathUtils.clamp(distToCam / 22.0, 0.65, 3.2);
-      const totalScale = activityScale * perspectiveScale;
+      const perspectiveScale = Math.max(1.2, Math.pow(distToCam / 12.0, 1.05));
+      const totalScale = activityScale * 2.4 * perspectiveScale;
       meshGroupRef.current.scale.set(totalScale, totalScale, totalScale);
 
       // Update material opacities smoothly
@@ -449,8 +451,8 @@ function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
     }
   });
 
-  // Render up to 8 simultaneous per-file action beams (looked up live in useFrame)
-  const visibleActions = slot.activeActions.slice(0, 8);
+  // Render up to 64 simultaneous per-file action beams (looked up live in useFrame)
+  const visibleActions = slot.activeActions.slice(0, 64);
 
   return (
     <>
@@ -628,17 +630,17 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions }: ConicalLase
       return;
     }
 
-    // Start hard (solid strike for 250ms), then begin a slow, graceful fade-out into transparency
-    const HARD_STRIKE_S = 0.25;
-    const FADE_OUT_S = 2.6; // Total lifetime ~2.85s
+    // Start hard (solid strike for 100ms), then begin a visible, smooth fade-out into transparency
+    const HARD_STRIKE_S = 0.10;
+    const FADE_OUT_S = 0.65; // Total lifetime 0.75s
 
     let fadeFactor = 0;
     if (slot.idleTime < HARD_STRIKE_S) {
       fadeFactor = 1.0;
     } else if (slot.idleTime < HARD_STRIKE_S + FADE_OUT_S) {
       const progress = (slot.idleTime - HARD_STRIKE_S) / FADE_OUT_S;
-      // Exponential decay: starts transparent fade immediately, lingers gently as it fades out
-      fadeFactor = Math.pow(1.0 - progress, 1.5);
+      // Exponential decay: starts transparent fade immediately, lingers gently as it reaches 0
+      fadeFactor = Math.pow(1.0 - progress, 1.3);
     } else {
       fadeFactor = 0;
     }
@@ -712,7 +714,7 @@ function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockw
       return;
     }
 
-    const SHOCKWAVE_DURATION = 2.2;
+    const SHOCKWAVE_DURATION = 0.75;
     if (slot.idleTime >= SHOCKWAVE_DURATION) {
       groupRef.current.visible = false;
       return;

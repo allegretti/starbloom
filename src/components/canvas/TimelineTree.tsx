@@ -42,6 +42,13 @@ export function TimelineTree() {
     }
   });
 
+  useGroveEvent<{ ref?: string }>('grove:branchchange', () => {
+    shown.current = null;
+    setPrevious(null);
+    setCurrent(null);
+    setSha(null);
+  });
+
   useEffect(() => {
     // The canvas mounts after the DOM page (Scene is loaded dynamically), so
     // ask for the commit that may already have been announced.
@@ -54,7 +61,11 @@ export function TimelineTree() {
     const show = (scan: Scan) => {
       if (shown.current?.sha !== sha) {
         const next = { sha, scan };
-        setPrevious(shown.current);
+        // For the first commit in timeline replay, compare against an empty scan
+        // so every single node in the repository is treated as newly created ('added')
+        // with green diff halos, scale-in sprout animation, and green lasers from the author!
+        const prevFrame = shown.current ?? { sha: 'EMPTY_ROOT', scan: {} };
+        setPrevious(prevFrame);
         setCurrent(next);
         shown.current = next;
       }

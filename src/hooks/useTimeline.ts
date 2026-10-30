@@ -57,9 +57,9 @@ export function useTimeline(ref: string, limit = 300) {
  * rendered (`readyIndex === index`), so a slow scan holds the frame instead of
  * being skipped. It stops by itself on the last commit.
  */
-export function useTimelinePlayback(count: number, readyIndex: number | null) {
+export function useTimelinePlayback(count: number, readyIndex: number | null, initialPlaying = false) {
   const [index, setIndexState] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(initialPlaying);
   const [speed, setSpeed] = useState<TimelineSpeed>(1);
 
   const clamp = useCallback((i: number) => Math.min(Math.max(i, 0), Math.max(count - 1, 0)), [count]);

@@ -71,9 +71,10 @@ export default function TimelinePage() {
     return idx >= 0 ? idx : null;
   }, [readySha, filteredCommits]);
 
-  const { index, setIndex, step, isPlaying, togglePlay, speed, setSpeed } = useTimelinePlayback(
+  const { index, setIndex, step, isPlaying, setIsPlaying, togglePlay, speed, setSpeed } = useTimelinePlayback(
     filteredCommits.length,
     readyIndex,
+    true,
   );
 
   const activeCommit = filteredCommits[index] ?? null;
@@ -123,8 +124,14 @@ export default function TimelinePage() {
   });
 
   const handleSelectCommit = (sha: string) => {
+    setIsPlaying(false);
     const idx = filteredCommits.findIndex((c) => c.sha === sha);
     if (idx >= 0) setIndex(idx);
+  };
+
+  const handleSeek = (seekIndex: number) => {
+    setIsPlaying(false);
+    setIndex(seekIndex);
   };
 
   const oldestDate = filteredCommits[0]?.date;
@@ -156,7 +163,7 @@ export default function TimelinePage() {
         speed={speed}
         onTogglePlay={togglePlay}
         onStep={step}
-        onSeek={setIndex}
+        onSeek={handleSeek}
         onSpeedChange={setSpeed}
         oldestDate={oldestDate}
         newestDate={newestDate}

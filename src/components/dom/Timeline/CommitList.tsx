@@ -152,31 +152,15 @@ export function CommitList({
                       aria-selected={isActive}
                       onClick={() => onSelectCommit(commit.sha)}
                       className={cn(
-                        'relative grid w-full grid-cols-[14px_1fr] gap-x-2 gap-y-0.5 rounded-lg border-0 px-2 py-[7px] text-left transition-all duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-2',
+                        'relative flex w-full items-center gap-2.5 rounded-lg border-0 px-2 py-2 text-left transition-all duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-2',
                         isActive
-                          ? 'bg-purple-400/[0.16] hover:bg-purple-400/[0.2]'
+                          ? 'bg-purple-400/[0.18] shadow-[inset_0_0_0_1px_rgba(167,139,250,0.35)]'
                           : 'bg-transparent hover:bg-white/[0.05]',
-                        isActive || isPast ? 'opacity-100' : 'opacity-55 hover:opacity-100',
-                        'before:absolute before:left-[14px] before:top-0 before:bottom-0 before:w-[2px]',
-                        isPast ? 'before:bg-purple-400/45' : 'before:bg-white/[0.08]',
+                        isActive || isPast ? 'opacity-100' : 'opacity-60 hover:opacity-100',
                       )}
                     >
-                      <span
-                        aria-hidden='true'
-                        className={cn(
-                          'relative z-10 row-span-2 self-start rounded-full',
-                          isActive
-                            ? 'mt-0.5 h-3 w-3 bg-purple-400 shadow-[0_0_0_3px_rgba(167,139,250,0.3),0_0_10px_#a78bfa]'
-                            : cn('ml-0.5 mt-1 h-2 w-2', isPast ? 'bg-purple-400' : 'bg-gray-700'),
-                        )}
-                      />
-                      <span
-                        title={commit.message}
-                        className='truncate whitespace-nowrap text-[0.76rem] font-medium leading-[1.3] text-slate-100'
-                      >
-                        {commit.message || t('timeline.untitled')}
-                      </span>
-                      <div className='flex items-center gap-1.5 truncate whitespace-nowrap text-[0.66rem] text-gray-400'>
+                      {/* Big Author Avatar occupying full height of the list item */}
+                      <div className='relative flex-shrink-0'>
                         {authorAvatarUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
@@ -184,19 +168,46 @@ export function CommitList({
                             alt=''
                             aria-hidden='true'
                             style={{ borderColor: authorColor }}
-                            className='h-3.5 w-3.5 flex-shrink-0 rounded-full border bg-slate-900 object-cover'
+                            className={cn(
+                              'h-10 w-10 rounded-lg border-2 bg-slate-900 object-cover transition-transform',
+                              isActive && 'scale-105 shadow-[0_0_12px_rgba(167,139,250,0.45)]',
+                            )}
                           />
                         ) : (
                           <span
                             style={{ backgroundColor: authorColor }}
                             aria-hidden='true'
-                            className='inline-flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full text-[0.55rem] font-bold text-slate-950'
+                            className={cn(
+                              'flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white/20 text-xs font-bold text-slate-950 transition-transform',
+                              isActive && 'scale-105 shadow-[0_0_12px_rgba(167,139,250,0.45)]',
+                            )}
                           >
                             {authorInitials}
                           </span>
                         )}
-                        <code className='font-mono text-purple-300'>{commit.shortSha}</code> · {commit.authorName} ·{' '}
-                        {formatDate(commit.date, locale)}
+                        {isActive && (
+                          <span
+                            aria-hidden='true'
+                            className='absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-slate-900 bg-purple-400 shadow-[0_0_8px_#a78bfa]'
+                          />
+                        )}
+                      </div>
+
+                      {/* Text info pushed to the right and squeezed */}
+                      <div className='flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden'>
+                        <span
+                          title={commit.message}
+                          className='truncate whitespace-nowrap text-[0.78rem] font-semibold leading-tight text-slate-100'
+                        >
+                          {commit.message || t('timeline.untitled')}
+                        </span>
+                        <div className='flex items-center gap-1.5 truncate whitespace-nowrap text-[0.66rem] text-slate-400'>
+                          <code className='font-mono font-bold text-purple-300'>{commit.shortSha}</code>
+                          <span>·</span>
+                          <span className='truncate'>{commit.authorName}</span>
+                          <span>·</span>
+                          <span className='flex-shrink-0'>{formatDate(commit.date, locale)}</span>
+                        </div>
                       </div>
                     </button>
                   </li>

@@ -488,7 +488,7 @@ export default function Tree({
       if (syntheticGroups.has(id) || cfg.kind === 'group') continue;
       if (cfg.kind === 'file' || cfg.kind === 'config' || cfg.kind === 'dep' || cfg.kind === 'devDep') {
         initialAdded.push({ id, type: 'added' });
-        if (initialAdded.length >= 8) break;
+        if (initialAdded.length >= 64) break;
       }
     }
     if (initialAdded.length > 0) return initialAdded;
