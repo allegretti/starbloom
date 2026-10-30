@@ -39,8 +39,20 @@ export function GlobalNav() {
   return (
     <nav
       aria-label={t('nav.aria')}
-      className='pointer-events-auto flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] p-1 shadow-[inset_0_1px_3px_rgba(0,0,0,0.25)] max-[520px]:gap-0.5 max-[520px]:p-0.5'
-    >
+      className={cn(
+        'pointer-events-auto',
+        'flex',
+        'items-center',
+        'gap-1',
+        'rounded-full',
+        'border',
+        'border-white/[0.08]',
+        'bg-white/[0.04]',
+        'p-1',
+        'shadow-[inset_0_1px_3px_rgba(0,0,0,0.25)]',
+        'max-[520px]:gap-0.5',
+        'max-[520px]:p-0.5',
+      )}>
       {NAV_LINKS.map(({ path, labelKey, Icon }) => {
         const isActive = currentPath === path;
         return (
@@ -53,12 +65,20 @@ export function GlobalNav() {
                 isActive
                   ? 'bg-white/10 text-white shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)]'
                   : 'bg-transparent text-white/60 hover:bg-white/5 hover:text-white',
-              )}
-            >
+              )}>
               <Icon size={14} />
               <span>{t(labelKey)}</span>
               {isActive && (
-                <span className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-grove-accent shadow-[0_0_6px_var(--grove-accent)]' />
+                <span
+                  className={cn(
+                    'h-1.5',
+                    'w-1.5',
+                    'flex-shrink-0',
+                    'rounded-full',
+                    'bg-grove-accent',
+                    'shadow-[0_0_6px_var(--grove-accent)]',
+                  )}
+                />
               )}
             </a>
           </Link>
@@ -116,38 +136,115 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
       role='banner'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='pointer-events-none fixed left-0 right-0 top-0 z-[100] flex h-[50px] items-center justify-between gap-4 border-b border-white/[0.08] bg-[var(--grove-bg,rgba(10,14,23,0.82))] px-5 shadow-[0_4px_24px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'
-    >
-      <div className='pointer-events-auto flex flex-shrink-0 items-center gap-3'>
-        <span
-          title={t('header.version')}
-          className='hidden rounded-full border border-grove-accent/25 bg-grove-accent/10 px-2 py-0.5 font-mono text-[11px] font-medium tracking-wide text-grove-accent min-[681px]:inline-block'
-        >
-          v0.2.29
-        </span>
+      className={cn(
+        'pointer-events-none',
+        'fixed',
+        'left-0',
+        'right-0',
+        'top-0',
+        'z-[100]',
+        'flex',
+        'h-[50px]',
+        'items-center',
+        'justify-between',
+        'gap-4',
+        'border-b',
+        'border-white/[0.08]',
+        'bg-[var(--grove-bg,rgba(10,14,23,0.82))]',
+        'px-5',
+        'shadow-[0_4px_24px_rgba(0,0,0,0.35)]',
+        '[backdrop-filter:blur(var(--grove-glass-blur,14px))]',
+        '[-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]',
+      )}>
+      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-3')}>
         <Link href='/' passHref legacyBehavior>
           <a
             aria-label={t('header.home')}
-            className='inline-flex items-center gap-2 rounded-md text-neutral-50 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-4'
-          >
-            <NodeGroveLogo size={22} />
-            <span className='hidden bg-gradient-to-br from-white to-slate-300 bg-clip-text font-mono text-[14.7px] font-semibold tracking-tight text-transparent min-[421px]:inline-block'>
-              node grove
+            className={cn(
+              'inline-flex',
+              'items-center',
+              'gap-2',
+              'rounded-md',
+              'text-neutral-50',
+              'no-underline',
+              'focus-visible:outline',
+              'focus-visible:outline-2',
+              'focus-visible:outline-grove-accent',
+              'focus-visible:outline-offset-4',
+            )}>
+            <NodeGroveLogo size={32} />
+            <span
+              className={cn(
+                'hidden',
+                'bg-gradient-to-br',
+                'from-white',
+                'to-slate-300',
+                'bg-clip-text',
+                'font-mono',
+                'text-[14.7px]',
+                'font-semibold',
+                'tracking-tight',
+                'text-transparent',
+                'min-[421px]:inline-block',
+              )}>
+              <span className='text-slate-400'>Node</span>Grove
             </span>
           </a>
         </Link>
+        <span
+          title={t('header.version')}
+          className={cn(
+            'hidden',
+            'rounded-full',
+            'border',
+            'border-grove-accent/25',
+            'bg-grove-accent/10',
+            'px-2',
+            'py-0.5',
+            'font-mono',
+            'text-[11px]',
+            'font-medium',
+            'tracking-wide',
+            'text-grove-accent',
+            'min-[681px]:inline-block',
+          )}>
+          v0.2.29
+        </span>
       </div>
 
-      <div className='pointer-events-auto flex max-w-[560px] flex-1 items-center justify-center'>
+      <div className={cn('pointer-events-auto', 'flex', 'max-w-[560px]', 'flex-1', 'items-center', 'justify-center')}>
         <button
           type='button'
           onClick={() => emit('grove:openspotlight')}
           title={t('header.searchTitle')}
           aria-label={t('header.searchAria')}
           data-testid='header-search-button'
-          className='flex w-full max-w-[480px] items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-[13px] font-medium text-slate-300 transition-all duration-200 hover:border-grove-accent/35 hover:bg-grove-accent/10 hover:text-white max-sm:max-w-[220px] [&:hover_kbd]:border-grove-accent/35 [&:hover_kbd]:text-grove-accent'
-        >
-          <div className='flex min-w-0 items-center gap-2'>
+          className={cn(
+            'flex',
+            'w-full',
+            'max-w-[480px]',
+            'items-center',
+            'justify-between',
+            'gap-2.5',
+            'rounded-xl',
+            'border',
+            'border-white/10',
+            'bg-white/5',
+            'px-3.5',
+            'py-1.5',
+            'text-[13px]',
+            'font-medium',
+            'text-slate-300',
+            'transition-all',
+            'duration-200',
+            'hover:border-grove-accent/35',
+            'hover:bg-grove-accent/10',
+            'hover:text-white',
+            'max-sm:max-w-[220px]',
+            '[&:hover_kbd]:border-grove-accent/35',
+            '[&:hover_kbd]:text-grove-accent',
+          )}>
+          <div className={cn('flex', 'min-w-0', 'items-center', 'gap-2')}>
             <svg
               width='14'
               height='14'
@@ -158,20 +255,33 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               strokeLinecap='round'
               strokeLinejoin='round'
               aria-hidden='true'
-              className='flex-shrink-0 text-grove-accent'
-            >
+              className={cn('flex-shrink-0', 'text-grove-accent')}>
               <circle cx='11' cy='11' r='8' />
               <line x1='21' y1='21' x2='16.65' y2='16.65' />
             </svg>
-            <span className='truncate whitespace-nowrap max-sm:hidden'>{t('header.searchPlaceholder')}</span>
+            <span className={cn('truncate', 'whitespace-nowrap', 'max-sm:hidden')}>
+              {t('header.searchPlaceholder')}
+            </span>
           </div>
-          <kbd className='flex-shrink-0 rounded-[5px] border border-white/15 bg-white/[0.08] px-1.5 py-0.5 font-mono text-[11px] text-slate-400'>
+          <kbd
+            className={cn(
+              'flex-shrink-0',
+              'rounded-[5px]',
+              'border',
+              'border-white/15',
+              'bg-white/[0.08]',
+              'px-1.5',
+              'py-0.5',
+              'font-mono',
+              'text-[11px]',
+              'text-slate-400',
+            )}>
             ⌘K
           </kbd>
         </button>
       </div>
 
-      <div className='pointer-events-auto flex flex-shrink-0 items-center gap-3'>
+      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-3')}>
         <LanguageSelector />
         <GitMenu {...gitProps} />
       </div>
