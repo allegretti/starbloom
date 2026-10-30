@@ -473,7 +473,7 @@ describe('StatusBar', () => {
 
     const tmBtn = screen.getByTestId('time-machine-button');
     expect(tmBtn).toBeDefined();
-    expect(tmBtn.textContent).toContain('History');
+    expect(tmBtn.textContent).toContain('Timeline');
 
     // Click button
     act(() => {
@@ -546,6 +546,8 @@ describe('StatusBar', () => {
     const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
     expect(screen.getByTestId('record-video-button')).toBeDefined();
     expect(screen.getByLabelText('Export 4K Screenshot')).toBeDefined();
+    expect(screen.getByTestId('timeline-history-toggle')).toBeDefined();
+    expect(screen.getByTestId('timeline-avatar-toggle')).toBeDefined();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
     expect(screen.queryByTestId('radar-minimap-button')).toBeNull();
     unmountTimeline();

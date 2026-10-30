@@ -6,7 +6,6 @@ import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
-import type { AuthorInfo } from '@/components/canvas/UserParticles';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail } from '@/components/dom/TimeMachine';
 
 interface DiffResultDetail {
@@ -42,7 +41,6 @@ export function HomeTree() {
   const currentFrameRef = useRef<{ sha: string; scan: Record<string, TechConfig> } | null>(null);
   const [timeMachineData, setTimeMachineData] = useState<Record<string, TechConfig> | null>(null);
   const [timeMachineDiff, setTimeMachineDiff] = useState<TreeDiff | null>(null);
-  const [timeMachineAuthor, setTimeMachineAuthor] = useState<AuthorInfo | null>(null);
   const [previewDiff, setPreviewDiff] = useState<TreeDiff | null>(null);
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -96,7 +94,6 @@ export function HomeTree() {
       currentFrameRef.current = null;
       setTimeMachineData(null);
       setTimeMachineDiff(null);
-      setTimeMachineAuthor(null);
     }
   });
 
@@ -139,10 +136,6 @@ export function HomeTree() {
       if (!isTimeMachineActiveRef.current) {
         isTimeMachineActiveRef.current = true;
         presentDataRef.current = data;
-      }
-
-      if (detail.authorName) {
-        setTimeMachineAuthor({ name: detail.authorName, email: detail.authorEmail });
       }
 
       const applyCommitScan = (sha: string, scan: Record<string, TechConfig>) => {
@@ -195,7 +188,6 @@ export function HomeTree() {
       currentFrameRef.current = null;
       setTimeMachineData(null);
       setTimeMachineDiff(null);
-      setTimeMachineAuthor(null);
 
       if (presentDataRef.current) {
         setData(presentDataRef.current);

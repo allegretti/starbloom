@@ -47,7 +47,6 @@ const upVector = new THREE.Vector3(0, 1, 0);
 
 // Gource tuning parameters adapted to Node Grove scale
 const GOURCE_ACTION_DIST = 5.5; // Sweet spot distance where author stops repelling
-const GOURCE_BEAM_DIST = 9.0; // Max comfortable distance; author attracts towards file beyond this
 const GOURCE_PERSONAL_SPACE = 3.2; // Repulsion between authors
 const GOURCE_MIN_TREE_RADIUS = 12.0; // Minimum distance from tree origin to prevent wandering inside graph
 const GOURCE_MAX_INFLUENCE = 4; // Number of files influencing author flight simultaneously

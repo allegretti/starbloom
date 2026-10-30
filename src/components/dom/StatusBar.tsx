@@ -230,7 +230,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stopRecording, updateSetting, triggerScreenshot]);
+  }, [stopRecording, updateSetting, triggerScreenshot, isTimeline]);
 
   return (
     <footer
