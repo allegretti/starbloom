@@ -33,31 +33,34 @@ describe('GitToolbar and GitMenu', () => {
   it('renders GitMenu user chip button and opens unified popover on click', () => {
     render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
 
-    // Renders user handle in chip button
-    expect(screen.getByText('allegretti')).toBeDefined();
+    // Renders user handle in tooltip
+    const userButton = screen.getByRole('button', { name: /user menu for @allegretti/i });
+    expect(userButton.getAttribute('title')).toBe('@allegretti');
+    expect(userButton.getAttribute('aria-expanded')).toBe('false');
 
     // Popover is closed initially
     expect(screen.queryByLabelText('Branch')).toBeNull();
     expect(screen.queryByLabelText('Diff')).toBeNull();
     expect(screen.queryByRole('menu')).toBeNull();
 
-    const userButton = screen.getByRole('button', { name: /user menu for @allegretti/i });
-    expect(userButton.getAttribute('aria-expanded')).toBe('false');
-
     // Click to open
     fireEvent.click(userButton);
     expect(userButton.getAttribute('aria-expanded')).toBe('true');
 
+    // First section: GITHUB USER with inline user details
+    expect(screen.getByText('GITHUB USER')).toBeDefined();
+    expect(screen.getByText('Daniel Allegretti')).toBeDefined();
+    expect(screen.getByText('@allegretti')).toBeDefined();
+
+    const profileLink = screen.getByRole('link', { name: /daniel allegretti/i });
+    expect(profileLink.getAttribute('href')).toBe('https://github.com/allegretti');
+
     const menu = screen.getByRole('menu');
     expect(menu).toBeDefined();
 
-    // First item: link to repository
+    // Repository link at bottom of dropdown
     const repoItem = screen.getByRole('menuitem', { name: /repository/i });
     expect(repoItem.getAttribute('href')).toBe('https://github.com/allegretti/node-grove');
-
-    // Second item: link to user profile
-    const profileItem = screen.getByRole('menuitem', { name: /github profile/i });
-    expect(profileItem.getAttribute('href')).toBe('https://github.com/allegretti');
 
     // Clicking an item closes menu
     fireEvent.click(repoItem);

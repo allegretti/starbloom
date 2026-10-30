@@ -108,11 +108,11 @@ export function GitMenu({
         aria-haspopup='menu'
         aria-expanded={menuOpen}
         aria-label={username ? t('git.userMenu', { username }) : t('git.repoMenu')}
-        title={username ? t('git.userTitle', { username }) : t('git.repoTitle')}
-        className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-[0.45rem] rounded-full border border-white/[0.08] bg-white/[0.04] p-[3px_8px_3px_4px] font-mono text-[12.5px] font-medium text-neutral-100 transition-all duration-150 hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2'
+        title={username ? `@${username}` : (status?.user?.name ?? displayLabel)}
+        className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] p-[3px_8px_3px_5px] font-mono text-[12.5px] font-medium text-neutral-100 transition-all duration-150 hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2'
       >
         <span className='inline-flex items-center text-slate-300'>
-          <GithubIcon size={14} />
+          <GithubIcon size={20} />
         </span>
         {avatarUrl && !avatarError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -120,17 +120,16 @@ export function GitMenu({
             src={avatarUrl}
             alt={username ?? t('git.userAlt')}
             onError={() => setAvatarError(true)}
-            className='h-5 w-5 flex-shrink-0 rounded-full border border-white/20 bg-zinc-800 object-cover'
+            className='h-6 w-6 flex-shrink-0 rounded-full border border-white/20 bg-zinc-800 object-cover'
           />
         ) : (
-          <span className='inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-emerald-400/15 text-[11px] font-semibold text-emerald-400'>
+          <span className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-emerald-400/15 text-[11px] font-semibold text-emerald-400'>
             {(username ?? displayLabel)[0]?.toUpperCase() ?? 'G'}
           </span>
         )}
-        <span>{displayLabel}</span>
         <span
           className={cn(
-            'ml-px inline-flex items-center text-white/40 transition-all duration-200 group-hover:text-white/85',
+            'ml-0.5 inline-flex items-center text-white/40 transition-all duration-200 group-hover:text-white/85',
             menuOpen ? 'rotate-180' : 'rotate-0',
           )}
         >
@@ -144,6 +143,35 @@ export function GitMenu({
           aria-label={t('git.controlsAria')}
           className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[380px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(56,189,248,0.08)] backdrop-blur-[20px]'
         >
+          {/* 1. GITHUB USER */}
+          <div className='flex w-full flex-col gap-1.5'>
+            <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
+              GITHUB USER
+            </span>
+            <a
+              href={username ? `https://github.com/${username}` : '#'}
+              target='_blank'
+              rel='noopener noreferrer'
+              role='link'
+              onClick={() => setMenuOpen(false)}
+              title={t('git.openProfile', { username: username ?? '' })}
+              className='group flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90 no-underline transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+            >
+              <span className='text-[13px] font-medium text-slate-100 group-hover:text-white'>
+                {status?.user?.name || username || 'GitHub User'}
+              </span>
+              {username && (
+                <span className='font-mono text-[12px] text-white/50 group-hover:text-white/70'>
+                  @{username}
+                </span>
+              )}
+              <span className='ml-auto text-slate-400 opacity-75 group-hover:opacity-100 group-hover:text-white'>
+                <ExternalLinkIcon size={13} />
+              </span>
+            </a>
+          </div>
+
+          {/* 2. BRANCH DE TRABALHO */}
           <div className='flex w-full flex-col gap-1.5'>
             <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
               {t('git.workingBranch')}
@@ -153,15 +181,7 @@ export function GitMenu({
             </div>
           </div>
 
-          <div className='flex w-full flex-col gap-1.5'>
-            <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
-              {t('git.visualDiff')}
-            </span>
-            <div className='box-border flex w-full items-center [&>*]:w-full'>
-              <DiffSelector branches={branches} />
-            </div>
-          </div>
-
+          {/* 3. UPSTREAM REMOTO */}
           <div className='flex w-full flex-col gap-1.5'>
             <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
               {t('git.remoteUpstream')}
@@ -171,57 +191,45 @@ export function GitMenu({
             </div>
           </div>
 
-          {(repoUrl || username) && (
+          {/* 4. DIFF VISUAL DO GIT */}
+          <div className='flex w-full flex-col gap-1.5'>
+            <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
+              {t('git.visualDiff')}
+            </span>
+            <div className='box-border flex w-full items-center [&>*]:w-full'>
+              <DiffSelector branches={branches} />
+            </div>
+          </div>
+
+          {/* 5. REPOSITÓRIO */}
+          {repoUrl && (
             <>
               <div className='my-0.5 h-px bg-white/[0.08]' />
               <div
                 role='menu'
                 aria-label={t('git.linksAria')}
-                className='box-border flex w-full flex-col gap-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-1'
+                className='box-border flex w-full flex-col rounded-lg border border-white/[0.06] bg-white/[0.02] p-1'
               >
-                {repoUrl && (
-                  <a
-                    href={repoUrl}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    role='menuitem'
-                    onClick={() => setMenuOpen(false)}
-                    title={t('git.openRepo', { label: repoLabel ?? '' })}
-                    className='group flex items-center justify-between gap-2.5 rounded-md p-2 font-mono text-[12.5px] text-white/90 no-underline transition-all hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:-outline-offset-1'
-                  >
-                    <div className='flex items-center gap-2 overflow-hidden [&>svg]:flex-shrink-0 [&>svg]:text-sky-400 [&>svg]:opacity-75 group-hover:[&>svg]:opacity-100'>
-                      <RepoBookIcon size={14} />
-                      <div className='flex flex-col gap-px overflow-hidden truncate whitespace-nowrap'>
-                        <span className='text-[12.5px] font-medium text-slate-100'>{t('git.repository')}</span>
-                        {repoLabel && (
-                          <span className='truncate whitespace-nowrap text-[11px] text-white/45'>{repoLabel}</span>
-                        )}
-                      </div>
+                <a
+                  href={repoUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  role='menuitem'
+                  onClick={() => setMenuOpen(false)}
+                  title={t('git.openRepo', { label: repoLabel ?? '' })}
+                  className='group flex items-center justify-between gap-2.5 rounded-md p-2 font-mono text-[12.5px] text-white/90 no-underline transition-all hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:-outline-offset-1'
+                >
+                  <div className='flex items-center gap-2 overflow-hidden [&>svg]:flex-shrink-0 [&>svg]:text-sky-400 [&>svg]:opacity-75 group-hover:[&>svg]:opacity-100'>
+                    <RepoBookIcon size={14} />
+                    <div className='flex flex-col gap-px overflow-hidden truncate whitespace-nowrap'>
+                      <span className='text-[12.5px] font-medium text-slate-100'>{t('git.repository')}</span>
+                      {repoLabel && (
+                        <span className='truncate whitespace-nowrap text-[11px] text-white/45'>{repoLabel}</span>
+                      )}
                     </div>
-                    <ExternalLinkIcon size={12} />
-                  </a>
-                )}
-
-                {username && (
-                  <a
-                    href={`https://github.com/${username}`}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    role='menuitem'
-                    onClick={() => setMenuOpen(false)}
-                    title={t('git.openProfile', { username })}
-                    className='group flex items-center justify-between gap-2.5 rounded-md p-2 font-mono text-[12.5px] text-white/90 no-underline transition-all hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:-outline-offset-1'
-                  >
-                    <div className='flex items-center gap-2 overflow-hidden [&>svg]:flex-shrink-0 [&>svg]:text-sky-400 [&>svg]:opacity-75 group-hover:[&>svg]:opacity-100'>
-                      <UserIcon size={14} />
-                      <div className='flex flex-col gap-px overflow-hidden truncate whitespace-nowrap'>
-                        <span className='text-[12.5px] font-medium text-slate-100'>{t('git.profile')}</span>
-                        <span className='truncate whitespace-nowrap text-[11px] text-white/45'>@{username}</span>
-                      </div>
-                    </div>
-                    <ExternalLinkIcon size={12} />
-                  </a>
-                )}
+                  </div>
+                  <ExternalLinkIcon size={12} />
+                </a>
               </div>
             </>
           )}
