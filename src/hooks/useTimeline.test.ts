@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { useTimeline, useTimelinePlayback } from './useTimeline';
+import { useTimeline, useTimelinePlayback, TIMELINE_SPEEDS } from './useTimeline';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 
 const mockCommits: TimelineCommit[] = [
@@ -84,6 +84,10 @@ describe('useTimeline', () => {
 });
 
 describe('useTimelinePlayback', () => {
+  it('supports high-speed playback options including 50x and 100x', () => {
+    expect(TIMELINE_SPEEDS).toContain(50);
+    expect(TIMELINE_SPEEDS).toContain(100);
+  });
   beforeEach(() => {
     vi.useFakeTimers();
   });
