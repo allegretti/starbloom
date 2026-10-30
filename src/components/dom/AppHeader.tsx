@@ -163,7 +163,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             className={cn(
               'inline-flex',
               'items-center',
-              'gap-2',
+              'gap-1',
               'rounded-md',
               'text-neutral-50',
               'no-underline',

@@ -15,10 +15,9 @@ export function NodeGroveLogo({ size = 22 }: { size?: number }) {
       focusable='false'>
       <g stroke='currentColor' strokeWidth='1.75' strokeLinecap='round'>
         <ellipse cx='16' cy='16' rx='12' ry='5.25' transform='rotate(-30 16 16)' color='#38f878' />
-        <ellipse cx='16' cy='16' rx='12' ry='5.25' transform='rotate(30 16 16)' color='#f8f238' />
+        <ellipse cx='16' cy='16' rx='12' ry='5.25' transform='rotate(30 16 16)' color='#38f878' />
       </g>
-      <circle cx='16' cy='16' r='3.5' fill='currentColor' color='#38bdf8' />
-      {/* <circle cx='26.4' cy='10' r='1.9' fill='#FF0000' /> */}
+      <circle cx='16' cy='16' r='3.5' fill='currentColor' color='#38f878' />
     </svg>
   );
 }
