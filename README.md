@@ -10,15 +10,17 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 npm install -g node-grove
 cd your-project
 node-grove
+```
 
 Then open the printed URL (auto-opened by default). Drag to rotate, scroll
 to zoom, Shift+drag to pan. Click any file or config atom to inspect its
 contents in the sidebar.
-```
+
+---
 
 ## CLI
 
-````
+```
 Usage: node-grove [dir] [options]
 
 Arguments:
@@ -30,21 +32,24 @@ Options:
   --json                print the raw scan as JSON and exit (no server)
   -V, --version         output the version number
   -h, --help            display help for command
-Aliases: ngrove, nodegrove (same binary).
 
-Examples
+Aliases: ngrove, nodegrove (same binary).
+```
+
+### Examples
 
 ```bash
 node-grove ./                   # visualize the current directory
 node-grove ./some-other-app     # visualize another project
 node-grove --port 4000          # pin the port
 node-grove --json > scan.json   # dump the raw scan data and exit
-````
+```
 
-The server scans the project on startup (package.json dependencies,
-devDependencies and scripts, plus the root file tree respecting
-`.gitignore`) and reuses the result. POST /api/rescan refreshes it.
-GET /api/scan returns the node data as JSON.
+The server scans the project on startup (`package.json` dependencies,
+devDependencies, scripts, and the root file tree respecting `.gitignore`)
+and reuses the result.
+
+---
 
 ## Programmatic API
 
@@ -52,32 +57,34 @@ GET /api/scan returns the node data as JSON.
 import { startGrove } from 'node-grove';
 
 const grove = await startGrove({ projectPath: '/path/to/project' });
-console.log(grove.url); // <http://127.0.0.1:3042>
+console.log(grove.url); // http://127.0.0.1:3042
 // await grove.rescan() re-reads the project (async)
 // grove.server is the http.Server (call .close() to stop)
 ```
 
-## What gets visualized
+---
 
-**Groups**: Root, package.json, Deps, Dev Deps, Scripts, Configs
-**Dependencies / devDependencies**: known packages (react, next, typescript,
-eslint, ...) get curated icons and colors; unknown ones get deterministic
-hash-based colors
-**npm scripts**: one atom per script entry
-**Root tree**: top-level folders (one level of children) and loose files,
-respecting .gitignore
-**Config files**: tsconfig, eslint, prettier, next, jest, ... with a gear badge
+## What Gets Visualized
 
-> Folders and groups are always open — clicking them never collapses or hides
-> their children.
+- **Groups**: Root, `package.json`, Deps, Dev Deps, Scripts, Configs.
+- **Dependencies / devDependencies**: Known packages get curated icons and colors; unknown packages get deterministic hash-based colors.
+- **npm scripts**: One atom per script entry, executable directly from the Inspector.
+- **Root tree**: Top-level folders and loose files respecting `.gitignore`.
+- **Config files**: `tsconfig`, `eslint`, `prettier`, `next`, `jest`, etc., with badge icons.
+
+> Folders and groups are always open — clicking them never collapses or hides their children.
+
+---
 
 ## Tech Stack
 
 - **UI**: Next.js 13 (Pages Router) + TypeScript (strict)
 - **3D**: React Three Fiber + Drei, Three.js
-- **Styling**: Styled Components
+- **Styling**: Tailwind CSS v3, Radix primitives, clsx, tailwind-merge
 - **Server**: Express
 - **CLI**: Commander + open
+
+---
 
 ## Development
 
@@ -92,40 +99,38 @@ yarn export         # static UI export into out/ (used by the CLI)
 ANALYZE=true next build
 ```
 
-Architecture notes:
+### Architecture Highlights
 
-Pages export DOM content (default) and 3D content (Page.canvas); the
-Canvas in Scene.tsx persists across route changes
-Tree.tsx is a generic consumer of Record<nodeId, TechConfig> data; the
-home page fetches it from /api/scan
-scripts/scanProject.mjs is the scanner library, also used by the CLI
-server; EXPORT=true builds exclude API routes via pageExtensions and set
-output: 'export', so next build writes the static out/ bundle
-Publishing runs prepack → yarn export, so the npm tarball always ships a
-fresh UI bundle; runtime dependencies stay minimal (express, commander,
-open, simple-git)
-I18n
-Supported locales: en (default), jp. Disabled when EXPORT=true.
+- **Page + Canvas Split**: Pages export DOM content (default export) and 3D content (`Page.canvas`); the `<Scene>` in `_app.tsx` persists across route transitions.
+- **Data Contract**: `Tree.tsx` consumes a domain-agnostic `Record<nodeId, TechConfig>` graph.
+- **Static Export**: `EXPORT=true` compiles the UI into `out/`, which the CLI Express server serves statically without runtime dependencies on Next.js.
+- **Internationalization**: Client-side i18n (`src/i18n/`) supporting `en` (default), `pt`, `de`, `it`, and `es`.
+
+---
 
 ## Open Source & Community
 
-Node Grove is being prepared for open-source public release. We welcome community involvement, icon contributions, and architectural discussions.
+Node Grove is being prepared for its public open-source release (`v0.3.0`). We welcome community involvement, icon contributions, and architectural discussions.
 
-- See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for our public release checklist, security audit standards, and npm publication roadmap.
+- See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for public release checklist, security audit standards, and publication roadmap.
 - See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for how to set up the local environment and submit pull requests.
+- See [CHANGELOG.md](CHANGELOG.md) for recent release notes and architectural history.
 
-## Documentation
+---
+
+## Documentation Map
 
 - [docs/QUICKSTART.md](docs/QUICKSTART.md) — install and run in under a minute
 - [docs/KEYBOARD.md](docs/KEYBOARD.md) — complete keyboard & mouse shortcuts
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — development setup, workflow, debugging, and verification
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, data flow, rendering pipeline
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, workflow, debugging, verification
-- [docs/ONBOARDING.md](docs/ONBOARDING.md) — first run, where to start
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — how to contribute
-- [docs/ROADMAP.md](docs/ROADMAP.md) — planned work and known debt
-- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — roadmap, security checklist, and guidelines for the public open-source release
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — contribution guidelines and PR checklist
+- [docs/ROADMAP.md](docs/ROADMAP.md) — planned milestones to v0.3.0
+- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — release checklist and security standards
 
-Rules for AI agents live in [AGENTS.md](AGENTS.md).
+Rules for AI coding assistants live in [AGENTS.md](AGENTS.md).
+
+---
 
 ## License
 
