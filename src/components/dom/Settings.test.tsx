@@ -12,13 +12,19 @@ vi.mock('@/components/canvas/physicsControl', async () => {
   return {
     ...actual,
     unfreezePhysics: vi.fn(),
+    pulsePhysics: vi.fn(),
+    replaySprout: vi.fn(),
   };
 });
 
-describe('SettingsPage', () => {
+describe('SettingsPage (Grove Studio)', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, json: () => Promise.resolve({}) })),
+    );
   });
 
   const renderWithProvider = () => {
@@ -29,46 +35,53 @@ describe('SettingsPage', () => {
     );
   };
 
-  it('renders settings page shell with title and sync status', () => {
+  it('renders settings studio shell with title, sync status, shortcut hint, and quick profiles bar', () => {
     renderWithProvider();
     expect(screen.getByText('Engine & Workspace Settings')).toBeTruthy();
     expect(screen.getByText('Synced with 3D Canvas')).toBeTruthy();
-    expect(screen.getByText('Theme & Celestial Cosmos')).toBeTruthy();
+    expect(screen.getByText('Shortcut: ⌘,')).toBeTruthy();
+    expect(screen.getByText('Appearance, Glass & Cosmos')).toBeTruthy();
+    expect(screen.getByText('Default Balanced')).toBeTruthy();
+    expect(screen.getByText('Gource Heritage')).toBeTruthy();
   });
 
-  it('navigates between subpages via tabs', () => {
+  it('navigates between the 5 cohesive studio domains and triggers automatic Node Zoom on Atoms tab', () => {
+    const selectNodeSpy = vi.fn();
+    window.addEventListener('grove:selectnode', selectNodeSpy);
+
     renderWithProvider();
 
-    // Click Camera tab
-    fireEvent.click(screen.getByText('Camera & View'));
+    // 1. Camera & View
+    fireEvent.click(screen.getByRole('tab', { name: /Camera & View/i }));
     expect(screen.getByText('Camera & View Projection')).toBeTruthy();
 
-    // Click Icons tab
-    fireEvent.click(screen.getByText('3D Icons & Atoms'));
-    expect(screen.getByText('3D Tech Icons & Atom Geometry')).toBeTruthy();
+    // 2. Atoms, Icons & Labels -> automatically triggers Node Zoom
+    fireEvent.click(screen.getByRole('tab', { name: /Atoms, Icons & Labels/i }));
+    expect(screen.getByText('Atoms, 3D Icons & Labels')).toBeTruthy();
+    expect(screen.getByText(/Zoomed on Node/i)).toBeTruthy();
+    expect(selectNodeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { nodeId: 'package.json' },
+      }),
+    );
 
-    // Click Labels tab
-    fireEvent.click(screen.getByText('Labels & Badges'));
-    expect(screen.getByText('Labels & Visual Badges')).toBeTruthy();
+    // 3. Structure & Physics -> restores overview (nodeId: null)
+    fireEvent.click(screen.getByRole('tab', { name: /Structure & Physics/i }));
+    expect(screen.getByText('Network Structure & Force Physics')).toBeTruthy();
+    expect(selectNodeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { nodeId: null },
+      }),
+    );
 
-    // Click Architecture & Mesh tab
-    fireEvent.click(screen.getByText('Architecture & Mesh'));
-    expect(screen.getByText('Architecture & Connection Mesh')).toBeTruthy();
+    // 4. Diff, FX & Backup
+    fireEvent.click(screen.getByRole('tab', { name: /Diff, FX & Backup/i }));
+    expect(screen.getByText('Diff Choreography, Particles & Backup')).toBeTruthy();
 
-    // Click Physics tab
-    fireEvent.click(screen.getByText('Physics Engine'));
-    expect(screen.getByText('Coulomb electrostatic force pushing unrelated nodes apart')).toBeTruthy();
-
-    // Click Timing tab
-    fireEvent.click(screen.getByText('Diff & Animation'));
-    expect(screen.getByText('Diff & Replay Animation')).toBeTruthy();
-
-    // Click Presets tab
-    fireEvent.click(screen.getByText('Presets & Backup'));
-    expect(screen.getByText('Quick Presets & Configuration Backup')).toBeTruthy();
+    window.removeEventListener('grove:selectnode', selectNodeSpy);
   });
 
-  it('updates slider controls and triggers settings changes', () => {
+  it('updates slider controls, shows modified indicator, and supports single-item reset (↺)', () => {
     renderWithProvider();
 
     const starSlider = screen.getByLabelText('Star count') as HTMLInputElement;
@@ -76,45 +89,73 @@ describe('SettingsPage', () => {
 
     expect(starSlider.value).toBe('2200');
     expect(screen.getByText('2200★')).toBeTruthy();
+    expect(screen.getByText(/Custom • 1 modified/)).toBeTruthy();
+
+    // Reset single item without resetting everything else
+    const resetStarBtn = screen.getByLabelText(/Reset to default: Cosmic Star Field Density/i);
+    fireEvent.click(resetStarBtn);
+    expect(starSlider.value).toBe('1000');
   });
 
-  it('updates toggle switches in Architecture & Mesh tab', () => {
+  it('filters settings across all domains in real time via search input', () => {
     renderWithProvider();
-    fireEvent.click(screen.getByText('Architecture & Mesh'));
+
+    const searchInput = screen.getByLabelText(/Filter settings/i);
+    fireEvent.change(searchInput, { target: { value: 'fov' } });
+
+    // Camera FOV from Camera domain appears directly without switching tabs
+    expect(screen.getByText('Camera Field of View (FOV)')).toBeTruthy();
+
+    // Clear search
+    fireEvent.click(screen.getByLabelText('Clear search'));
+    expect(screen.getByText('Appearance, Glass & Cosmos')).toBeTruthy();
+  });
+
+  it('updates connection toggles and shows contextual parent-child state for mesh glow', () => {
+    renderWithProvider();
+    fireEvent.click(screen.getByRole('tab', { name: /Structure & Physics/i }));
 
     const linesToggle = screen.getByLabelText('Show connection lines');
     expect(linesToggle.getAttribute('aria-checked')).toBe('true');
-
     fireEvent.click(linesToggle);
     expect(linesToggle.getAttribute('aria-checked')).toBe('false');
+
+    const meshToggle = screen.getByLabelText('Show architecture mesh');
+    fireEvent.click(meshToggle);
+    expect(screen.getByText('Enable Architecture Mesh above to adjust hologram glow.')).toBeTruthy();
   });
 
-  it('applies presets from the Presets tab', () => {
+  it('applies presets from the top quick profile bar and pulses physics', () => {
     renderWithProvider();
-    fireEvent.click(screen.getByText('Presets & Backup'));
 
-    expect(screen.getByText('Gource Heritage')).toBeTruthy();
-
-    const applyButtons = screen.getAllByText('Apply Profile');
-    expect(applyButtons.length).toBeGreaterThanOrEqual(1);
-
-    fireEvent.click(applyButtons[1]!); // Performance preset
-    expect(physicsControl.unfreezePhysics).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Performance 60fps'));
+    expect(physicsControl.pulsePhysics).toHaveBeenCalled();
   });
 
-  it('wakes physics when clicking the Wake Physics button', () => {
+  it('wakes physics with kinetic pulse and replays bloom from Structure & Physics tab', () => {
     renderWithProvider();
-    fireEvent.click(screen.getByText('Physics Engine'));
+    fireEvent.click(screen.getByRole('tab', { name: /Structure & Physics/i }));
 
-    const wakeButton = screen.getByText('Wake Physics Now ⚡');
-    fireEvent.click(wakeButton);
+    fireEvent.click(screen.getByText('Wake Physics Now ⚡'));
+    expect(physicsControl.pulsePhysics).toHaveBeenCalled();
 
-    expect(physicsControl.unfreezePhysics).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Test Bloom 🌱'));
+    expect(physicsControl.replaySprout).toHaveBeenCalled();
   });
 
-  it('handles JSON import validation', () => {
+  it('triggers live diff choreography simulation and handles JSON import validation', () => {
+    const previewDiffSpy = vi.fn();
+    window.addEventListener('grove:previewdiff', previewDiffSpy);
+
     renderWithProvider();
-    fireEvent.click(screen.getByText('Presets & Backup'));
+    fireEvent.click(screen.getByRole('tab', { name: /Diff, FX & Backup/i }));
+
+    fireEvent.click(screen.getByText('Simulate Diff ▶'));
+    expect(previewDiffSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({ active: true }),
+      }),
+    );
 
     const textarea = screen.getByPlaceholderText(/themePreset/);
     const applyJsonButton = screen.getByText('Apply Imported JSON');
@@ -130,19 +171,15 @@ describe('SettingsPage', () => {
       fireEvent.click(applyJsonButton);
     });
     expect(screen.getByText('Configuration applied successfully!')).toBeTruthy();
+
+    window.removeEventListener('grove:previewdiff', previewDiffSpy);
   });
 
-  it('renders live preview badge on the 3D canvas side', () => {
+  it('renders live preview badge and resizer handle', () => {
     renderWithProvider();
     expect(screen.getByText('Live 3D Preview (Interactive)')).toBeTruthy();
-    expect(screen.getByText(/Drag border to resize/)).toBeTruthy();
-  });
-
-  it('provides resizer handle and supports double-click reset', () => {
-    renderWithProvider();
     const resizer = screen.getByLabelText('Resize settings drawer width');
     expect(resizer).toBeTruthy();
-
     fireEvent.pointerDown(resizer, { clientX: 800 });
     fireEvent.doubleClick(resizer);
   });

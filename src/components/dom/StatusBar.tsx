@@ -233,8 +233,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         <button
           type='button'
           onClick={() => {
-            const nextMode =
-              settings.viewMode === '3d' ? '2d' : settings.viewMode === '2d' ? 'isometric' : '3d';
+            const nextMode = settings.viewMode === '3d' ? '2d' : settings.viewMode === '2d' ? 'isometric' : '3d';
             updateSetting('viewMode', nextMode);
           }}
           title={settings.viewMode === '2d' ? t('status.viewMode3dTitle') : t('status.viewMode2dTitle')}

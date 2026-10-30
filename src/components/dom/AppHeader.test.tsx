@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import AppHeader, { GlobalNav } from './AppHeader';
 
@@ -33,6 +33,23 @@ describe('AppHeader', () => {
     expect(openSpotlightSpy).toHaveBeenCalledTimes(1);
 
     window.removeEventListener('grove:openspotlight', openSpotlightSpy);
+  });
+
+  it('toggles /settings route on global Cmd+, / Ctrl+, shortcut', () => {
+    const pushSpy = vi.fn();
+    mockUseRouter.mockReturnValue({ pathname: '/timeline', push: pushSpy });
+
+    const { rerender } = render(<AppHeader />);
+
+    fireEvent.keyDown(window, { key: ',', metaKey: true });
+    expect(pushSpy).toHaveBeenCalledWith('/settings');
+
+    // Pressing Cmd+, while already on /settings returns to previous non-settings route (/timeline)
+    mockUseRouter.mockReturnValue({ pathname: '/settings', push: pushSpy });
+    rerender(<AppHeader />);
+
+    fireEvent.keyDown(window, { key: ',', ctrlKey: true });
+    expect(pushSpy).toHaveBeenCalledWith('/timeline');
   });
 });
 
