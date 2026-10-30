@@ -733,6 +733,8 @@ export const en = {
   // ---------------------------------------------------------------------------
   'pages.home.introBefore': 'Interactive 3D structural visualization of Node projects. Created by',
   'pages.home.introAfter': '. Original idea by Juan Bernabó.',
+  'pages.home.introInspired': 'Inspired by the amazing',
+  'pages.home.introAndCreator': 'and its extraordinary creator',
   'pages.notFound': '404 - Something went wrong',
   'pages.error': '500 - Something went wrong',
 };

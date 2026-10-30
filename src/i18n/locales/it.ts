@@ -688,6 +688,8 @@ export const it: Messages = {
 
   'pages.home.introBefore': 'Visualizzazione strutturale 3D interattiva di progetti Node. Creato da',
   'pages.home.introAfter': '. Idea originale di Juan Bernabó.',
+  'pages.home.introInspired': 'Ispirato dallo straordinario',
+  'pages.home.introAndCreator': 'e dal suo eccezionale creatore',
   'pages.notFound': '404 - Qualcosa è andato storto',
   'pages.error': '500 - Qualcosa è andato storto',
 };

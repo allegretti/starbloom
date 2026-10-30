@@ -45,10 +45,19 @@ export default function Page() {
     <div>
       <Instructions>
         {t('pages.home.introBefore')}{' '}
-        <a href='https://www.github.com/allegretti' target={'_blank'} rel='noreferrer'>
+        <a href='https://www.github.com/allegretti' target='_blank' rel='noreferrer'>
           Daniel Allegretti
         </a>
-        {t('pages.home.introAfter')}
+        {t('pages.home.introAfter')}{' '}
+        {t('pages.home.introInspired')}{' '}
+        <a href='https://github.com/acaudwell/Gource' target='_blank' rel='noreferrer'>
+          Gource
+        </a>{' '}
+        {t('pages.home.introAndCreator')}{' '}
+        <a href='https://github.com/acaudwell' target='_blank' rel='noreferrer'>
+          Andrew Caudwell
+        </a>
+        .
       </Instructions>
       {inspectorItem && (
         <InspectorSidebar

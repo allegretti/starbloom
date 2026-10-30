@@ -684,6 +684,8 @@ export const de: Messages = {
 
   'pages.home.introBefore': 'Interaktive 3D-Strukturvisualisierung von Node-Projekten. Erstellt von',
   'pages.home.introAfter': '. Ursprüngliche Idee von Juan Bernabó.',
+  'pages.home.introInspired': 'Inspiriert vom fantastischen',
+  'pages.home.introAndCreator': 'und seinem außergewöhnlichen Schöpfer',
   'pages.notFound': '404 - Etwas ist schiefgelaufen',
   'pages.error': '500 - Etwas ist schiefgelaufen',
 };
