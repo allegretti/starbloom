@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { TimelineCommit, TimelineFilter } from '@/lib/timelineTypes';
-import { getAuthorColor, getAuthorInitials } from '@/lib/authorColorMap';
+import { getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from '@/lib/authorColorMap';
 import TimelineFilters from './TimelineFilters';
 import { useTranslation } from '@/i18n/I18nContext';
 import { formatDate } from '@/lib/formatDate';
@@ -49,7 +49,9 @@ export function CommitList({
   return (
     <aside
       aria-label={t('timeline.commitHistory')}
-      className='fixed bottom-[50px] left-3 top-[62px] z-80 flex w-[304px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(13,17,28,0.85)] shadow-xl backdrop-blur-[16px] max-[860px]:bottom-[190px]'
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className='fixed bottom-[46px] left-3 top-[102px] z-[85] flex w-[304px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(13,17,28,0.88)] shadow-xl backdrop-blur-[16px] max-[860px]:bottom-[198px]'
     >
       <div className='p-2 pb-0'>
         <div
@@ -209,6 +211,8 @@ export function CommitList({
                 const isSelected = filter.author === author.name;
                 const color = getAuthorColor(author.name);
                 const initials = getAuthorInitials(author.name);
+                const sampleCommit = commits.find((c) => c.authorName === author.name);
+                const avatarUrl = getAuthorAvatarUrl(sampleCommit?.authorEmail, author.name);
                 const percent = totalCommits > 0 ? (author.count / totalCommits) * 100 : 0;
 
                 return (
@@ -231,13 +235,24 @@ export function CommitList({
                       )}
                     >
                       <div className='flex w-full items-center gap-2'>
-                        <span
-                          style={{ backgroundColor: color }}
-                          aria-hidden='true'
-                          className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[0.65rem] font-bold text-slate-950 shadow-[0_0_6px_rgba(0,0,0,0.3)]'
-                        >
-                          {initials}
-                        </span>
+                        {avatarUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={avatarUrl}
+                            alt=''
+                            aria-hidden='true'
+                            style={{ borderColor: color }}
+                            className='h-6 w-6 flex-shrink-0 rounded-full border bg-slate-900 object-cover shadow-[0_0_6px_rgba(0,0,0,0.3)]'
+                          />
+                        ) : (
+                          <span
+                            style={{ backgroundColor: color }}
+                            aria-hidden='true'
+                            className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[0.65rem] font-bold text-slate-950 shadow-[0_0_6px_rgba(0,0,0,0.3)]'
+                          >
+                            {initials}
+                          </span>
+                        )}
                         <div className='flex min-w-0 flex-1 flex-col gap-px'>
                           <span
                             title={author.name}
