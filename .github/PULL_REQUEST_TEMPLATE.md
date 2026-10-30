@@ -19,7 +19,7 @@ Fixes #(issue)
 
 ## Quality Checklist
 
-- [ ] My code strictly adheres to the project's [AGENTS.md](file:///Users/allegretti/Jobs/node-garden/AGENTS.md) and [docs/ARCHITECTURE.md](file:///Users/allegretti/Jobs/node-garden/docs/ARCHITECTURE.md).
+- [ ] My code strictly adheres to the project's [AGENTS.md](AGENTS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - [ ] I used **Yarn** (`yarn.lock`); no `package-lock.json` was created or committed.
 - [ ] `yarn tsc --noEmit` passes with 0 errors.
 - [ ] `yarn lint` passes with 0 warnings/errors.

@@ -1,54 +1,19 @@
-# GitHub Copilot Instructions for Node Grove
+# GitHub Copilot Instructions — Node Grove
 
-## Project Overview
+Node Grove renders a Node.js project as an interactive 3D "atomic" grove.
+Canonical agent rules and system architecture live in [AGENTS.md](../AGENTS.md).
 
-Node Grove - Interactive 3D visualization of Node.js package structures as atomic models.
+## Critical Guidelines
 
-## Key Technologies
+1. **Stack**: Next.js 13 (Pages Router), React 18, React Three Fiber (`@react-three/fiber@8.10.1`), Three.js (`three@0.149.0`), Tailwind CSS v3 + Radix primitives. Strictly use `yarn` (never `npm` or `package-lock.json`).
+2. **Page + Canvas Split**: Default page export must return DOM only. 3D elements belong strictly in `Page.canvas = () => <TreeComponent />`.
+3. **Zero-Allocation 60fps Render Loop**:
+   - NEVER call `setState` inside `useFrame`.
+   - NEVER instantiate vectors, quaternions, or matrices inside `useFrame` (reuse scratch objects via `useRef` or module scope).
+   - Gate per-frame work behind `useForceLayout().isFrozen()`.
+   - Never enable `shadows` on `<Canvas>`.
+4. **Atoms & Components**: The 3D atom component is `NodeAtom.tsx` (not `ReactLogo`). Drei JSX intrinsics (`<Text>`, `<Box>`, `<Billboard>`, `<Line>`, `<Sparkles>`) use `@ts-ignore` for missing JSX namespace types.
+5. **TypeScript Strictness**: `noPropertyAccessFromIndexSignature` (use bracket notation for index lookups) and `noUncheckedIndexedAccess` (handle possible `undefined`).
+6. **Backend Parity**: All API routes implemented in Next.js (`src/pages/api/git/*`) must be mirrored in the Express server (`server/index.mjs`). Never build git command strings manually; use `runGit(args)` from `server/git.mjs`.
 
-- Next.js 13 (Pages Router)
-- React Three Fiber + Drei
-- TypeScript (strict mode)
-- Styled Components
-
-## Critical Patterns
-
-### Page + Canvas Pattern
-
-Each page exports a `.canvas` static property for 3D content:
-
-```tsx
-export default function Page({ title }) {
-  return <DOM />;
-}
-Page.canvas = (props) => <Tree {...props} />;
-```
-
-### Scene Persistence
-
-`Scene.tsx` mounts once, persists across routes. Only `children` swap.
-
-### Atom Structure (ReactLogo)
-
-- Nucleus: central sphere (clickable)
-- 3 Torus rings: XY, YZ, XZ planes (scale [1, 0.4, 1])
-- Front/back text: Billboard components facing camera
-
-## TypeScript Conventions
-
-- Strict mode enabled
-- Import Three.js types from `@react-three/fiber`
-- Use `@ts-ignore` for Drei JSX intrinsics (Text, Box, Line, Sparkles, Billboard)
-
-## Pinned Dependencies
-
-- `@react-three/drei@9.56.5`
-- `three@0.149.0`
-- `three-mesh-bvh@0.5.22` (resolutions)
-
-## File Locations
-
-- `_app.tsx`: DOM + Canvas integration
-- `Scene.tsx`: Persistent 3D scene
-- `Tree.tsx`: Atom arrangement
-- `ReactLogo.tsx`: Atom component
+For detailed data contracts, events, and performance rules, consult [AGENTS.md](../AGENTS.md).
