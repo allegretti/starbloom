@@ -1,7 +1,8 @@
-import { useRef, useMemo } from 'react';
+import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
+import { useSettings } from '@/context/SettingsContext';
 
 const DEFAULT_FOLDER_COLOR = '#E3A857';
 
@@ -59,10 +60,21 @@ function getFolderMaterials(primaryColor?: string) {
   return cached;
 }
 
-export function FolderIcon({ theme, position = [0, 0, 0], scale = 1, onClick, hovered = false }: IconComponentProps) {
+export function FolderIcon({
+  theme,
+  position = [0, 0, 0],
+  scale = 1,
+  onClick,
+  hovered = false,
+  iconStyle = 'sandwich',
+}: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const sheetsGroupRef = useRef<THREE.Group>(null);
   const flapRef = useRef<THREE.Mesh>(null);
+  const { settings } = useSettings();
+  const hq = settings?.highQualityMaterials ?? true;
+  const isWireframe = iconStyle === 'wireframe';
+  const isFlat = iconStyle === 'flat';
 
   const isPointerOverRef = useRef(false);
   const hoverScaleRef = useRef(1);
@@ -71,6 +83,17 @@ export function FolderIcon({ theme, position = [0, 0, 0], scale = 1, onClick, ho
   const flapRotRef = useRef(-0.1);
 
   const materials = useMemo(() => getFolderMaterials(theme?.primary), [theme?.primary]);
+
+  useEffect(() => {
+    materials.bodyMaterial.wireframe = isWireframe;
+    materials.flapMaterial.wireframe = isWireframe;
+    materials.bodyMaterial.roughness = hq ? 0.45 : 0.85;
+    materials.bodyMaterial.metalness = hq ? 0.18 : 0.02;
+    materials.flapMaterial.roughness = hq ? 0.4 : 0.82;
+    materials.flapMaterial.metalness = hq ? 0.2 : 0.02;
+    materials.bodyMaterial.needsUpdate = true;
+    materials.flapMaterial.needsUpdate = true;
+  }, [materials, isWireframe, hq]);
 
   useFrame((_, delta) => {
     const isHovered = hovered || isPointerOverRef.current;
@@ -84,11 +107,13 @@ export function FolderIcon({ theme, position = [0, 0, 0], scale = 1, onClick, ho
     sheetsYRef.current = THREE.MathUtils.lerp(sheetsYRef.current, targetSheetsY, Math.min(delta * 10, 1));
 
     // Flap tilts forward slightly when hovered
-    const targetFlapRot = isHovered ? -0.2 : -0.1;
+    const targetFlapRot = isFlat ? 0 : isHovered ? -0.2 : -0.1;
     flapRotRef.current = THREE.MathUtils.lerp(flapRotRef.current, targetFlapRot, Math.min(delta * 8, 1));
 
     if (groupRef.current) {
-      groupRef.current.scale.setScalar(hoverScaleRef.current * scale);
+      const baseS = typeof scale === 'number' ? scale : 1;
+      const s = hoverScaleRef.current * baseS;
+      groupRef.current.scale.set(s, s, isFlat ? s * 0.15 : s);
     }
     if (sheetsGroupRef.current) {
       sheetsGroupRef.current.position.y = sheetsYRef.current;
