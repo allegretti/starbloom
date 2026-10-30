@@ -71,14 +71,15 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
   }, [router?.asPath]);
 
   useEffect(() => {
-    if (!router?.events) return;
+    const events = router?.events;
+    if (!events) return;
     const handleRouteChange = (url: string) => {
       recordNavigation(url);
     };
 
-    router.events.on('routeChangeStart', handleRouteChange);
+    events.on('routeChangeStart', handleRouteChange);
     return () => {
-      router.events.off('routeChangeStart', handleRouteChange);
+      events.off('routeChangeStart', handleRouteChange);
     };
   }, [router]);
 
