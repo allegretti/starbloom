@@ -35,6 +35,18 @@ describe('SpotlightSearch', () => {
     expect(screen.queryByTestId('spotlight-overlay')).toBeNull();
   });
 
+  it('closes when clicking the circular close button', () => {
+    render(<SpotlightSearch />);
+
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    expect(screen.getByTestId('spotlight-overlay')).toBeDefined();
+
+    const closeBtn = screen.getByTestId('spotlight-close-button');
+    expect(closeBtn).toBeDefined();
+    fireEvent.click(closeBtn);
+    expect(screen.queryByTestId('spotlight-overlay')).toBeNull();
+  });
+
   it('opens on grove:openspotlight custom event', () => {
     render(<SpotlightSearch />);
 

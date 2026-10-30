@@ -358,14 +358,41 @@ export function SpotlightSearch() {
             data-testid='spotlight-input'
             className='flex-1 border-none bg-transparent font-sans text-base font-medium text-white placeholder-slate-500 outline-none'
           />
-          <ShortcutBadge>ESC</ShortcutBadge>
+          <button
+            type='button'
+            onClick={() => setOpen(false)}
+            aria-label={t('spotlight.close')}
+            title={t('spotlight.close')}
+            data-testid='spotlight-close-button'
+            className='group flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400'
+          >
+            <svg
+              width='13'
+              height='13'
+              viewBox='0 0 24 24'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='2.2'
+              strokeLinecap='round'
+              strokeLinejoin='round'
+            >
+              <line x1='18' y1='6' x2='6' y2='18' />
+              <line x1='6' y1='6' x2='18' y2='18' />
+            </svg>
+          </button>
+        </div>
+
+        <div className='border-b border-white/[0.06] bg-white/[0.015] px-[18px] py-1.5'>
+          <p className='m-0 text-[0.74rem] text-slate-400 leading-normal'>
+            {t('spotlight.hint')}
+          </p>
         </div>
 
         <div
           role='tablist'
           aria-label={t('spotlight.tabsAria')}
           data-testid='spotlight-tabs'
-          className='flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.08] bg-black/[0.22] px-4 py-2 select-none [scrollbar-width:thin]'
+          className='flex flex-wrap items-center gap-1.5 border-b border-white/[0.08] bg-black/[0.22] px-4 py-2 select-none'
         >
           {SPOTLIGHT_LAYERS.map((layer) => {
             const isTabActive = effectiveLayer === layer.id;

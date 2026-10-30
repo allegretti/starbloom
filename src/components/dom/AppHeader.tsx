@@ -212,25 +212,26 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         </span>
       </div>
 
-      <div className={cn('pointer-events-auto', 'flex', 'max-w-[560px]', 'flex-1', 'items-center', 'justify-center')}>
+      <div className={cn('pointer-events-auto', 'flex', 'items-center', 'justify-center')}>
+        <GlobalNav />
+      </div>
+
+      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-2.5')}>
         <button
           type='button'
           onClick={() => emit('grove:openspotlight')}
-          title={t('header.searchTitle')}
-          aria-label={t('header.searchAria')}
+          title={t('header.searchPlaceholder')}
+          aria-label={t('header.searchPlaceholder')}
           data-testid='header-search-button'
           className={cn(
-            'flex',
-            'w-full',
-            'max-w-[480px]',
+            'inline-flex',
             'items-center',
-            'justify-between',
-            'gap-2.5',
+            'gap-2',
             'rounded-xl',
             'border',
             'border-white/10',
             'bg-white/5',
-            'px-3.5',
+            'px-2.5',
             'py-1.5',
             'text-[13px]',
             'font-medium',
@@ -240,29 +241,23 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'hover:border-grove-accent/35',
             'hover:bg-grove-accent/10',
             'hover:text-white',
-            'max-sm:max-w-[220px]',
             '[&:hover_kbd]:border-grove-accent/35',
             '[&:hover_kbd]:text-grove-accent',
           )}>
-          <div className={cn('flex', 'min-w-0', 'items-center', 'gap-2')}>
-            <svg
-              width='14'
-              height='14'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2.2'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              aria-hidden='true'
-              className={cn('flex-shrink-0', 'text-grove-accent')}>
-              <circle cx='11' cy='11' r='8' />
-              <line x1='21' y1='21' x2='16.65' y2='16.65' />
-            </svg>
-            <span className={cn('truncate', 'whitespace-nowrap', 'max-sm:hidden')}>
-              {t('header.searchPlaceholder')}
-            </span>
-          </div>
+          <svg
+            width='16'
+            height='16'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2.2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+            className={cn('flex-shrink-0', 'text-grove-accent')}>
+            <circle cx='11' cy='11' r='8' />
+            <line x1='21' y1='21' x2='16.65' y2='16.65' />
+          </svg>
           <kbd
             className={cn(
               'flex-shrink-0',
@@ -279,9 +274,6 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             ⌘K
           </kbd>
         </button>
-      </div>
-
-      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-3')}>
         <LanguageSelector />
         <GitMenu {...gitProps} />
       </div>
