@@ -3,8 +3,12 @@
 // any user orbit interaction wakes it back up.
 
 type UnfreezeFn = () => void;
+type PulseFn = (intensity?: number) => void;
+type SproutFn = () => void;
 
 const unfreezeFns = new Set<UnfreezeFn>();
+const pulseFns = new Set<PulseFn>();
+const sproutFns = new Set<SproutFn>();
 
 export function registerUnfreeze(fn: UnfreezeFn): () => void {
   unfreezeFns.add(fn);
@@ -15,6 +19,30 @@ export function registerUnfreeze(fn: UnfreezeFn): () => void {
 
 export function unfreezePhysics(): void {
   unfreezeFns.forEach((fn) => fn());
+}
+
+export function registerPulse(fn: PulseFn): () => void {
+  pulseFns.add(fn);
+  return () => {
+    pulseFns.delete(fn);
+  };
+}
+
+export function pulsePhysics(intensity = 0.85): void {
+  unfreezePhysics();
+  pulseFns.forEach((fn) => fn(intensity));
+}
+
+export function registerSprout(fn: SproutFn): () => void {
+  sproutFns.add(fn);
+  return () => {
+    sproutFns.delete(fn);
+  };
+}
+
+export function replaySprout(): void {
+  unfreezePhysics();
+  sproutFns.forEach((fn) => fn());
 }
 
 let programmaticCamera = false;

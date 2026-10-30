@@ -24,5 +24,14 @@ export default function Camera2D({ zoom = 20, position = [0, 0, 25] }: Camera2DP
     }
   }, [zoom]);
 
-  return <OrthographicCamera ref={cameraRef} makeDefault position={position} zoom={initialZoomRef.current} />;
+  return (
+    <OrthographicCamera
+      ref={cameraRef}
+      makeDefault
+      position={position}
+      zoom={initialZoomRef.current}
+      near={-250}
+      far={1000}
+    />
+  );
 }

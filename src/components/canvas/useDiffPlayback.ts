@@ -28,12 +28,14 @@ interface DiffPlaybackParams {
   addedIds: string[];
   removedIds: string[];
   collapsedIds?: string[];
+  staggerMs?: number;
+  transitionSeconds?: number;
 }
 
 const EMPTY_ARRAY: string[] = [];
 
 /**
- * Schedules the diff playback: one node at a time, with a fixed stagger.
+ * Schedules the diff playback: one node at a time, with a configurable stagger.
  *
  * Only step boundaries update React state (a handful of renders per diff);
  * the per-node animation itself lives in refs inside <NodeAtom>.
@@ -43,6 +45,8 @@ export function useDiffPlayback({
   addedIds,
   removedIds,
   collapsedIds = EMPTY_ARRAY,
+  staggerMs = DIFF_STAGGER_MS,
+  transitionSeconds = DIFF_TRANSITION_S,
 }: DiffPlaybackParams): DiffPlayback {
   const [entered, setEntered] = useState<string[]>([]);
   const [exiting, setExiting] = useState<string[]>([]);
@@ -84,8 +88,12 @@ export function useDiffPlayback({
     }
 
     const total = Math.max(added.length, removed.length, 1);
-    const stagger = Math.max(DIFF_MIN_STAGGER_MS, Math.min(DIFF_STAGGER_MS, Math.floor(DIFF_MAX_PLAYBACK_MS / total)));
-    const transitionMs = DIFF_TRANSITION_S * 1000;
+    const desiredStagger = Math.max(0, staggerMs);
+    const stagger =
+      desiredStagger === 0
+        ? 0
+        : Math.max(DIFF_MIN_STAGGER_MS, Math.min(desiredStagger, Math.floor(DIFF_MAX_PLAYBACK_MS / total)));
+    const transitionMs = Math.max(0.05, transitionSeconds) * 1000;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
     if (toCollapse.length > 0) {
@@ -115,7 +123,7 @@ export function useDiffPlayback({
     });
 
     return () => timers.forEach((timer) => clearTimeout(timer));
-  }, [active, addedKey, removedKey, collapsedKey]);
+  }, [active, addedKey, removedKey, collapsedKey, staggerMs, transitionSeconds]);
 
   return {
     entered,

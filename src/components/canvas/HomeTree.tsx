@@ -44,6 +44,8 @@ export function HomeTree() {
   const [timeMachineDiff, setTimeMachineDiff] = useState<TreeDiff | null>(null);
   const [timeMachineAuthor, setTimeMachineAuthor] = useState<AuthorInfo | null>(null);
   const [timeMachineTargetIds, setTimeMachineTargetIds] = useState<string[]>([]);
+  const [previewDiff, setPreviewDiff] = useState<TreeDiff | null>(null);
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (lastScan) {
@@ -248,7 +250,76 @@ export function HomeTree() {
 
   const isTimeMachine = Boolean(timeMachineData && isTimeMachineActiveRef.current);
   const activeData = isTimeMachine && timeMachineData ? timeMachineData : data;
-  const activeDiff = isTimeMachine ? timeMachineDiff : diff;
+  const activeDiff = isTimeMachine ? timeMachineDiff : (diff ?? previewDiff);
+
+  // Live non-destructive diff choreography simulation triggered from Grove Studio Settings
+  useGroveEvent<{ active?: boolean; staggerMs?: number; transitionSec?: number }>('grove:previewdiff', (detail) => {
+    if (previewTimerRef.current) {
+      clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+
+    if (detail?.active === false || !activeData) {
+      setPreviewDiff(null);
+      emit('grove:previewdiffstate', { active: false });
+      return;
+    }
+
+    const candidates = Object.entries(activeData).filter(
+      ([id, cfg]) => cfg.kind !== 'group' && id !== 'root' && id !== 'package.json',
+    );
+    if (candidates.length === 0) return;
+
+    const baseClone: Record<string, TechConfig> = { ...activeData };
+    // Simulate up to 3 added nodes (absent in base)
+    const addedCount = Math.min(3, candidates.length);
+    for (let i = 0; i < addedCount; i++) {
+      const id = candidates[i]![0];
+      delete baseClone[id];
+    }
+    // Simulate up to 2 modified nodes (different version/label in base)
+    for (let i = addedCount; i < Math.min(addedCount + 2, candidates.length); i++) {
+      const [id, cfg] = candidates[i]!;
+      baseClone[id] = {
+        ...cfg,
+        version: `${cfg.version || '1.0.0'}-prev`,
+        label: `${cfg.label} (prev)`,
+      };
+    }
+    // Simulate 2 removed ghost nodes (present only in base)
+    baseClone['__preview_legacy_pkg__'] = {
+      icon: null,
+      color: '#ef4444',
+      label: 'legacy-adapter',
+      kind: 'dep',
+      scale: 0.9,
+    };
+    baseClone['__preview_deprecated_cfg__'] = {
+      icon: 'configs',
+      color: '#ef4444',
+      label: '.legacyrc',
+      kind: 'config',
+      scale: 0.85,
+    };
+
+    setPreviewDiff({ baseRef: `preview-${Date.now()}`, base: baseClone });
+    emit('grove:previewdiffstate', { active: true });
+
+    const stagger = detail?.staggerMs ?? 300;
+    const transMs = (detail?.transitionSec ?? 0.45) * 1000;
+    const totalMs = Math.max(3200, Math.min(7500, 900 + stagger * 3 + transMs + 1800));
+    previewTimerRef.current = setTimeout(() => {
+      setPreviewDiff(null);
+      previewTimerRef.current = null;
+      emit('grove:previewdiffstate', { active: false });
+    }, totalMs);
+  });
+
+  useEffect(() => {
+    return () => {
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    };
+  }, []);
 
   const handleNodeClick = (id: string) => {
     const config = activeData?.[id];

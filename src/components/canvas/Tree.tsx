@@ -3,7 +3,7 @@ import { useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 're
 import { useFrame, useThree, GroupProps, ThreeEvent } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
-import { registerUnfreeze, setProgrammaticCamera } from './physicsControl';
+import { registerUnfreeze, registerPulse, registerSprout, setProgrammaticCamera } from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
@@ -509,6 +509,8 @@ export default function Tree({
     addedIds,
     removedIds,
     collapsedIds: unchangedIds,
+    staggerMs: settings.diffStaggerMs,
+    transitionSeconds: settings.diffTransitionDuration,
   });
 
   const addedSet = useMemo(() => new Set(addedIds), [addedIds]);
@@ -593,29 +595,59 @@ export default function Tree({
     return set;
   }, [revealedIds, renderNodes]);
 
-  const { positions, velocities, update, freeze, unfreeze, isFrozen } = useForceLayout(nodes, links, {
-    repulsionStrength: settings.repulsionStrength,
-    springStrength: settings.springStrength,
-    springRestLength: settings.springRestLength,
-    damping: settings.damping,
-    centerForce: settings.centerForce,
-    sproutStrength: settings.sproutStrength,
-    activeIds,
-  });
+  const { positions, velocities, update, freeze, unfreeze, isFrozen, pulse, triggerSprout } = useForceLayout(
+    nodes,
+    links,
+    {
+      repulsionStrength: settings.repulsionStrength,
+      springStrength: settings.springStrength,
+      springRestLength: settings.springRestLength,
+      damping: settings.damping,
+      centerForce: settings.centerForce,
+      sproutStrength: settings.sproutStrength,
+      activeIds,
+    },
+  );
 
-  // Register unfreeze so Scene's OrbitControls can wake physics on interaction
+  // Register unfreeze, pulse and sprout triggers so Scene / Settings can drive live physics feedback
   useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
+  useEffect(() => registerPulse(pulse), [pulse]);
 
   // Wake layout whenever a new progressive batch of child nodes sprouts
   useEffect(() => {
     unfreeze();
   }, [revealedCount, unfreeze]);
 
+  // Wake layout immediately if user disables autoFreeze while physics was settled
+  useEffect(() => {
+    if (settings.autoFreeze === false) {
+      pulse(0.35);
+    }
+  }, [settings.autoFreeze, pulse]);
+
   // Re-accommodate layout when entering or exiting diff mode, or when collapsed node count changes
   const prevDiffRef = useRef<TreeDiff | null>(diff);
   const lastCollapsedRef = useRef<string[]>([]);
   const sproutedIdsRef = useRef<Set<string>>(new Set());
   const [, setSproutCount] = useState(0);
+  const sproutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return registerSprout(() => {
+      triggerSprout();
+      const childIds = nodesArray.filter((n) => n.id !== 'root' && n.parentId).map((n) => n.id);
+      sproutedIdsRef.current = new Set(childIds);
+      setSproutCount((c: number) => c + 1);
+      if (sproutTimerRef.current) clearTimeout(sproutTimerRef.current);
+      sproutTimerRef.current = setTimeout(
+        () => {
+          sproutedIdsRef.current.clear();
+          setSproutCount((c: number) => c + 1);
+        },
+        Math.max(250, (settings.diffTransitionDuration ?? DIFF_TRANSITION_S) * 1000),
+      );
+    });
+  }, [triggerSprout, nodesArray, settings.diffTransitionDuration]);
 
   if (playback.collapsed.length > 0) {
     lastCollapsedRef.current = playback.collapsed;
@@ -631,7 +663,7 @@ export default function Tree({
           sproutedIdsRef.current.clear();
           lastCollapsedRef.current = [];
           setSproutCount((c: number) => c + 1);
-        }, DIFF_TRANSITION_S * 1000);
+        }, (settings.diffTransitionDuration ?? DIFF_TRANSITION_S) * 1000);
         prevDiffRef.current = diff;
         unfreeze();
         return () => clearTimeout(timer);
@@ -652,6 +684,25 @@ export default function Tree({
   const playbackActiveRef = useRef(playback.active);
   playbackActiveRef.current = playback.active;
 
+  const autoFreezeRef = useRef(settings.autoFreeze);
+  autoFreezeRef.current = settings.autoFreeze;
+
+  const settingsWidthRef = useRef(0);
+  useEffect(() => {
+    const readVar = () => {
+      if (typeof window === 'undefined') return 0;
+      const val = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width'));
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    };
+    settingsWidthRef.current = readVar();
+    const onLayout = (e: Event) => {
+      const detail = (e as CustomEvent<{ width?: number }>).detail;
+      settingsWidthRef.current = detail && typeof detail.width === 'number' ? detail.width : readVar();
+    };
+    window.addEventListener('grove:settingslayout', onLayout);
+    return () => window.removeEventListener('grove:settingslayout', onLayout);
+  }, []);
+
   // Auto-freeze physics once the layout settles (max velocity below epsilon
   // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
   const settleCounterRef = useRef(0);
@@ -662,6 +713,11 @@ export default function Tree({
     // Never freeze mid-playback or while progressive reveal is ongoing: wait
     // for all nodes to sprout and find their place.
     if (playbackActiveRef.current || (revealedIds && revealedIds.size < nodesArray.length)) {
+      settleCounterRef.current = 0;
+      return;
+    }
+
+    if (autoFreezeRef.current === false) {
       settleCounterRef.current = 0;
       return;
     }
@@ -1113,7 +1169,8 @@ export default function Tree({
     if (perspCam) {
       const vFovRad = (perspCam.fov * Math.PI) / 180;
       const tanHalfVFov = Math.tan(vFovRad / 2);
-      const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : 1.6;
+      const visibleWidth = size.width > 0 ? Math.max(320, size.width - settingsWidthRef.current) : 1200;
+      const aspect = size.height > 0 ? visibleWidth / size.height : 1.6;
       const tanHalfHFov = tanHalfVFov * aspect;
 
       for (let i = 0; i < activeNodes.length; i++) {
@@ -1140,8 +1197,9 @@ export default function Tree({
 
     let desiredZoom = 20;
     if (orthoCam) {
-      const vpWidth =
+      const rawVpWidth =
         orthoCam.right > orthoCam.left ? orthoCam.right - orthoCam.left : size.width > 0 ? size.width : 1200;
+      const vpWidth = Math.max(320, rawVpWidth - settingsWidthRef.current);
       const vpHeight =
         orthoCam.top > orthoCam.bottom ? orthoCam.top - orthoCam.bottom : size.height > 0 ? size.height : 800;
 
@@ -1181,7 +1239,9 @@ export default function Tree({
         flightEndTarget.current.set(wx, wy, wz);
 
         if (orthoCam) {
-          flightEndCamPos.current.set(wx, wy, camera.position.z);
+          scratchDir.subVectors(flightStartCamPos.current, flightStartTarget.current);
+          if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0, 80);
+          flightEndCamPos.current.copy(flightEndTarget.current).add(scratchDir);
         } else {
           const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
           const focalDist = Math.max(5.0, nodeScale * 7.5);
@@ -1223,7 +1283,9 @@ export default function Tree({
 
       flightEndTarget.current.set(centerWorldX, centerWorldY, centerWorldZ);
       if (orthoCam) {
-        flightEndCamPos.current.set(centerWorldX, centerWorldY, camera.position.z);
+        scratchDir.subVectors(flightStartCamPos.current, flightStartTarget.current);
+        if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0, 80);
+        flightEndCamPos.current.copy(flightEndTarget.current).add(scratchDir);
       } else {
         scratchDir.subVectors(camera.position, flightEndTarget.current).normalize();
         if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.2, 1).normalize();
@@ -1495,40 +1557,46 @@ export default function Tree({
         );
       })}
 
-      {enteredAddedIds.length > 0 && (diffLayer === 'all' || diffLayer === 'added') && (
-        <DiffHalos
-          ids={enteredAddedIds}
-          color='#34d399'
-          positions={positions}
-          scales={nodeScales}
-          isFrozen={isFrozen}
-          pulse
-        />
-      )}
+      {settings.showDiffHalos !== false &&
+        enteredAddedIds.length > 0 &&
+        (diffLayer === 'all' || diffLayer === 'added') && (
+          <DiffHalos
+            ids={enteredAddedIds}
+            color='#34d399'
+            positions={positions}
+            scales={nodeScales}
+            isFrozen={isFrozen}
+            pulse
+          />
+        )}
 
-      {exitingVisibleIds.length > 0 && (diffLayer === 'all' || diffLayer === 'removed') && (
-        <DiffHalos
-          ids={exitingVisibleIds}
-          color='#f87171'
-          positions={positions}
-          scales={nodeScales}
-          isFrozen={isFrozen}
-          pulse
-        />
-      )}
+      {settings.showDiffHalos !== false &&
+        exitingVisibleIds.length > 0 &&
+        (diffLayer === 'all' || diffLayer === 'removed') && (
+          <DiffHalos
+            ids={exitingVisibleIds}
+            color='#f87171'
+            positions={positions}
+            scales={nodeScales}
+            isFrozen={isFrozen}
+            pulse
+          />
+        )}
 
-      {modifiedIds.length > 0 && (diffLayer === 'all' || diffLayer === 'modified') && (
-        <DiffHalos
-          ids={modifiedIds}
-          color='#fbbf24'
-          positions={positions}
-          scales={nodeScales}
-          isFrozen={isFrozen}
-          pulse
-        />
-      )}
+      {settings.showDiffHalos !== false &&
+        modifiedIds.length > 0 &&
+        (diffLayer === 'all' || diffLayer === 'modified') && (
+          <DiffHalos
+            ids={modifiedIds}
+            color='#fbbf24'
+            positions={positions}
+            scales={nodeScales}
+            isFrozen={isFrozen}
+            pulse
+          />
+        )}
 
-      {selectedId && positions.has(selectedId) && settings.showDiffHalos && (
+      {selectedId && positions.has(selectedId) && (
         <>
           <DiffHalos
             ids={[selectedId]}
@@ -1541,7 +1609,7 @@ export default function Tree({
           {selectedNeighborIds.length > 0 && (
             <DiffHalos
               ids={selectedNeighborIds}
-              color='#38bdf8'
+              color={settings.accentColor}
               positions={positions}
               scales={nodeScales}
               isFrozen={isFrozen}
@@ -1554,7 +1622,7 @@ export default function Tree({
               positions.get(selectedId)!.y + 3.5,
               positions.get(selectedId)!.z + 2.5,
             ]}
-            color='#38bdf8'
+            color={settings.accentColor}
             intensity={1.5}
             distance={24}
             decay={2}
@@ -1567,7 +1635,7 @@ export default function Tree({
         positions={positions}
         scales={nodeScales}
         isFrozen={isFrozen}
-        enabled={settings.showDiffHalos}
+        enabled={true}
       />
 
       <PresentationMode

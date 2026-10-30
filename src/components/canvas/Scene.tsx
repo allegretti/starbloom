@@ -1,5 +1,5 @@
-import { useRef, useEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useRef, useEffect, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Preload, Stars } from '@react-three/drei';
 import { ReactNode } from 'react';
 import * as THREE from 'three';
@@ -61,17 +61,58 @@ export const THEME_CONFIGS: Record<ThemePreset, ThemeVisualConfig> = {
     point2Intensity: 0.35,
   },
   'minimal-slate': {
-    bg: '#0f172a',
-    ambient: '#cbd5e1',
-    ambientIntensity: 0.32,
-    dirLight: '#f1f5f9',
-    dirLightIntensity: 0.7,
-    point1: '#94a3b8',
-    point1Intensity: 0.4,
-    point2: '#475569',
-    point2Intensity: 0.25,
+    bg: '#14161b',
+    ambient: '#e4e4e7',
+    ambientIntensity: 0.34,
+    dirLight: '#fafafa',
+    dirLightIntensity: 0.72,
+    point1: '#a1a1aa',
+    point1Intensity: 0.42,
+    point2: '#52525b',
+    point2Intensity: 0.28,
   },
 };
+
+function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number }) {
+  const { camera, size } = useThree();
+  const [offsetWidth, setOffsetWidth] = useState(0);
+
+  useEffect(() => {
+    const readCssVar = () => {
+      if (typeof window === 'undefined') return 0;
+      const val = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width'));
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    };
+    setOffsetWidth(readCssVar());
+
+    const handleLayout = (e: Event) => {
+      const detail = (e as CustomEvent<{ width?: number }>).detail;
+      if (detail && typeof detail.width === 'number') {
+        setOffsetWidth(detail.width);
+      } else {
+        setOffsetWidth(readCssVar());
+      }
+    };
+
+    window.addEventListener('grove:settingslayout', handleLayout);
+    return () => window.removeEventListener('grove:settingslayout', handleLayout);
+  }, []);
+
+  useEffect(() => {
+    if (!camera) return;
+    const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+    if (offsetWidth > 0 && size.width > offsetWidth + 100 && typeof anyCam.setViewOffset === 'function') {
+      anyCam.setViewOffset(size.width, size.height, Math.round(offsetWidth / 2), 0, size.width, size.height);
+    } else if (typeof anyCam.clearViewOffset === 'function') {
+      anyCam.clearViewOffset();
+    }
+    if (typeof anyCam.updateProjectionMatrix === 'function') {
+      anyCam.updateProjectionMatrix();
+    }
+  }, [camera, size.width, size.height, offsetWidth, viewMode, fov]);
+
+  return null;
+}
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 
@@ -339,8 +380,8 @@ export default function Scene({ children, ...props }: SceneProps) {
 
   const is3D = settings.viewMode === '3d';
 
-  // Sincroniza configuração de controles entre modo 2D e 3D:
-  // No 2D, clique com botão esquerdo arrasta a cena (PAN) em vez de rotação.
+  // Sincroniza configuração de controles entre modo 2D, ISO e 3D:
+  // No 2D/ISO, clique com botão esquerdo arrasta a cena (PAN) em vez de rotação.
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
@@ -355,7 +396,23 @@ export default function Scene({ children, ...props }: SceneProps) {
       ONE: is3D ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
       TWO: THREE.TOUCH.DOLLY_PAN,
     };
-  }, [is3D]);
+
+    const target = controls.target;
+    const cam = controls.object;
+    if (cam && target) {
+      setProgrammaticCamera(true);
+      try {
+        if (settings.viewMode === '2d') {
+          cam.position.set(target.x, target.y, target.z + 80);
+        } else if (settings.viewMode === 'isometric') {
+          cam.position.set(target.x + 55, target.y + 45, target.z + 55);
+        }
+        controls.update();
+      } finally {
+        setProgrammaticCamera(false);
+      }
+    }
+  }, [is3D, settings.viewMode]);
 
   // Sincroniza variável CSS global com a cor de fundo do tema
   useEffect(() => {
@@ -375,19 +432,20 @@ export default function Scene({ children, ...props }: SceneProps) {
         position: 'absolute',
         top: 0,
         left: 0,
-        width: 'calc(100vw - var(--grove-settings-width, 0px))',
+        width: '100vw',
         height: '100vh',
         ...((props['style'] as React.CSSProperties) || {}),
       }}
     >
       <ScreenshotCapture />
+      <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} />
       <color attach='background' args={[currentTheme.bg]} />
       {settings.viewMode === '2d' ? (
-        <Camera2D position={[0, 0, 25]} zoom={20} />
+        <Camera2D key='2d' position={[0, 0, 80]} zoom={20} />
       ) : settings.viewMode === 'isometric' ? (
-        <Camera2D position={[25, 25, 25]} zoom={20} />
+        <Camera2D key='iso' position={[55, 45, 55]} zoom={20} />
       ) : (
-        <Camera fov={settings.cameraFov} />
+        <Camera key='3d' fov={settings.cameraFov} />
       )}
       <directionalLight
         color={currentTheme.dirLight}
