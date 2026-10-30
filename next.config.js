@@ -129,9 +129,7 @@ const KEYS_TO_OMIT = [
  */
 module.exports = (_phase, { defaultConfig }) => {
   // Plugin definitions: [plugin, pluginConfig]
-  const plugins = [
-    [withBundleAnalyzer, {}],
-  ];
+  const plugins = [[withBundleAnalyzer, {}]];
 
   // Reduce: apply each plugin to accumulated config
   const wConfig = plugins.reduce((acc, [plugin, config]) => plugin({ ...acc, ...config }), {
