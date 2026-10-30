@@ -54,3 +54,4 @@ describe('navigationHistory', () => {
     expect(getPreviousPath('/settings')).toBe('/timeline');
   });
 });
+
