@@ -1,68 +1,11 @@
-import { useEffect, useState, useRef, useMemo } from 'react';
-import {
-  SidebarWrapper,
-  SidebarHeader,
-  HeaderTopRow,
-  ModeTag,
-  CloseButton,
-  ItemTitle,
-  ItemSubtitle,
-  BadgeRow,
-  Badge,
-  ContentCard,
-  DescriptionText,
-  SpecsGrid,
-  SpecItem,
-  SpecLabel,
-  SpecValue,
-  CodeBlock,
-  CodeText,
-  CopyButton,
-  LinksRow,
-  LinkButton,
-  PlayButton,
-  SpinnerIcon,
-  TerminalContainer,
-  TerminalHeader,
-  TerminalDots,
-  TerminalDot,
-  TerminalTitle,
-  TerminalActions,
-  TerminalBody,
-  ScriptRow,
-  ScriptInfo,
-  ScriptName,
-  ScriptCommand,
-  SmallPlayButton,
-  SearchInput,
-  BackButton,
-  MeshSection,
-  MeshSubTitle,
-  MeshChipsGrid,
-  MeshChip,
-  FileCodeContainer,
-  FileCodeHeader,
-  FileCodeBody,
-  EditorActionButton,
-  ImagePreviewContainer,
-  ImagePreviewBox,
-  ImagePreviewImg,
-  ImagePreviewMeta,
-  AggregatorChildrenSection,
-  ChildrenList,
-  ChildItemRow,
-  ChildItemLeft,
-  ChildIcon,
-  ChildName,
-  RawCodeToggle,
-  ParentBackButton,
-} from './InspectorSidebar.style';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import type { AuditReport } from '@/lib/auditTypes';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { cn } from '@/lib/cn';
 
 export type InspectorItem =
   | { type: 'file'; path: string; ref: string }
@@ -90,6 +33,46 @@ function getChildEmoji(kind: string, id: string): string {
   if (id.endsWith('.css') || id.endsWith('.scss')) return '🎨';
   if (/\.(png|jpe?g|gif|webp|svg|ico|bmp|avif)$/i.test(id)) return '🖼️';
   return '📄';
+}
+
+function getModeTagClasses(variant?: 'package' | 'script' | 'file' | 'group' | 'aggregator'): string {
+  switch (variant) {
+    case 'package':
+      return 'border-sky-500/30 bg-sky-500/15 text-sky-400';
+    case 'script':
+      return 'border-amber-500/30 bg-amber-500/15 text-amber-400';
+    case 'aggregator':
+      return 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400';
+    case 'group':
+      return 'border-purple-500/30 bg-purple-500/15 text-purple-400';
+    case 'file':
+    default:
+      return 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400';
+  }
+}
+
+function Badge({
+  bg,
+  color,
+  children,
+  className,
+}: {
+  bg?: string;
+  color?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      style={{ background: bg ?? 'rgba(255, 255, 255, 0.08)', color: color ?? '#cbd5e1' }}
+      className={cn(
+        'rounded-md border border-white/[0.06] px-2 py-[3px] font-mono text-[0.72rem] font-medium',
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
 interface PackageInfoData {
@@ -397,26 +380,30 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
   };
 
   return (
-    <SidebarWrapper
+    <aside
       data-testid='inspector-sidebar'
       data-settings-panel
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
+      className='fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] animate-slide-drawer flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]'
     >
-      <SidebarHeader>
-        <HeaderTopRow>
-          <ModeTag
-            variant={
-              item.type === 'package'
-                ? 'package'
-                : item.type === 'script'
-                  ? 'script'
-                  : item.type === 'scripts-group'
-                    ? 'group'
-                    : item.type === 'aggregator'
-                      ? 'aggregator'
-                      : 'file'
-            }
+      <div className='flex flex-col gap-[0.45rem] border-b border-white/[0.08] pb-[0.85rem]'>
+        <div className='flex items-center justify-between gap-2'>
+          <span
+            className={cn(
+              'inline-flex items-center gap-[0.35rem] rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold tracking-[0.06em] uppercase',
+              getModeTagClasses(
+                item.type === 'package'
+                  ? 'package'
+                  : item.type === 'script'
+                    ? 'script'
+                    : item.type === 'scripts-group'
+                      ? 'group'
+                      : item.type === 'aggregator'
+                        ? 'aggregator'
+                        : 'file',
+              ),
+            )}
           >
             {item.type === 'package'
               ? t('inspector.modePackage')
@@ -429,13 +416,19 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       ? t('inspector.modeFolder')
                       : t('inspector.modeAggregator')
                     : t('inspector.modeFile')}
-          </ModeTag>
-          <CloseButton onClick={onClose} aria-label={t('inspector.close')} title={t('inspector.closeShort')}>
+          </span>
+          <button
+            type='button'
+            onClick={onClose}
+            aria-label={t('inspector.close')}
+            title={t('inspector.closeShort')}
+            className='flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-transparent text-[1.15rem] leading-none text-slate-400 transition-all duration-200 hover:scale-105 hover:border-white/25 hover:bg-white/10 hover:text-white'
+          >
             ×
-          </CloseButton>
-        </HeaderTopRow>
+          </button>
+        </div>
 
-        <ItemTitle>
+        <h2 className='m-0 font-mono text-[1.25rem] font-bold leading-[1.3] text-white break-all'>
           {item.type === 'package'
             ? item.name
             : item.type === 'script'
@@ -445,27 +438,33 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 : item.type === 'aggregator'
                   ? item.label || item.id
                   : item.path}
-        </ItemTitle>
+        </h2>
 
         {item.type === 'package' && item.label && item.label !== item.name && (
-          <ItemSubtitle>{t('inspector.label', { label: item.label })}</ItemSubtitle>
+          <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
+            {t('inspector.label', { label: item.label })}
+          </p>
         )}
-        {item.type === 'file' && <ItemSubtitle>{t('inspector.ref', { ref: item.ref })}</ItemSubtitle>}
+        {item.type === 'file' && (
+          <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
+            {t('inspector.ref', { ref: item.ref })}
+          </p>
+        )}
         {item.type === 'aggregator' && (
-          <ItemSubtitle>
+          <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
             {item.kind === 'folder'
               ? t('inspector.folderMeta', { id: item.id })
               : t('inspector.aggregatorMeta', { id: item.id })}
-          </ItemSubtitle>
+          </p>
         )}
-      </SidebarHeader>
+      </div>
 
       {/* =========================================================================
           MODE 1: PACKAGE INSPECTION
           ========================================================================= */}
       {item.type === 'package' && (
         <>
-          <BadgeRow>
+          <div className='flex flex-wrap items-center gap-[0.45rem]'>
             <Badge
               bg={item.kind === 'dep' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(192, 132, 252, 0.15)'}
               color={item.kind === 'dep' ? '#38bdf8' : '#c084fc'}
@@ -482,15 +481,21 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 {packageInfo.license}
               </Badge>
             )}
-          </BadgeRow>
+          </div>
 
           {packageLoading ? (
-            <ContentCard>
-              <ItemSubtitle>{t('inspector.loadingPackage')}</ItemSubtitle>
-            </ContentCard>
+            <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-[0.9rem]'>
+              <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
+                {t('inspector.loadingPackage')}
+              </p>
+            </div>
           ) : (
             <>
-              {packageInfo?.description && <DescriptionText>{packageInfo.description}</DescriptionText>}
+              {packageInfo?.description && (
+                <p className='m-0 border-l-2 border-sky-400/40 pl-2.5 text-[0.85rem] italic leading-[1.5] text-slate-300'>
+                  {packageInfo.description}
+                </p>
+              )}
 
               {(() => {
                 const pkgAudit = auditReport?.packages[item.name];
@@ -501,29 +506,26 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 const sevColor = sev === 'critical' ? '#ef4444' : sev === 'high' ? '#f97316' : '#eab308';
 
                 return (
-                  <ContentCard style={{ borderColor: `${sevColor}55`, background: `${sevColor}12` }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        marginBottom: 6,
-                      }}
-                    >
-                      <SpecLabel style={{ color: sevColor, fontWeight: 600 }}>
+                  <div
+                    style={{ borderColor: `${sevColor}55`, background: `${sevColor}12` }}
+                    className='flex flex-col gap-[0.7rem] rounded-[10px] border p-[0.9rem]'
+                  >
+                    <div className='mb-1.5 flex items-center justify-between'>
+                      <span
+                        style={{ color: sevColor }}
+                        className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase'
+                      >
                         {t('inspector.securityAdvisory')}
-                      </SpecLabel>
+                      </span>
                       <Badge bg={`${sevColor}33`} color={sevColor}>
                         {sev.toUpperCase()}
                       </Badge>
                     </div>
                     {pkgAudit?.advisories[0] && (
-                      <div style={{ fontSize: '0.8rem', color: '#e2e8f0', marginBottom: 6 }}>
-                        {pkgAudit.advisories[0].title}
-                      </div>
+                      <div className='mb-1.5 text-[0.8rem] text-slate-200'>{pkgAudit.advisories[0].title}</div>
                     )}
                     {depAudit && !pkgAudit && (
-                      <div style={{ fontSize: '0.8rem', color: '#cbd5e1', marginBottom: 6 }}>
+                      <div className='mb-1.5 text-[0.8rem] text-slate-300'>
                         {t('inspector.transitiveVulns', { count: depAudit.count })}
                       </div>
                     )}
@@ -532,117 +534,148 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       onClick={() => emit('grove:openauditmodal')}
                       style={{
                         background: `${sevColor}22`,
-                        border: `1px solid ${sevColor}44`,
+                        borderColor: `${sevColor}44`,
                         color: sevColor,
-                        fontSize: '0.74rem',
-                        fontWeight: 600,
-                        padding: '5px 10px',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        width: '100%',
-                        marginTop: 4,
                       }}
+                      className='mt-1 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold'
                     >
                       {t('inspector.viewReport')}
                     </button>
-                  </ContentCard>
+                  </div>
                 );
               })()}
 
-              <SpecsGrid>
-                <SpecItem>
-                  <SpecLabel>{t('inspector.installed')}</SpecLabel>
-                  <SpecValue title={packageInfo?.version ?? t('inspector.notInstalled')}>
+              <div className='grid grid-cols-2 gap-2.5'>
+                <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                  <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                    {t('inspector.installed')}
+                  </span>
+                  <span
+                    title={packageInfo?.version ?? t('inspector.notInstalled')}
+                    className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
+                  >
                     {packageInfo?.installed ? `v${packageInfo.version}` : t('inspector.notInstalled')}
-                  </SpecValue>
-                </SpecItem>
-                <SpecItem>
-                  <SpecLabel>{t('inspector.requested')}</SpecLabel>
-                  <SpecValue title={packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}>
+                  </span>
+                </div>
+                <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                  <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                    {t('inspector.requested')}
+                  </span>
+                  <span
+                    title={packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}
+                    className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
+                  >
                     {packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}
-                  </SpecValue>
-                </SpecItem>
-                <SpecItem>
-                  <SpecLabel>{t('inspector.dependencies')}</SpecLabel>
-                  <SpecValue>{t('inspector.directCount', { count: packageInfo?.dependenciesCount ?? 0 })}</SpecValue>
-                </SpecItem>
-                <SpecItem>
-                  <SpecLabel>{t('inspector.sizeOnDisk')}</SpecLabel>
-                  <SpecValue>{packageInfo?.sizeFormatted ?? t('inspector.na')}</SpecValue>
-                </SpecItem>
-              </SpecsGrid>
+                  </span>
+                </div>
+                <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                  <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                    {t('inspector.dependencies')}
+                  </span>
+                  <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+                    {t('inspector.directCount', { count: packageInfo?.dependenciesCount ?? 0 })}
+                  </span>
+                </div>
+                <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                  <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                    {t('inspector.sizeOnDisk')}
+                  </span>
+                  <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+                    {packageInfo?.sizeFormatted ?? t('inspector.na')}
+                  </span>
+                </div>
+              </div>
 
               {packageInfo?.dependencies && packageInfo.dependencies.length > 0 && (
-                <ContentCard>
-                  <SpecLabel>{t('inspector.directDeps', { count: packageInfo.dependencies.length })}</SpecLabel>
-                  <BadgeRow>
+                <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-[0.9rem]'>
+                  <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                    {t('inspector.directDeps', { count: packageInfo.dependencies.length })}
+                  </span>
+                  <div className='flex flex-wrap items-center gap-[0.45rem]'>
                     {packageInfo.dependencies.map((dep) => (
                       <Badge key={dep} bg='rgba(0,0,0,0.3)'>
                         {dep}
                       </Badge>
                     ))}
-                  </BadgeRow>
-                </ContentCard>
+                  </div>
+                </div>
               )}
 
               {nodeDeps.dependents.length > 0 && (
-                <ContentCard style={{ borderColor: 'rgba(251, 191, 36, 0.3)' }}>
-                  <MeshSection>
-                    <MeshSubTitle>
+                <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-amber-400/30 bg-white/[0.03] p-[0.9rem]'>
+                  <div className='mt-1 flex flex-col gap-2.5'>
+                    <div className='flex items-center justify-between text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-slate-400'>
                       <span>{t('inspector.importedBy')}</span>
                       <Badge bg='rgba(251, 191, 36, 0.2)' color='#fbbf24'>
                         {t('inspector.filesCount', { count: nodeDeps.dependents.length })}
                       </Badge>
-                    </MeshSubTitle>
-                    <MeshChipsGrid>
+                    </div>
+                    <div className='flex max-h-[180px] flex-wrap gap-1.5 overflow-y-auto py-1 [scrollbar-width:thin]'>
                       {nodeDeps.dependents.map((dep) => (
-                        <MeshChip
+                        <button
                           key={dep}
                           type='button'
-                          $variant='inbound'
                           onClick={() => handleNavigateToNode(dep)}
                           title={t('inspector.focusIn3d', { id: dep })}
+                          className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-yellow-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/20 hover:shadow-[0_2px_8px_rgba(251,191,36,0.25)]'
                         >
                           <span>📄</span>
                           <span>{dep.split('/').pop()}</span>
-                        </MeshChip>
+                        </button>
                       ))}
-                    </MeshChipsGrid>
-                  </MeshSection>
-                </ContentCard>
+                    </div>
+                  </div>
+                </div>
               )}
 
-              <ContentCard>
-                <SpecLabel>{t('inspector.installCommand')}</SpecLabel>
-                <CodeBlock>
-                  <CodeText>{`yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}`}</CodeText>
-                  <CopyButton
+              <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-[0.9rem]'>
+                <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                  {t('inspector.installCommand')}
+                </span>
+                <div className='flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#070a12] p-[0.7rem_0.85rem]'>
+                  <code className='font-mono text-[0.8rem] text-sky-400 break-all'>
+                    {`yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}`}
+                  </code>
+                  <button
+                    type='button'
                     onClick={() => copyToClipboard(`yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}`)}
+                    className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
                   >
                     {copySuccess ? t('common.copied') : t('common.copy')}
-                  </CopyButton>
-                </CodeBlock>
-              </ContentCard>
+                  </button>
+                </div>
+              </div>
 
-              <LinksRow>
-                <LinkButton
+              <div className='flex flex-wrap gap-2'>
+                <a
                   href={packageInfo?.npmUrl ?? `https://www.npmjs.com/package/${item.name}`}
                   target='_blank'
                   rel='noreferrer'
+                  className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'
                 >
                   {t('inspector.npmPackage')}
-                </LinkButton>
+                </a>
                 {packageInfo?.repository && (
-                  <LinkButton href={packageInfo.repository} target='_blank' rel='noreferrer'>
+                  <a
+                    href={packageInfo.repository}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'
+                  >
                     {t('inspector.repository')}
-                  </LinkButton>
+                  </a>
                 )}
                 {packageInfo?.homepage && (
-                  <LinkButton href={packageInfo.homepage} target='_blank' rel='noreferrer'>
+                  <a
+                    href={packageInfo.homepage}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'
+                  >
                     {t('inspector.homepage')}
-                  </LinkButton>
+                  </a>
                 )}
-              </LinksRow>
+              </div>
             </>
           )}
         </>
@@ -653,51 +686,66 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           ========================================================================= */}
       {item.type === 'script' && (
         <>
-          <BadgeRow>
+          <div className='flex flex-wrap items-center gap-[0.45rem]'>
             <Badge bg='rgba(245, 158, 11, 0.15)' color='#fbbf24'>
               {t('inspector.npmScript')}
             </Badge>
             <Badge bg='rgba(255, 255, 255, 0.08)'>$ yarn run {item.name}</Badge>
-          </BadgeRow>
+          </div>
 
           {item.command && (
-            <ContentCard>
-              <SpecLabel>{t('inspector.executableCommand')}</SpecLabel>
-              <CodeBlock>
-                <CodeText>{item.command}</CodeText>
-                <CopyButton onClick={() => copyToClipboard(item.command ?? '')}>
+            <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-[0.9rem]'>
+              <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                {t('inspector.executableCommand')}
+              </span>
+              <div className='flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#070a12] p-[0.7rem_0.85rem]'>
+                <code className='font-mono text-[0.8rem] text-sky-400 break-all'>{item.command}</code>
+                <button
+                  type='button'
+                  onClick={() => copyToClipboard(item.command ?? '')}
+                  className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
+                >
                   {copySuccess ? t('common.copied') : t('common.copy')}
-                </CopyButton>
-              </CodeBlock>
-            </ContentCard>
+                </button>
+              </div>
+            </div>
           )}
 
-          <PlayButton
-            running={scriptRunning}
+          <button
+            type='button'
             onClick={() => handleRunScript(item.name)}
             aria-label={t('inspector.executeScript')}
             data-testid='run-script-button'
+            className={cn(
+              'inline-flex w-full items-center justify-center gap-2 rounded-lg border-none py-[9px] px-3.5 text-[0.88rem] font-semibold tracking-wide transition-all duration-200',
+              scriptRunning
+                ? 'cursor-not-allowed border border-amber-500/40 bg-amber-500/20 text-amber-400 animate-pulse'
+                : 'cursor-pointer bg-gradient-to-br from-emerald-600 to-emerald-500 text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(16,185,129,0.45)] active:translate-y-0',
+            )}
           >
             {scriptRunning ? (
               <>
-                <SpinnerIcon /> {t('inspector.runningScript', { name: item.name })}
+                <span className='inline-block h-3.5 w-3.5 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin' />{' '}
+                {t('inspector.runningScript', { name: item.name })}
               </>
             ) : scriptResult ? (
               <>{t('inspector.runAgain')}</>
             ) : (
               <>{t('inspector.runScript')}</>
             )}
-          </PlayButton>
+          </button>
 
-          <TerminalContainer>
-            <TerminalHeader>
-              <TerminalDots>
-                <TerminalDot color='#ff5f56' />
-                <TerminalDot color='#ffbd2e' />
-                <TerminalDot color='#27c93f' />
-              </TerminalDots>
-              <TerminalTitle>{t('inspector.terminalTitle', { name: item.name })}</TerminalTitle>
-              <TerminalActions>
+          <div className='mt-1 flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'>
+            <div className='flex items-center justify-between border-b border-white/[0.06] bg-slate-900 px-2.5 py-1.5'>
+              <div className='flex gap-1.5'>
+                <span className='h-[9px] w-[9px] rounded-full bg-[#ff5f56]' />
+                <span className='h-[9px] w-[9px] rounded-full bg-[#ffbd2e]' />
+                <span className='h-[9px] w-[9px] rounded-full bg-[#27c93f]' />
+              </div>
+              <span className='font-mono text-[0.72rem] text-slate-400'>
+                {t('inspector.terminalTitle', { name: item.name })}
+              </span>
+              <div className='flex items-center gap-1.5'>
                 {scriptResult && (
                   <Badge
                     bg={scriptResult.ok ? 'rgba(52, 211, 153, 0.2)' : 'rgba(239, 68, 68, 0.2)'}
@@ -707,16 +755,22 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   </Badge>
                 )}
                 {scriptResult && (
-                  <CopyButton
+                  <button
+                    type='button'
                     onClick={() => copyToClipboard(`${scriptResult.stdout ?? ''}\n${scriptResult.stderr ?? ''}`.trim())}
+                    className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
                   >
                     {t('common.copyOutput')}
-                  </CopyButton>
+                  </button>
                 )}
-              </TerminalActions>
-            </TerminalHeader>
+              </div>
+            </div>
 
-            <TerminalBody ref={terminalRef} data-testid='terminal-output'>
+            <pre
+              ref={terminalRef}
+              data-testid='terminal-output'
+              className='m-0 h-[180px] max-h-[280px] overflow-y-auto p-2.5 font-mono text-[0.75rem] leading-[1.45] text-slate-300 whitespace-pre-wrap break-all [scrollbar-width:thin]'
+            >
               {scriptRunning ? (
                 `$ yarn run ${item.name}\n${t('inspector.executing')}\n`
               ) : scriptResult ? (
@@ -736,17 +790,19 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               ) : (
                 `$ yarn run ${item.name}\n${t('inspector.scriptReady')}`
               )}
-            </TerminalBody>
-          </TerminalContainer>
+            </pre>
+          </div>
 
           {onSelectScript && (
-            <BackButton
+            <button
+              type='button'
               onClick={() => {
                 emit('grove:inspect', { type: 'scripts-group', scripts: {} });
               }}
+              className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'
             >
               {t('inspector.viewAllScripts')}
-            </BackButton>
+            </button>
           )}
         </>
       )}
@@ -756,16 +812,19 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           ========================================================================= */}
       {item.type === 'scripts-group' && (
         <>
-          <ItemSubtitle>{t('inspector.scriptsDefined', { count: Object.keys(item.scripts).length })}</ItemSubtitle>
+          <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
+            {t('inspector.scriptsDefined', { count: Object.keys(item.scripts).length })}
+          </p>
 
-          <SearchInput
+          <input
             type='text'
             placeholder={t('inspector.filterScripts')}
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
+            className='w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-[7px] text-[0.8rem] text-white outline-none transition-colors duration-150 placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20'
           />
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div className='flex flex-col gap-2'>
             {Object.entries(item.scripts)
               .filter(
                 ([name, cmd]) =>
@@ -773,25 +832,30 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   cmd.toLowerCase().includes(searchFilter.toLowerCase()),
               )
               .map(([name, cmd]) => (
-                <ScriptRow
+                <div
                   key={name}
                   onClick={() => onSelectScript?.(name, cmd)}
                   title={t('inspector.inspectAndRun', { name })}
+                  className='flex cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-[0.65rem_0.85rem] transition-all duration-150 hover:translate-x-0.5 hover:border-sky-400/30 hover:bg-white/[0.07]'
                 >
-                  <ScriptInfo>
-                    <ScriptName>{name}</ScriptName>
-                    <ScriptCommand>{cmd}</ScriptCommand>
-                  </ScriptInfo>
-                  <SmallPlayButton
+                  <div className='flex flex-col gap-1 overflow-hidden'>
+                    <span className='font-mono text-[0.85rem] font-semibold text-slate-50'>{name}</span>
+                    <span className='overflow-hidden font-mono text-[0.72rem] text-slate-500 text-ellipsis whitespace-nowrap'>
+                      {cmd}
+                    </span>
+                  </div>
+                  <button
+                    type='button'
                     onClick={(e) => {
                       e.stopPropagation();
                       onSelectScript?.(name, cmd);
                     }}
                     title={t('inspector.runThisScript')}
+                    className='shrink-0 cursor-pointer rounded-md border border-emerald-400/30 bg-emerald-400/15 px-2 py-1 text-[0.75rem] font-semibold text-emerald-400 transition-all duration-150 hover:bg-emerald-400 hover:text-black'
                   >
                     {t('common.run')}
-                  </SmallPlayButton>
-                </ScriptRow>
+                  </button>
+                </div>
               ))}
           </div>
         </>
@@ -811,7 +875,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
 
           return (
             <>
-              <BadgeRow>
+              <div className='flex flex-wrap items-center gap-[0.45rem]'>
                 <Badge bg='rgba(52, 211, 153, 0.15)' color='#34d399'>
                   {item.path.split('.').pop()?.toUpperCase() || t('inspector.fileFallback')}
                 </Badge>
@@ -825,16 +889,17 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     {formatBytes(fileData.sizeBytes)}
                   </Badge>
                 )}
-              </BadgeRow>
+              </div>
 
               {hierarchyInfo.parentId && (
-                <ParentBackButton
+                <button
                   type='button'
                   onClick={() => handleNavigateToNode(hierarchyInfo.parentId!)}
                   title={t('inspector.backToParent', {
                     label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
                   })}
                   data-testid='parent-back-button'
+                  className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'
                 >
                   <span>←</span>
                   <span>
@@ -842,79 +907,111 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
                     })}
                   </span>
-                </ParentBackButton>
+                </button>
               )}
 
               {fileLoading ? (
-                <ContentCard>
-                  <ItemSubtitle>{t('inspector.loadingFile')}</ItemSubtitle>
-                </ContentCard>
+                <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-[0.9rem]'>
+                  <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
+                    {t('inspector.loadingFile')}
+                  </p>
+                </div>
               ) : isImage && previewDataUrl ? (
                 <>
-                  <ImagePreviewContainer data-testid='image-preview-container'>
-                    <ImagePreviewBox>
-                      <ImagePreviewImg src={previewDataUrl} alt={item.path} data-testid='image-preview-img' />
-                    </ImagePreviewBox>
-                    <ImagePreviewMeta>
+                  <div
+                    data-testid='image-preview-container'
+                    className='flex flex-col items-center gap-2.5 rounded-lg border border-white/[0.08] bg-black/40 p-3'
+                  >
+                    <div className='flex min-h-[120px] max-h-[240px] w-full items-center justify-center overflow-hidden rounded-md border border-white/[0.05] bg-[repeating-conic-gradient(rgba(255,255,255,0.04)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px]'>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={previewDataUrl}
+                        alt={item.path}
+                        data-testid='image-preview-img'
+                        className='block max-h-[240px] max-w-full object-contain'
+                      />
+                    </div>
+                    <div className='flex w-full items-center justify-between font-mono text-[0.72rem] text-slate-400'>
                       <span>{item.path.split('/').pop()}</span>
                       <span>{formatBytes(fileData?.sizeBytes)}</span>
-                    </ImagePreviewMeta>
-                  </ImagePreviewContainer>
+                    </div>
+                  </div>
 
-                  <EditorActionButton
+                  <button
                     type='button'
                     onClick={handleOpenFileInEditor}
                     disabled={openingEditor}
-                    $loading={openingEditor}
                     data-testid='open-editor-button'
                     title={t('inspector.openInEditorTitle')}
+                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'
                   >
                     <span>
                       {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
                     </span>
-                  </EditorActionButton>
+                  </button>
 
-                  <SpecsGrid>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.format')}</SpecLabel>
-                      <SpecValue>{item.path.split('.').pop()?.toUpperCase() || t('inspector.imgFallback')}</SpecValue>
-                    </SpecItem>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.size')}</SpecLabel>
-                      <SpecValue>{formatBytes(fileData?.sizeBytes)}</SpecValue>
-                    </SpecItem>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.gitRef')}</SpecLabel>
-                      <SpecValue title={item.ref}>{item.ref}</SpecValue>
-                    </SpecItem>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.linesLabel')}</SpecLabel>
-                      <SpecValue>
+                  <div className='grid grid-cols-2 gap-2.5'>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.format')}
+                      </span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+                        {item.path.split('.').pop()?.toUpperCase() || t('inspector.imgFallback')}
+                      </span>
+                    </div>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.size')}
+                      </span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+                        {formatBytes(fileData?.sizeBytes)}
+                      </span>
+                    </div>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.gitRef')}
+                      </span>
+                      <span
+                        title={item.ref}
+                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
+                      >
+                        {item.ref}
+                      </span>
+                    </div>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.linesLabel')}
+                      </span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
                         {fileData?.linesCount ??
                           (isSvg && fileData?.content ? fileData.content.split('\n').length : '-')}
-                      </SpecValue>
-                    </SpecItem>
-                  </SpecsGrid>
+                      </span>
+                    </div>
+                  </div>
 
                   {isSvg && fileData?.content && (
                     <>
-                      <RawCodeToggle
+                      <button
                         type='button'
                         onClick={() => setShowRawCode((prev) => !prev)}
                         data-testid='toggle-raw-code-button'
+                        className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'
                       >
                         <span>{showRawCode ? t('inspector.hideSvgXml') : t('inspector.showSvgXml')}</span>
                         <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
-                      </RawCodeToggle>
+                      </button>
 
                       {showRawCode && (
-                        <FileCodeContainer data-testid='file-code-container'>
-                          <FileCodeHeader>
+                        <div
+                          data-testid='file-code-container'
+                          className='flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'
+                        >
+                          <div className='flex items-center justify-between border-b border-white/[0.06] bg-slate-900/85 px-2.5 py-1.5 font-mono text-[0.72rem] text-slate-400'>
                             <span>
                               {item.path.split('/').pop()} •{' '}
                               {t('common.lineCount', { count: fileData.content.split('\n').length })}
                             </span>
-                            <CopyButton
+                            <button
                               type='button'
                               onClick={() => {
                                 navigator.clipboard.writeText(fileData.content ?? '');
@@ -922,125 +1019,149 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 setTimeout(() => setCopySuccess(false), 2000);
                               }}
                               title={t('inspector.copySvg')}
+                              className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
                             >
                               {copySuccess ? t('common.copiedShort') : t('common.copy')}
-                            </CopyButton>
-                          </FileCodeHeader>
-                          <FileCodeBody>{fileData.content}</FileCodeBody>
-                        </FileCodeContainer>
+                            </button>
+                          </div>
+                          <pre className='m-0 h-[38vh] overflow-auto p-3 font-mono text-[0.78rem] leading-[1.55] text-slate-300 whitespace-pre-wrap break-all [scrollbar-width:thin]'>
+                            {fileData.content}
+                          </pre>
+                        </div>
                       )}
                     </>
                   )}
                 </>
               ) : (
                 <>
-                  <EditorActionButton
+                  <button
                     type='button'
                     onClick={handleOpenFileInEditor}
                     disabled={openingEditor}
-                    $loading={openingEditor}
                     data-testid='open-editor-button'
                     title={t('inspector.openInEditorTitle')}
+                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'
                   >
                     <span>
                       {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
                     </span>
-                  </EditorActionButton>
+                  </button>
 
-                  <SpecsGrid>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.extension')}</SpecLabel>
-                      <SpecValue>.{item.path.split('.').pop() || '-'}</SpecValue>
-                    </SpecItem>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.linesLabel')}</SpecLabel>
-                      <SpecValue>
+                  <div className='grid grid-cols-2 gap-2.5'>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.extension')}
+                      </span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+                        .{item.path.split('.').pop() || '-'}
+                      </span>
+                    </div>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.linesLabel')}
+                      </span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
                         {fileData?.linesCount ?? (fileData?.content ? fileData.content.split('\n').length : 0)}
-                      </SpecValue>
-                    </SpecItem>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.size')}</SpecLabel>
-                      <SpecValue>{formatBytes(fileData?.sizeBytes)}</SpecValue>
-                    </SpecItem>
-                    <SpecItem>
-                      <SpecLabel>{t('inspector.gitRef')}</SpecLabel>
-                      <SpecValue title={item.ref}>{item.ref}</SpecValue>
-                    </SpecItem>
-                  </SpecsGrid>
+                      </span>
+                    </div>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.size')}
+                      </span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+                        {formatBytes(fileData?.sizeBytes)}
+                      </span>
+                    </div>
+                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
+                        {t('inspector.gitRef')}
+                      </span>
+                      <span
+                        title={item.ref}
+                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
+                      >
+                        {item.ref}
+                      </span>
+                    </div>
+                  </div>
 
                   {(nodeDeps.imports.length > 0 || nodeDeps.dependents.length > 0) && (
-                    <ContentCard style={{ borderColor: 'rgba(56, 189, 248, 0.25)' }}>
+                    <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-sky-400/25 bg-white/[0.03] p-[0.9rem]'>
                       {nodeDeps.imports.length > 0 && (
-                        <MeshSection>
-                          <MeshSubTitle>
+                        <div className='mt-1 flex flex-col gap-2.5'>
+                          <div className='flex items-center justify-between text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-slate-400'>
                             <span>{t('inspector.imports', { count: nodeDeps.imports.length })}</span>
                             <Badge bg='rgba(56, 189, 248, 0.15)' color='#38bdf8'>
                               {t('inspector.outbound')}
                             </Badge>
-                          </MeshSubTitle>
-                          <MeshChipsGrid>
+                          </div>
+                          <div className='flex max-h-[180px] flex-wrap gap-1.5 overflow-y-auto py-1 [scrollbar-width:thin]'>
                             {nodeDeps.imports.map((imp) => (
-                              <MeshChip
+                              <button
                                 key={imp}
                                 type='button'
-                                $variant='outbound'
                                 onClick={() => handleNavigateToNode(imp)}
                                 title={t('inspector.focusInMap', { id: imp })}
+                                className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-sky-400/25 bg-sky-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-sky-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-400/20 hover:shadow-[0_2px_8px_rgba(56,189,248,0.25)]'
                               >
                                 <span>{imp.includes('/') ? '📄' : '📦'}</span>
                                 <span>{imp.split('/').pop()}</span>
-                              </MeshChip>
+                              </button>
                             ))}
-                          </MeshChipsGrid>
-                        </MeshSection>
+                          </div>
+                        </div>
                       )}
 
                       {nodeDeps.dependents.length > 0 && (
-                        <MeshSection style={{ marginTop: nodeDeps.imports.length > 0 ? '0.75rem' : 0 }}>
-                          <MeshSubTitle>
+                        <div className={cn('flex flex-col gap-2.5', nodeDeps.imports.length > 0 ? 'mt-3' : 'mt-1')}>
+                          <div className='flex items-center justify-between text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-slate-400'>
                             <span>{t('inspector.importedByShort', { count: nodeDeps.dependents.length })}</span>
                             <Badge bg='rgba(251, 191, 36, 0.15)' color='#fbbf24'>
                               {t('inspector.inbound')}
                             </Badge>
-                          </MeshSubTitle>
-                          <MeshChipsGrid>
+                          </div>
+                          <div className='flex max-h-[180px] flex-wrap gap-1.5 overflow-y-auto py-1 [scrollbar-width:thin]'>
                             {nodeDeps.dependents.map((dep) => (
-                              <MeshChip
+                              <button
                                 key={dep}
                                 type='button'
-                                $variant='inbound'
                                 onClick={() => handleNavigateToNode(dep)}
                                 title={t('inspector.focusInMap', { id: dep })}
+                                className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-yellow-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/20 hover:shadow-[0_2px_8px_rgba(251,191,36,0.25)]'
                               >
                                 <span>📄</span>
                                 <span>{dep.split('/').pop()}</span>
-                              </MeshChip>
+                              </button>
                             ))}
-                          </MeshChipsGrid>
-                        </MeshSection>
+                          </div>
+                        </div>
                       )}
-                    </ContentCard>
+                    </div>
                   )}
 
-                  <RawCodeToggle
+                  <button
                     type='button'
                     onClick={() => setShowRawCode((prev) => !prev)}
                     data-testid='toggle-raw-code-button'
+                    className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'
                   >
                     <span>{showRawCode ? t('inspector.hideCodePreview') : t('inspector.showCodePreview')}</span>
                     <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
-                  </RawCodeToggle>
+                  </button>
 
                   {showRawCode && (
-                    <FileCodeContainer data-testid='file-code-container'>
-                      <FileCodeHeader>
+                    <div
+                      data-testid='file-code-container'
+                      className='flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'
+                    >
+                      <div className='flex items-center justify-between border-b border-white/[0.06] bg-slate-900/85 px-2.5 py-1.5 font-mono text-[0.72rem] text-slate-400'>
                         <span>
                           {item.path.split('/').pop()} •{' '}
                           {t('common.lineCount', {
                             count: fileData?.linesCount ?? fileContent.split('\n').length,
                           })}
                         </span>
-                        <CopyButton
+                        <button
                           type='button'
                           onClick={() => {
                             navigator.clipboard.writeText(fileContent);
@@ -1048,12 +1169,15 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                             setTimeout(() => setCopySuccess(false), 2000);
                           }}
                           title={t('inspector.copyContent')}
+                          className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
                         >
                           {copySuccess ? t('common.copiedShort') : t('common.copy')}
-                        </CopyButton>
-                      </FileCodeHeader>
-                      <FileCodeBody>{fileContent}</FileCodeBody>
-                    </FileCodeContainer>
+                        </button>
+                      </div>
+                      <pre className='m-0 h-[38vh] overflow-auto p-3 font-mono text-[0.78rem] leading-[1.55] text-slate-300 whitespace-pre-wrap break-all [scrollbar-width:thin]'>
+                        {fileContent}
+                      </pre>
+                    </div>
                   )}
                 </>
               )}
@@ -1066,72 +1190,85 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           ========================================================================= */}
       {item.type === 'aggregator' && (
         <>
-          <BadgeRow>
+          <div className='flex flex-wrap items-center gap-[0.45rem]'>
             <Badge bg='rgba(16, 185, 129, 0.15)' color='#34d399'>
               {item.kind === 'folder' ? t('common.folder') : t('common.aggregator')}
             </Badge>
             <Badge bg='rgba(255, 255, 255, 0.08)' color='#f1f5f9'>
               {t('common.itemsCount', { count: hierarchyInfo.children.length })}
             </Badge>
-          </BadgeRow>
+          </div>
 
           {hierarchyInfo.parentId && (
-            <ParentBackButton
+            <button
               type='button'
               onClick={() => handleNavigateToNode(hierarchyInfo.parentId!)}
               title={t('inspector.backToParent', {
                 label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
               })}
               data-testid='parent-back-button'
+              className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'
             >
               <span>←</span>
               <span>{t('inspector.backToParent', { label: hierarchyInfo.parentLabel || hierarchyInfo.parentId })}</span>
-            </ParentBackButton>
+            </button>
           )}
 
-          <AggregatorChildrenSection>
+          <div className='flex flex-col gap-2.5'>
             {hierarchyInfo.children.length > 4 && (
-              <SearchInput
+              <input
                 type='text'
                 placeholder={t('inspector.filterChildren')}
                 value={aggregatorFilter}
                 onChange={(e) => setAggregatorFilter(e.target.value)}
                 data-testid='aggregator-filter-input'
+                className='w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-[7px] text-[0.8rem] text-white outline-none transition-colors duration-150 placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20'
               />
             )}
 
-            <ChildrenList data-testid='aggregator-children-list'>
+            <div
+              data-testid='aggregator-children-list'
+              className='flex max-h-[380px] flex-col gap-1.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]'
+            >
               {filteredChildren.length === 0 ? (
-                <ItemSubtitle style={{ padding: '1rem', textAlign: 'center' }}>
+                <p className='m-0 flex items-center justify-center p-4 text-[0.8rem] text-slate-400'>
                   {hierarchyInfo.children.length === 0 ? t('inspector.noChildren') : t('inspector.noFilterMatch')}
-                </ItemSubtitle>
+                </p>
               ) : (
                 filteredChildren.map((child) => (
-                  <ChildItemRow
+                  <button
                     key={child.id}
                     type='button'
                     onClick={() => handleNavigateToNode(child.id)}
                     title={t('inspector.selectInMap', { label: child.label })}
                     data-testid={`child-node-${child.id}`}
+                    className='flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-[0.55rem_0.75rem] text-left transition-all duration-150 hover:translate-x-0.5 hover:border-sky-400/30 hover:bg-sky-400/[0.08]'
                   >
-                    <ChildItemLeft>
-                      <ChildIcon>{getChildEmoji(child.kind, child.id)}</ChildIcon>
-                      <ChildName>{child.label}</ChildName>
-                    </ChildItemLeft>
+                    <div className='flex min-w-0 items-center gap-2'>
+                      <span className='shrink-0 text-base'>{getChildEmoji(child.kind, child.id)}</span>
+                      <span className='overflow-hidden font-mono text-[0.82rem] font-medium text-slate-100 text-ellipsis whitespace-nowrap'>
+                        {child.label}
+                      </span>
+                    </div>
                     <Badge bg='rgba(255, 255, 255, 0.06)' color='#94a3b8'>
                       {child.kind}
                     </Badge>
-                  </ChildItemRow>
+                  </button>
                 ))
               )}
-            </ChildrenList>
-          </AggregatorChildrenSection>
+            </div>
+          </div>
         </>
       )}
 
-      <BackButton type='button' onClick={onClose} aria-label={t('inspector.backAria')}>
+      <button
+        type='button'
+        onClick={onClose}
+        aria-label={t('inspector.backAria')}
+        className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'
+      >
         {t('inspector.back')}
-      </BackButton>
-    </SidebarWrapper>
+      </button>
+    </aside>
   );
 }
