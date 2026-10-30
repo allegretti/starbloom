@@ -45,3 +45,15 @@ report.*.json
 
 # Open Code
 opencode.jsonc
+
+# Lab / Research clones
+/lab/
+
+growers.md
+
+bios.md
+
+traders.md
+
+# HANDOFF
+HANDOFF*.md
