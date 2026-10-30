@@ -227,23 +227,24 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       data-testid='status-bar'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-3 border-t border-white/[0.08] bg-[rgba(13,14,18,0.88)] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'
+      className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-3 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'
     >
       <div className='flex flex-shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
         <button
           type='button'
           onClick={() => {
-            const nextMode = settings.viewMode === '2d' ? '3d' : '2d';
+            const nextMode =
+              settings.viewMode === '3d' ? '2d' : settings.viewMode === '2d' ? 'isometric' : '3d';
             updateSetting('viewMode', nextMode);
           }}
           title={settings.viewMode === '2d' ? t('status.viewMode3dTitle') : t('status.viewMode2dTitle')}
           aria-label={settings.viewMode === '2d' ? t('status.switch3d') : t('status.switch2d')}
           data-testid='view-mode-button'
           className={cn(
-            'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1',
-            settings.viewMode === '2d'
+            'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1',
+            settings.viewMode !== '3d'
               ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.25)]'
-              : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white',
+              : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-white',
           )}
         >
           <svg
@@ -261,7 +262,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             {settings.viewMode !== '2d' && <polyline points='3.27 6.96 12 12.01 20.73 6.96' />}
             {settings.viewMode !== '2d' && <line x1='12' y1='22.08' x2='12' y2='12' />}
           </svg>
-          <span>{settings.viewMode.toUpperCase()}</span>
+          <span>{settings.viewMode === 'isometric' ? 'ISO' : settings.viewMode.toUpperCase()}</span>
           <ShortcutKbd>{settings.viewMode === '2d' ? '3' : '2'}</ShortcutKbd>
         </button>
 

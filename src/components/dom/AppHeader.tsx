@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NodeGroveLogo } from './NodeGroveLogo';
@@ -47,8 +47,9 @@ export function GlobalNav() {
           <Link key={path} href={path} passHref legacyBehavior>
             <a
               aria-current={isActive ? 'page' : undefined}
+              title={path === '/settings' ? `${t(labelKey)} (⌘,)` : undefined}
               className={cn(
-                'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2 max-[520px]:gap-1 max-[520px]:px-2 max-[520px]:text-xs',
+                'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 max-[520px]:gap-1 max-[520px]:px-2 max-[520px]:text-xs',
                 isActive
                   ? 'bg-white/10 text-white shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)]'
                   : 'bg-transparent text-white/60 hover:bg-white/5 hover:text-white',
@@ -57,7 +58,7 @@ export function GlobalNav() {
               <Icon size={14} />
               <span>{t(labelKey)}</span>
               {isActive && (
-                <span className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]' />
+                <span className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-grove-accent shadow-[0_0_6px_var(--grove-accent)]' />
               )}
             </a>
           </Link>
@@ -77,25 +78,57 @@ export interface AppHeaderProps {
  */
 export function AppHeader({ gitProps }: AppHeaderProps = {}) {
   const { t } = useTranslation();
+  const lastNonSettingsPathRef = useRef<string>('/');
+  let routerInstance: ReturnType<typeof useRouter> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    routerInstance = useRouter();
+  } catch {
+    routerInstance = null;
+  }
+
+  const currentPathname = routerInstance?.pathname || '/';
+  useEffect(() => {
+    if (currentPathname && currentPathname !== '/settings') {
+      lastNonSettingsPathRef.current = currentPathname;
+    }
+  }, [currentPathname]);
+
+  // Global ⌘, / Ctrl+, shortcut to toggle Settings while keeping route & nav item
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault();
+        if (!routerInstance) return;
+        if (routerInstance.pathname === '/settings') {
+          void routerInstance.push(lastNonSettingsPathRef.current || '/');
+        } else {
+          void routerInstance.push('/settings');
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [routerInstance]);
 
   return (
     <header
       role='banner'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='pointer-events-none fixed left-0 right-0 top-0 z-[100] flex h-[50px] items-center justify-between gap-4 border-b border-white/[0.08] bg-[var(--grove-bg,rgba(10,14,23,0.82))] px-5 shadow-[0_4px_24px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'
+      className='pointer-events-none fixed left-0 right-0 top-0 z-[100] flex h-[50px] items-center justify-between gap-4 border-b border-white/[0.08] bg-[var(--grove-bg,rgba(10,14,23,0.82))] px-5 shadow-[0_4px_24px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'
     >
       <div className='pointer-events-auto flex flex-shrink-0 items-center gap-3'>
         <span
           title={t('header.version')}
-          className='hidden rounded-full border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[11px] font-medium tracking-wide text-sky-400 min-[681px]:inline-block'
+          className='hidden rounded-full border border-grove-accent/25 bg-grove-accent/10 px-2 py-0.5 font-mono text-[11px] font-medium tracking-wide text-grove-accent min-[681px]:inline-block'
         >
           v0.2.29
         </span>
         <Link href='/' passHref legacyBehavior>
           <a
             aria-label={t('header.home')}
-            className='inline-flex items-center gap-2 rounded-md text-neutral-50 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-4'
+            className='inline-flex items-center gap-2 rounded-md text-neutral-50 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-4'
           >
             <NodeGroveLogo size={22} />
             <span className='hidden bg-gradient-to-br from-white to-slate-300 bg-clip-text font-mono text-[14.7px] font-semibold tracking-tight text-transparent min-[421px]:inline-block'>
@@ -112,7 +145,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
           title={t('header.searchTitle')}
           aria-label={t('header.searchAria')}
           data-testid='header-search-button'
-          className='flex w-full max-w-[480px] items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-[13px] font-medium text-slate-300 transition-all duration-200 hover:border-sky-400/35 hover:bg-sky-500/10 hover:text-white hover:shadow-[0_0_16px_rgba(56,189,248,0.14)] max-sm:max-w-[220px] [&:hover_kbd]:border-sky-400/35 [&:hover_kbd]:text-sky-400'
+          className='flex w-full max-w-[480px] items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-1.5 text-[13px] font-medium text-slate-300 transition-all duration-200 hover:border-grove-accent/35 hover:bg-grove-accent/10 hover:text-white max-sm:max-w-[220px] [&:hover_kbd]:border-grove-accent/35 [&:hover_kbd]:text-grove-accent'
         >
           <div className='flex min-w-0 items-center gap-2'>
             <svg
@@ -125,7 +158,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               strokeLinecap='round'
               strokeLinejoin='round'
               aria-hidden='true'
-              className='flex-shrink-0 text-sky-400'
+              className='flex-shrink-0 text-grove-accent'
             >
               <circle cx='11' cy='11' r='8' />
               <line x1='21' y1='21' x2='16.65' y2='16.65' />
