@@ -2,8 +2,15 @@ import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Billboard, Text } from '@react-three/drei';
-import { getAuthorColor, getAuthorInitials } from '@/lib/authorColorMap';
+import { getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from '@/lib/authorColorMap';
 import { prefersReducedMotion } from '@/lib/motion';
+
+export type ActionType = 'added' | 'modified' | 'removed';
+
+export interface TargetAction {
+  id: string;
+  type: ActionType;
+}
 
 export interface AuthorInfo {
   name: string;
@@ -13,132 +20,335 @@ export interface AuthorInfo {
 export interface UserParticlesProps {
   author?: AuthorInfo | null;
   targetNodeIds?: string[];
+  targetActions?: TargetAction[];
   positions?: Map<string, THREE.Vector3>;
+  /** Optional fallback action type when only targetNodeIds is provided ('added' | 'modified' | 'removed') */
+  actionType?: ActionType;
 }
+
+export function getActionLaserColors(type: ActionType): { outer: string; inner: string } {
+  if (type === 'added') {
+    return { outer: '#10b981', inner: '#6ee7b7' }; // Gource Green (created file)
+  }
+  if (type === 'removed') {
+    return { outer: '#ef4444', inner: '#fca5a5' }; // Gource Red (deleted file)
+  }
+  return { outer: '#f59e0b', inner: '#fde047' }; // Gource Yellow/Amber (modified file)
+}
+
+// Scratch objects for per-frame physics to guarantee ZERO allocations in useFrame
+const scratchDir = new THREE.Vector3();
+const scratchForce = new THREE.Vector3();
+const scratchQuat = new THREE.Quaternion();
+const scratchMid = new THREE.Vector3();
+const upVector = new THREE.Vector3(0, 1, 0);
+
+// Gource tuning parameters adapted to Node Grove scale
+const GOURCE_ACTION_DIST = 4.2; // Sweet spot distance where author stops repelling
+const GOURCE_BEAM_DIST = 7.8; // Max comfortable distance; author attracts towards file beyond this
+const GOURCE_PERSONAL_SPACE = 2.8; // Repulsion between authors
+const GOURCE_MAX_INFLUENCE = 5; // Number of files influencing author flight simultaneously
+const GOURCE_MAX_SPEED = 11.0;
+const GOURCE_FRICTION = 2.4;
+const GOURCE_IDLE_FADE_START = 4.0; // Seconds of idle before non-current authors fade
+const GOURCE_IDLE_FADE_DURATION = 2.0; // Seconds to fade to 0 opacity
+
+// Pre-allocated trail points count
+const TRAIL_LENGTH = 14;
 
 interface AuthorSlot {
   name: string;
   email?: string;
   color: string;
   initials: string;
-  angle: number;
-  height: number;
-  currentPos: THREE.Vector3;
-  targetPos: THREE.Vector3;
-  restPos: THREE.Vector3;
-  activityTimer: number; // 0..1 countdown for swoop/laser intensity
+  avatarUrl: string | null;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  accel: THREE.Vector3;
+  activeActions: TargetAction[];
+  isCurrentAuthor: boolean;
+  idleTime: number;
+  opacity: number;
+  trailHistory: THREE.Vector3[];
+  trailHead: number;
 }
 
-// Scratch objects for per-frame calculations to ensure zero allocation inside useFrame
-const scratchVec1 = new THREE.Vector3();
-const scratchMid = new THREE.Vector3();
-const scratchDir = new THREE.Vector3();
-const scratchQuat = new THREE.Quaternion();
-const upVector = new THREE.Vector3(0, 1, 0);
+// Shared geometry singletons across all authors & frames
+const sphereGeo = new THREE.SphereGeometry(0.55, 20, 20);
+const coreGeo = new THREE.SphereGeometry(0.28, 12, 12);
+const avatarBackdropGeo = new THREE.CircleGeometry(0.66, 32);
+const avatarPhotoGeo = new THREE.CircleGeometry(0.6, 32);
+const avatarRingGeo = new THREE.RingGeometry(0.62, 0.72, 32);
+const shockwaveRingGeo = new THREE.RingGeometry(0.35, 0.95, 32);
 
-// Shared singleton geometries and materials
-const sphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
-const coreGeo = new THREE.SphereGeometry(0.2, 12, 12);
-const ringGeo = new THREE.RingGeometry(0.45, 0.55, 24);
-const beamGeo = new THREE.CylinderGeometry(0.03, 0.03, 1, 6, 1, true);
+// Laser beam geometries: outer glow cone + inner bright core cylinder
+const taperedBeamGeo = new THREE.CylinderGeometry(0.035, 0.14, 1, 8, 1, true);
+const coreBeamGeo = new THREE.CylinderGeometry(0.014, 0.045, 1, 6, 1, true);
+
+// Shared avatar texture cache to prevent duplicate network downloads
+const avatarTextureCache = new Map<string, THREE.Texture | null>();
+
+function useAvatarTexture(url: string | null): THREE.Texture | null {
+  const [texture, setTexture] = useState<THREE.Texture | null>(() => {
+    if (!url) return null;
+    return avatarTextureCache.get(url) ?? null;
+  });
+
+  useEffect(() => {
+    if (!url) {
+      setTexture(null);
+      return;
+    }
+    if (avatarTextureCache.has(url)) {
+      setTexture(avatarTextureCache.get(url) ?? null);
+      return;
+    }
+
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    let active = true;
+
+    loader.load(
+      url,
+      (loaded) => {
+        loaded.generateMipmaps = true;
+        loaded.minFilter = THREE.LinearMipmapLinearFilter;
+        avatarTextureCache.set(url, loaded);
+        if (active) setTexture(loaded);
+      },
+      undefined,
+      () => {
+        // Fallback gracefully on 404 or CORS errors
+        avatarTextureCache.set(url, null);
+        if (active) setTexture(null);
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [url]);
+
+  return texture;
+}
 
 const EMPTY_TARGETS: string[] = [];
+const EMPTY_ACTIONS: TargetAction[] = [];
 
-export function UserParticles({ author, targetNodeIds = EMPTY_TARGETS, positions }: UserParticlesProps) {
-  const groupRef = useRef<THREE.Group>(null);
+export function UserParticles({
+  author,
+  targetNodeIds = EMPTY_TARGETS,
+  targetActions = EMPTY_ACTIONS,
+  positions,
+  actionType = 'modified',
+}: UserParticlesProps) {
   const authorsMapRef = useRef<Map<string, AuthorSlot>>(new Map());
   const [authorsList, setAuthorsList] = useState<AuthorSlot[]>([]);
+  const [, setCommitTick] = useState(0);
   const reducedMotion = prefersReducedMotion();
 
   const authorName = author?.name?.trim() ?? '';
   const authorEmail = author?.email?.trim();
-  const targetKey = targetNodeIds.join(',');
 
-  // Update or register author when a new commit is announced
+  const resolvedActions = useMemo<TargetAction[]>(() => {
+    if (targetActions && targetActions.length > 0) {
+      return targetActions.slice(0, 10);
+    }
+    if (targetNodeIds && targetNodeIds.length > 0) {
+      return targetNodeIds.slice(0, 10).map((id) => ({ id, type: actionType }));
+    }
+    return EMPTY_ACTIONS;
+  }, [targetActions, targetNodeIds, actionType]);
+
+  const actionsKey = useMemo(
+    () => resolvedActions.map((a) => `${a.id}:${a.type}`).join(','),
+    [resolvedActions],
+  );
+
+  // Register / update author state when a commit arrives
   useEffect(() => {
     if (!authorName) return;
 
-    let slot = authorsMapRef.current.get(authorName);
+    // Mark all existing authors as non-current
+    authorsMapRef.current.forEach((existing) => {
+      existing.isCurrentAuthor = false;
+    });
 
+    // Compute target cluster centroid if positions are available so author spawns nearby in frame
+    const computeSpawnNearCluster = (count: number): THREE.Vector3 => {
+      const angle = (count * 137.5 * Math.PI) / 180;
+      if (positions && resolvedActions.length > 0) {
+        const centroid = new THREE.Vector3();
+        let found = 0;
+        for (let i = 0; i < Math.min(resolvedActions.length, 5); i++) {
+          const p = positions.get(resolvedActions[i]!.id);
+          if (p) {
+            centroid.add(p);
+            found++;
+          }
+        }
+        if (found > 0) {
+          centroid.divideScalar(found);
+          return new THREE.Vector3(
+            centroid.x + Math.cos(angle) * 5.0,
+            centroid.y + 3.0,
+            centroid.z + Math.sin(angle) * 5.0 + 3.5,
+          );
+        }
+      }
+      const radius = 8 + (count % 3) * 2.5;
+      return new THREE.Vector3(Math.cos(angle) * radius, 3.0 + (count % 2) * 1.5, Math.sin(angle) * radius + 4.0);
+    };
+
+    let slot = authorsMapRef.current.get(authorName);
     if (!slot) {
       const count = authorsMapRef.current.size;
-      const angle = (count * 137.5 * Math.PI) / 180; // Golden angle distribution
-      const radius = 16 + (count % 3) * 2.5;
-      const height = ((count % 5) - 2) * 2;
-      const restPos = new THREE.Vector3(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+      const initialPos = computeSpawnNearCluster(count);
+
+      // Pre-allocate trail history
+      const trailHistory: THREE.Vector3[] = [];
+      for (let i = 0; i < TRAIL_LENGTH; i++) {
+        trailHistory.push(initialPos.clone());
+      }
 
       slot = {
         name: authorName,
         email: authorEmail,
         color: getAuthorColor(authorName),
         initials: getAuthorInitials(authorName),
-        angle,
-        height,
-        currentPos: restPos.clone(),
-        targetPos: restPos.clone(),
-        restPos,
-        activityTimer: 1.0,
+        avatarUrl: getAuthorAvatarUrl(authorEmail, authorName),
+        pos: initialPos,
+        vel: new THREE.Vector3(),
+        accel: new THREE.Vector3(),
+        activeActions: [],
+        isCurrentAuthor: true,
+        idleTime: 0,
+        opacity: 1.0,
+        trailHistory,
+        trailHead: 0,
       };
       authorsMapRef.current.set(authorName, slot);
     } else {
-      slot.activityTimer = 1.0;
+      // Update email / avatarUrl if newly provided
+      if (authorEmail && !slot.email) {
+        slot.email = authorEmail;
+      }
+      if (!slot.avatarUrl) {
+        slot.avatarUrl = getAuthorAvatarUrl(authorEmail ?? slot.email, authorName);
+      }
     }
 
-    // Determine target position: centroid of modified nodes
-    if (targetNodeIds.length > 0 && positions) {
-      scratchVec1.set(0, 0, 0);
-      let validCount = 0;
-      for (const id of targetNodeIds) {
-        const pos = positions.get(id);
-        if (pos) {
-          scratchVec1.add(pos);
-          validCount++;
-        }
-      }
-
-      if (validCount > 0) {
-        scratchVec1.divideScalar(validCount);
-        // Position author slightly offset from the target cluster
-        scratchDir.subVectors(slot.restPos, scratchVec1).normalize();
-        slot.targetPos.copy(scratchVec1).addScaledVector(scratchDir, 3.5);
-      } else {
-        slot.targetPos.copy(slot.restPos);
-      }
-    } else {
-      slot.targetPos.copy(slot.restPos);
-    }
+    // Reset idle timer and set current targets
+    slot.isCurrentAuthor = true;
+    slot.idleTime = 0;
+    slot.opacity = 1.0;
+    slot.activeActions = resolvedActions;
 
     setAuthorsList(Array.from(authorsMapRef.current.values()));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authorName, authorEmail, targetKey, positions]);
+    setCommitTick((t) => t + 1);
+  }, [authorName, authorEmail, actionsKey, resolvedActions, positions]);
 
-  // Frame loop: smooth easing towards targets, beam updates, slow orbital bobbing
+  // Gource C++ Physics Loop (ActionDist, BeamDist, PersonalSpace, Friction & Idle Fade)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
     const slots = authorsMapRef.current;
+    if (slots.size === 0) return;
+
+    const slotsArray = Array.from(slots.values());
 
     slots.forEach((slot) => {
-      // Decay activity timer
-      if (slot.activityTimer > 0) {
-        slot.activityTimer = Math.max(0, slot.activityTimer - dt * 0.9);
+      slot.idleTime += dt;
+
+      // Keep the active commit's author always visible; fade out inactive historical authors
+      if (!slot.isCurrentAuthor && slot.idleTime > GOURCE_IDLE_FADE_START) {
+        const fadeElapsed = slot.idleTime - GOURCE_IDLE_FADE_START;
+        slot.opacity = Math.max(0, 1.0 - fadeElapsed / GOURCE_IDLE_FADE_DURATION);
+      } else {
+        slot.opacity = 1.0;
       }
 
-      if (reducedMotion) {
-        slot.currentPos.copy(slot.restPos);
-        return;
+      if (reducedMotion || slot.opacity <= 0) return;
+
+      slot.accel.set(0, 0, 0);
+
+      // 1. Attraction and Repulsion to Active Targets (Gource logic)
+      if (slot.activeActions.length > 0 && positions) {
+        let influenceCount = 0;
+
+        for (const action of slot.activeActions) {
+          const targetPos = positions.get(action.id);
+          if (!targetPos) continue;
+
+          scratchDir.subVectors(targetPos, slot.pos);
+          // Elevation & camera-facing bias: hover slightly above and in front of the atom
+          scratchDir.y += 1.6;
+          scratchDir.z += 1.2;
+          const dist = scratchDir.length();
+
+          if (dist > 0.001) {
+            scratchDir.normalize();
+
+            // Repelling force if within ActionDist (comfort zone)
+            if (dist < GOURCE_ACTION_DIST) {
+              const repelMag = (GOURCE_ACTION_DIST - dist) * 7.5;
+              scratchForce.copy(scratchDir).multiplyScalar(-repelMag);
+              slot.accel.add(scratchForce);
+            }
+            // Attracting force if beyond BeamDist
+            else if (dist > GOURCE_BEAM_DIST) {
+              const attractMag = (dist - GOURCE_BEAM_DIST) * 5.2;
+              scratchForce.copy(scratchDir).multiplyScalar(attractMag);
+              slot.accel.add(scratchForce);
+            }
+          }
+
+          influenceCount++;
+          if (influenceCount >= GOURCE_MAX_INFLUENCE) break;
+        }
       }
 
-      // If active (activityTimer > 0), swoop towards target cluster; otherwise return to restPos
-      const destination = slot.activityTimer > 0.25 ? slot.targetPos : slot.restPos;
-      slot.currentPos.lerp(destination, dt * 4.5);
+      // 2. Personal space repulsion between authors (Gource applyForceUser)
+      for (const other of slotsArray) {
+        if (other === slot || other.opacity <= 0) continue;
+        scratchDir.subVectors(other.pos, slot.pos);
+        const dist = scratchDir.length();
+        if (dist > 0.001 && dist < GOURCE_PERSONAL_SPACE) {
+          scratchDir.normalize();
+          const repel = (GOURCE_PERSONAL_SPACE - dist) * 5.0;
+          scratchForce.copy(scratchDir).multiplyScalar(-repel);
+          slot.accel.add(scratchForce);
+        }
+      }
+
+      // 3. Integrate Velocity & Position (Gource Pawn::logic)
+      slot.vel.addScaledVector(slot.accel, dt);
+
+      // Clamp max speed
+      const speed = slot.vel.length();
+      if (speed > GOURCE_MAX_SPEED) {
+        slot.vel.multiplyScalar(GOURCE_MAX_SPEED / speed);
+      }
+
+      // Apply friction damping
+      const damping = Math.max(0, 1.0 - GOURCE_FRICTION * dt);
+      slot.vel.multiplyScalar(damping);
+
+      // Advance position
+      slot.pos.addScaledVector(slot.vel, dt);
+
+      // 4. Update Trail Ring Buffer
+      if (speed > 0.25) {
+        slot.trailHead = (slot.trailHead + 1) % TRAIL_LENGTH;
+        slot.trailHistory[slot.trailHead]?.copy(slot.pos);
+      }
     });
   });
 
   return (
-    <group ref={groupRef} name='user-particles'>
+    <group name='user-particles'>
       {authorsList.map((slot) => (
         <group key={slot.name} name={`author-${slot.name}`}>
-          <UserAuthorEntity slot={slot} targetNodeIds={targetNodeIds} positions={positions} />
+          <UserAuthorEntity slot={slot} positions={positions} />
         </group>
       ))}
     </group>
@@ -147,20 +357,29 @@ export function UserParticles({ author, targetNodeIds = EMPTY_TARGETS, positions
 
 interface UserAuthorEntityProps {
   slot: AuthorSlot;
-  targetNodeIds: string[];
   positions?: Map<string, THREE.Vector3>;
 }
 
-function UserAuthorEntity({ slot, targetNodeIds, positions }: UserAuthorEntityProps) {
+function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const avatarTexture = useAvatarTexture(slot.avatarUrl);
 
   const authorMat = useMemo(() => {
-    return new THREE.MeshBasicMaterial({ color: slot.color, transparent: true, opacity: 0.9 });
+    return new THREE.MeshBasicMaterial({ color: slot.color, transparent: true, opacity: 0.95 });
   }, [slot.color]);
 
+  const backdropMat = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: '#0f172a',
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+    });
+  }, []);
+
   const coreMat = useMemo(() => {
-    return new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    return new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 });
   }, []);
 
   const ringMat = useMemo(() => {
@@ -168,106 +387,313 @@ function UserAuthorEntity({ slot, targetNodeIds, positions }: UserAuthorEntityPr
       color: slot.color,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.6,
+      opacity: 0.9,
     });
   }, [slot.color]);
 
+  const avatarMat = useMemo(() => {
+    if (!avatarTexture) return null;
+    return new THREE.MeshBasicMaterial({
+      map: avatarTexture,
+      transparent: true,
+      side: THREE.DoubleSide,
+    });
+  }, [avatarTexture]);
+
+  // Frame update for group positioning, scale, and ring spinning
   useFrame((state) => {
     if (meshGroupRef.current) {
-      meshGroupRef.current.position.copy(slot.currentPos);
-      const scale = 1 + slot.activityTimer * 0.5;
-      meshGroupRef.current.scale.set(scale, scale, scale);
+      meshGroupRef.current.position.copy(slot.pos);
+      meshGroupRef.current.visible = slot.opacity > 0.01;
+
+      // Pulse slightly when actively moving or firing lasers
+      const activityScale = 1.0 + (slot.idleTime < 1.2 ? (1.2 - slot.idleTime) * 0.22 : 0);
+      meshGroupRef.current.scale.set(activityScale, activityScale, activityScale);
+
+      // Update material opacities smoothly
+      authorMat.opacity = 0.95 * slot.opacity;
+      backdropMat.opacity = 0.92 * slot.opacity;
+      ringMat.opacity = 0.9 * slot.opacity;
+      if (avatarMat) avatarMat.opacity = slot.opacity;
     }
 
     if (ringRef.current) {
-      ringRef.current.rotation.z = state.clock.elapsedTime * 1.5;
+      ringRef.current.rotation.z = state.clock.elapsedTime * 1.8;
     }
   });
 
-  // Calculate beam endpoints to modified nodes when active
-  const activeTargets = useMemo(() => {
-    if (slot.activityTimer <= 0.05 || !positions) return [];
-    const valid: THREE.Vector3[] = [];
-    for (const id of targetNodeIds) {
-      const pos = positions.get(id);
-      if (pos) valid.push(pos);
-    }
-    return valid.slice(0, 6); // Max 6 simultaneous beams for visual clarity & performance
-  }, [slot.activityTimer, targetNodeIds, positions]);
+  // Render up to 8 simultaneous per-file action beams (looked up live in useFrame)
+  const visibleActions = slot.activeActions.slice(0, 8);
 
   return (
     <>
       <group ref={meshGroupRef}>
-        {/* Core glowing sphere */}
-        <mesh geometry={sphereGeo} material={authorMat} />
-        <mesh geometry={coreGeo} material={coreMat} />
-
-        {/* Orbiting ring */}
-        <mesh ref={ringRef} geometry={ringGeo} material={ringMat} />
-
-        {/* Author Initials Billboard Label */}
+        {/* Core glowing sphere / Avatar Photo Billboard */}
         {/* @ts-ignore */}
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
+          <mesh position={[0, 0, -0.01]} geometry={avatarBackdropGeo} material={backdropMat} />
+          {avatarMat ? (
+            <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={avatarMat} />
+          ) : (
+            <>
+              <mesh geometry={sphereGeo} material={authorMat} />
+              <mesh geometry={coreGeo} material={coreMat} />
+              {/* @ts-ignore */}
+              <Text
+                position={[0, 0, 0.03]}
+                fontSize={0.34}
+                color='#ffffff'
+                outlineWidth={0.04}
+                outlineColor='#0f172a'
+                textAlign='center'
+                anchorX='center'
+                anchorY='middle'
+              >
+                {slot.initials}
+              </Text>
+            </>
+          )}
+
+          {/* Halo Ring framing the avatar */}
+          <mesh ref={ringRef} position={[0, 0, 0.02]} geometry={avatarRingGeo} material={ringMat} />
+
+          {/* Author Name Tag */}
           {/* @ts-ignore */}
-          <Text position={[0, 0.75, 0]} fontSize={0.32} color='#ffffff' outlineWidth={0.04} outlineColor='#0f172a'>
-            {slot.initials}
+          <Text
+            position={[0, 0.92, 0.02]}
+            fontSize={0.28}
+            color='#ffffff'
+            outlineWidth={0.045}
+            outlineColor='#020617'
+            anchorX='center'
+            anchorY='bottom'
+          >
+            {slot.name}
           </Text>
         </Billboard>
       </group>
 
-      {/* Laser Beams connecting author to target modified nodes */}
-      {activeTargets.map((targetPos, i) => (
-        <UserLaserBeam
-          key={`${slot.name}-beam-${i}`}
-          startPos={slot.currentPos}
-          endPos={targetPos}
-          color={slot.color}
-          opacity={slot.activityTimer}
-        />
+      {/* Motion Trails behind moving authors */}
+      {slot.opacity > 0.1 && <AuthorMotionTrail slot={slot} />}
+
+      {/* Per-File Multi-Color Laser Beams (Green = Added, Yellow = Modified, Red = Removed) */}
+      {visibleActions.map((action) => (
+        <React.Fragment key={`${slot.name}-target-${action.id}-${action.type}`}>
+          <ConicalLaserBeam
+            slot={slot}
+            targetId={action.id}
+            actionType={action.type}
+            positions={positions}
+          />
+          <ImpactShockwave
+            slot={slot}
+            targetId={action.id}
+            actionType={action.type}
+            positions={positions}
+          />
+        </React.Fragment>
       ))}
     </>
   );
 }
 
-interface UserLaserBeamProps {
-  startPos: THREE.Vector3;
-  endPos: THREE.Vector3;
-  color: string;
-  opacity: number;
-}
+// Motion trail rendered via instanced points or connected segments
+function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
+  const pointsRef = useRef<THREE.Points>(null);
 
-function UserLaserBeam({ startPos, endPos, color, opacity }: UserLaserBeamProps) {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const { trailGeo, trailMat } = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(TRAIL_LENGTH * 3);
+    const alphas = new Float32Array(TRAIL_LENGTH);
 
-  const beamMaterial = useMemo(() => {
-    return new THREE.MeshBasicMaterial({
-      color,
+    for (let i = 0; i < TRAIL_LENGTH; i++) {
+      alphas[i] = (1 - i / TRAIL_LENGTH) * 0.6;
+    }
+
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('alpha', new THREE.BufferAttribute(alphas, 1));
+
+    const mat = new THREE.PointsMaterial({
+      color: slot.color,
+      size: 0.22,
       transparent: true,
-      opacity: Math.max(0, Math.min(0.85, opacity * 0.9)),
+      opacity: 0.55,
       blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
-  }, [color, opacity]);
+
+    return { trailGeo: geo, trailMat: mat };
+  }, [slot.color]);
 
   useFrame(() => {
-    if (!meshRef.current) return;
-    scratchDir.subVectors(endPos, startPos);
-    const dist = scratchDir.length();
-    if (dist < 0.01) {
-      meshRef.current.visible = false;
+    if (!pointsRef.current) return;
+    const posAttr = trailGeo.attributes['position'] as THREE.BufferAttribute | undefined;
+    if (!posAttr) return;
+
+    const array = posAttr.array as Float32Array;
+    for (let i = 0; i < TRAIL_LENGTH; i++) {
+      const idx = (slot.trailHead - i + TRAIL_LENGTH) % TRAIL_LENGTH;
+      const pt = slot.trailHistory[idx] ?? slot.pos;
+      array[i * 3] = pt.x;
+      array[i * 3 + 1] = pt.y;
+      array[i * 3 + 2] = pt.z;
+    }
+    posAttr.needsUpdate = true;
+    trailMat.opacity = 0.55 * slot.opacity;
+  });
+
+  return <points ref={pointsRef} geometry={trailGeo} material={trailMat} />;
+}
+
+// Conical Tapered Laser Beam with live target lookup in useFrame
+interface ConicalLaserBeamProps {
+  slot: AuthorSlot;
+  targetId: string;
+  actionType: ActionType;
+  positions?: Map<string, THREE.Vector3>;
+}
+
+function ConicalLaserBeam({ slot, targetId, actionType, positions }: ConicalLaserBeamProps) {
+  const outerMeshRef = useRef<THREE.Mesh>(null);
+  const innerMeshRef = useRef<THREE.Mesh>(null);
+
+  const colors = useMemo(() => getActionLaserColors(actionType), [actionType]);
+
+  const outerMaterial = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: colors.outer,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+  }, [colors.outer]);
+
+  const innerMaterial = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: colors.inner,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+  }, [colors.inner]);
+
+  useFrame((state) => {
+    const outerMesh = outerMeshRef.current;
+    const innerMesh = innerMeshRef.current;
+    if (!outerMesh || !innerMesh) return;
+
+    const endPos = positions?.get(targetId);
+    if (!endPos || slot.opacity <= 0.01) {
+      outerMesh.visible = false;
+      innerMesh.visible = false;
       return;
     }
 
-    meshRef.current.visible = true;
-    scratchMid.addVectors(startPos, endPos).multiplyScalar(0.5);
-    meshRef.current.position.copy(scratchMid);
+    scratchDir.subVectors(endPos, slot.pos);
+    const dist = scratchDir.length();
+    if (dist < 0.05) {
+      outerMesh.visible = false;
+      innerMesh.visible = false;
+      return;
+    }
+
+    // Intense beam during initial 2.5s burst, then steady pulsing beam while active
+    const burstFactor = slot.idleTime < 2.5 ? 1.0 : slot.isCurrentAuthor ? 0.58 + 0.18 * Math.sin(state.clock.elapsedTime * 4.5) : Math.max(0, 1.0 - (slot.idleTime - 2.5) / 1.5);
+    const effectiveOpacity = burstFactor * slot.opacity;
+
+    if (effectiveOpacity <= 0.02) {
+      outerMesh.visible = false;
+      innerMesh.visible = false;
+      return;
+    }
+
+    outerMesh.visible = true;
+    innerMesh.visible = true;
+
+    scratchMid.addVectors(slot.pos, endPos).multiplyScalar(0.5);
+    outerMesh.position.copy(scratchMid);
+    innerMesh.position.copy(scratchMid);
 
     scratchDir.normalize();
     scratchQuat.setFromUnitVectors(upVector, scratchDir);
-    meshRef.current.quaternion.copy(scratchQuat);
-    meshRef.current.scale.set(1, dist, 1);
+    outerMesh.quaternion.copy(scratchQuat);
+    innerMesh.quaternion.copy(scratchQuat);
+
+    outerMesh.scale.set(1, dist, 1);
+    innerMesh.scale.set(1, dist, 1);
+
+    outerMaterial.opacity = Math.min(0.85, effectiveOpacity * 0.82);
+    innerMaterial.opacity = Math.min(0.96, effectiveOpacity * 0.95);
   });
 
-  return <mesh ref={meshRef} geometry={beamGeo} material={beamMaterial} />;
+  return (
+    <>
+      <mesh ref={outerMeshRef} name={`laser-${actionType}`} geometry={taperedBeamGeo} material={outerMaterial} />
+      <mesh ref={innerMeshRef} name={`laser-core-${actionType}`} geometry={coreBeamGeo} material={innerMaterial} />
+    </>
+  );
+}
+
+// Impact Shockwave expanding on hit file node (live position lookup in useFrame)
+interface ImpactShockwaveProps {
+  slot: AuthorSlot;
+  targetId: string;
+  actionType: ActionType;
+  positions?: Map<string, THREE.Vector3>;
+}
+
+function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockwaveProps) {
+  const groupRef = useRef<THREE.Group>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
+  const colors = useMemo(() => getActionLaserColors(actionType), [actionType]);
+
+  const ringMat = useMemo(() => {
+    return new THREE.MeshBasicMaterial({
+      color: colors.outer,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }, [colors.outer]);
+
+  useFrame((state) => {
+    if (!groupRef.current || !meshRef.current) return;
+    const endPos = positions?.get(targetId);
+    if (!endPos || slot.opacity <= 0.01) {
+      groupRef.current.visible = false;
+      return;
+    }
+
+    // Repeat gentle pulse on target while current author is active
+    const cycle = slot.idleTime < 1.2 ? slot.idleTime / 1.2 : slot.isCurrentAuthor ? (state.clock.elapsedTime * 0.9) % 1.0 : -1;
+    if (cycle < 0) {
+      groupRef.current.visible = false;
+      return;
+    }
+
+    groupRef.current.visible = true;
+    groupRef.current.position.copy(endPos);
+
+    const p = Math.min(1.0, Math.max(0.0, cycle));
+    const scale = 0.8 + p * 2.2;
+    meshRef.current.scale.set(scale, scale, scale);
+    ringMat.opacity = (1.0 - p) * (slot.idleTime < 1.2 ? 0.85 : 0.45) * slot.opacity;
+  });
+
+  return (
+    <group ref={groupRef}>
+      {/* @ts-ignore */}
+      <Billboard follow={true}>
+        <mesh ref={meshRef} geometry={shockwaveRingGeo} material={ringMat} />
+      </Billboard>
+    </group>
+  );
 }
 
 export default UserParticles;

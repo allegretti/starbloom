@@ -21,6 +21,7 @@ import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } fro
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
+import { UserParticles, AuthorInfo, TargetAction } from './UserParticles';
 import type {
   DiffIsolateDetail,
   DiffFilterDetail,
@@ -49,6 +50,12 @@ interface TreeProps extends GroupProps {
   onNodeSelect?: (nodeId: string | null) => void;
   /** Security audit report to highlight vulnerable packages with 3D alert halos. */
   auditReport?: AuditReport | null;
+  /** Git author for Gource-style commit replay & 3D avatars */
+  author?: AuthorInfo | null;
+  /** Target node IDs touched by current commit */
+  targetNodeIds?: string[];
+  /** Explicit per-target actions (added = green, modified = yellow, removed = red) */
+  targetActions?: TargetAction[];
 }
 
 const EMPTY_IDS: string[] = [];
@@ -238,6 +245,9 @@ export default function Tree({
   selectedNodeId,
   onNodeSelect,
   auditReport: auditReportProp,
+  author,
+  targetNodeIds,
+  targetActions,
   ...props
 }: TreeProps) {
   const { camera, size } = useThree();
@@ -441,6 +451,50 @@ export default function Tree({
   const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
   const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);
   const modifiedIds = useMemo(() => (diffResult ? Array.from(diffResult.modified) : EMPTY_IDS), [diffResult]);
+
+  const computedTargetActions = useMemo<TargetAction[]>(() => {
+    if (!author) return [];
+    if (targetActions && targetActions.length > 0) return targetActions;
+
+    const syntheticGroups = new Set(['root', 'deps', 'devDeps', 'npm-scripts', 'configs']);
+
+    if (diffResult) {
+      const actions: TargetAction[] = [];
+      for (const id of addedIds) {
+        if (!syntheticGroups.has(id)) actions.push({ id, type: 'added' });
+      }
+      for (const id of modifiedIds) {
+        if (!syntheticGroups.has(id)) actions.push({ id, type: 'modified' });
+      }
+      for (const id of removedIds) {
+        if (!syntheticGroups.has(id)) actions.push({ id, type: 'removed' });
+      }
+      if (actions.length > 0) return actions;
+
+      if (targetNodeIds && targetNodeIds.length > 0) {
+        return targetNodeIds.map((id) => ({ id, type: 'modified' as const }));
+      }
+      const fallbackId = data['package.json'] ? 'package.json' : 'root';
+      return [{ id: fallbackId, type: 'modified' }];
+    }
+
+    if (targetNodeIds && targetNodeIds.length > 0) {
+      return targetNodeIds.map((id) => ({ id, type: 'added' as const }));
+    }
+
+    // Initial commit (no base diff): all non-group files/configs/packages are newly created (green rays)
+    const initialAdded: TargetAction[] = [];
+    for (const [id, cfg] of Object.entries(data)) {
+      if (syntheticGroups.has(id) || cfg.kind === 'group') continue;
+      if (cfg.kind === 'file' || cfg.kind === 'config' || cfg.kind === 'dep' || cfg.kind === 'devDep') {
+        initialAdded.push({ id, type: 'added' });
+        if (initialAdded.length >= 8) break;
+      }
+    }
+    if (initialAdded.length > 0) return initialAdded;
+
+    return data['package.json'] ? [{ id: 'package.json', type: 'added' }] : [{ id: 'root', type: 'added' }];
+  }, [author, targetActions, targetNodeIds, diffResult, addedIds, modifiedIds, removedIds, data]);
 
   // Current data + the base-only nodes that are still visible during diff.
   const rawLayoutData = useMemo(() => {
@@ -1649,6 +1703,15 @@ export default function Tree({
         onActiveChange={setIsPresentationActive}
         onSelectNode={handleSelect}
       />
+
+      {author && (
+        <UserParticles
+          author={author}
+          targetNodeIds={targetNodeIds}
+          targetActions={computedTargetActions}
+          positions={positions}
+        />
+      )}
     </group>
   );
 }

@@ -86,4 +86,43 @@ describe('UserParticles', () => {
 
     await renderer.unmount();
   });
+
+  it('emits green, yellow, and red laser beams simultaneously for added, modified, and removed targetActions', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('src/newFile.ts', new THREE.Vector3(4, 1, 0));
+    positions.set('src/editedFile.ts', new THREE.Vector3(0, 2, 4));
+    positions.set('src/deletedFile.ts', new THREE.Vector3(-4, 1, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'allegretti', email: 'dan.allegretti@gmail.com' }}
+        targetActions={[
+          { id: 'src/newFile.ts', type: 'added' },
+          { id: 'src/editedFile.ts', type: 'modified' },
+          { id: 'src/deletedFile.ts', type: 'removed' },
+        ]}
+        positions={positions}
+      />,
+    );
+
+    await renderer.advanceFrames(4, 0.016);
+
+    const addedBeam = renderer.scene.findByProps({ name: 'laser-added' });
+    const modifiedBeam = renderer.scene.findByProps({ name: 'laser-modified' });
+    const removedBeam = renderer.scene.findByProps({ name: 'laser-removed' });
+
+    expect(addedBeam).toBeDefined();
+    expect(modifiedBeam).toBeDefined();
+    expect(removedBeam).toBeDefined();
+
+    const addedMat = (addedBeam.instance as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    const modifiedMat = (modifiedBeam.instance as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    const removedMat = (removedBeam.instance as THREE.Mesh).material as THREE.MeshBasicMaterial;
+
+    expect('#' + addedMat.color.getHexString()).toBe('#10b981');
+    expect('#' + modifiedMat.color.getHexString()).toBe('#f59e0b');
+    expect('#' + removedMat.color.getHexString()).toBe('#ef4444');
+
+    await renderer.unmount();
+  });
 });

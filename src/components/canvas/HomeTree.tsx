@@ -6,7 +6,7 @@ import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
-import { UserParticles, AuthorInfo } from '@/components/canvas/UserParticles';
+import type { AuthorInfo } from '@/components/canvas/UserParticles';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail } from '@/components/dom/TimeMachine';
 
 interface DiffResultDetail {
@@ -43,7 +43,6 @@ export function HomeTree() {
   const [timeMachineData, setTimeMachineData] = useState<Record<string, TechConfig> | null>(null);
   const [timeMachineDiff, setTimeMachineDiff] = useState<TreeDiff | null>(null);
   const [timeMachineAuthor, setTimeMachineAuthor] = useState<AuthorInfo | null>(null);
-  const [timeMachineTargetIds, setTimeMachineTargetIds] = useState<string[]>([]);
   const [previewDiff, setPreviewDiff] = useState<TreeDiff | null>(null);
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -98,7 +97,6 @@ export function HomeTree() {
       setTimeMachineData(null);
       setTimeMachineDiff(null);
       setTimeMachineAuthor(null);
-      setTimeMachineTargetIds([]);
     }
   });
 
@@ -153,12 +151,9 @@ export function HomeTree() {
         currentFrameRef.current = nextFrame;
 
         if (previousFrame && previousFrame.sha !== sha) {
-          const diffResult = diffScans(previousFrame.scan, scan, previousFrame.sha);
           setTimeMachineDiff({ baseRef: previousFrame.sha, base: previousFrame.scan });
-          setTimeMachineTargetIds([...Array.from(diffResult.added), ...Array.from(diffResult.modified)]);
         } else {
           setTimeMachineDiff(null);
-          setTimeMachineTargetIds([]);
         }
 
         setTimeMachineData(scan);
@@ -201,7 +196,6 @@ export function HomeTree() {
       setTimeMachineData(null);
       setTimeMachineDiff(null);
       setTimeMachineAuthor(null);
-      setTimeMachineTargetIds([]);
 
       if (presentDataRef.current) {
         setData(presentDataRef.current);
@@ -376,12 +370,14 @@ export function HomeTree() {
   if (!activeData) return null;
 
   return (
-    <>
-      <Tree scale={0.5} positionY={-4} data={activeData} onNodeClick={handleNodeClick} diff={activeDiff} />
-      {isTimeMachine && timeMachineAuthor && timeMachineTargetIds.length > 0 && (
-        <UserParticles author={timeMachineAuthor} targetNodeIds={timeMachineTargetIds} />
-      )}
-    </>
+    <Tree
+      scale={0.5}
+      positionY={-4}
+      data={activeData}
+      onNodeClick={handleNodeClick}
+      diff={activeDiff}
+      author={isTimeMachine ? timeMachineAuthor : null}
+    />
   );
 }
 

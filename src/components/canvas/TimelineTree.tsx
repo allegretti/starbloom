@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TechConfig } from '@/config/techIcons';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
-import { UserParticles, AuthorInfo } from '@/components/canvas/UserParticles';
-import { diffScans } from '@/lib/gitDiff';
+import type { AuthorInfo } from '@/components/canvas/UserParticles';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
@@ -90,16 +89,6 @@ export function TimelineTree() {
     [previous],
   );
 
-  const diffResult = useMemo(
-    () => (previous && current ? diffScans(previous.scan, current.scan, previous.sha) : null),
-    [previous, current],
-  );
-
-  const targetNodeIds = useMemo(() => {
-    if (!diffResult) return [];
-    return [...Array.from(diffResult.added), ...Array.from(diffResult.modified)];
-  }, [diffResult]);
-
   if (!current) return null;
 
   const handleNodeClick = (id: string) => {
@@ -127,10 +116,14 @@ export function TimelineTree() {
   };
 
   return (
-    <>
-      <Tree scale={0.5} positionY={-4} data={current.scan} diff={diff} onNodeClick={handleNodeClick} />
-      <UserParticles author={currentAuthor} targetNodeIds={targetNodeIds} />
-    </>
+    <Tree
+      scale={0.5}
+      positionY={-4}
+      data={current.scan}
+      diff={diff}
+      onNodeClick={handleNodeClick}
+      author={currentAuthor}
+    />
   );
 }
 
