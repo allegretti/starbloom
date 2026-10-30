@@ -157,6 +157,62 @@ export const SETTINGS_PRESETS: Record<
 
 const STORAGE_KEY = 'grove:settings:v1';
 
+export function hexToRgbTriplet(hex: string): string {
+  const clean = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    const r = parseInt(clean[0]! + clean[0]!, 16);
+    const g = parseInt(clean[1]! + clean[1]!, 16);
+    const b = parseInt(clean[2]! + clean[2]!, 16);
+    return `${r} ${g} ${b}`;
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `${r} ${g} ${b}`;
+  }
+  return '56 189 248';
+}
+
+const PRESET_ORDER: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
+
+export function detectActivePreset(current: GroveSettings): PresetKey | 'custom' {
+  const keys = Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[];
+  for (const presetKey of PRESET_ORDER) {
+    const fullPreset: GroveSettings = { ...DEFAULT_SETTINGS, ...SETTINGS_PRESETS[presetKey].settings };
+    const matches = keys.every((k) => {
+      const a = current[k];
+      const b = fullPreset[k];
+      if (typeof a === 'number' && typeof b === 'number') {
+        return Math.abs(a - b) < 0.0001;
+      }
+      if (typeof a === 'string' && typeof b === 'string') {
+        return a.toLowerCase() === b.toLowerCase();
+      }
+      return a === b;
+    });
+    if (matches) return presetKey;
+  }
+  return 'custom';
+}
+
+export function countModifiedFromDefault(current: GroveSettings): number {
+  const keys = Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[];
+  let count = 0;
+  for (const k of keys) {
+    const a = current[k];
+    const b = DEFAULT_SETTINGS[k];
+    if (typeof a === 'number' && typeof b === 'number') {
+      if (Math.abs(a - b) >= 0.0001) count++;
+    } else if (typeof a === 'string' && typeof b === 'string') {
+      if (a.toLowerCase() !== b.toLowerCase()) count++;
+    } else if (a !== b) {
+      count++;
+    }
+  }
+  return count;
+}
+
 interface SettingsContextValue {
   settings: GroveSettings;
   updateSetting: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => void;
@@ -198,6 +254,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset['theme'] = settings.themePreset;
       document.documentElement.style.setProperty('--grove-accent', settings.accentColor);
+      document.documentElement.style.setProperty('--grove-accent-rgb', hexToRgbTriplet(settings.accentColor));
       document.documentElement.style.setProperty('--grove-glass-blur', `${settings.uiGlassBlur}px`);
     }
   }, [settings.themePreset, settings.accentColor, settings.uiGlassBlur]);
@@ -238,8 +295,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     (presetKey: PresetKey) => {
       const target = SETTINGS_PRESETS[presetKey];
       if (!target) return;
-      setSettings((prev) => {
-        const next = { ...prev, ...target.settings };
+      setSettings(() => {
+        const next: GroveSettings = { ...DEFAULT_SETTINGS, ...target.settings };
         persistAndNotify(next);
         return next;
       });
