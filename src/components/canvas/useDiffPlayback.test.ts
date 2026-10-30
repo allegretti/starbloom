@@ -82,4 +82,29 @@ describe('useDiffPlayback', () => {
     expect(result.current.entered).toContain('added-1');
     expect(result.current.gone).toContain('removed-1');
   });
+
+  it('honors custom staggerMs and transitionSeconds from settings', () => {
+    const { result } = renderHook(() =>
+      useDiffPlayback({
+        active: true,
+        addedIds: ['a1', 'a2'],
+        removedIds: ['r1'],
+        staggerMs: 0,
+        transitionSeconds: 0.2,
+      }),
+    );
+
+    // Pre-roll is 600ms; with staggerMs = 0, both added nodes enter right at 600ms
+    act(() => {
+      vi.advanceTimersByTime(610);
+    });
+    expect(result.current.entered).toEqual(['a1', 'a2']);
+    expect(result.current.gone).toEqual([]);
+
+    // 200ms later, removed node finishes custom 0.2s exit transition
+    act(() => {
+      vi.advanceTimersByTime(210);
+    });
+    expect(result.current.gone).toEqual(['r1']);
+  });
 });

@@ -631,6 +631,8 @@ export default function Tree({
   const sproutedIdsRef = useRef<Set<string>>(new Set());
   const [, setSproutCount] = useState(0);
   const sproutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const diffTransitionSecRef = useRef(settings.diffTransitionDuration ?? DIFF_TRANSITION_S);
+  diffTransitionSecRef.current = settings.diffTransitionDuration ?? DIFF_TRANSITION_S;
 
   useEffect(() => {
     return registerSprout(() => {
@@ -644,10 +646,10 @@ export default function Tree({
           sproutedIdsRef.current.clear();
           setSproutCount((c: number) => c + 1);
         },
-        Math.max(250, (settings.diffTransitionDuration ?? DIFF_TRANSITION_S) * 1000),
+        Math.max(250, diffTransitionSecRef.current * 1000),
       );
     });
-  }, [triggerSprout, nodesArray, settings.diffTransitionDuration]);
+  }, [triggerSprout, nodesArray]);
 
   if (playback.collapsed.length > 0) {
     lastCollapsedRef.current = playback.collapsed;
@@ -663,7 +665,7 @@ export default function Tree({
           sproutedIdsRef.current.clear();
           lastCollapsedRef.current = [];
           setSproutCount((c: number) => c + 1);
-        }, (settings.diffTransitionDuration ?? DIFF_TRANSITION_S) * 1000);
+        }, diffTransitionSecRef.current * 1000);
         prevDiffRef.current = diff;
         unfreeze();
         return () => clearTimeout(timer);
