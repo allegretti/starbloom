@@ -74,9 +74,6 @@ An "atomic grove" where every part of your project becomes an atom:
 
 Top-level groups: **Root**, **package.json**, **Deps**, **Dev Deps**, **Scripts**, **Configs**.
 
-**Folders and groups are always open** — they never collapse. Clicking one does
-not hide its children.
-
 ## 5. Interact
 
 - **Drag** — rotate the camera

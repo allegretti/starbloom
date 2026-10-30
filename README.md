@@ -1,20 +1,39 @@
 # node-grove
 
-Interactive 3D visualization of Node.js project structures as atomic models.
-Each dependency, script, config file, and folder becomes an atom with a
-nucleus, orbital rings, and a billboard label.
+Interactive 3D visualization of Node.js project structures as living atomic models. Every dependency, script, config file, and directory becomes an atom with a nucleus, orbital rings, and camera-facing billboard labels.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
 
+---
+
+## Quickstart
+
+Run directly against your project without installing:
+
 ```bash
+npx node-grove
+```
+
+Or install globally:
+
+```bash
+# via npm
 npm install -g node-grove
+
+# or via yarn
+yarn global add node-grove
+
+# visualize any project
 cd your-project
 node-grove
 ```
 
-Then open the printed URL (auto-opened by default). Drag to rotate, scroll
-to zoom, Shift+drag to pan. Click any file or config atom to inspect its
-contents in the sidebar.
+The CLI starts a local server on `127.0.0.1:3042` and opens your browser automatically:
+- **Drag**: Rotate camera (3D) or pan (2D).
+- **Scroll**: Smooth zoom in/out.
+- **Shift + Drag**: Pan camera in 3D.
+- **Click Node**: Select node and open package details, file viewer, or interactive script runner.
+- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>T</kbd> (Time Machine), <kbd>M</kbd> (Radar Minimap), <kbd>S</kbd> (4K Screenshot), <kbd>V</kbd> (Video Export).
 
 ---
 
@@ -24,7 +43,7 @@ contents in the sidebar.
 Usage: node-grove [dir] [options]
 
 Arguments:
-  dir                   project directory to visualize (default: current)
+  dir                   project directory to visualize (default: current directory)
 
 Options:
   -p, --port <port>     port to listen on (default: first free from 3042)
@@ -41,13 +60,9 @@ Aliases: ngrove, nodegrove (same binary).
 ```bash
 node-grove ./                   # visualize the current directory
 node-grove ./some-other-app     # visualize another project
-node-grove --port 4000          # pin the port
-node-grove --json > scan.json   # dump the raw scan data and exit
+node-grove --port 4000          # pin specific port
+node-grove --json > scan.json   # dump raw graph data to JSON and exit
 ```
-
-The server scans the project on startup (`package.json` dependencies,
-devDependencies, scripts, and the root file tree respecting `.gitignore`)
-and reuses the result.
 
 ---
 
@@ -58,53 +73,74 @@ import { startGrove } from 'node-grove';
 
 const grove = await startGrove({ projectPath: '/path/to/project' });
 console.log(grove.url); // http://127.0.0.1:3042
-// await grove.rescan() re-reads the project (async)
+
+// await grove.rescan() re-reads the project
 // grove.server is the http.Server (call .close() to stop)
 ```
 
 ---
 
-## What Gets Visualized
+## Key Features
 
-- **Groups**: Root, `package.json`, Deps, Dev Deps, Scripts, Configs.
-- **Dependencies / devDependencies**: Known packages get curated icons and colors; unknown packages get deterministic hash-based colors.
-- **npm scripts**: One atom per script entry, executable directly from the Inspector.
-- **Root tree**: Top-level folders and loose files respecting `.gitignore`.
-- **Config files**: `tsconfig`, `eslint`, `prettier`, `next`, `jest`, etc., with badge icons.
-
-> Folders and groups are always open — clicking them never collapses or hides their children.
+- **3D Orbit & 2D Planar Modes**: Toggle seamlessly between dynamic 3D perspective and top-down 2D orthographic planar navigation (<kbd>2</kbd> / <kbd>3</kbd>).
+- **Atomic Project Hierarchy**: Dependencies, devDependencies, configs, scripts, and directory structures rendered as atomic nuclei with electron-like orbitals and billboard labels.
+- **Curated Tech Catalog**: 107+ curated icons and branding colors for popular developer technologies (React, Next.js, TypeScript, Tailwind, ESLint, Vitest, Jest, etc.).
+- **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
+- **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
+- **Timeline Replay & Commit History**: Interactive time slider (<kbd>T</kbd>) and `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams.
+- **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
+- **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
+- **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>).
+- **High-Resolution Export**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>) and record 60fps MP4/WebM videos (<kbd>V</kbd>).
 
 ---
 
 ## Tech Stack
 
-- **UI**: Next.js 13 (Pages Router) + TypeScript (strict)
-- **3D**: React Three Fiber + Drei, Three.js
-- **Styling**: Tailwind CSS v3, Radix primitives, clsx, tailwind-merge
-- **Server**: Express
-- **CLI**: Commander + open
+- **UI**: Next.js 13 (Pages Router) + React 18 + TypeScript (strict)
+- **3D Graphics**: Three.js (`three@0.149.0`), React Three Fiber (`@react-three/fiber@8.10.1`), Drei (`@react-three/drei@9.56.5`)
+- **Styling**: Tailwind CSS v3, Radix UI primitives, clsx, tailwind-merge (zero CSS-in-JS runtime overhead)
+- **Server & CLI**: Express 5, Commander, open, simple-git, ws
+- **Testing**: Vitest, React Testing Library, `@react-three/test-renderer` (430 tests)
 
 ---
 
 ## Development
 
 ```bash
-yarn install        # install dependencies
-yarn dev            # dev server with live /api/scan
-yarn tsc --noEmit   # type checking
+yarn install        # install dependencies (Yarn Berry 4.x)
+yarn dev            # start dev server on http://localhost:3000
+yarn test           # run test suite (430 tests passing)
+yarn tsc --noEmit   # type-checking
 yarn lint           # prettier + eslint
 yarn build          # production build
-yarn export         # static UI export into out/ (used by the CLI)
-
-ANALYZE=true next build
+yarn export         # compile static UI bundle into out/ (used by CLI)
+yarn verify:git     # verify git integration plumbing
 ```
+
+> **Package Manager**: Node Grove strictly uses **Yarn** (`yarn.lock`). Do not use `npm` or create `package-lock.json`.
 
 ### Architecture Highlights
 
-- **Page + Canvas Split**: Pages export DOM content (default export) and 3D content (`Page.canvas`); the `<Scene>` in `_app.tsx` persists across route transitions.
+- **Page + Canvas Split**: Pages export DOM content (default export) and 3D elements (`Page.canvas`); the `<Scene>` mounts once and persists across route changes.
 - **Data Contract**: `Tree.tsx` consumes a domain-agnostic `Record<nodeId, TechConfig>` graph.
-- **Static Export**: `EXPORT=true` compiles the UI into `out/`, which the CLI Express server serves statically without runtime dependencies on Next.js.
+- **Static Export**: Running `yarn export` compiles the UI into `out/`, which the CLI Express server serves statically without runtime Next.js overhead.
 - **Internationalization**: Client-side i18n (`src/i18n/`) supporting `en` (default), `pt`, `de`, `it`, and `es`.
+
+---
+
+## Documentation Map
+
+- [docs/QUICKSTART.md](docs/QUICKSTART.md) — Install and run in under a minute
+- [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.3.0`)
+- [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
+- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
+
+Canonical agent rules and system constraints for AI coding assistants live in [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -112,23 +148,9 @@ ANALYZE=true next build
 
 Node Grove is being prepared for its public open-source release (`v0.3.0`). We welcome community involvement, icon contributions, and architectural discussions.
 
-- See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for public release checklist, security audit standards, and publication roadmap.
+- See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for our public release checklist and security standards.
 - See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for how to set up the local environment and submit pull requests.
 - See [CHANGELOG.md](CHANGELOG.md) for recent release notes and architectural history.
-
----
-
-## Documentation Map
-
-- [docs/QUICKSTART.md](docs/QUICKSTART.md) — install and run in under a minute
-- [docs/KEYBOARD.md](docs/KEYBOARD.md) — complete keyboard & mouse shortcuts
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — development setup, workflow, debugging, and verification
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design, data flow, rendering pipeline
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — contribution guidelines and PR checklist
-- [docs/ROADMAP.md](docs/ROADMAP.md) — planned milestones to v0.3.0
-- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — release checklist and security standards
-
-Rules for AI coding assistants live in [AGENTS.md](AGENTS.md).
 
 ---
 
