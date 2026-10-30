@@ -61,4 +61,24 @@ describe('LanguageSelector', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByTestId('language-dropdown')).toBeNull();
   });
+
+  it('toggles chevron icon rotation when opening and closing', () => {
+    render(
+      <I18nProvider>
+        <LanguageSelector />
+      </I18nProvider>,
+    );
+
+    const button = screen.getByTestId('language-selector');
+    const chevronWrapper = button.querySelector('span.rotate-0');
+    expect(chevronWrapper).toBeDefined();
+
+    // Click to open -> rotates 180deg
+    fireEvent.click(button);
+    expect(button.querySelector('span.rotate-180')).toBeDefined();
+
+    // Click again to close -> returns to rotate-0
+    fireEvent.click(button);
+    expect(button.querySelector('span.rotate-0')).toBeDefined();
+  });
 });

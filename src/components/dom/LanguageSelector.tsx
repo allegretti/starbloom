@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LOCALES, LOCALE_LABELS, type Locale, isLocale } from '@/i18n';
 import { useTranslation } from '@/i18n/I18nContext';
+import { ChevronDownIcon } from './NavIcons';
 import { cn } from '@/lib/cn';
 
 export const LOCALE_FLAGS: Record<Locale, string> = {
@@ -61,7 +62,7 @@ export function LanguageSelector() {
         title={currentLabel}
         data-testid='language-selector'
         className={cn(
-          'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-base leading-none transition-all duration-150',
+          'group inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-base leading-none transition-all duration-150',
           'hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:shadow-[0_0_12px_rgba(255,255,255,0.08)]',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2',
           isOpen && 'border-white/25 bg-white/10 shadow-[0_0_14px_rgba(255,255,255,0.1)]',
@@ -69,6 +70,14 @@ export function LanguageSelector() {
       >
         <span role='img' aria-label={currentLabel} className='select-none text-[17px]'>
           {currentFlag}
+        </span>
+        <span
+          className={cn(
+            'inline-flex items-center text-white/40 transition-all duration-200 group-hover:text-white/85',
+            isOpen ? 'rotate-180' : 'rotate-0',
+          )}
+        >
+          <ChevronDownIcon size={11} />
         </span>
       </button>
 
