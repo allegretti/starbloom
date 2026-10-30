@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { GetStaticProps } from 'next';
-import Link from 'next/link';
+import { useRouter } from 'next/router';
 import HomeTree from '@/components/canvas/HomeTree';
 import {
   useSettings,
@@ -20,6 +20,8 @@ import {
 import { pulsePhysics, replaySprout, unfreezePhysics } from '@/components/canvas/physicsControl';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { SettingsIcon } from '@/components/dom/NavIcons';
+import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
 import type { TechConfig } from '@/config/techIcons';
@@ -92,7 +94,37 @@ interface PageProps {
 
 export default function SettingsPage() {
   const { t } = useTranslation();
+  let router: ReturnType<typeof useRouter> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    router = useRouter();
+  } catch {
+    router = null;
+  }
   const { settings, updateSetting, applyPreset, resetDefaults, exportJson, importJson } = useSettings();
+
+  const handleClose = useCallback(() => {
+    const target = getPreviousPath('/settings');
+    if (router) {
+      void router.push(target);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = target;
+    }
+  }, [router]);
+
+  // Handle ESC key to return to previous page
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleClose]);
 
   const [activeTab, setActiveTab] = useState<StudioTabKey>('appearance');
   const [searchQuery, setSearchQuery] = useState('');
@@ -490,7 +522,7 @@ export default function SettingsPage() {
     );
 
   return (
-    <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[102px] z-30 flex justify-between px-3 max-md:bottom-[40px] max-md:top-[96px] max-md:px-1.5'>
+    <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-between px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
       {/* Left Interactive 3D Preview Floating Badge */}
       <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
         <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
@@ -532,24 +564,29 @@ export default function SettingsPage() {
         </div>
 
         {/* 1. Studio Top Header */}
-        <div className='flex flex-shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] bg-white/[0.02] px-4 py-3'>
-          <div className='flex min-w-0 flex-col gap-0.5'>
-            <h1 className='m-0 truncate text-[0.98rem] font-bold tracking-[-0.01em] text-white'>
-              {t('settings.title')}
-            </h1>
-            <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-white/55'>
-              <span className='inline-flex items-center gap-1.5 font-medium text-emerald-300/90'>
-                <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]' />
-                {t('settings.synced')}
-              </span>
-              <span aria-hidden='true' className='text-white/20'>
-                •
-              </span>
-              <span className='font-mono text-[11px] text-white/45'>{t('settings.studio.shortcutHint')}</span>
+        <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-4 py-3'>
+          <div className='flex min-w-0 items-center gap-3'>
+            <div className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-500/[0.18] text-purple-400'>
+              <SettingsIcon size={18} />
+            </div>
+            <div className='min-w-0'>
+              <h1 className='m-0 truncate text-base font-bold tracking-tight text-white'>
+                {t('settings.title')}
+              </h1>
+              <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-white/55'>
+                <span className='inline-flex items-center gap-1.5 font-medium text-emerald-300/90'>
+                  <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]' />
+                  {t('settings.synced')}
+                </span>
+                <span aria-hidden='true' className='text-white/20'>
+                  •
+                </span>
+                <span className='font-mono text-[11px] text-white/45'>{t('settings.studio.shortcutHint')}</span>
+              </div>
             </div>
           </div>
 
-          <div className='flex items-center gap-1.5'>
+          <div className='flex items-center gap-2'>
             <ActionButton
               variant='danger'
               onClick={() => {
@@ -564,11 +601,19 @@ export default function SettingsPage() {
                 </span>
               )}
             </ActionButton>
-            <Link href='/' passHref legacyBehavior>
-              <a className='no-underline'>
-                <ActionButton variant='primary'>{t('settings.return')}</ActionButton>
-              </a>
-            </Link>
+            <button
+              type='button'
+              onClick={handleClose}
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              data-testid='settings-close-button'
+              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'
+            >
+              <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+                <line x1='18' y1='6' x2='6' y2='18' />
+                <line x1='6' y1='6' x2='18' y2='18' />
+              </svg>
+            </button>
           </div>
         </div>
 

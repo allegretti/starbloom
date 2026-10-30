@@ -3,7 +3,16 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import SettingsPage from '@/pages/settings';
 import { SettingsProvider } from '@/context/SettingsContext';
+import { recordNavigation, resetNavigationHistory } from '@/lib/navigationHistory';
 import * as physicsControl from '@/components/canvas/physicsControl';
+
+const mockPush = vi.fn();
+vi.mock('next/router', () => ({
+  useRouter: () => ({
+    pathname: '/settings',
+    push: mockPush,
+  }),
+}));
 
 vi.mock('@/components/canvas/physicsControl', async () => {
   const actual = await vi.importActual<typeof import('@/components/canvas/physicsControl')>(
@@ -20,6 +29,8 @@ vi.mock('@/components/canvas/physicsControl', async () => {
 describe('SettingsPage (Grove Studio)', () => {
   beforeEach(() => {
     localStorage.clear();
+    mockPush.mockClear();
+    resetNavigationHistory();
     vi.clearAllMocks();
     vi.stubGlobal(
       'fetch',
@@ -184,6 +195,39 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(resizer).toBeTruthy();
     fireEvent.pointerDown(resizer, { clientX: 800 });
     fireEvent.doubleClick(resizer);
+  });
+
+  it('navigates back to previously visited route on close button click', () => {
+    recordNavigation('/timeline');
+    recordNavigation('/settings');
+
+    renderWithProvider();
+
+    const closeBtn = screen.getByTestId('settings-close-button');
+    fireEvent.click(closeBtn);
+    expect(mockPush).toHaveBeenCalledWith('/timeline');
+  });
+
+  it('navigates back to /diagnostics if opened from diagnostics', () => {
+    recordNavigation('/timeline');
+    recordNavigation('/diagnostics');
+    recordNavigation('/settings');
+
+    renderWithProvider();
+
+    const closeBtn = screen.getByTestId('settings-close-button');
+    fireEvent.click(closeBtn);
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics');
+  });
+
+  it('navigates back to previous page on Escape key press', () => {
+    recordNavigation('/timeline');
+    recordNavigation('/settings');
+
+    renderWithProvider();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(mockPush).toHaveBeenCalledWith('/timeline');
   });
 
   it('exports canvas component rendering HomeTree', () => {
