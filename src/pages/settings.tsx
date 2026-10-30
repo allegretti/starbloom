@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
-import styled from 'styled-components';
 import HomeTree from '@/components/canvas/HomeTree';
 import {
   useSettings,
@@ -16,28 +15,8 @@ import {
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/groveEvents';
+import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
-import {
-  SettingsContainer,
-  SettingsShell,
-  ResizableDrawer,
-  SplitResizer,
-  LivePreviewBadge,
-  SettingsHeader,
-  TitleGroup,
-  HeaderActions,
-  ActionButton,
-  ActionLink,
-  BodyLayout,
-  TabsSidebar,
-  TabButton,
-  ContentArea,
-  SectionHeader,
-  SectionCard,
-  SettingRow,
-  SettingLabelGroup,
-  ControlWrapper,
-} from '@/components/dom/Settings/SettingsLayout.style';
 import {
   SliderControl,
   ToggleSwitch,
@@ -47,72 +26,29 @@ import {
 
 type TabKey = 'theme' | 'camera' | 'icons' | 'labels' | 'mesh' | 'physics' | 'timing' | 'presets';
 
-const PresetGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
-`;
-
-const PresetCard = styled.div<{ $active?: boolean }>`
-  background: ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.03)')};
-  border: 1px solid ${({ $active }) => ($active ? 'rgba(56, 189, 248, 0.4)' : 'rgba(255, 255, 255, 0.08)')};
-  border-radius: 8px;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-
-  h3 {
-    margin: 0 0 0.25rem 0;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: ${({ $active }) => ($active ? '#38bdf8' : '#ffffff')};
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.6);
-    line-height: 1.4;
-  }
-`;
-
-const JsonTextArea = styled.textarea`
-  width: 100%;
-  height: 120px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
-  padding: 0.75rem;
-  font-family: monospace;
-  font-size: 0.75rem;
-  color: #38bdf8;
-  resize: vertical;
-
-  &:focus {
-    outline: 2px solid #38bdf8;
-    border-color: transparent;
-  }
-`;
-
-const FeedbackToast = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.75rem;
-  color: #34d399;
-  animation: fadeIn 0.2s ease;
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-`;
+function ActionButton({
+  variant = 'ghost',
+  children,
+  className,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'danger' | 'ghost' }) {
+  return (
+    <button
+      {...props}
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-[5px] text-[0.75rem] font-semibold transition-all duration-150 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-sky-400 focus-visible:outline-offset-1',
+        variant === 'ghost' &&
+          'border-white/12 bg-white/[0.06] text-white/75 hover:border-white/20 hover:bg-white/12 hover:text-white',
+        variant === 'danger' &&
+          'border-red-500/25 bg-red-500/[0.12] text-red-300 hover:border-red-500/40 hover:bg-red-500/[0.22]',
+        variant === 'primary' && 'border-sky-400 bg-sky-600 text-white hover:bg-sky-700',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 interface PageProps {
   title: string;
@@ -134,9 +70,7 @@ export default function SettingsPage() {
   const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: DEFAULT_WIDTH });
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  // Isolamento estrito do evento nativo de wheel dentro do drawer de configurações:
-  // permite a rolagem suave do formulário de settings sem que o evento atinja o Layout
-  // e cause zoom indesejado da câmera 3D no OrbitControls
+  // Isolamento estrito do evento nativo de wheel dentro do drawer de configurações
   useEffect(() => {
     const el = drawerRef.current;
     if (!el) return;
@@ -181,7 +115,7 @@ export default function SettingsPage() {
     };
   }, []);
 
-  // Synchronize CSS variable --grove-settings-width with panelWidth so 3D canvas viewport matches the preview pane
+  // Synchronize CSS variable --grove-settings-width with panelWidth so 3D canvas viewport matches preview pane
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const effectiveWidth = window.innerWidth > 640 ? panelWidth + 12 : 0;
@@ -247,22 +181,26 @@ export default function SettingsPage() {
   };
 
   return (
-    <SettingsContainer>
-      <LivePreviewBadge onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <span className='dot' />
+    <div className='fixed bottom-[46px] left-0 right-3 top-[58px] z-15 flex justify-end pointer-events-none max-sm:bottom-[40px] max-sm:right-0 max-sm:top-[52px]'>
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className='absolute left-6 top-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[rgba(13,17,23,0.75)] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_4px_16px_rgba(0,0,0,0.4)] backdrop-blur-[12px] select-none pointer-events-auto animate-fade-in max-sm:hidden'
+      >
+        <span className='h-[7px] w-[7px] rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]' />
         <span>{t('settings.livePreview')}</span>
-        <span className='hint'>{t('settings.resizeHint')}</span>
-      </LivePreviewBadge>
+        <span className='text-[0.6875rem] font-normal text-white/50'>{t('settings.resizeHint')}</span>
+      </div>
 
-      <ResizableDrawer
+      <div
         ref={drawerRef}
-        $width={panelWidth}
+        style={{ width: panelWidth }}
         data-settings-panel
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
+        className='relative flex h-full min-w-[340px] max-w-[90vw] flex-col pointer-events-auto shadow-[-16px_0_48px_-12px_rgba(0,0,0,0.85)] max-sm:w-screen max-sm:min-w-full'
       >
-        <SplitResizer
-          $isDragging={isDragging}
+        <div
           onPointerDown={(e) => {
             e.stopPropagation();
             handlePointerDown(e);
@@ -271,17 +209,46 @@ export default function SettingsPage() {
           onDoubleClick={handleResetWidth}
           aria-label={t('settings.resizeAria')}
           title={t('settings.resizeTitle')}
-        />
-        <SettingsShell $glassBlur={settings.uiGlassBlur}>
-          <SettingsHeader>
-            <TitleGroup>
-              <h1>{t('settings.title')}</h1>
-              <span className='status-pill'>{t('settings.synced')}</span>
-            </TitleGroup>
-            <HeaderActions>
+          className='group absolute -left-[5px] top-0 bottom-0 z-25 flex w-2.5 cursor-ew-resize items-center justify-center select-none touch-none max-sm:hidden'
+        >
+          <div
+            className={cn(
+              'absolute left-1 top-0 bottom-0 w-0.5 transition-all duration-150 group-hover:bg-sky-400 group-hover:shadow-[0_0_8px_rgba(56,189,248,0.6)]',
+              isDragging ? 'bg-sky-400 shadow-[0_0_10px_#38bdf8]' : 'bg-white/12',
+            )}
+          />
+          <div
+            className={cn(
+              'relative z-2 rounded px-0.5 py-1.5 text-sm font-bold leading-none tracking-[-2px] shadow-[0_2px_8px_rgba(0,0,0,0.5)] transition-all duration-150 group-hover:scale-110 group-hover:border-sky-400 group-hover:text-sky-400',
+              isDragging
+                ? 'border border-sky-400 bg-[rgba(13,17,23,0.9)] text-sky-400'
+                : 'border border-white/20 bg-[rgba(13,17,23,0.9)] text-white/60',
+            )}
+          >
+            ⋮
+          </div>
+        </div>
+
+        <div
+          style={{
+            backdropFilter: `blur(${settings.uiGlassBlur ?? 20}px)`,
+            WebkitBackdropFilter: `blur(${settings.uiGlassBlur ?? 20}px)`,
+          }}
+          className='relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(12,16,25,0.92)] shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.12)] pointer-events-auto animate-slide-drawer-in max-sm:rounded-none max-sm:border-x-0'
+        >
+          <header className='flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] bg-white/[0.02] p-3 px-4 max-sm:p-2.5 max-sm:px-3'>
+            <div className='flex flex-wrap items-center gap-2'>
+              <h1 className='m-0 whitespace-nowrap text-[0.9375rem] font-bold tracking-tight text-white'>
+                {t('settings.title')}
+              </h1>
+              <span className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-400/25 bg-emerald-400/[0.12] px-[7px] py-0.5 text-[0.6875rem] font-semibold text-emerald-400 before:h-[5px] before:w-[5px] before:rounded-full before:bg-emerald-400 before:shadow-[0_0_6px_#34d399]'>
+                {t('settings.synced')}
+              </span>
+            </div>
+            <div className='flex flex-wrap items-center gap-3.5'>
               <ActionButton
                 type='button'
-                $variant='ghost'
+                variant='ghost'
                 onClick={() => {
                   resetDefaults();
                   unfreezePhysics();
@@ -290,101 +257,70 @@ export default function SettingsPage() {
                 {t('settings.resetDefaults')}
               </ActionButton>
               <Link href='/' passHref legacyBehavior>
-                <ActionLink>{t('settings.return')}</ActionLink>
+                <a className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-sky-400 bg-sky-600 px-3 py-[5px] text-[0.75rem] font-semibold text-white no-underline transition-all hover:bg-sky-700 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-sky-400 focus-visible:outline-offset-1'>
+                  {t('settings.return')}
+                </a>
               </Link>
-            </HeaderActions>
-          </SettingsHeader>
+            </div>
+          </header>
 
-          <BodyLayout>
-            <TabsSidebar>
-              <TabButton
-                type='button'
-                $active={activeTab === 'theme'}
-                onClick={() => setActiveTab('theme')}
-                title={t('settings.tab.theme')}
-              >
-                <span className='tab-icon'>🎨</span>
-                <span>{t('settings.tab.theme')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'camera'}
-                onClick={() => setActiveTab('camera')}
-                title={t('settings.tab.camera')}
-              >
-                <span className='tab-icon'>🎥</span>
-                <span>{t('settings.tab.camera')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'icons'}
-                onClick={() => setActiveTab('icons')}
-                title={t('settings.tab.icons')}
-              >
-                <span className='tab-icon'>💎</span>
-                <span>{t('settings.tab.icons')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'labels'}
-                onClick={() => setActiveTab('labels')}
-                title={t('settings.tab.labels')}
-              >
-                <span className='tab-icon'>🏷️</span>
-                <span>{t('settings.tab.labels')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'mesh'}
-                onClick={() => setActiveTab('mesh')}
-                title={t('settings.tab.mesh')}
-              >
-                <span className='tab-icon'>🕸️</span>
-                <span>{t('settings.tab.mesh')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'physics'}
-                onClick={() => setActiveTab('physics')}
-                title={t('settings.tab.physics')}
-              >
-                <span className='tab-icon'>⚛️</span>
-                <span>{t('settings.tab.physics')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'timing'}
-                onClick={() => setActiveTab('timing')}
-                title={t('settings.tab.timing')}
-              >
-                <span className='tab-icon'>⏱️</span>
-                <span>{t('settings.tab.timing')}</span>
-              </TabButton>
-              <TabButton
-                type='button'
-                $active={activeTab === 'presets'}
-                onClick={() => setActiveTab('presets')}
-                title={t('settings.tab.presets')}
-              >
-                <span className='tab-icon'>⚡</span>
-                <span>{t('settings.tab.presets')}</span>
-              </TabButton>
-            </TabsSidebar>
+          <div className='flex flex-1 overflow-hidden max-md:flex-col'>
+            <nav className='flex w-[170px] flex-shrink-0 flex-col gap-1 overflow-y-auto border-r border-white/[0.08] bg-white/[0.015] p-2 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-b max-md:border-r-0 max-md:p-1.5'>
+              {(
+                [
+                  { id: 'theme', icon: '🎨', labelKey: 'settings.tab.theme' },
+                  { id: 'camera', icon: '🎥', labelKey: 'settings.tab.camera' },
+                  { id: 'icons', icon: '💎', labelKey: 'settings.tab.icons' },
+                  { id: 'labels', icon: '🏷️', labelKey: 'settings.tab.labels' },
+                  { id: 'mesh', icon: '🕸️', labelKey: 'settings.tab.mesh' },
+                  { id: 'physics', icon: '⚛️', labelKey: 'settings.tab.physics' },
+                  { id: 'timing', icon: '⏱️', labelKey: 'settings.tab.timing' },
+                  { id: 'presets', icon: '⚡', labelKey: 'settings.tab.presets' },
+                ] as const
+              ).map((tab) => {
+                const isActive = activeTab === tab.id;
+                const tabTitle = t(tab.labelKey as MessageKey);
+                return (
+                  <button
+                    key={tab.id}
+                    type='button'
+                    onClick={() => setActiveTab(tab.id)}
+                    title={tabTitle}
+                    className={cn(
+                      'flex w-full items-center gap-2 whitespace-nowrap rounded-md border px-2 py-1.5 text-left text-[0.75rem] font-medium transition-all duration-150 cursor-pointer max-md:w-auto max-md:px-2 max-md:py-1 focus-visible:outline focus-visible:outline-1 focus-visible:outline-sky-400 focus-visible:outline-offset-1',
+                      isActive
+                        ? 'border-sky-400/35 bg-sky-400/[0.12] text-sky-400'
+                        : 'border-transparent bg-transparent text-white/70 hover:bg-white/[0.05] hover:text-white',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'tab-icon inline-flex flex-shrink-0 items-center justify-center text-sm leading-none',
+                        isActive ? 'text-sky-400' : 'text-white/50',
+                      )}
+                    >
+                      {tab.icon}
+                    </span>
+                    <span className='truncate whitespace-nowrap'>{tabTitle}</span>
+                  </button>
+                );
+              })}
+            </nav>
 
-            <ContentArea>
+            <main className='flex flex-1 flex-col gap-5 overflow-y-auto p-4 pb-5 pl-4.5 [scrollbar-gutter:stable] max-sm:gap-4 max-sm:p-3'>
               {activeTab === 'theme' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.theme.title')}</h2>
                     <p>{t('settings.theme.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.themePreset')}</label>
                         <span className='desc'>{t('settings.themePresetDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SegmentedControl<ThemePreset>
                           options={[
                             { label: t('settings.theme.deepSpace'), value: 'deep-space' },
@@ -395,28 +331,28 @@ export default function SettingsPage() {
                           value={settings.themePreset}
                           onChange={(val) => updateSetting('themePreset', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.accentColor')}</label>
                         <span className='desc'>{t('settings.accentColorDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ColorSwatches
                           value={settings.accentColor}
                           onChange={(hex) => updateSetting('accentColor', hex)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.starDensity')}</label>
                         <span className='desc'>{t('settings.starDensityDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0}
                           max={3000}
@@ -426,15 +362,15 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.starCount')}
                           onChange={(val) => updateSetting('starCount', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.starSpeed')}</label>
                         <span className='desc'>{t('settings.starSpeedDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.1}
                           max={2.0}
@@ -444,15 +380,15 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.starSpeed')}
                           onChange={(val) => updateSetting('starSpeed', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.glassBlur')}</label>
                         <span className='desc'>{t('settings.glassBlurDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={4}
                           max={28}
@@ -462,25 +398,25 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.glassBlur')}
                           onChange={(val) => updateSetting('uiGlassBlur', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
 
               {activeTab === 'camera' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.camera.title')}</h2>
                     <p>{t('settings.camera.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.viewMode')}</label>
                         <span className='desc'>{t('settings.viewModeDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SegmentedControl<ViewMode>
                           options={[
                             { label: '3D', value: '3d' },
@@ -490,15 +426,15 @@ export default function SettingsPage() {
                           value={settings.viewMode}
                           onChange={(val) => updateSetting('viewMode', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.fov')}</label>
                         <span className='desc'>{t('settings.fovDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={30}
                           max={90}
@@ -508,15 +444,15 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.cameraFov')}
                           onChange={(val) => updateSetting('cameraFov', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.cinematicFlight')}</label>
                         <span className='desc'>{t('settings.cinematicFlightDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.5}
                           max={4.0}
@@ -526,25 +462,25 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.cinematicFlight')}
                           onChange={(val) => updateSetting('cinematicFlightDuration', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
 
               {activeTab === 'icons' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.icons.title')}</h2>
                     <p>{t('settings.icons.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.iconStyle')}</label>
                         <span className='desc'>{t('settings.iconStyleDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SegmentedControl<IconStyle>
                           options={[
                             { label: t('settings.iconStyle.sandwich'), value: 'sandwich' },
@@ -555,15 +491,15 @@ export default function SettingsPage() {
                           value={settings.iconStyle}
                           onChange={(val) => updateSetting('iconStyle', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.iconScale')}</label>
                         <span className='desc'>{t('settings.iconScaleDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.6}
                           max={1.6}
@@ -573,53 +509,53 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.iconScale')}
                           onChange={(val) => updateSetting('iconScale', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.iconInheritance')}</label>
                         <span className='desc'>{t('settings.iconInheritanceDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.iconInheritance}
                           ariaLabel={t('settings.aria.iconInheritance')}
                           onChange={(checked) => updateSetting('iconInheritance', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.harmonicPalette')}</label>
                         <span className='desc'>{t('settings.harmonicPaletteDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.harmonicPalette}
                           ariaLabel={t('settings.aria.harmonicPalette')}
                           onChange={(checked) => updateSetting('harmonicPalette', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
 
               {activeTab === 'labels' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.labels.title')}</h2>
                     <p>{t('settings.labels.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.labelVisibility')}</label>
                         <span className='desc'>{t('settings.labelVisibilityDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SegmentedControl<LabelMode>
                           options={[
                             { label: t('settings.labelMode.always'), value: 'always' },
@@ -629,15 +565,15 @@ export default function SettingsPage() {
                           value={settings.labelMode}
                           onChange={(val) => updateSetting('labelMode', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.badgeMode')}</label>
                         <span className='desc'>{t('settings.badgeModeDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SegmentedControl<BadgeMode>
                           options={[
                             { label: t('settings.badgeMode.full'), value: 'full' },
@@ -647,82 +583,82 @@ export default function SettingsPage() {
                           value={settings.badgeMode}
                           onChange={(val) => updateSetting('badgeMode', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.rotateOrbitals')}</label>
                         <span className='desc'>{t('settings.rotateOrbitalsDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.rotateOrbitals}
                           ariaLabel={t('settings.aria.rotateOrbitals')}
                           onChange={(checked) => updateSetting('rotateOrbitals', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.hqMaterials')}</label>
                         <span className='desc'>{t('settings.hqMaterialsDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.highQualityMaterials}
                           ariaLabel={t('settings.aria.hqMaterials')}
                           onChange={(checked) => updateSetting('highQualityMaterials', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
 
               {activeTab === 'mesh' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.mesh.title')}</h2>
                     <p>{t('settings.mesh.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.connectionLines')}</label>
                         <span className='desc'>{t('settings.connectionLinesDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.showLines}
                           ariaLabel={t('settings.aria.connectionLines')}
                           onChange={(checked) => updateSetting('showLines', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.architectureMesh')}</label>
                         <span className='desc'>{t('settings.architectureMeshDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.showArchitectureMesh}
                           ariaLabel={t('settings.aria.architectureMesh')}
                           onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
                     {settings.showArchitectureMesh && (
-                      <SettingRow>
-                        <SettingLabelGroup>
+                      <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                        <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                           <label>{t('settings.meshIntensity')}</label>
                           <span className='desc'>{t('settings.meshIntensityDesc')}</span>
-                        </SettingLabelGroup>
-                        <ControlWrapper>
+                        </div>
+                        <div className='order-2 my-0.5 flex w-full items-center'>
                           <SliderControl
                             min={0.05}
                             max={1.0}
@@ -732,26 +668,26 @@ export default function SettingsPage() {
                             ariaLabel={t('settings.aria.meshIntensity')}
                             onChange={(val) => updateSetting('architectureMeshIntensity', val)}
                           />
-                        </ControlWrapper>
-                      </SettingRow>
+                        </div>
+                      </div>
                     )}
-                  </SectionCard>
+                  </div>
                 </>
               )}
 
               {activeTab === 'physics' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.physics.title')}</h2>
                     <p>{t('settings.physics.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.repulsion')}</label>
                         <span className='desc'>{t('settings.repulsionDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={10}
                           max={100}
@@ -763,15 +699,15 @@ export default function SettingsPage() {
                             unfreezePhysics();
                           }}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.springStrength')}</label>
                         <span className='desc'>{t('settings.springStrengthDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.1}
                           max={1.5}
@@ -783,15 +719,15 @@ export default function SettingsPage() {
                             unfreezePhysics();
                           }}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.springRest')}</label>
                         <span className='desc'>{t('settings.springRestDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={2}
                           max={15}
@@ -804,15 +740,15 @@ export default function SettingsPage() {
                             unfreezePhysics();
                           }}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.damping')}</label>
                         <span className='desc'>{t('settings.dampingDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.75}
                           max={0.99}
@@ -824,15 +760,15 @@ export default function SettingsPage() {
                             unfreezePhysics();
                           }}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.centerForce')}</label>
                         <span className='desc'>{t('settings.centerForceDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.005}
                           max={0.08}
@@ -844,15 +780,15 @@ export default function SettingsPage() {
                             unfreezePhysics();
                           }}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.sprout')}</label>
                         <span className='desc'>{t('settings.sproutDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.5}
                           max={3.5}
@@ -865,51 +801,51 @@ export default function SettingsPage() {
                             unfreezePhysics();
                           }}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.autoFreeze')}</label>
                         <span className='desc'>{t('settings.autoFreezeDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.autoFreeze}
                           ariaLabel={t('settings.aria.autoFreeze')}
                           onChange={(checked) => updateSetting('autoFreeze', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.agitate')}</label>
                         <span className='desc'>{t('settings.agitateDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
-                        <ActionButton type='button' $variant='primary' onClick={() => unfreezePhysics()}>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
+                        <ActionButton type='button' variant='primary' onClick={() => unfreezePhysics()}>
                           {t('settings.wakePhysics')}
                         </ActionButton>
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
 
               {activeTab === 'timing' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.timing.title')}</h2>
                     <p>{t('settings.timing.desc')}</p>
-                  </SectionHeader>
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  </div>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.diffTransition')}</label>
                         <span className='desc'>{t('settings.diffTransitionDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={0.2}
                           max={1.5}
@@ -919,15 +855,15 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.diffTransition')}
                           onChange={(val) => updateSetting('diffTransitionDuration', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.diffStagger')}</label>
                         <span className='desc'>{t('settings.diffStaggerDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <SliderControl
                           min={50}
                           max={600}
@@ -937,57 +873,64 @@ export default function SettingsPage() {
                           ariaLabel={t('settings.aria.diffStagger')}
                           onChange={(val) => updateSetting('diffStaggerMs', val)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.sparkles')}</label>
                         <span className='desc'>{t('settings.sparklesDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.showSparkles}
                           ariaLabel={t('settings.aria.sparkles')}
                           onChange={(checked) => updateSetting('showSparkles', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.diffHalos')}</label>
                         <span className='desc'>{t('settings.diffHalosDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ToggleSwitch
                           checked={settings.showDiffHalos}
                           ariaLabel={t('settings.aria.diffHalos')}
                           onChange={(checked) => updateSetting('showDiffHalos', checked)}
                         />
-                      </ControlWrapper>
-                    </SettingRow>
-                  </SectionCard>
+                      </div>
+                    </div>
+                  </div>
                 </>
               )}
 
               {activeTab === 'presets' && (
                 <>
-                  <SectionHeader>
+                  <div className='mb-1 [&>h2]:m-0 [&>h2]:mb-1 [&>h2]:text-[0.9375rem] [&>h2]:font-semibold [&>h2]:text-white [&>p]:m-0 [&>p]:text-[0.72rem] [&>p]:leading-snug [&>p]:text-white/55'>
                     <h2>{t('settings.presets.title')}</h2>
                     <p>{t('settings.presets.desc')}</p>
-                  </SectionHeader>
-                  <PresetGrid>
+                  </div>
+                  <div className='grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4'>
                     {(Object.keys(SETTINGS_PRESETS) as PresetKey[]).map((key) => {
                       return (
-                        <PresetCard key={key}>
+                        <div
+                          key={key}
+                          className='flex flex-col justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.03] p-4'
+                        >
                           <div>
-                            <h3>{t(`settings.preset.${key}.name` as MessageKey)}</h3>
-                            <p>{t(`settings.preset.${key}.desc` as MessageKey)}</p>
+                            <h3 className='m-0 mb-1 text-[0.875rem] font-semibold text-white'>
+                              {t(`settings.preset.${key}.name` as MessageKey)}
+                            </h3>
+                            <p className='m-0 text-[0.75rem] leading-relaxed text-white/60'>
+                              {t(`settings.preset.${key}.desc` as MessageKey)}
+                            </p>
                           </div>
                           <ActionButton
                             type='button'
-                            $variant='primary'
+                            variant='primary'
                             onClick={() => {
                               applyPreset(key);
                               unfreezePhysics();
@@ -995,51 +938,56 @@ export default function SettingsPage() {
                           >
                             {t('settings.applyProfile')}
                           </ActionButton>
-                        </PresetCard>
+                        </div>
                       );
                     })}
-                  </PresetGrid>
+                  </div>
 
-                  <SectionCard>
-                    <SettingRow>
-                      <SettingLabelGroup>
+                  <div className='flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-4'>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.exportConfig')}</label>
                         <span className='desc'>{t('settings.exportConfigDesc')}</span>
-                      </SettingLabelGroup>
-                      <ControlWrapper>
+                      </div>
+                      <div className='order-2 my-0.5 flex w-full items-center'>
                         <ActionButton type='button' onClick={handleCopyJson}>
                           {copied ? t('settings.copiedClipboard') : t('settings.copyJson')}
                         </ActionButton>
-                      </ControlWrapper>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <SettingRow>
-                      <SettingLabelGroup>
+                    <div className='flex flex-col gap-1.5 border-b border-white/[0.05] py-2.5 last:border-b-0 last:pb-0'>
+                      <div className='contents [&>label]:order-1 [&>label]:block [&>label]:text-[0.8125rem] [&>label]:font-semibold [&>label]:tracking-tight [&>label]:text-white [&>span.desc]:order-3 [&>span.desc]:block [&>span.desc]:text-[0.7rem] [&>span.desc]:leading-snug [&>span.desc]:text-white/50'>
                         <label>{t('settings.importConfig')}</label>
                         <span className='desc'>{t('settings.importConfigDesc')}</span>
-                      </SettingLabelGroup>
-                    </SettingRow>
+                      </div>
+                    </div>
 
-                    <JsonTextArea
+                    <textarea
                       placeholder='{"themePreset": "deep-space", "starCount": 1500, ...}'
                       value={jsonInput}
                       onChange={(e) => setJsonInput(e.target.value)}
+                      className='h-[120px] w-full resize-y rounded-md border border-white/12 bg-black/40 p-3 font-mono text-[0.75rem] text-sky-400 outline-none focus:border-transparent focus:outline-2 focus:outline-sky-400'
                     />
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <ActionButton type='button' $variant='primary' onClick={handleApplyJson}>
+                    <div className='flex items-center gap-4'>
+                      <ActionButton type='button' variant='primary' onClick={handleApplyJson}>
                         {t('settings.applyImported')}
                       </ActionButton>
-                      {importStatus && <FeedbackToast>{importStatus}</FeedbackToast>}
+                      {importStatus && (
+                        <div className='inline-flex items-center gap-1.5 text-[0.75rem] text-emerald-400 animate-fade-in'>
+                          {importStatus}
+                        </div>
+                      )}
                     </div>
-                  </SectionCard>
+                  </div>
                 </>
               )}
-            </ContentArea>
-          </BodyLayout>
-        </SettingsShell>
-      </ResizableDrawer>
-    </SettingsContainer>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
