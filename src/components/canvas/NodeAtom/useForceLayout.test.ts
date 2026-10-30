@@ -92,4 +92,32 @@ describe('useForceLayout blooming & sprouting', () => {
     const childVel = result.current.velocities.get('child-1')!;
     expect(childVel.length()).toBeGreaterThan(1.5);
   });
+
+  it('scales explicit link restLength and stiffness proportionally when spring settings change', () => {
+    const nodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root', fixed: true }],
+      ['child', { id: 'child', label: 'child', parentId: 'root' }],
+    ]);
+    const links: ForceLink[] = [{ source: 'root', target: 'child', restLength: 8, stiffness: 0.3 }];
+
+    const { result: shortResult } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        repulsionStrength: 0,
+        centerForce: 0,
+        yCenterForce: 0,
+        springRestLength: 2.5, // 0.5x multiplier => effective restLen = 4
+        springStrength: 1.0, // 2.0x multiplier => effective stiff = 0.6
+      }),
+    );
+
+    shortResult.current.positions.get('root')!.set(0, 0, 0);
+    shortResult.current.positions.get('child')!.set(8, 0, 0);
+
+    act(() => {
+      shortResult.current.update(0.016);
+    });
+
+    // At x=8, with base restLength=8, previously force was 0! Now effective restLen=4 pulls child inward (< 8).
+    expect(shortResult.current.positions.get('child')!.x).toBeLessThan(8);
+  });
 });
