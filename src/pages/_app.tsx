@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { AppProps } from 'next/app';
+import { useRouter } from 'next/router';
 import Header from '@/config';
 import Layout from '@/components/dom/Layout';
 import { AppHeader } from '@/components/dom/AppHeader';
@@ -11,6 +12,7 @@ import { TimeMachineDock } from '@/components/dom/TimeMachine';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
+import { recordNavigation } from '@/lib/navigationHistory';
 import '@/styles/index.css';
 
 const Scene = dynamic(() => import('@/components/canvas/Scene'), { ssr: true });
@@ -54,6 +56,31 @@ interface PageProps {
  */
 export default function App({ Component, pageProps }: AppProps<PageProps>) {
   const ref = useRef();
+  let router: ReturnType<typeof useRouter> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    router = useRouter();
+  } catch {
+    router = null;
+  }
+
+  useEffect(() => {
+    if (router?.asPath) {
+      recordNavigation(router.asPath);
+    }
+  }, [router?.asPath]);
+
+  useEffect(() => {
+    if (!router?.events) return;
+    const handleRouteChange = (url: string) => {
+      recordNavigation(url);
+    };
+
+    router.events.on('routeChangeStart', handleRouteChange);
+    return () => {
+      router.events.off('routeChangeStart', handleRouteChange);
+    };
+  }, [router]);
 
   // @ts-ignore - Next.js AppProps Component type issue
   const Comp = Component as React.ComponentType<PageProps> & {

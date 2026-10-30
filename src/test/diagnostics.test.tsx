@@ -2,6 +2,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import DiagnosticsPage from '@/pages/diagnostics';
 import { I18nProvider } from '@/i18n/I18nContext';
+import { recordNavigation, resetNavigationHistory } from '@/lib/navigationHistory';
 import type { AuditReport } from '@/lib/auditTypes';
 
 const mockPush = vi.fn();
@@ -74,6 +75,7 @@ const mockReport: AuditReport = {
 describe('DiagnosticsPage', () => {
   beforeEach(() => {
     mockPush.mockClear();
+    resetNavigationHistory();
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) =>
@@ -117,7 +119,24 @@ describe('DiagnosticsPage', () => {
     expect(screen.queryByText('semver')).toBeNull();
   });
 
-  it('navigates back to / on close button click', async () => {
+  it('navigates back to previously visited route on close button click', async () => {
+    recordNavigation('/timeline');
+    recordNavigation('/diagnostics');
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    const closeBtn = screen.getByTestId('diagnostics-close-button');
+    fireEvent.click(closeBtn);
+    expect(mockPush).toHaveBeenCalledWith('/timeline');
+  });
+
+  it('navigates back to / on close button click when no prior history exists', async () => {
     await act(async () => {
       render(
         <I18nProvider>

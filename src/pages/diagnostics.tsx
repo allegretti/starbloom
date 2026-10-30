@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import HomeTree from '@/components/canvas/HomeTree';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/groveEvents';
+import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
 
@@ -47,7 +48,13 @@ function getCardBorderClass(severity: string): string {
 
 export default function DiagnosticsPage() {
   const { t } = useTranslation();
-  const router = useRouter();
+  let router: ReturnType<typeof useRouter> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    router = useRouter();
+  } catch {
+    router = null;
+  }
 
   // Resizable split panel width (defaults to 70% of screen width)
   const [panelWidth, setPanelWidth] = useState<number>(760);
@@ -110,17 +117,26 @@ export default function DiagnosticsPage() {
     void fetchReport(false);
   }, [fetchReport]);
 
-  // Handle ESC key to return home
+  const handleClose = useCallback(() => {
+    const target = getPreviousPath('/diagnostics');
+    if (router) {
+      void router.push(target);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = target;
+    }
+  }, [router]);
+
+  // Handle ESC key to return to previous page
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        void router.push('/');
+        handleClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [router]);
+  }, [handleClose]);
 
   // Drag resizing logic
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -332,13 +348,13 @@ export default function DiagnosticsPage() {
 
             <button
               type='button'
-              onClick={() => router.push('/')}
+              onClick={handleClose}
               aria-label={t('audit.closeAria')}
               title={t('audit.closeAria')}
               data-testid='diagnostics-close-button'
-              className='flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white'
+              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400'
             >
-              <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+              <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
                 <line x1='18' y1='6' x2='6' y2='18' />
                 <line x1='6' y1='6' x2='18' y2='18' />
               </svg>
