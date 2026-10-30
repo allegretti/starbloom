@@ -11,9 +11,8 @@ import { prefersReducedMotion } from '@/lib/motion';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { useSettings } from '@/context/SettingsContext';
 
-/** Diff enter/exit duration (seconds). Matches the DOM card transition feel. */
+/** Default diff enter/exit duration (seconds). Matches the DOM card transition feel. */
 const ENTER_SECONDS = DIFF_TRANSITION_S;
-const EXIT_SECONDS = DIFF_TRANSITION_S;
 /** Time-boxed particle burst when a node is added by a diff. */
 const BURST_MS = 800;
 
@@ -43,6 +42,9 @@ export default function NodeAtom({
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
+  const { settings } = useSettings();
+  const transitionSecRef = useRef(ENTER_SECONDS);
+  transitionSecRef.current = Math.max(0.08, settings?.diffTransitionDuration ?? ENTER_SECONDS);
 
   // Reduced motion: skip the scale/fade choreography entirely.
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
@@ -99,11 +101,12 @@ export default function NodeAtom({
   useFrame((_, delta) => {
     if (!activeRef.current) return;
 
+    const duration = transitionSecRef.current;
     if (phaseRef.current === 'enter') {
-      progressRef.current = Math.min(1, progressRef.current + delta / ENTER_SECONDS);
+      progressRef.current = Math.min(1, progressRef.current + delta / duration);
       if (progressRef.current >= 1) phaseRef.current = 'idle';
     } else if (phaseRef.current === 'exit') {
-      progressRef.current = Math.max(0, progressRef.current - delta / EXIT_SECONDS);
+      progressRef.current = Math.max(0, progressRef.current - delta / duration);
       if (progressRef.current <= 0) phaseRef.current = 'idle';
     }
 
@@ -232,9 +235,9 @@ export default function NodeAtom({
 
   // Use typed position to avoid TypeScript error
   const iconPosition: [number, number, number] = [0, 0, 0];
-  const { settings } = useSettings();
   const effectiveIconStyle = iconStyle ?? settings?.iconStyle ?? 'sandwich';
   const effectiveScale = settings?.iconScale ?? 1;
+  const plateOffsetScale = Math.max(0.85, 0.45 + effectiveScale * 0.55);
 
   const iconProps = {
     theme: mergedTheme,
@@ -338,7 +341,7 @@ export default function NodeAtom({
           <Plate
             material={frontPlateMaterial}
             label={label}
-            position={[2, -2, 1.75]}
+            position={[2 * plateOffsetScale, -2 * plateOffsetScale, 1.75 * plateOffsetScale]}
             opacityRef={frontOpacityRef}
             fadeRef={plateFadeRef}
             textColor={labelColor}
@@ -348,7 +351,7 @@ export default function NodeAtom({
           <Plate
             material={backPlateMaterial}
             label={label}
-            position={[-1.75, -2, -1.75]}
+            position={[-1.75 * plateOffsetScale, -2 * plateOffsetScale, -1.75 * plateOffsetScale]}
             opacityRef={backOpacityRef}
             fadeRef={plateFadeRef}
             textColor={labelColor}
@@ -359,17 +362,25 @@ export default function NodeAtom({
 
       {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
 
-      {burst && diffState === 'added' && (
+      {settings?.showSparkles !== false && burst && diffState === 'added' && (
         // @ts-ignore
         <Sparkles count={45} speed={1.2} opacity={0.9} color='#34d399' size={2.5} scale={8} noise={1.2} />
       )}
 
-      {selected && (
+      {settings?.showSparkles !== false && selected && (
         // @ts-ignore
-        <Sparkles count={45} speed={1.3} opacity={0.9} color='#38bdf8' size={2.5} scale={9} noise={1.2} />
+        <Sparkles
+          count={45}
+          speed={1.3}
+          opacity={0.9}
+          color={settings?.accentColor ?? '#38bdf8'}
+          size={2.5}
+          scale={9}
+          noise={1.2}
+        />
       )}
 
-      {hovered && (
+      {settings?.showSparkles !== false && hovered && (
         // @ts-ignore
         <Sparkles count={40} speed={1} opacity={0.8} color='white' size={2} scale={10} noise={1} />
       )}

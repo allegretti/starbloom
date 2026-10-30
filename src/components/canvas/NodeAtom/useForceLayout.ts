@@ -37,6 +37,8 @@ export interface ForceLayoutResult {
   freeze: () => void;
   unfreeze: () => void;
   isFrozen: () => boolean;
+  pulse: (intensity?: number) => void;
+  triggerSprout: () => void;
 }
 
 const DT = 0.5;
@@ -211,6 +213,8 @@ export function useForceLayout(
     }
 
     // 2. Springs — pull together
+    const restScale = springRestLength / 5;
+    const stiffScale = springStrength / 0.5;
     for (let idx = 0; idx < links.length; idx++) {
       const link = links[idx]!;
       if (activeIds && (!activeIds.has(link.source) || !activeIds.has(link.target))) continue;
@@ -224,8 +228,8 @@ export function useForceLayout(
       const dist = Math.max(dir.length(), 0.1);
       dir.normalize();
 
-      const restLen = link.restLength ?? springRestLength;
-      const stiff = link.stiffness ?? springStrength;
+      const restLen = link.restLength !== undefined ? link.restLength * restScale : springRestLength;
+      const stiff = link.stiffness !== undefined ? link.stiffness * stiffScale : springStrength;
       force.copy(dir).multiplyScalar(stiff * (dist - restLen));
 
       fS.add(force);
@@ -292,6 +296,58 @@ export function useForceLayout(
     isFrozenRef.current = false;
   }, []);
 
+  const nodesArrayRef = useRef(nodesArray);
+  nodesArrayRef.current = nodesArray;
+  const sproutStrengthRef = useRef(sproutStrength);
+  sproutStrengthRef.current = sproutStrength;
+
+  const pulse = useCallback((intensity = 0.85) => {
+    isFrozenRef.current = false;
+    const list = nodesArrayRef.current;
+    const count = Math.max(list.length, 1);
+    for (let idx = 0; idx < list.length; idx++) {
+      const node = list[idx]!;
+      if (node.fixed || node.id === 'root') continue;
+      const pos = positionsRef.current.get(node.id);
+      const vel = velocitiesRef.current.get(node.id);
+      if (!pos || !vel) continue;
+
+      const angle = (idx / count) * Math.PI * 2;
+      const rx = pos.x * 0.08 + Math.cos(angle * 2.3) * 0.45;
+      const ry = Math.sin(angle * 3.1) * 0.35;
+      const rz = pos.z * 0.08 + Math.sin(angle * 2.3) * 0.45;
+      vel.x += rx * intensity;
+      vel.y += ry * intensity;
+      vel.z += rz * intensity;
+    }
+  }, []);
+
+  const triggerSprout = useCallback(() => {
+    isFrozenRef.current = false;
+    const list = nodesArrayRef.current;
+    const count = Math.max(list.length, 1);
+    const strength = sproutStrengthRef.current;
+    const scratch = new THREE.Vector3();
+
+    for (let idx = 0; idx < list.length; idx++) {
+      const node = list[idx]!;
+      if (node.fixed || node.id === 'root' || !node.parentId) continue;
+      const pPos = positionsRef.current.get(node.parentId);
+      const myPos = positionsRef.current.get(node.id);
+      const vel = velocitiesRef.current.get(node.id);
+      if (!pPos || !myPos || !vel) continue;
+
+      scratch.subVectors(myPos, pPos);
+      if (scratch.lengthSq() < 0.0001) {
+        const angle = (idx / count) * Math.PI * 2;
+        scratch.set(Math.cos(angle), Math.sin(angle * 3), Math.sin(angle));
+      }
+      myPos.lerp(pPos, 0.72);
+      scratch.normalize().multiplyScalar(strength);
+      vel.copy(scratch);
+    }
+  }, []);
+
   return {
     positions: positionsRef.current,
     velocities: velocitiesRef.current,
@@ -300,5 +356,7 @@ export function useForceLayout(
     freeze,
     unfreeze,
     isFrozen: () => isFrozenRef.current,
+    pulse,
+    triggerSprout,
   };
 }
