@@ -49,6 +49,9 @@ export interface GroveSettings {
 
   // Camera View Mode
   viewMode: ViewMode;
+
+  // Timeline & Avatars
+  showTimelineAvatar: boolean;
 }
 
 export const DEFAULT_SETTINGS: GroveSettings = {
@@ -87,6 +90,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   harmonicPalette: true,
 
   viewMode: '3d',
+  showTimelineAvatar: true,
 };
 
 export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gource';

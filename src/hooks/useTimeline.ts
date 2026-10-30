@@ -3,7 +3,7 @@ import type { TimelineCommit } from '@/lib/timelineTypes';
 
 /** Base step duration at 1×; playback speed divides it. */
 export const TIMELINE_STEP_MS = 1600;
-export const TIMELINE_SPEEDS = [0.5, 1, 2, 4] as const;
+export const TIMELINE_SPEEDS = [0.5, 1, 2, 5, 10] as const;
 export type TimelineSpeed = (typeof TIMELINE_SPEEDS)[number];
 
 /**
