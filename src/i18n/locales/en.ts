@@ -40,6 +40,7 @@ export const en = {
   // ---------------------------------------------------------------------------
   'nav.project': 'Project',
   'nav.timeline': 'Timeline',
+  'nav.diagnostics': 'Diagnostics',
   'nav.settings': 'Settings',
   'nav.aria': 'Global navigation',
 

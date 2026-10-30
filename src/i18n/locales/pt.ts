@@ -27,7 +27,8 @@ export const pt: Messages = {
   'common.itemsCount': '{count} itens',
 
   'nav.project': 'Projeto',
-  'nav.timeline': 'Linha do tempo',
+  'nav.timeline': 'Linha do Tempo',
+  'nav.diagnostics': 'Diagnóstico',
   'nav.settings': 'Configurações',
   'nav.aria': 'Navegação global',
 

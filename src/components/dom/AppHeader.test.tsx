@@ -62,6 +62,7 @@ describe('GlobalNav navigation', () => {
 
     expect(screen.getByText('Project')).toBeDefined();
     expect(screen.getByText('Timeline')).toBeDefined();
+    expect(screen.getByText('Diagnostics')).toBeDefined();
     expect(screen.getByText('Settings')).toBeDefined();
 
     const projectLink = screen.getByText('Project').closest('a');
@@ -78,6 +79,18 @@ describe('GlobalNav navigation', () => {
 
     const timelineLink = screen.getByText('Timeline').closest('a');
     expect(timelineLink?.getAttribute('aria-current')).toBe('page');
+
+    const projectLink = screen.getByText('Project').closest('a');
+    expect(projectLink?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks Diagnostics as active on /diagnostics route', () => {
+    mockUseRouter.mockReturnValue({ pathname: '/diagnostics' });
+
+    render(<GlobalNav />);
+
+    const diagLink = screen.getByText('Diagnostics').closest('a');
+    expect(diagLink?.getAttribute('aria-current')).toBe('page');
 
     const projectLink = screen.getByText('Project').closest('a');
     expect(projectLink?.getAttribute('aria-current')).toBeNull();

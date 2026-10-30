@@ -27,6 +27,7 @@ describe('GitToolbar and GitMenu', () => {
     // Renders navigation tabs
     expect(screen.getByText('Project')).toBeDefined();
     expect(screen.getByText('Timeline')).toBeDefined();
+    expect(screen.getByText('Diagnostics')).toBeDefined();
     expect(screen.getByText('Settings')).toBeDefined();
   });
 

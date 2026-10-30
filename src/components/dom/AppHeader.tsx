@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NodeGroveLogo } from './NodeGroveLogo';
-import { ProjectIcon, TimelineIcon, SettingsIcon } from './NavIcons';
+import { ProjectIcon, TimelineIcon, DiagnosticsIcon, SettingsIcon } from './NavIcons';
 import { GitMenu, GitMenuProps } from './GitMenu';
 import { LanguageSelector } from './LanguageSelector';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -14,12 +14,14 @@ export interface NavLinkConfig {
   path: string;
   labelKey: MessageKey;
   Icon: (props: { size?: number; className?: string }) => JSX.Element;
+  activeColor: string;
 }
 
 export const NAV_LINKS: NavLinkConfig[] = [
-  { path: '/', labelKey: 'nav.project', Icon: ProjectIcon },
-  { path: '/timeline', labelKey: 'nav.timeline', Icon: TimelineIcon },
-  { path: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon },
+  { path: '/', labelKey: 'nav.project', Icon: ProjectIcon, activeColor: 'text-sky-400' },
+  { path: '/timeline', labelKey: 'nav.timeline', Icon: TimelineIcon, activeColor: 'text-orange-400' },
+  { path: '/diagnostics', labelKey: 'nav.diagnostics', Icon: DiagnosticsIcon, activeColor: 'text-emerald-400' },
+  { path: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon, activeColor: 'text-purple-400' },
 ];
 
 /**
@@ -53,7 +55,7 @@ export function GlobalNav() {
         'max-[520px]:gap-0.5',
         'max-[520px]:p-0.5',
       )}>
-      {NAV_LINKS.map(({ path, labelKey, Icon }) => {
+      {NAV_LINKS.map(({ path, labelKey, Icon, activeColor }) => {
         const isActive = currentPath === path;
         return (
           <Link key={path} href={path} passHref legacyBehavior>
@@ -61,25 +63,13 @@ export function GlobalNav() {
               aria-current={isActive ? 'page' : undefined}
               title={path === '/settings' ? `${t(labelKey)} (⌘,)` : undefined}
               className={cn(
-                'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 max-[520px]:gap-1 max-[520px]:px-2 max-[520px]:text-xs',
+                'group inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 max-[640px]:gap-1 max-[640px]:px-2 max-[640px]:text-xs',
                 isActive
                   ? 'bg-white/10 text-white shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)]'
                   : 'bg-transparent text-white/60 hover:bg-white/5 hover:text-white',
               )}>
-              <Icon size={14} />
+              <Icon size={14} className={isActive ? activeColor : 'text-white/40 transition-colors group-hover:text-white/70'} />
               <span>{t(labelKey)}</span>
-              {isActive && (
-                <span
-                  className={cn(
-                    'h-1.5',
-                    'w-1.5',
-                    'flex-shrink-0',
-                    'rounded-full',
-                    'bg-grove-accent',
-                    'shadow-[0_0_6px_var(--grove-accent)]',
-                  )}
-                />
-              )}
             </a>
           </Link>
         );

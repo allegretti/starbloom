@@ -27,7 +27,8 @@ export const es: Messages = {
   'common.itemsCount': '{count} elementos',
 
   'nav.project': 'Proyecto',
-  'nav.timeline': 'Cronología',
+  'nav.timeline': 'Línea de Tiempo',
+  'nav.diagnostics': 'Diagnóstico',
   'nav.settings': 'Ajustes',
   'nav.aria': 'Navegación global',
 

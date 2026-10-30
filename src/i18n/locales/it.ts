@@ -28,6 +28,7 @@ export const it: Messages = {
 
   'nav.project': 'Progetto',
   'nav.timeline': 'Cronologia',
+  'nav.diagnostics': 'Diagnostica',
   'nav.settings': 'Impostazioni',
   'nav.aria': 'Navigazione globale',
 

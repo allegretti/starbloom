@@ -4,7 +4,6 @@ import { AppProps } from 'next/app';
 import Header from '@/config';
 import Layout from '@/components/dom/Layout';
 import { AppHeader } from '@/components/dom/AppHeader';
-import { GitToolbar } from '@/components/dom/GitToolbar';
 import { StatusBar } from '@/components/dom/StatusBar';
 import { SpotlightSearch } from '@/components/dom/SpotlightSearch';
 import { Minimap } from '@/components/dom/Minimap';
@@ -82,7 +81,6 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
             )}
           </Layout>
           <AppHeader />
-          <GitToolbar />
           <StatusBar />
           <Minimap />
           <TimeMachineDock />
