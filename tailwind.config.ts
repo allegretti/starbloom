@@ -23,7 +23,7 @@ const config: Config = {
           'bg-panel': 'var(--grove-bg-panel)',
           text: 'var(--grove-text)',
           'text-muted': 'var(--grove-text-muted)',
-          accent: 'var(--grove-accent)',
+          accent: 'rgb(var(--grove-accent-rgb, 56 189 248) / <alpha-value>)',
           border: 'var(--grove-border)',
           success: 'var(--grove-success)',
           danger: 'var(--grove-danger)',
