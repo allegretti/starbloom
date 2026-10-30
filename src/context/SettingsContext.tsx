@@ -85,7 +85,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
 
   labelMode: 'always',
   showLines: true,
-  showArchitectureMesh: true,
+  showArchitectureMesh: false,
   architectureMeshIntensity: 0.25,
   badgeMode: 'full',
   highQualityMaterials: true,
@@ -304,8 +304,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     (presetKey: PresetKey) => {
       const target = SETTINGS_PRESETS[presetKey];
       if (!target) return;
-      setSettings(() => {
-        const next: GroveSettings = { ...DEFAULT_SETTINGS, ...target.settings };
+      setSettings((prev) => {
+        const next: GroveSettings = {
+          ...DEFAULT_SETTINGS,
+          ...target.settings,
+          showArchitectureMesh: target.settings.showArchitectureMesh ?? prev.showArchitectureMesh ?? false,
+        };
         persistAndNotify(next);
         return next;
       });

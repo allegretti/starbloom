@@ -84,6 +84,7 @@ describe('SettingsContext', () => {
     expect(result.current.settings.repulsionStrength).toBe(45);
     expect(result.current.settings.damping).toBe(0.88);
     expect(result.current.settings.autoFreeze).toBe(false);
+    expect(result.current.settings.showArchitectureMesh).toBe(false);
   });
 
   it('resets to defaults', () => {

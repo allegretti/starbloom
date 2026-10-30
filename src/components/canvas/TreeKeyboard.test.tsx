@@ -66,12 +66,12 @@ describe('Tree keyboard shortcuts', () => {
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
     });
-    expect(changes[changes.length - 1]?.showArchitectureMesh).toBe(false);
+    expect(changes[changes.length - 1]?.showArchitectureMesh).toBe(true);
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'A' }));
     });
-    expect(changes[changes.length - 1]?.showArchitectureMesh).toBe(true);
+    expect(changes[changes.length - 1]?.showArchitectureMesh).toBe(false);
 
     stop();
     await renderer.unmount();

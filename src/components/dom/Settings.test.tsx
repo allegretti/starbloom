@@ -121,8 +121,10 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(linesToggle.getAttribute('aria-checked')).toBe('false');
 
     const meshToggle = screen.getByLabelText('Show architecture mesh');
-    fireEvent.click(meshToggle);
+    expect(meshToggle.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText('Enable Architecture Mesh above to adjust hologram glow.')).toBeTruthy();
+    fireEvent.click(meshToggle);
+    expect(meshToggle.getAttribute('aria-checked')).toBe('true');
   });
 
   it('applies presets from the top quick profile bar and pulses physics', () => {
