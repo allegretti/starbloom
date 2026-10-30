@@ -20,6 +20,7 @@ export default function TimelinePage() {
   const [scanStatus, setScanStatus] = useState<'loading' | 'ready' | 'error' | 'idle'>('idle');
   const [readySha, setReadySha] = useState<string | null>(null);
   const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // Sync ref with router query or git branch events
   useEffect(() => {
@@ -30,6 +31,33 @@ export default function TimelinePage() {
   useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
     if (detail?.ref) setRef(detail.ref === 'WORKTREE' ? 'HEAD' : detail.ref);
   });
+
+  // Toggle history sidebar from StatusBar or keyboard
+  useGroveEvent<{ open?: boolean }>('grove:timelinehistorytoggle', (detail) => {
+    setIsHistoryOpen((prev) => (detail?.open !== undefined ? detail.open : !prev));
+  });
+
+  useEffect(() => {
+    emit('grove:timelinehistorystate', { open: isHistoryOpen });
+  }, [isHistoryOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(target?.tagName) || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        setIsHistoryOpen((prev) => !prev);
+      } else if (e.key === 'Escape' && isHistoryOpen) {
+        e.preventDefault();
+        setIsHistoryOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isHistoryOpen]);
 
   const { commits, loading, error } = useTimeline(ref);
 
@@ -104,18 +132,20 @@ export default function TimelinePage() {
 
   return (
     <>
-      <CommitList
-        commits={commits}
-        filteredCommits={filteredCommits}
-        activeSha={activeCommit?.sha ?? null}
-        activeOrderIndex={index}
-        onSelectCommit={handleSelectCommit}
-        filter={filter}
-        onFilterChange={setFilter}
-        authors={authors}
-        loading={loading}
-        error={error}
-      />
+      {isHistoryOpen && (
+        <CommitList
+          commits={commits}
+          filteredCommits={filteredCommits}
+          activeSha={activeCommit?.sha ?? null}
+          activeOrderIndex={index}
+          onSelectCommit={handleSelectCommit}
+          filter={filter}
+          onFilterChange={setFilter}
+          authors={authors}
+          loading={loading}
+          error={error}
+        />
+      )}
 
       <TimelineSlider
         currentCommit={activeCommit}
