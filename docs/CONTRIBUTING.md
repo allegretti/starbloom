@@ -98,9 +98,11 @@ git push origin feature/atom-viz
 
 ```markdown
 ## Summary
+
 Brief description of changes
 
 ## Type
+
 - [ ] Feature
 - [ ] Bug Fix
 - [ ] Documentation
@@ -108,17 +110,20 @@ Brief description of changes
 - [ ] Other
 
 ## Testing
+
 - [ ] `yarn tsc --noEmit` ✓
 - [ ] `yarn lint` ✓
 - [ ] `yarn build` ✓
 - [ ] Manual testing: [describe]
 
 ## Screenshots (if UI changes)
+
 | Before | After |
-|--------|-------|
+| ------ | ----- |
 |        |       |
 
 ## Related Issues
+
 Closes #XXX
 ```
 
@@ -150,10 +155,10 @@ interface MyComponentProps {
   onClick: () => void;
 }
 
-export default function MyComponent({ label, onClick }: MyComponentProps) { }
+export default function MyComponent({ label, onClick }: MyComponentProps) {}
 
 // ✗ Avoid: Inline types, missing JSDoc
-export default function MyComponent({ label, onClick }: { label: string; onClick: () => void }) { }
+export default function MyComponent({ label, onClick }: { label: string; onClick: () => void }) {}
 ```
 
 ### 3D Component Guidelines

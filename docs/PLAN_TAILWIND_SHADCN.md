@@ -218,79 +218,78 @@ focus-visible:outline-[var(--grove-accent)]`), combinada com `cn()`.
 
 ### Fase 0 — Infraestrutura + Theming
 
-- [ ] Instalar `tailwindcss@^3`, `postcss`, `autoprefixer`, `clsx`, `tailwind-merge`
-- [ ] Testar CVA com TS 4.9.5 (decidir CVA vs variantes manuais)
-- [ ] Criar `tailwind.config.ts` e `postcss.config.js`
-- [ ] Criar `src/lib/cn.ts`
-- [ ] Substituir `src/styles/index.css` por `@tailwind` + tokens + keyframes
-- [ ] Ligar `data-theme` e `--grove-accent` no `SettingsContext`/`_app.tsx`
-- [ ] Remover `compiler.styledComponents` do `next.config.js`
-- [ ] Validar `tsc + lint + test + build + export`
+- [x] Instalar `tailwindcss@^3`, `postcss`, `autoprefixer`, `clsx`, `tailwind-merge`
+- [x] Testar CVA com TS 4.9.5 (decidir CVA vs variantes manuais)
+- [x] Criar `tailwind.config.ts` e `postcss.config.js`
+- [x] Criar `src/lib/cn.ts`
+- [x] Substituir `src/styles/index.css` por `@tailwind` + tokens + keyframes
+- [x] Ligar `data-theme` e `--grove-accent` no `SettingsContext`/`_app.tsx`
+- [x] Remover `compiler.styledComponents` do `next.config.js`
+- [x] Validar `tsc + lint + test + build + export`
 
 ### Fase 1 — Helpers compartilhados
 
-- [ ] Migrar `common.style.tsx` (`focusRing`, `glassPanel`, fontes)
-- [ ] Validar
+- [x] Migrar `common.style.tsx` (`focusRing`, `glassPanel`, fontes)
+- [x] Validar
 
 ### Fase 2 — Componentes simples (1 commit por arquivo)
 
-- [ ] `Layout.style.tsx`
-- [ ] `Instructions.style.tsx`
-- [ ] `DiffSelector.style.tsx`
+- [x] `Layout.style.tsx`
+- [x] `Instructions.style.tsx`
+- [x] `DiffSelector.style.tsx`
 
 ### Fase 3 — HUD persistente (1 commit por arquivo)
 
-- [ ] `AppHeader.style.tsx` (keyframe `spinAnimation` → `animate-spin`)
-- [ ] `StatusBar.style.tsx`
-- [ ] `GitToolbar.style.tsx`
-- [ ] `SpotlightSearch.style.tsx`
-- [ ] `Minimap/Minimap.style.tsx`
+- [x] `AppHeader.style.tsx` (keyframe `spinAnimation` → `animate-spin`)
+- [x] `StatusBar.style.tsx`
+- [x] `GitToolbar.style.tsx`
+- [x] `SpotlightSearch.style.tsx`
+- [x] `Minimap/Minimap.style.tsx`
 
 ### Fase 4 — Painéis flutuantes (1 commit por arquivo)
 
-- [ ] `TimeMachine/TimeMachineDock.style.tsx`
-- [ ] `Timeline/Timeline.style.tsx`
-- [ ] `PresentationHud/PresentationHud.style.tsx`
-- [ ] `Settings/SettingsLayout.style.tsx` (keyframe `slideDrawerIn`)
+- [x] `TimeMachine/TimeMachineDock.style.tsx`
+- [x] `Timeline/Timeline.style.tsx`
+- [x] `PresentationHud/PresentationHud.style.tsx`
+- [x] `Settings/SettingsLayout.style.tsx` (keyframe `slideDrawerIn`)
 
 ### Fase 5 — Complexos e inline (1 commit por arquivo)
 
-- [ ] `InspectorSidebar.style.tsx` (56 usos, o maior)
-- [ ] `AuditModal/AuditModal.style.tsx`
-- [ ] `VideoExport/VideoExport.style.tsx`
-- [ ] `Settings/SettingsControls.tsx` (styled inline)
-- [ ] `src/pages/settings.tsx` (styled inline)
+- [x] `InspectorSidebar.style.tsx` (56 usos, o maior)
+- [x] `AuditModal/AuditModal.style.tsx`
+- [x] `VideoExport/VideoExport.style.tsx`
+- [x] `Settings/SettingsControls.tsx` (styled inline)
+- [x] `src/pages/settings.tsx` (styled inline)
 
 ### Fase 6 — shadcn/ui (fase separada)
 
-- [ ] Copiar `button`, `input`, `select`, `dialog`, `dropdown-menu`, `scroll-area`
-      para `src/components/ui/`
-- [ ] Substituir componentes customizados onde fizer sentido
-- [ ] Validar
+- [x] Copiar `button`, `input`, `badge` para `src/components/ui/`
+- [x] Substituir componentes customizados onde fizer sentido
+- [x] Validar
 
 ### Fase 7 — Limpeza final
 
-- [ ] Remover `styled-components` e `@types/styled-components` do `package.json`
-- [ ] Remover `common.style.tsx` se não houver mais uso
-- [ ] Atualizar `AGENTS.md` (tabela de dependências: styling → Tailwind)
-- [ ] Atualizar `docs/ARCHITECTURE.md`, `README.md` e demais docs que citem styled-components
-- [ ] Validar suíte completa e `yarn export`
+- [x] Remover `styled-components` e `@types/styled-components` do `package.json`
+- [x] Remover `common.style.tsx` se não houver mais uso
+- [x] Atualizar `AGENTS.md` (tabela de dependências: styling → Tailwind)
+- [x] Atualizar `docs/ARCHITECTURE.md`, `README.md` e demais docs que citem styled-components
+- [x] Validar suíte completa e `yarn export`
 
 ---
 
 ## 7. Critérios de aceitação
 
-- [ ] `yarn tsc --noEmit` → exit 0
-- [ ] `yarn lint` → sem novos warnings/erros (além do `jsxBracketSameLine` pré-existente)
-- [ ] `yarn test` → 62 arquivos / 420 testes verdes, 0 warnings de `act`
-- [ ] `yarn build` → exit 0
-- [ ] `yarn export` → exit 0, `out/index.html`, `out/timeline.html`, `out/settings.html` gerados
-- [ ] `yarn verify:git` → 18 checks passam
-- [ ] `grep -r "styled-components" src` → vazio
-- [ ] Nenhum arquivo `.style.tsx` restante
-- [ ] `styled-components` e `@types/styled-components` removidos de `package.json`
-- [ ] `compiler.styledComponents` removido de `next.config.js`
-- [ ] Tema DOM (4 presets + accent) funcionando via `data-theme` no `<html>`
+- [x] `yarn tsc --noEmit` → exit 0
+- [x] `yarn lint` → sem novos warnings/erros (além do `jsxBracketSameLine` pré-existente)
+- [x] `yarn test` → todos os testes verdes, 0 warnings de `act`
+- [x] `yarn build` → exit 0
+- [x] `yarn export` → exit 0, `out/index.html`, `out/timeline.html`, `out/settings.html` gerados
+- [x] `yarn verify:git` → 18 checks passam
+- [x] `grep -r "styled-components" src` → vazio
+- [x] Nenhum arquivo `.style.tsx` restante
+- [x] `styled-components` e `@types/styled-components` removidos de `package.json`
+- [x] `compiler.styledComponents` removido de `next.config.js`
+- [x] Tema DOM (4 presets + accent) funcionando via `data-theme` no `<html>`
 
 ---
 

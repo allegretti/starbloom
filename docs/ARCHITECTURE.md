@@ -184,10 +184,10 @@ React — opacity lives in refs and is applied in the frame loop.
 
 ### Two scanners (keep in sync)
 
-| Scanner | Used by | File |
-|---------|---------|------|
-| `scanProject.mjs` (`KNOWN_TECH`) | CLI / Express server | `scripts/scanProject.mjs` |
-| `scan.api.ts` (`KNOWN_TECH`) | Next app (`/api/git/scan`) | `src/pages/api/git/scan.api.ts` |
+| Scanner                          | Used by                    | File                            |
+| -------------------------------- | -------------------------- | ------------------------------- |
+| `scanProject.mjs` (`KNOWN_TECH`) | CLI / Express server       | `scripts/scanProject.mjs`       |
+| `scan.api.ts` (`KNOWN_TECH`)     | Next app (`/api/git/scan`) | `src/pages/api/git/scan.api.ts` |
 
 Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
@@ -218,26 +218,27 @@ ref/path validation, fixed error codes), `listBranches`, `readStatus`,
 fixed message — git's stderr is never serialized, since it can carry a remote
 URL with credentials.
 
-| Route | Response |
-|-------|----------|
-| `GET /api/git/scan?ref=` | `{ scan, ref, projectPath }` |
-| `GET /api/git/branches` | `{ local, remote }` |
-| `GET /api/git/status` | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
-| `POST /api/git/fetch?remote=` | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }` |
-| `GET /api/git/log?ref=` | `Commit[]` |
-| `GET /api/git/show?path=&ref=` | `{ content }` (JSON) |
-| `GET /api/package/info?name=` | `{ name, installed, version, requestedVersion, dependencyType, description, license, homepage, repository, dependenciesCount, dependencies[], resolvedPath, sizeFormatted, npmUrl }` |
-| `POST /api/scripts/run` | `{ script }` → `{ ok, script, command, stdout, stderr, exitCode, durationMs, error }` |
+| Route                          | Response                                                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/git/scan?ref=`       | `{ scan, ref, projectPath }`                                                                                                                                                         |
+| `GET /api/git/branches`        | `{ local, remote }`                                                                                                                                                                  |
+| `GET /api/git/status`          | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }`                                                                                                              |
+| `POST /api/git/fetch?remote=`  | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }`                                                                                                                 |
+| `GET /api/git/log?ref=`        | `Commit[]`                                                                                                                                                                           |
+| `GET /api/git/show?path=&ref=` | `{ content }` (JSON)                                                                                                                                                                 |
+| `GET /api/package/info?name=`  | `{ name, installed, version, requestedVersion, dependencyType, description, license, homepage, repository, dependenciesCount, dependencies[], resolvedPath, sizeFormatted, npmUrl }` |
+| `POST /api/scripts/run`        | `{ script }` → `{ ok, script, command, stdout, stderr, exitCode, durationMs, error }`                                                                                                |
 
 `status` stays local (`git remote`, `git config branch.<b>.remote`,
 `rev-parse @{u}`, `rev-list --left-right --count`), so the header works
 offline. The remote label/link is rebuilt from host + path, dropping any
 userinfo. `fetch` is the only route that touches the network: it runs one fetch
 per project at a time, with prompts disabled, a 15 s timeout, and a same-origin
-+ JSON-content-type guard (`server/requestGuard.mjs`) so a foreign page cannot
-trigger it. Failure codes (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
-`INVALID_REMOTE`, `BUSY`, `GIT`) are classified server-side; `ok` in the body is
-authoritative, so a failed fetch answers 200.
+
+- JSON-content-type guard (`server/requestGuard.mjs`) so a foreign page cannot
+  trigger it. Failure codes (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
+  `INVALID_REMOTE`, `BUSY`, `GIT`) are classified server-side; `ok` in the body is
+  authoritative, so a failed fetch answers 200.
 
 Flow after a manual fetch: `RemoteChip` posts → success → it emits
 `grove:gitrefresh` → `AppHeader` re-reads branches/status and `HomeTree`
@@ -248,27 +249,29 @@ trigger for a local checkout.
 
 Cross-cutting UI events are `window` CustomEvents:
 
-| Event | Direction | Payload |
-|-------|-----------|---------|
-| `grove:branchchange` | `BranchSelector` → `HomeTree` | `{ ref }`, clears the diff |
-| `grove:diffbasechange` | `DiffSelector` → `HomeTree` | `{ base: string \| null }` |
-| `grove:diffresult` | `HomeTree` → `DiffSelector` | `{ baseRef, added, removed } \| null` |
-| `grove:fileopen` | node click → DOM | `{ path, ref }` → `FileSidebar` |
-| `grove:gitrefresh` | `RemoteChip` → `AppHeader` + `HomeTree` | none |
-| `grove:graphmetrics` | `Tree` → `StatusBar` | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }` |
-| `grove:cameradistance` | `Scene` / `Tree` → `StatusBar` | `{ distance }` |
-| `grove:camerazoom` | `StatusBar` → `Scene` | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }` |
-| `grove:fitcamera` | `StatusBar` / `Settings` → `Tree` | `{ preview?: boolean }` (resets interaction unless preview) |
+| Event                  | Direction                               | Payload                                                     |
+| ---------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| `grove:branchchange`   | `BranchSelector` → `HomeTree`           | `{ ref }`, clears the diff                                  |
+| `grove:diffbasechange` | `DiffSelector` → `HomeTree`             | `{ base: string \| null }`                                  |
+| `grove:diffresult`     | `HomeTree` → `DiffSelector`             | `{ baseRef, added, removed } \| null`                       |
+| `grove:fileopen`       | node click → DOM                        | `{ path, ref }` → `FileSidebar`                             |
+| `grove:gitrefresh`     | `RemoteChip` → `AppHeader` + `HomeTree` | none                                                        |
+| `grove:graphmetrics`   | `Tree` → `StatusBar`                    | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
+| `grove:cameradistance` | `Scene` / `Tree` → `StatusBar`          | `{ distance }`                                              |
+| `grove:camerazoom`     | `StatusBar` → `Scene`                   | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
+| `grove:fitcamera`      | `StatusBar` / `Settings` → `Tree`       | `{ preview?: boolean }` (resets interaction unless preview) |
 
 ---
 
 ## Camera System & Navigation Modes
 
 Node Grove supports two primary visual projection modes:
+
 - **3D Orbit Perspective** (`Camera.tsx`): 3D space with free orbit rotation, panning, and dynamic perspective framing.
 - **2D Planar Orthographic** (`Camera2D.tsx`): Top-down planar visualization inspired by [Gource](https://github.com/acaudwell/Gource), locking rotation to maintain an orthographic plane ideal for large monorepo hierarchy inspection.
 
 ### Auto-Framing & Zoom Preservation
+
 - **Initial Framing**: On project load, `Tree.tsx` calculates the geometric bounding box and dollies the camera to `desiredDistance` with 30% safety margin.
 - **Interaction Respect**: Once the user navigates (`userInteractedRef = true`), auto-framing and auto-zoom out are bypassed to prevent fighting manual camera orientation.
 - **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `grove:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the grove.
@@ -294,16 +297,16 @@ TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
 Next 13.1.6 → React 18.2.0
 @react-three/fiber 8.10.1 → three 0.149.0
 @react-three/drei 9.56.5 → three 0.149.0
-styled-components 5.3.6 · lenis
+Tailwind CSS v3 · clsx · tailwind-merge · class-variance-authority · lenis
 server: express · commander · open · simple-git
 ```
 
-| Pin | Reason |
-|-----|--------|
-| drei 9.56.5 | v10+ needs React 19 + R3F v9 |
-| three 0.149.0 | Compatible with drei@9, three-mesh-bvh@0.5 |
-| three-mesh-bvh 0.5.22 | v0.8+ needs three@0.159+ |
-| @react-three/fiber 8.10.1 | v9+ needs React 19 |
+| Pin                       | Reason                                     |
+| ------------------------- | ------------------------------------------ |
+| drei 9.56.5               | v10+ needs React 19 + R3F v9               |
+| three 0.149.0             | Compatible with drei@9, three-mesh-bvh@0.5 |
+| three-mesh-bvh 0.5.22     | v0.8+ needs three@0.159+                   |
+| @react-three/fiber 8.10.1 | v9+ needs React 19                         |
 
 ---
 

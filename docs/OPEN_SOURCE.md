@@ -9,6 +9,7 @@ This document outlines the roadmap, security checklist, and community standards 
 Node Grove aims to provide developers with an intuitive, visually stunning 3D mental model of their Node.js projects, dependencies, and configuration topography.
 
 ### Core Commitments
+
 - **Zero Telemetry / Privacy by Default**: Node Grove runs 100% locally on `127.0.0.1`. Scanned project code, dependency structures, and git metadata never leave the user's local machine.
 - **Strict Performance Standards**: 3D rendering must remain silky smooth (stable 60fps) even on repositories with hundreds of dependencies. All contributions must respect non-negotiable memory and render loop rules (see [AGENTS.md](../AGENTS.md)).
 - **Extensible Architecture**: Adding support for new ecosystem tools, frameworks, and visual icons should be clean, modular, and accessible to first-time contributors.
@@ -20,17 +21,20 @@ Node Grove aims to provide developers with an intuitive, visually stunning 3D me
 Before changing repository visibility from **Private** to **Public** on GitHub, complete and verify each of the following checkpoints:
 
 ### A. Security & Sensitive Data Audit
+
 - [ ] **Git History Sanitization**: Run an automated scan (e.g., `gitleaks` or `trufflehog`) across the entire git commit log to verify no credentials, personal access tokens, private remote URLs, or secret keys exist in past commits.
 - [ ] **Git Remote Leak Prevention**: Verify that remote tokenized URLs (e.g., `https://user:token@github.com/...`) are never accepted or reflected in terminal logs or UI errors (guaranteed by `server/git.mjs` and `src/lib/apiError.ts`).
 - [ ] **Local Artifacts in `.gitignore`**: Verify that `.env`, `.env.local`, `out/`, `.next/`, `node_modules/`, and local scratchpad directories remain strictly ignored.
 
 ### B. Legal & Attribution
+
 - [x] **License Attribution**: Update the root `LICENSE` file with the official project copyright (Daniel Allegretti and Node Grove contributors) under the standard MIT License.
 - [ ] **Third-Party Assets**: Ensure all bundled SVG icons in `public/icons/` and `src/components/canvas/NodeAtom/icons/` use open-source friendly licenses (e.g., MIT, Apache 2.0, or official brand assets with attribution).
 
 ### C. GitHub Repository Setup
+
 - [ ] **Repository Description & Topics**:
-  - Description: *"Interactive 3D visualization of Node.js project structures as atomic models (Next.js, Three.js, React Three Fiber, Express)."*
+  - Description: _"Interactive 3D visualization of Node.js project structures as atomic models (Next.js, Three.js, React Three Fiber, Express)."_
   - Topics/Tags: `3d`, `threejs`, `react-three-fiber`, `nodejs`, `visualization`, `dependency-graph`, `cli`, `nextjs`.
 - [ ] **Branch Protection (`main`)**:
   - Require pull request reviews before merging.
@@ -46,6 +50,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
   - Setup `.github/PULL_REQUEST_TEMPLATE.md`.
 
 ### D. Continuous Integration (CI)
+
 - [x] Setup GitHub Actions workflow (`.github/workflows/ci.yml`) triggered on `push` and `pull_request`:
   - Enforce Yarn usage (fail if `package-lock.json` is generated).
   - Run linting: `yarn eslint`.
@@ -61,6 +66,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
 Node Grove is published as a global CLI and library under the npm package name `node-grove`.
 
 ### Pre-Publish Verification
+
 1. **Clean Working Tree**: Ensure all commits are pushed to `main` with passing CI checks.
 2. **Static Bundle Generation**: The CLI relies on the pre-built `out/` directory. `package.json` includes `"prepack": "yarn export"`, ensuring that running `npm publish` or `yarn pack` automatically bakes a fresh static UI bundle.
 3. **Files Allow-List**: Verify `package.json` only ships required runtime folders:
@@ -78,6 +84,7 @@ Node Grove is published as a global CLI and library under the npm package name `
 5. **Dry Run**: Run `npm pack --dry-run` to inspect tarball contents and total unpacked size before actual publication.
 
 ### Publishing Command
+
 ```bash
 # Recommended with 2FA and npm provenance
 npm publish --provenance --access public
@@ -106,12 +113,12 @@ When open-sourcing, encourage contributions by establishing clear development tr
 
 ## 5. Summary Checklist Before Going Live
 
-| Milestone | Status | Notes |
-| :--- | :---: | :--- |
-| Core 3D engine & unit test suite (85 tests passing) | ✅ Done | Vitest + RTL + R3F Test Renderer |
-| Dead code cleanup & CLI naming standardization | ✅ Done | Package `node-grove`, executable `bin/node-grove.mjs` |
-| 3D performance optimization (shared materials & no shadows) | ✅ Done | Module caches & zero-shadow map overhead |
-| Update `LICENSE` copyright attribution | ⏳ Pending | Needs author name update |
-| Add `.github/workflows/ci.yml` CI pipeline | ⏳ Pending | Run automated lint/tsc/test on PRs |
-| Add `CODE_OF_CONDUCT.md` and `SECURITY.md` | ⏳ Pending | Community standards |
-| Publish initial v0.1.0 to npm | ⏳ Pending | First public registry release |
+| Milestone                                                   |   Status   | Notes                                                 |
+| :---------------------------------------------------------- | :--------: | :---------------------------------------------------- |
+| Core 3D engine & unit test suite (85 tests passing)         |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
+| Dead code cleanup & CLI naming standardization              |  ✅ Done   | Package `node-grove`, executable `bin/node-grove.mjs` |
+| 3D performance optimization (shared materials & no shadows) |  ✅ Done   | Module caches & zero-shadow map overhead              |
+| Update `LICENSE` copyright attribution                      | ⏳ Pending | Needs author name update                              |
+| Add `.github/workflows/ci.yml` CI pipeline                  | ⏳ Pending | Run automated lint/tsc/test on PRs                    |
+| Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  | ⏳ Pending | Community standards                                   |
+| Publish initial v0.1.0 to npm                               | ⏳ Pending | First public registry release                         |

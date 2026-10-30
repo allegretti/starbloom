@@ -15,7 +15,7 @@ node with an icon, orbital rings and billboard labels. It ships as:
 | ---------- | ------------------------------------------------------------------ |
 | App        | Next.js 13 (Pages Router), React 18, TypeScript 4.9                |
 | 3D         | @react-three/fiber 8.10.1, @react-three/drei 9.56.5, three 0.149.0 |
-| Styling    | styled-components 5.3.6                                            |
+| Styling    | Tailwind CSS v3, Radix/shadcn primitives, clsx, tailwind-merge     |
 | Server/CLI | Express, Commander, open, simple-git                               |
 
 Path alias: `@/*` → `src/*`. TypeScript is strict **plus** `noUncheckedIndexedAccess`,
