@@ -1,6 +1,11 @@
 # Roadmap
 
+# Roadmap — Node Grove
+
 ## 🚀 Trilha de Lançamento do MVP (v0.3.0)
+
+Current version: **v0.2.29**. Official MVP Launch targeted for **v0.3.0**.
+For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
 O lançamento oficial do **MVP do Node Grove será na versão 0.3.0**.
 Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
@@ -9,13 +14,27 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ### [x] `v0.2.26` — Sincronização & Architecture Mesh
 
+## 🚀 Release Track to MVP (v0.3.0)
+
 - [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`docs/HANDOFF.md`, etc.).
 - [x] **FEAT-8 Architecture Mesh**: Análise estática de imports em 3D, conexões arquiteturais reais via arcos aditivos, painel no `InspectorSidebar` (Imports & Dependentes), botão Mesh na `StatusBar` (<kbd>A</kbd>) e configurações.
 - [x] **Auditoria de Segurança Local**: `yarn verify:security` com zero segredos/tokens no histórico e CI.
 
+### [ ] `v0.2.30` — Bug Hunt & Deterministic E2E Tests (Playwright)
+
 ---
 
+- [ ] Catalog minor 3D interaction edge cases (physics settling, orbit panning, rapid timeline seek).
+- [ ] End-to-end browser automation suite via Playwright:
+  - Node selection and inspector drawer toggle/close.
+  - 2D/3D camera toggle and left-click pan.
+  - Timeline playback, scrub, and author laser links.
+  - Canvas video recording lifecycle.
+- [ ] Deterministic regression assertions for Three.js / React 18 render loops.
+
 ### [x] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones
+
+### [ ] `v0.2.32` — 3D Flying Author Avatars (Gource Style)
 
 - [x] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
   - Todo o UI/UX de todas as telas foi revisado e polido para gerar mais valor, ergonomia e intuitividade para os usuários.
@@ -28,10 +47,18 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Chanfro suave e beveling 3D calibrado no pipeline de extrusão (`SvgIcon`).
   - Materiais PBR acetinados com emissão luminescente da marca da tecnologia, backplates sandwich com acabamento de obsidiana metálica reflexiva.
   - Orientação correta das faces traseiras dos nós (rotação $180^\circ$ no eixo Y) e física suave de hover/seleção táctil em 3D.
+- [ ] 3D author particles moving in 3D space during timeline playback.
+- [ ] Real-time author lasers targeting modified and added nodes.
 
 ---
 
+### [ ] `v0.2.34` — Advanced Timeline Controls
+
 ### [x] `v0.2.29` — UI/UX Overhaul & Reorganização Estrutural (Versão Atual)
+
+- [ ] Commit filtering by author, directory, and conventional commit scope.
+- [ ] Milestone markers and release tags on the timeline scrubber.
+- [ ] Smart commit grouping and customizable scrub velocity.
 
 - [x] **1. Rebranding de Navegação ("Explore" → "Project")**:
   - Renomeação universal de "Explore" para "Project" na navegação global, links e headers.
@@ -64,12 +91,23 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
     7. ⏱️ Diff & Animation (`timing`)
     8. ⚡ Presets & Backup (`presets`)
 
+### [ ] `v0.2.36` — Advanced Video Export Suite
+
 ---
+
+- [ ] Configurable export resolution (1080p, 4K), framerate (60fps), and bitrate.
+- [ ] Camera dynamics during export (dynamic speed adjustments based on commit activity).
+- [ ] Customizable title cards and real-time statistic overlays.
 
 ### [x] Migração de Styling: `styled-components` → Tailwind v3 + shadcn/ui (Concluído)
 
+### [ ] `v0.2.38` — Adaptive Performance (Graceful Degradation)
+
 > **Refactor técnico** — não altera a versão de release. Plano completo em
 > [`docs/PLAN_TAILWIND_SHADCN.md`](./PLAN_TAILWIND_SHADCN.md).
+
+- [ ] Real-time frame budget and FPS monitoring.
+- [ ] Dynamic feature gating (star field density, mesh subdivisions, orbital rotations) to guarantee 60 FPS on lower-tier hardware.
 
 - [x] **Infraestrutura**: instalar Tailwind v3 + PostCSS, criar `tailwind.config.ts` e
       `postcss.config.js`, substituir `src/styles/index.css` pelas diretivas `@tailwind`.
@@ -83,9 +121,16 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [x] **Limpeza**: remover `styled-components` e `@types/styled-components`, atualizar
       `AGENTS.md` e demais docs.
 
+### [ ] `v0.2.75` — Pre-Launch Dogfooding & Showcase
+
 ---
 
+- [ ] Stress-testing on massive real-world open-source repositories.
+- [ ] Official showcase recordings and final UX pass.
+
 ### [ ] `v0.2.30` — Bug Hunt & Testes E2E Determinísticos (Playwright)
+
+### 🏆 `v0.3.0` — Official MVP Public Launch
 
 - [ ] **1. Catalogação dos Bugs Existentes**:
   - Catalogação estruturada de todos os bugs e inconsistências que acontecem nas animações e interações em 3D (conduzido por humano).
@@ -95,10 +140,15 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Criação de asserções que quebram enquanto o bug estiver presente e passam de forma consistente quando corrigido.
 - [ ] **4. Correção Definitiva dos Bugs**:
   - Resolução dos bugs de animação, física, transições de câmera e estado no motor 3D.
+- [ ] Publish `node-grove` to the public npm registry.
+- [ ] Validate global installations (`npm install -g node-grove`, `npx node-grove`).
+- [ ] Public announcement, documentation finalization, and release notes.
 
 ---
 
 ### [ ] `v0.2.32` — Autores/Users com Avatares 3D Voadores (Gource Style 3D)
+
+## Technical Debt & Remaining Items
 
 - [ ] Implementação de avatares 3D dos usuários/autores do Git com movimentação dinâmica inspirada no Gource.
 - [ ] Os avatares "voam" em volta da árvore/grafo pelo espaço tridimensional quando participam de alguma alteração no projeto, emitindo feixes de laser e manipulando nós no espaço 3D.
@@ -407,3 +457,6 @@ Proved the visualization works on real projects (not just a mock).
   - [x] Disabled unused `Scene` shadows on `<Canvas>`
   - [x] Hoisted module-level geometries & materials in `PackageJsonIcon` and `CrateStackIcon`
   - [ ] `Plate` `<Text>` (troika signed distance field text)
+- [ ] **Troika Text (`Plate.tsx`)**: Investigate shared signed distance field font texture caching for billboard text labels.
+- [ ] **Git Fetch**: Optional `--prune` toggle and "fetch all remotes" action in Git combobox.
+- [ ] **Library Extraction**: Isolate reusable 3D components into `@nodegrove/core` package.

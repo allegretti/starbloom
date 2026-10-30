@@ -115,10 +115,10 @@ When open-sourcing, encourage contributions by establishing clear development tr
 
 | Milestone                                                   |   Status   | Notes                                                 |
 | :---------------------------------------------------------- | :--------: | :---------------------------------------------------- |
-| Core 3D engine & unit test suite (85 tests passing)         |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
+| Core 3D engine & unit test suite (430 tests passing)        |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
 | Dead code cleanup & CLI naming standardization              |  ✅ Done   | Package `node-grove`, executable `bin/node-grove.mjs` |
 | 3D performance optimization (shared materials & no shadows) |  ✅ Done   | Module caches & zero-shadow map overhead              |
-| Update `LICENSE` copyright attribution                      | ⏳ Pending | Needs author name update                              |
-| Add `.github/workflows/ci.yml` CI pipeline                  | ⏳ Pending | Run automated lint/tsc/test on PRs                    |
-| Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  | ⏳ Pending | Community standards                                   |
-| Publish initial v0.1.0 to npm                               | ⏳ Pending | First public registry release                         |
+| Update `LICENSE` copyright attribution                      |  ✅ Done   | Daniel Allegretti and contributors                    |
+| Add `.github/workflows/ci.yml` CI pipeline                  |  ✅ Done   | Automated lint, tsc, test, and build in CI            |
+| Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  |  ✅ Done   | Contributor Covenant v2.1 & vulnerability disclosure  |
+| Official v0.3.0 MVP Launch on npm                           | ⏳ Pending | Public registry release                               |

@@ -193,20 +193,18 @@ Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
 ### Settings context
 
-The **SettingsProvider** (via `context/SettingsContext.tsx`) offers 6 configurável
-abas persistentes em `localStorage`:
+The **SettingsProvider** (via `context/SettingsContext.tsx`) provides 8 persistent configuration categories stored in `localStorage`:
 
-1. **Theme & Cosmos** — paleta de cores, color accent, densidade/velocidade de estrelas, blur
-2. **Icons/Logos** — estilos 3D (sandwich/extrude/flat/wireframe), escala e herança de ícone
-3. **Physics Engine** — repulsão, molas, amortecimento, centro, auto-freeze e wake simulation
-4. **Animation & Delays** — voo orbital cinemático, transição e stagger de diff, sparkles e halos
-5. **Visualization** — visibilidade de labels, conexões 3D, badges, materiais HD, rotação de orbitais e FOV da câmera
-6. **Presets/Backup** — perfis rápidos, persistência localStorage, reset e export/import JSON
+1. **Theme & Cosmos** — color palette, accent color, starfield density/speed, background blur
+2. **Camera & View** — camera projection (2D/3D), field of view, damping, framing margin
+3. **3D Icons & Atoms** — 3D style (sandwich/extrude/flat/wireframe), scale, icon inheritance
+4. **Labels & Badges** — label visibility, billboard behavior, plate opacity, badge displays
+5. **Architecture & Mesh** — architecture mesh visibility, arc intensity, link filtering
+6. **Physics Simulation** — repulsion, spring strength, damping, centering, auto-freeze thresholds
+7. **Diff & Animation** — cinematic camera flight, diff transitions, stagger timings, sparkles
+8. **Presets & Backup** — quick profiles, reset defaults, and JSON export/import
 
-Settings values persist to `localStorage` under `node-grove-settings` and support
-export/import JSON for sharing between sessions.
-
----
+Settings values persist to `localStorage` under `node-grove-settings` and support export/import for sharing between sessions.
 
 ---
 
@@ -294,7 +292,7 @@ TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
 ## Dependencies & pins
 
 ```
-Next 13.1.6 → React 18.2.0
+Next 13.5.11 → React 18.2.0
 @react-three/fiber 8.10.1 → three 0.149.0
 @react-three/drei 9.56.5 → three 0.149.0
 Tailwind CSS v3 · clsx · tailwind-merge · class-variance-authority · lenis
@@ -321,5 +319,4 @@ Plate materials are shared per theme; a node taking part in a diff clones its
 plate material so its fade opacity stays private (the clone mirrors the shared
 colour for hover and is disposed when the node leaves the diff).
 
-Known remaining opportunities: `SvgIcon` still allocates a material per instance;
-`Plate` uses drei `<Text>` (per-label texture); `Scene` keeps `shadows` on.
+Known remaining opportunities: `SvgIcon` caching refinements; `Plate` uses drei `<Text>` (per-label texture cache). Shadow maps remain permanently disabled across all scenes for optimal framerate.

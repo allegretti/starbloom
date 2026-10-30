@@ -1,344 +1,157 @@
-# Development Guide
+# Development Guide — Node Grove
 
-## Prerequisites
-
-- **Node.js** >= 18 (`package.json` `engines`)
-- **Yarn** 1.x (Classic)
-- **Git** (the app reads project data through git)
+Guide for engineers and contributors setting up, developing, testing, and debugging Node Grove.
 
 ---
 
-## Quick start
+## 1. Prerequisites
+
+- **Node.js** >= 24 (`package.json` engines)
+- **Yarn** 4.x (Berry — strictly `yarn.lock`, no `npm` or `package-lock.json`)
+- **Git** (Node Grove reads project history and status via Git)
+
+---
+
+## 2. Quick Start
 
 ```bash
 yarn install
-yarn dev                 # http://localhost:3000
+yarn dev                 # Starts dev server on http://localhost:3000
 ```
 
-Run the CLI against any project (uses the pre-built `out/` bundle):
+To run the CLI against a project from source:
 
 ```bash
-yarn export              # build the static UI into out/ first
-node bin/node-grove.mjs /path/to/some/project
+yarn export              # Builds the static UI into out/
+./bin/node-grove.mjs /path/to/some/project
 ```
 
 ---
 
-## Commands
+## 3. Essential Commands
 
-| Command             | Description                                                 |
-| ------------------- | ----------------------------------------------------------- |
-| `yarn dev`          | Dev server                                                  |
-| `yarn build`        | Production build (type-checks)                              |
-| `yarn start`        | Serve the production build                                  |
-| `yarn export`       | Static export into `out/` (`EXPORT=true`) — used by the CLI |
-| `yarn tsc --noEmit` | Type-check only                                             |
-| `yarn test`         | Unit tests (Vitest); `yarn test:watch` for watch mode       |
-| `yarn lint`         | Prettier (`--list-different`) + `next lint --fix`           |
-| `yarn eslint`       | `next lint --fix --dir src`                                 |
-| `yarn prettier`     | Prettier check only                                         |
-| `yarn analyze`      | Bundle analysis (`ANALYZE=true next build`)                 |
+| Command             | Description                                                                     |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `yarn dev`          | Start Next.js development server with hot reload                                |
+| `yarn build`        | Production build (compiles Next.js app & API routes; type-checks first)          |
+| `yarn export`       | Static export into `out/` (`EXPORT=true next build`) — required by the CLI      |
+| `yarn tsc --noEmit` | Strict TypeScript check without emitting files                                  |
+| `yarn lint`         | Run Prettier formatting check and ESLint with auto-fix                          |
+| `yarn test`         | Run Vitest unit & integration test suite (`yarn test:watch` for watch mode)     |
+| `yarn verify:git`   | Standalone assert-based test suite verifying Git plumbing and remote validation |
+| `yarn analyze`      | Run bundle analysis (`ANALYZE=true next build`)                                 |
 
 ---
 
-## Project structure
+## 4. Project Structure
 
 ```
 src/
 ├── components/
-│   ├── canvas/
-│   │   ├── Scene.tsx           # Persistent <Canvas> (lights, controls, stars)
-│   │   ├── Camera.tsx
-│   │   ├── Tree.tsx            # Renders Record<nodeId, TechConfig>
-│   │   ├── DiffHalos.tsx       # instanced rings around diffed nodes
-│   │   ├── useDiffPlayback.ts  # diff pacing (enter/exit queues)
-│   │   ├── physicsControl.ts   # freeze/unfreeze bridge
-│   │   └── NodeAtom/
-│   │       ├── NodeAtom.tsx    # hitbox + plates + icon + badge
-│   │       ├── types.ts
-│   │       ├── useForceLayout.ts
-│   │       ├── parts/          # Plate, Orbitals, Nucleus
-│   │       ├── hooks/          # usePlateVisibility, useIconMaterials, …
-│   │       ├── icons/          # iconRegistry + icons + materials/factory.ts
-│   │       ├── index.ts        # iconRegistry barrel
-│   │       └── ScreenshotCapture.tsx  # 4K capture + clipboard copy
-│   └── NodeSelection.test.tsx  # selected node highlight + camera flight
-│   └── ScreenshotCapture.test.tsx  # screenshot capture unit tests
-│   └── NodeAtom/
-│       ├── NodeAtom.tsx    # hitbox + plates + icon + badge
-│       ├── types.ts
-│       ├── useForceLayout.ts
-│       ├── parts/          # Plate, Orbitals, Nucleus
-│       ├── hooks/          # usePlateVisibility, useIconMaterials, …
-│       ├── icons/          # iconRegistry + icons + materials/factory.ts
-│       ├── index.ts        # iconRegistry barrel
-│       └── ScreenshotCapture.tsx  # 4K capture + clipboard copy
-│   └── DiffHalos.test.tsx  # instanced mesh count + visibility tests
-│
-│   ├── dom/
-│   │   ├── Layout.tsx          # forwardRef → Canvas eventSource
-│   │   ├── AppHeader.tsx       # persistent header (brand, remote, branch, diff)
-│   │   ├── GitToolbar.tsx      # branch selector, diff selector, remote & user chip
-│   │   ├── StatusBar.tsx       # bottom fixed status bar: graph metrics, physics, hybrid zoom
-│   │   ├── InspectorSidebar.tsx  # package info / script runner / file viewer
-│   │   ├── GitToolbar.style.tsx
-│   │   ├── GitToolbar.test.tsx
-│   │   ├── StatusBar.style.tsx
-│   │   ├── StatusBar.test.tsx
-│   │   ├── InspectorSidebar.style.tsx
-│   │   ├── InspectorSidebar.test.tsx
-│   │   ├── Instructions.tsx    # transient hints (dismisses when done)
-│   │   ├── BranchSelector.tsx
-│   │   ├── DiffSelector.tsx
-│   │   └── FileSidebar.tsx
-├── lib/                        # treeGraph.ts, gitDiff.ts, diffTiming.ts, apiError.ts, motion.ts
-├── test/                       # setup.ts + smoke tests + tests for scripts/ and server/
+│   ├── canvas/                  # 3D R3F components (render inside persistent Scene)
+│   │   ├── Scene.tsx            # Persistent Three.js Canvas: lights, controls, stars
+│   │   ├── Camera.tsx           # 3D perspective camera with auto-framing
+│   │   ├── Camera2D.tsx         # 2D orthographic camera for planar mode
+│   │   ├── Tree.tsx             # Generic consumer of Record<nodeId, TechConfig>
+│   │   ├── TimelineTree.tsx     # 3D canvas for commit replay with continuous diff
+│   │   ├── ArchitectureMesh.tsx # 3D additive parabolic arcs for import/export links
+│   │   ├── DiffHalos.tsx        # Instanced rings for added, removed & modified nodes
+│   │   ├── AuditHalos.tsx       # Instanced vulnerability severity rings
+│   │   ├── UserParticles.tsx    # Gource-style author particles and lasers
+│   │   └── NodeAtom/            # Atomic node: nucleus, orbitals, billboard plates, icon
+│   └── dom/                     # Standard React DOM components (HTML / Tailwind UI)
+│       ├── Layout.tsx           # EventSource bridge to R3F Canvas
+│       ├── AppHeader.tsx        # Persistent top chrome with brand, version, search bar
+│       ├── GlobalNav.tsx        # Route switcher (Project, Timeline, Settings)
+│       ├── GitCombobox.tsx      # Compact Git popover: branches, diff base, remote fetch
+│       ├── StatusBar/           # Fixed footer: graph metrics, 2D/3D toggle, zoom controls
+│       ├── SpotlightSearch/     # ⌘K Command Palette with 3D camera flight
+│       ├── InspectorSidebar.tsx # Package metadata, script runner, and file preview
+│       ├── Minimap/             # 2D holographic radar HUD
+│       └── AuditModal/          # Security CVE inspection and 3D focus
+├── config/                      # techIcons.ts (TechConfig type), SEO config
+├── context/                     # InteractionContext.tsx, SettingsContext.tsx
+├── i18n/                        # Client-side i18n (en, pt, de, it, es)
+├── lib/                         # Pure utilities: treeGraph, gitDiff, diffTiming, apiError
 ├── pages/
-│   ├── _app.tsx                # DOM + persistent Canvas + AppHeader
-│   ├── index.tsx               # Home (DOM shell + HomeTree canvas)
-│   └── api/git/*.api.ts        # branches | fetch | log | scan | show | status
-│   └── api/package.info.api.ts   # package metadata endpoint
-│   └── api/scripts/run.api.ts    # script runner endpoint
-├── config/                     # techIcons.ts, config.tsx (Header)
-├── context/InteractionContext.tsx
-├── context/SettingsContext.tsx # theme, physics, icons, animation presets
-└── templates/                  # Scroll, Shader, usePostprocess templates
-
-scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs, verifyGitRemote.mjs
-server/    git.mjs (shared runner), requestGuard.mjs, index.mjs (Express)
-           The Express server binds 127.0.0.1 on purpose.
-bin/       node-grove.mjs (CLI)
+│   ├── _app.tsx                 # Persistent Layout + Scene wrapper
+│   ├── index.tsx                # Project route (DOM shell + HomeTree canvas)
+│   ├── timeline.tsx             # Timeline route (replay controls + TimelineTree canvas)
+│   ├── settings.tsx             # Settings route (8 preference categories)
+│   └── api/git/*.api.ts         # Next.js API route parity (scan, branches, log, fetch)
+server/                          # Express server, git.mjs runner, requestGuard, videoExport
+scripts/                         # scanProject.mjs, scanConfigFiles.mjs, verifyGitRemote.mjs
+bin/                             # node-grove.mjs CLI executable
 ```
 
-See `ARCHITECTURE.md` for the data flow and `../AGENTS.md` for the rules.
+---
+
+## 5. Architectural Mental Model
+
+1. **Page + Canvas Split**: Each page exports a default React component (DOM only) and a static `.canvas` property (3D only).
+   ```tsx
+   export default function Page() {
+     return <DOMOverlay />;
+   }
+   Page.canvas = () => <Tree3D />;
+   ```
+2. **Persistent Scene**: `Scene.tsx` mounts once in `_app.tsx` and never unmounts between page routes. Only `Page.canvas` children swap.
+3. **Data Contract**: The 3D grove consumes `Record<nodeId, TechConfig>` and emits callbacks. It has no coupling to Next.js routing.
+4. **Zero-Allocation 60fps Loop**:
+   - Never call `setState` in `useFrame`.
+   - Never allocate objects (`new THREE.Vector3()`, `.clone()`) inside `useFrame`.
+   - Gate per-frame work behind `useForceLayout().isFrozen()`.
+   - Keep shadow maps disabled on `<Canvas>`.
+
+For comprehensive rules, consult [AGENTS.md](../AGENTS.md) and [docs/ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
-## Commands
+## 6. Common Development Workflows
 
-| Command             | Description                                                 |
-| ------------------- | ----------------------------------------------------------- |
-| `yarn dev`          | Dev server                                                  |
-| `yarn build`        | Production build (type-checks)                              |
-| `yarn start`        | Serve the production build                                  |
-| `yarn export`       | Static export into `out/` (`EXPORT=true`) — used by the CLI |
-| `yarn tsc --noEmit` | Type-check only                                             |
-| `yarn test`         | Unit tests (Vitest); `yarn test:watch` for watch mode       |
-| `yarn lint`         | Prettier (`--list-different`) + `next lint --fix`           |
-| `yarn eslint`       | `next lint --fix --dir src`                                 |
-| `yarn prettier`     | Prettier check only                                         |
-| `yarn analyze`      | Bundle analysis (`ANALYZE=true next build`)                 |
+### Adding a Technology Icon
 
-### Atalhos de teclado
+1. Create `src/components/canvas/NodeAtom/icons/MyIcon.tsx` accepting `IconComponentProps`.
+2. Register in `src/components/canvas/NodeAtom/icons/index.ts`:
+   ```ts
+   iconRegistry.myicon = MyIcon;
+   ```
+3. Map the package or config name to `myicon` in **both** scanner registries:
+   - CLI scanner: `scripts/scanProject.mjs` (`KNOWN_TECH`)
+   - Next API scanner: `src/pages/api/git/scan.api.ts` (`KNOWN_TECH`)
 
-| Atalho                   | Ação                                               |
-| ------------------------ | -------------------------------------------------- |
-| `F` / `Fit`              | Centraliza a câmera no grafo (fit screen)          |
-| `S` / `Screenshot`       | Exporta screenshot 4K para o clipboard ou download |
-| `+` / `=`                | Aumenta o zoom em 1 passo                          |
-| `-` / `_`                | Diminui o zoom em 1 passo                          |
-| `Esc`                    | Fecha dropdowns, modais e inspector lateral        |
-| `Shift` + `clique` em nó | Seleciona nó e voo orbital da câmera               |
+### Adding an Internationalized String
 
----
+Copy is client-side (`src/i18n/`) to support static exports:
+1. Add the key to `src/i18n/locales/en.ts` (source of truth). Use `{placeholder}` for interpolation and `_one` / `_other` for plurals.
+2. Add the corresponding translations to `pt.ts`, `de.ts`, `it.ts`, and `es.ts`. Type-checking (`yarn tsc --noEmit`) enforces key parity.
+3. Render via `const { t } = useTranslation();` → `t('category.myKey')`.
 
-## Common tasks
-
-### Add an icon
-
-1. Create `src/components/canvas/NodeAtom/icons/MyIcon.tsx` exporting a component
-   that accepts `IconComponentProps` (see an existing icon, e.g. `NextIcon.tsx`).
-2. Register it in `icons/index.ts` → `iconRegistry.myicon = MyIcon`.
-3. Map a package/config name to the key in **both** scanners:
-   - `scripts/scanProject.mjs` → `KNOWN_TECH`
-   - `src/pages/api/git/scan.api.ts` → `KNOWN_TECH`
-
-### Add a translation
-
-The UI ships with English (`en`), Portuguese (`pt`), German (`de`), Italian
-(`it`) and Spanish (`es`). All copy lives in a flat, typed catalogue:
-
-1. Add the key to `src/i18n/locales/en.ts` (the source of truth). Use
-   `{placeholder}` for interpolation and a `_one` / `_other` pair for plurals.
-2. Add the same key to every other locale file. They are typed as `Messages`,
-   so a missing key fails `tsc`; `yarn tsc --noEmit` is the parity check.
-3. Render it with `const { t } = useTranslation();` → `t('my.key', { count })`.
-4. Keep English wording stable when a test asserts the exact string.
-
-The provider lives in `src/pages/_app.tsx`; the language picker is in the
-header. The choice persists in `localStorage` under `grove:locale`, and the
-first render is always English so the static export (`yarn export`) hydrates
-deterministically.
-
-### Inspect packages, scripts and files
-
-The **InspectorSidebar** slide-in panel (right side) shows detailed info for
-three item types, triggered by CustomEvents from the 3D tree:
-
-- **Package** (`grove:inspect` with `{ type: 'package', name }`):
-  Shows metadata (version, license, size, deps, npm URL), install command,
-  and a terminal to run scripts.
-- **Script** (`grove:inspect` with `{ type: 'script', name }`):
-  Runs `yarn run <name>` in the project root, shows live terminal output,
-  exit codes and duration. Has a "Run Again" button.
-- **Scripts group** (`grove:inspect` with `{ type: 'scripts-group' }`):
-  Lists all scripts from `package.json` with a filterable searchable list.
-  Clicking a script opens the Script runner mode.
-- **File** (`grove:fileopen` with `{ path, ref }`):
-  Opens the file viewer showing file content (`.git/show` returns `{ content }` JSON).
-
-To open the inspector, click a 3D node atom and dispatch
-`window.dispatchEvent(new CustomEvent('grove:inspect', { detail: { type: 'package', name: 'lodash' } }))`
-or use the header's context menu.
-
-### Add a 3D route
+### Adding a 3D Route
 
 1. Create `src/pages/my-route.tsx` with a default DOM export.
-2. Attach `Page.canvas = () => <My3D />;` for the 3D content.
-3. The route is picked up automatically by the Pages Router.
+2. Attach `Page.canvas = () => <My3DScene />;` for 3D elements.
+3. Any interactive overlays or panels belong in the default DOM export, never inside `Page.canvas`.
 
 ---
 
-1. Create `src/pages/my-route.tsx` with a default DOM export.
-2. Attach `Page.canvas = () => <My3D />;` for the 3D content.
-3. The route is picked up automatically by the Pages Router.
+## 7. Controls & Shortcuts Reference
 
-> `Page.canvas` runs **inside** the R3F canvas — it can only return 3D elements.
-> Any DOM (panels, buttons) must live in the default export.
-
-### Touch the simulation
-
-`useForceLayout` exposes `positions`, `velocities`, `update`, `reset`, `freeze`,
-`unfreeze`, `isFrozen`. Keep the hot loop allocation-free (reuse scratch vectors)
-and never call `setState` from `useFrame`.
-
-Seeding is incremental: when the node set changes, surviving nodes keep their
-positions and only new nodes are placed (next to their parent). A branch switch
-or a diff therefore re-settles instead of rebuilding the tree from scratch.
-
-### Try the visual diff
-
-1. `yarn dev` and open the app.
-2. Pick another ref in the header's **DIFF** select.
-3. The tree drops to the base view, then added nodes scale/fade in one by one and
-   removed nodes fade out towards the root.
-
-The dropdown lists branches. To compare against an arbitrary commit, dispatch the
-event the selector emits:
-
-```js
-window.dispatchEvent(new CustomEvent('grove:diffbasechange', { detail: { base: '<sha>' } }));
-```
-
-Timing lives in `src/lib/diffTiming.ts`; the diff itself is two `/api/git/scan`
-calls compared by `src/lib/gitDiff.ts`.
+All keyboard and mouse controls are cataloged in [`docs/KEYBOARD.md`](KEYBOARD.md). Key highlights:
+- <kbd>F</kbd> — Fit Screen (smoothly reframes entire grove in viewport)
+- <kbd>2</kbd> / <kbd>3</kbd> — Toggle 2D Orthographic vs 3D Perspective camera
+- <kbd>M</kbd> — Toggle radar minimap HUD
+- <kbd>A</kbd> — Toggle Architecture Mesh
+- <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> — Open Spotlight Search
+- <kbd>S</kbd> — Capture 4K screenshot to clipboard
+- <kbd>Esc</kbd> — Deselect node / close active modal
 
 ---
 
-## Debugging 3D
+## 8. Verification Before Committing
 
-- **React DevTools** → highlight re-renders. A node that re-renders every frame is
-  a bug (see "Performance rules" in `../AGENTS.md`).
-- **`useFrame` logging** is fine locally, but never ship per-frame `console.log`.
-- **Perf overlay**: `r3f-perf` is incompatible with three@0.149 and was removed;
-  use the browser Performance panel instead.
-- **Three.js objects**: `scene.traverse((o) => console.log(o.name, o.type))`.
-
----
-
-## Common issues & fixes
-
-| Symptom                                                                                                                                         | Fix                                                                                                                                    |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Property 'canvas' does not exist`                                                                                                              | Cast `Component` or `@ts-ignore` the `Page.canvas` assignment                                                                          |
-| Drei JSX elements missing types                                                                                                                 | `@ts-ignore` on `<Text>`, `<Box>`, `<Sparkles>`, etc.                                                                                  |
-| `noUncheckedIndexedAccess` errors                                                                                                               | Use `arr[i] ?? default`                                                                                                                |
-| `three-mesh-bvh` import error                                                                                                                   | Keep it pinned to `0.5.22` in `resolutions`                                                                                            |
-| Canvas not receiving events                                                                                                                     | Check the `eventSource` ref on `Layout` and `pointer-events-none` on `Scene`                                                           |
-| Text not facing camera                                                                                                                          | Wrap `<Text>` in `<Billboard>`                                                                                                         |
-| File sidebar shows JSON                                                                                                                         | `/api/git/show` returns `{ content }` JSON — parse with `res.json()`                                                                   |
-| API route 500s with `__webpack_modules__[moduleId] is not a function` or `Cannot find module './undefined'` after adding a file under `server/` | Stale dev server: stop it and run `yarn dev` again (the `/api/git/*` routes `import` those `.mjs` files, and HMR does not rewire them) |
-
----
-
-## Testing
-
-Unit tests run on Vitest (jsdom + React Testing Library +
-`@react-three/test-renderer`):
+Always ensure your branch passes all automated checks before submitting a PR:
 
 ```bash
-yarn test            # vitest run
-yarn test:watch
+yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git
 ```
-
-- Tests live next to the code as `src/**/*.test.{ts,tsx}`; those for `scripts/`
-  and `server/` modules are in `src/test/` so tsc/eslint/prettier cover them.
-- `src/test/serverRoutes.test.ts` is a full Express integration suite
-  (`@vitest-environment node`): it builds a throwaway git project + fake `out/`,
-  starts the real server on port 0 and exercises `/api/scan`, `/api/rescan`,
-  `/api/git/{branches,status,scan,show,timeline,fetch}` and the static/404
-  fallback with `fetch`. It catches wiring bugs the unit tests cannot (missing
-  imports, async/await mistakes, guard regressions).
-- Pure logic (`treeGraph`, `gitDiff`, `apiError`, `motion`, gitignore, request
-  guard, config patterns, `selectCloserPlate`) is tested directly.
-- DOM components use RTL with `fireEvent` and a mocked `fetch` / `next/router`.
-  New DOM test files: `InspectorSidebar.test.tsx`, `StatusBar.test.tsx`,
-  `GitToolbar.test.tsx`, `ScreenshotCapture.test.tsx`. Async effects (the audit
-  report fetched on mount) are flushed inside `act`, and direct
-  `window.dispatchEvent` calls are wrapped in `act` too, so the suite runs
-  without React's "not wrapped in act" warnings.
-- R3F components (`Plate`, `NodeAtom`, `DiffHalos`, `NodeSelection`) use the test renderer;
-  drei's `<Text>` is mocked because troika needs fonts/workers.
-- Out of scope: Canvas/Scene/Camera/OrbitControls (WebGL), `Tree` integration,
-  `useForceLayout`, timer-driven hooks and the individual SVG icons.
-
-The git plumbing keeps its own assert-based script (no dependencies, ~1 s, uses
-a throwaway bare repo):
-
-```bash
-yarn verify:git
-```
-
-It covers remote-URL parsing (credentials dropped, self-hosted paths kept), ref
-and path validation, branch listing (a clone must report `origin/main`, never a
-bare `origin`) and a fetch flow with ahead/behind, `NO_REMOTE`,
-`INVALID_REMOTE`, `NETWORK` and `BUSY`.
-
----
-
-## Environment variables
-
-| Variable   | Description                                             |
-| ---------- | ------------------------------------------------------- |
-| `EXPORT`   | Static-export mode (disables i18n, excludes API routes) |
-| `ANALYZE`  | Enable the bundle analyzer                              |
-| `NODE_ENV` | `development` / `production`                            |
-
----
-
-## Verification before committing
-
-```bash
-yarn test && yarn tsc --noEmit && yarn lint && yarn build
-```
-
-Touch anything under `server/` or `src/pages/api/git/`? Also run:
-
-```bash
-yarn verify:git
-```
-
-To try the remote chip / fetch button by hand:
-
-```bash
-curl -s localhost:3000/api/git/status
-curl -s -X POST -H 'content-type: application/json' localhost:3000/api/git/fetch
-# a cross-site caller must be refused (403):
-curl -s -X POST -H 'content-type: application/json' -H 'Origin: https://evil.example' localhost:3000/api/git/fetch
-```
-
-A network or auth failure returns 200 with `{ ok: false, code }`; that is the
-contract, not a bug.
-
-Also update the matching doc when you change architecture (`ARCHITECTURE.md`),
-rules (`../AGENTS.md`) or process (`CONTRIBUTING.md`).
