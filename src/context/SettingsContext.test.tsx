@@ -1,6 +1,14 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { SettingsProvider, useSettings, DEFAULT_SETTINGS, SETTINGS_PRESETS } from './SettingsContext';
+import {
+  SettingsProvider,
+  useSettings,
+  DEFAULT_SETTINGS,
+  SETTINGS_PRESETS,
+  hexToRgbTriplet,
+  detectActivePreset,
+  countModifiedFromDefault,
+} from './SettingsContext';
 
 describe('SettingsContext', () => {
   beforeEach(() => {
@@ -118,5 +126,30 @@ describe('SettingsContext', () => {
 
     expect(importSuccess).toBe(true);
     expect(result.current.settings.accentColor).toBe('#a855f7');
+  });
+
+  it('computes RGB triplet, active preset detection, and clean preset switching', () => {
+    expect(hexToRgbTriplet('#38bdf8')).toBe('56 189 248');
+    expect(hexToRgbTriplet('#fff')).toBe('255 255 255');
+
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    expect(detectActivePreset(result.current.settings)).toBe('default');
+    expect(countModifiedFromDefault(result.current.settings)).toBe(0);
+
+    act(() => {
+      result.current.applyPreset('minimal');
+    });
+    expect(detectActivePreset(result.current.settings)).toBe('minimal');
+    expect(result.current.settings.themePreset).toBe('obsidian');
+
+    // Switching to 'performance' resets non-performance overrides back to DEFAULT_SETTINGS cleanly
+    act(() => {
+      result.current.applyPreset('performance');
+    });
+    expect(detectActivePreset(result.current.settings)).toBe('performance');
+    expect(result.current.settings.themePreset).toBe('deep-space');
   });
 });

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/i18n/I18nContext';
+import type { ThemePreset } from '@/context/SettingsContext';
 import { cn } from '@/lib/cn';
 
 export interface SliderControlProps {
@@ -8,27 +9,77 @@ export interface SliderControlProps {
   max: number;
   step?: number;
   unit?: string;
+  defaultValue?: number;
+  minLabel?: string;
+  maxLabel?: string;
+  disabled?: boolean;
   onChange: (val: number) => void;
+  onRelease?: () => void;
   ariaLabel: string;
 }
 
-export function SliderControl({ value, min, max, step = 1, unit = '', onChange, ariaLabel }: SliderControlProps) {
+export function SliderControl({
+  value,
+  min,
+  max,
+  step = 1,
+  unit = '',
+  defaultValue,
+  minLabel,
+  maxLabel,
+  disabled = false,
+  onChange,
+  onRelease,
+  ariaLabel,
+}: SliderControlProps) {
+  const span = Math.max(max - min, 0.0001);
+  const defaultPercent =
+    defaultValue !== undefined ? Math.max(0, Math.min(100, ((defaultValue - min) / span) * 100)) : null;
+
+  const sliderVars = {
+    '--attr-min': String(min),
+    '--attr-max': String(max),
+    '--control-value': String(value),
+  } as React.CSSProperties;
+
   return (
-    <div className='flex w-full items-center gap-3'>
-      <input
-        type='range'
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-label={ariaLabel}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        className='h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/15 outline-none accent-sky-400 transition-colors hover:bg-white/25 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-sky-400 [&::-webkit-slider-thumb]:shadow-[0_0_8px_rgba(56,189,248,0.6)] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-125'
-      />
-      <span className='min-w-[44px] rounded border border-sky-400/20 bg-sky-400/10 px-1.5 py-0.5 text-right font-mono text-[0.75rem] font-semibold text-sky-400'>
-        {value}
-        {unit}
-      </span>
+    <div className={cn('flex w-full flex-col gap-1', disabled && 'pointer-events-none opacity-45')}>
+      <div className='flex w-full items-center gap-3'>
+        <div className='relative flex flex-1 items-center'>
+          {defaultPercent !== null && (
+            <span
+              aria-hidden='true'
+              style={{ left: `${defaultPercent}%` }}
+              className='pointer-events-none absolute top-1/2 z-0 h-2.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30'
+            />
+          )}
+          <input
+            type='range'
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            disabled={disabled}
+            aria-label={ariaLabel}
+            aria-valuetext={`${value}${unit}`}
+            style={sliderVars}
+            onChange={(e) => onChange(parseFloat(e.target.value))}
+            onPointerUp={onRelease}
+            onKeyUp={onRelease}
+            className='grove-slider relative z-10 flex-1'
+          />
+        </div>
+        <span className='min-w-[52px] rounded-md border border-grove-accent/25 bg-grove-accent/10 px-1.5 py-0.5 text-right font-mono text-[0.75rem] font-semibold tabular-nums text-grove-accent'>
+          {value}
+          {unit}
+        </span>
+      </div>
+      {(minLabel || maxLabel) && (
+        <div className='flex items-center justify-between pr-[64px] text-[10.5px] font-medium text-white/40'>
+          <span>{minLabel}</span>
+          <span>{maxLabel}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -37,20 +88,24 @@ export interface ToggleSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   ariaLabel: string;
+  disabled?: boolean;
 }
 
-export function ToggleSwitch({ checked, onChange, ariaLabel }: ToggleSwitchProps) {
+export function ToggleSwitch({ checked, onChange, ariaLabel, disabled = false }: ToggleSwitchProps) {
   return (
     <button
       type='button'
       role='switch'
+      disabled={disabled}
       aria-checked={checked}
       aria-label={ariaLabel}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-[22px] w-10 cursor-pointer rounded-full border p-0 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2',
-        checked ? 'border-sky-400 bg-sky-600 hover:bg-sky-700' : 'border-white/10 bg-white/15 hover:bg-white/20',
-        'after:absolute after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.4)] after:transition-[left] after:duration-200',
+        'relative h-[22px] w-10 flex-shrink-0 cursor-pointer rounded-full border p-0 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45',
+        checked
+          ? 'border-grove-accent bg-grove-accent/85 hover:bg-grove-accent'
+          : 'border-white/12 bg-white/15 hover:bg-white/20',
+        'after:absolute after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.45)] after:transition-[left] after:duration-200',
         checked ? 'after:left-5' : 'after:left-[2px]',
       )}
     />
@@ -66,22 +121,34 @@ export interface SegmentedControlProps<T extends string> {
   options: SegmentOption<T>[];
   value: T;
   onChange: (val: T) => void;
+  disabled?: boolean;
 }
 
-export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: SegmentedControlProps<T>) {
   return (
-    <div className='grid w-full grid-cols-[repeat(auto-fit,minmax(96px,1fr))] gap-1 rounded-lg border border-white/10 bg-black/35 p-[3px]'>
+    <div
+      className={cn(
+        'grid w-full grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-1 rounded-lg border border-white/10 bg-black/35 p-[3px]',
+        disabled && 'pointer-events-none opacity-45',
+      )}
+    >
       {options.map((opt) => (
         <button
           key={opt.value}
           type='button'
+          disabled={disabled}
           onClick={() => onChange(opt.value)}
           title={opt.label}
           className={cn(
-            'box-border w-full min-w-0 cursor-pointer truncate whitespace-nowrap rounded-md border px-2 py-1.5 text-center text-[0.75rem] font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1',
+            'box-border w-full min-w-0 cursor-pointer truncate whitespace-nowrap rounded-md border px-2 py-1.5 text-center text-[0.75rem] font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1',
             opt.value === value
-              ? 'border-sky-400/50 bg-sky-400/20 text-sky-400'
-              : 'border-transparent bg-transparent text-white/65 hover:bg-white/[0.05] hover:text-white',
+              ? 'border-grove-accent/55 bg-grove-accent/20 text-grove-accent shadow-[0_0_12px_rgb(var(--grove-accent-rgb)/0.14)]'
+              : 'border-transparent bg-transparent text-white/65 hover:bg-white/[0.06] hover:text-white',
           )}
         >
           {opt.label}
@@ -91,7 +158,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   );
 }
 
-const SWATCH_PRESETS = ['#38bdf8', '#34d399', '#a855f7', '#fbbf24', '#f43f5e', '#e2e8f0'];
+const SWATCH_PRESETS = ['#38bdf8', '#34d399', '#a855f7', '#fbbf24', '#f43f5e', '#94a3b8', '#e2e8f0'];
 
 export function ColorSwatches({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   const { t } = useTranslation();
@@ -111,8 +178,8 @@ export function ColorSwatches({ value, onChange }: { value: string; onChange: (h
               boxShadow: isSwatchActive ? `0 0 10px ${hex}` : undefined,
             }}
             className={cn(
-              'h-5 w-5 cursor-pointer rounded-full border-2 transition-transform duration-150 hover:scale-115 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2',
-              isSwatchActive ? 'border-white' : 'border-transparent',
+              'h-5 w-5 cursor-pointer rounded-full border-2 transition-transform duration-150 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2',
+              isSwatchActive ? 'scale-110 border-white' : 'border-transparent',
             )}
           />
         );
@@ -130,8 +197,152 @@ export function ColorSwatches({ value, onChange }: { value: string; onChange: (h
             onChange(`#${val}`);
           }
         }}
-        className='w-20 rounded-md border border-white/12 bg-black/40 px-1.5 py-[3px] text-center font-mono text-[0.75rem] text-white outline-none focus:border-transparent focus:outline-2 focus:outline-sky-400'
+        className='w-20 rounded-md border border-white/12 bg-black/40 px-1.5 py-[3px] text-center font-mono text-[0.75rem] text-white outline-none focus:border-transparent focus:outline-2 focus:outline-grove-accent'
       />
+    </div>
+  );
+}
+
+export interface ThemePresetOption {
+  value: ThemePreset;
+  label: string;
+  bg: string;
+  glow: string;
+  dot: string;
+}
+
+export function ThemePresetCards({
+  options,
+  value,
+  onChange,
+}: {
+  options: ThemePresetOption[];
+  value: ThemePreset;
+  onChange: (preset: ThemePreset) => void;
+}) {
+  return (
+    <div className='grid w-full grid-cols-2 gap-2 sm:grid-cols-4'>
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type='button'
+            onClick={() => onChange(opt.value)}
+            aria-pressed={active}
+            className={cn(
+              'group flex cursor-pointer flex-col gap-1.5 rounded-lg border p-2 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1',
+              active
+                ? 'border-grove-accent/60 bg-grove-accent/15 shadow-[0_0_14px_rgb(var(--grove-accent-rgb)/0.16)]'
+                : 'border-white/10 bg-black/30 hover:border-white/20 hover:bg-white/[0.05]',
+            )}
+          >
+            <div
+              style={{
+                background: `radial-gradient(circle at 75% 25%, ${opt.glow}, ${opt.bg} 72%)`,
+              }}
+              className='relative h-7 w-full overflow-hidden rounded border border-white/12'
+            >
+              <span
+                style={{ backgroundColor: opt.dot, boxShadow: `0 0 6px ${opt.dot}` }}
+                className='absolute bottom-1.5 left-2 h-2 w-2 rounded-full'
+              />
+              <span className='absolute bottom-1.5 left-5 h-1.5 w-6 rounded-full bg-white/25' />
+            </div>
+            <span
+              className={cn(
+                'truncate text-[11.5px] font-semibold',
+                active ? 'text-grove-accent' : 'text-white/75 group-hover:text-white',
+              )}
+            >
+              {opt.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface SettingRowProps {
+  label: string;
+  description: string;
+  isModified?: boolean;
+  onReset?: () => void;
+  resetTitle?: string;
+  action?: React.ReactNode;
+  inlineControl?: React.ReactNode;
+  indented?: boolean;
+  disabled?: boolean;
+  disabledHint?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+export function SettingRow({
+  label,
+  description,
+  isModified = false,
+  onReset,
+  resetTitle = 'Reset',
+  action,
+  inlineControl,
+  indented = false,
+  disabled = false,
+  disabledHint,
+  children,
+}: SettingRowProps) {
+  return (
+    <div
+      className={cn(
+        'relative flex flex-col gap-2.5 rounded-xl border p-3.5 transition-colors duration-150',
+        indented && 'ml-3.5 border-l-2 border-l-grove-accent/40',
+        disabled
+          ? 'border-white/[0.05] bg-white/[0.015]'
+          : 'border-white/[0.07] bg-white/[0.025] hover:border-white/[0.13] hover:bg-white/[0.035]',
+      )}
+    >
+      <div className='flex items-start justify-between gap-3'>
+        <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+          <div className='flex flex-wrap items-center gap-1.5'>
+            <span className={cn('text-[0.83rem] font-semibold', disabled ? 'text-white/55' : 'text-white/92')}>
+              {label}
+            </span>
+            {isModified && (
+              <span
+                aria-hidden='true'
+                className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-grove-accent shadow-[0_0_5px_var(--grove-accent)]'
+              />
+            )}
+            {isModified && onReset && (
+              <button
+                type='button'
+                onClick={onReset}
+                title={resetTitle}
+                aria-label={`${resetTitle}: ${label}`}
+                className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-white/65 transition-colors hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-grove-accent focus-visible:outline focus-visible:outline-1 focus-visible:outline-grove-accent'
+              >
+                ↺
+              </button>
+            )}
+          </div>
+          <span className='text-[0.74rem] leading-[1.35] text-white/50'>{description}</span>
+        </div>
+
+        {(action || inlineControl) && (
+          <div className='flex flex-shrink-0 items-center gap-2 pt-0.5'>
+            {action}
+            {inlineControl}
+          </div>
+        )}
+      </div>
+
+      {children}
+
+      {disabled && disabledHint && (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/20 bg-amber-500/[0.07] px-2.5 py-1.5 text-[11.5px] text-amber-200/90'>
+          {disabledHint}
+        </div>
+      )}
     </div>
   );
 }
