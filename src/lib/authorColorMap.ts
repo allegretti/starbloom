@@ -116,7 +116,7 @@ export function getAuthorAvatarUrl(authorEmail?: string, authorName?: string): s
   if (authorEmail) {
     const emailMatch = authorEmail.match(/^(\d+\+)?([a-zA-Z0-9-]+)@users\.noreply\.github\.com$/i);
     if (emailMatch && emailMatch[2]) {
-      return `https://github.com/${emailMatch[2]}.png?size=64`;
+      return `https://avatars.githubusercontent.com/${emailMatch[2]}?size=64`;
     }
   }
 
@@ -124,7 +124,7 @@ export function getAuthorAvatarUrl(authorEmail?: string, authorName?: string): s
     // If name is a clean handle without spaces, allow avatar lookup
     const trimmed = authorName.trim();
     if (/^[a-zA-Z0-9-]+$/.test(trimmed) && trimmed.length <= 39) {
-      return `https://github.com/${trimmed}.png?size=64`;
+      return `https://avatars.githubusercontent.com/${trimmed}?size=64`;
     }
   }
 

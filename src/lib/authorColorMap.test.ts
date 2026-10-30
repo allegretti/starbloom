@@ -67,12 +67,12 @@ describe('authorColorMap', () => {
   describe('getAuthorAvatarUrl', () => {
     it('detects GitHub noreply email and extracts username', () => {
       const url = getAuthorAvatarUrl('123456+allegretti@users.noreply.github.com');
-      expect(url).toBe('https://github.com/allegretti.png?size=64');
+      expect(url).toBe('https://avatars.githubusercontent.com/allegretti?size=64');
     });
 
     it('detects simple handle if valid username', () => {
       const url = getAuthorAvatarUrl(undefined, 'allegretti');
-      expect(url).toBe('https://github.com/allegretti.png?size=64');
+      expect(url).toBe('https://avatars.githubusercontent.com/allegretti?size=64');
     });
 
     it('returns null for generic names with spaces or unknown emails', () => {
