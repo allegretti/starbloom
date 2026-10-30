@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
-import { GithubIcon, ExternalLinkIcon, RepoBookIcon, UserIcon, ChevronDownIcon } from './NavIcons';
+import { GithubIcon, ExternalLinkIcon, RepoBookIcon, ChevronDownIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useGroveEvent } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';

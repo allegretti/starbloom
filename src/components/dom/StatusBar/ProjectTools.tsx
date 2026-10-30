@@ -9,41 +9,21 @@ interface ProjectToolsProps {
   isTimeMachineActive: boolean;
   isPresentationActive: boolean;
   isPhysicsFrozen: boolean;
-  auditReport: AuditReport | null;
-  isAuditing: boolean;
-  onOpenAudit: () => void;
+  auditReport?: AuditReport | null;
+  isAuditing?: boolean;
+  onOpenAudit?: () => void;
   onTogglePhysics: () => void;
 }
 
-const AUDIT_SEVERITY_CLASSES: Record<string, string> = {
-  critical: 'border-rose-500/50 bg-rose-500/20 text-rose-200 shadow-[0_0_8px_rgba(244,63,94,0.3)]',
-  high: 'border-orange-500/50 bg-orange-500/20 text-orange-200 shadow-[0_0_8px_rgba(249,115,22,0.3)]',
-  moderate: 'border-amber-500/50 bg-amber-500/20 text-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.3)]',
-  clean: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-};
-
-/** Architecture mesh, radar, time machine, presentation, audit and physics. */
+/** Architecture mesh, radar, time machine, presentation and physics. */
 export function ProjectTools({
   isTimeMachineActive,
   isPresentationActive,
   isPhysicsFrozen,
-  auditReport,
-  isAuditing,
-  onOpenAudit,
   onTogglePhysics,
 }: ProjectToolsProps) {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
-
-  const auditSeverity = auditReport?.summary.critical
-    ? 'critical'
-    : auditReport?.summary.high
-      ? 'high'
-      : auditReport?.summary.total
-        ? 'moderate'
-        : auditReport
-          ? 'clean'
-          : undefined;
 
   return (
     <>
@@ -180,56 +160,6 @@ export function ProjectTools({
       </div>
 
       <span className='mx-0.5 h-4 w-px flex-shrink-0 bg-white/[0.08]' />
-
-      <button
-        type='button'
-        onClick={onOpenAudit}
-        title={
-          auditReport
-            ? t('status.auditTitle', {
-                total: auditReport.summary.total,
-                critical: auditReport.summary.critical,
-                high: auditReport.summary.high,
-              })
-            : t('status.auditChecking')
-        }
-        aria-label={t('status.auditAria')}
-        data-testid='audit-badge-button'
-        className={cn(
-          'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1',
-          auditSeverity && AUDIT_SEVERITY_CLASSES[auditSeverity]
-            ? AUDIT_SEVERITY_CLASSES[auditSeverity]
-            : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white',
-        )}
-      >
-        <svg
-          width='12'
-          height='12'
-          viewBox='0 0 24 24'
-          fill='none'
-          stroke='currentColor'
-          strokeWidth='2'
-          strokeLinecap='round'
-          strokeLinejoin='round'
-          aria-hidden='true'
-        >
-          <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
-        </svg>
-        <span>
-          {isAuditing && !auditReport
-            ? t('status.auditing')
-            : auditReport?.summary.critical
-              ? t('status.criticalCount', { count: auditReport.summary.critical })
-              : auditReport?.summary.high
-                ? t('status.highCount', { count: auditReport.summary.high })
-                : auditReport?.summary.total
-                  ? t('status.vulnsCount', { count: auditReport.summary.total })
-                  : auditReport
-                    ? t('status.secure')
-                    : t('status.audit')}
-        </span>
-        <ShortcutKbd>U</ShortcutKbd>
-      </button>
 
       <button
         type='button'

@@ -1,0 +1,146 @@
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import DiagnosticsPage from '@/pages/diagnostics';
+import { I18nProvider } from '@/i18n/I18nContext';
+import type { AuditReport } from '@/lib/auditTypes';
+
+const mockPush = vi.fn();
+vi.mock('next/router', () => ({
+  useRouter: () => ({
+    pathname: '/diagnostics',
+    push: mockPush,
+  }),
+}));
+
+// Mock HomeTree inside Page.canvas
+vi.mock('@/components/canvas/HomeTree', () => ({
+  default: () => <div data-testid='mock-home-tree' />,
+}));
+
+const mockReport: AuditReport = {
+  ok: true,
+  timestamp: 123456789,
+  directDependencies: {},
+  summary: {
+    info: 0,
+    low: 0,
+    moderate: 1,
+    high: 1,
+    critical: 1,
+    total: 3,
+  },
+  packages: {
+    lodash: {
+      packageName: 'lodash',
+      highestSeverity: 'critical',
+      topLevelParents: ['node-grove'],
+      advisories: [
+        {
+          id: 101,
+          title: 'Prototype Pollution in lodash',
+          url: 'https://github.com/advisories/GHSA-p6mc-m468-83gw',
+          severity: 'critical',
+          cves: ['CVE-2019-10744'],
+          vulnerableVersions: '<4.17.12',
+          patchedVersions: '>=4.17.12',
+          recommendation: 'Upgrade to >=4.17.12',
+          overview: 'Lodash before 4.17.12 is vulnerable',
+          paths: ['node-grove > lodash'],
+        },
+      ],
+    },
+    semver: {
+      packageName: 'semver',
+      highestSeverity: 'high',
+      topLevelParents: ['node-grove'],
+      advisories: [
+        {
+          id: 102,
+          title: 'ReDoS in semver',
+          url: 'https://github.com/advisories/GHSA-c2qf-rxjj-qqgw',
+          severity: 'high',
+          cves: ['CVE-2022-25883'],
+          vulnerableVersions: '<7.5.2',
+          patchedVersions: '>=7.5.2',
+          recommendation: 'Upgrade to >=7.5.2',
+          overview: 'ReDoS vulnerability in semver',
+          paths: ['node-grove > semver'],
+        },
+      ],
+    },
+  },
+};
+
+describe('DiagnosticsPage', () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(mockReport),
+        }),
+      ),
+    );
+  });
+
+  it('renders diagnostics drawer with title, metrics and packages', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    expect(screen.getByTestId('diagnostics-panel')).toBeDefined();
+    expect(screen.getAllByText('Diagnostics').length).toBeGreaterThan(0);
+    expect(screen.getByText('lodash')).toBeDefined();
+    expect(screen.getByText('semver')).toBeDefined();
+    expect(screen.getByText('CVE-2019-10744')).toBeDefined();
+  });
+
+  it('filters packages by search query', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    const searchInput = screen.getByPlaceholderText(/search package name, cve, advisory/i);
+    fireEvent.change(searchInput, { target: { value: 'lodash' } });
+
+    expect(screen.getByText('lodash')).toBeDefined();
+    expect(screen.queryByText('semver')).toBeNull();
+  });
+
+  it('navigates back to / on close button click', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    const closeBtn = screen.getByTestId('diagnostics-close-button');
+    fireEvent.click(closeBtn);
+    expect(mockPush).toHaveBeenCalledWith('/');
+  });
+
+  it('navigates back to / on Escape key', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(mockPush).toHaveBeenCalledWith('/');
+  });
+});

@@ -4,6 +4,14 @@ import StatusBar, { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar
 import * as physicsControl from '@/components/canvas/physicsControl';
 import { SettingsProvider } from '@/context/SettingsContext';
 
+const mockPush = vi.fn();
+vi.mock('next/router', () => ({
+  useRouter: () => ({
+    pathname: '/',
+    push: mockPush,
+  }),
+}));
+
 /** Let the audit-report request on mount settle inside `act`. */
 async function flushAsyncUpdates() {
   await act(async () => {
@@ -369,33 +377,22 @@ describe('StatusBar', () => {
     expect(screen.getByRole('status').textContent).toContain('Video export failed: Encoder crashed');
   });
 
-  it('renders audit badge button and opens audit modal on click', async () => {
+  it('navigates to /diagnostics on U key press', async () => {
+    mockPush.mockClear();
     await renderStatusBar();
 
-    const auditBtn = screen.getByTestId('audit-badge-button');
-    expect(auditBtn).toBeDefined();
-
-    expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
-    fireEvent.click(auditBtn);
-    expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
-  });
-
-  it('opens audit modal on U key press', async () => {
-    await renderStatusBar();
-
-    expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
     fireEvent.keyDown(window, { key: 'u' });
-    expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics');
   });
 
-  it('opens audit modal on grove:openauditmodal custom event', async () => {
+  it('navigates to /diagnostics on grove:openauditmodal custom event', async () => {
+    mockPush.mockClear();
     await renderStatusBar();
 
-    expect(screen.queryByTestId('audit-modal-overlay')).toBeNull();
     act(() => {
       window.dispatchEvent(new CustomEvent('grove:openauditmodal'));
     });
-    expect(screen.getByTestId('audit-modal-overlay')).toBeDefined();
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics');
   });
 
   it('renders presentation mode Auto-Tour button and dispatches toggle event on click', async () => {

@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
-import { AuditModal } from './AuditModal';
 import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
 import { CaptureControls } from './StatusBar/CaptureControls';
@@ -29,16 +28,14 @@ export interface StatusBarProps {
 }
 
 export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
-  let currentPath = propPathname;
-  if (!currentPath) {
-    try {
-      // eslint-disable-next-line react-hooks/rules-of-hooks
-      const router = useRouter();
-      currentPath = router?.pathname || '/';
-    } catch {
-      currentPath = '/';
-    }
+  let router: ReturnType<typeof useRouter> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    router = useRouter();
+  } catch {
+    router = null;
   }
+  const currentPath = propPathname || router?.pathname || '/';
 
   const isTimeline = currentPath === '/timeline';
   const isSettings = currentPath === '/settings';
@@ -78,7 +75,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   });
 
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
-  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
 
   const { schedule } = useTimeouts();
@@ -154,7 +150,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     schedule('toast', () => setToastMessage(null), 3500);
   });
 
-  useGroveEvent('grove:openauditmodal', () => setIsAuditModalOpen(true));
+  useGroveEvent('grove:openauditmodal', () => {
+    if (router) {
+      void router.push('/diagnostics');
+    }
+  });
 
   useGroveEvent<PresentationStateDetail>('grove:presentationstate', (detail) => {
     if (detail) {
@@ -206,7 +206,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         emit('grove:timemachinetoggle', { active: false });
       } else if (e.key === 'u' || e.key === 'U') {
         e.preventDefault();
-        setIsAuditModalOpen((prev) => !prev);
+        if (router?.pathname === '/diagnostics') {
+          void router.push('/');
+        } else if (router) {
+          void router.push('/diagnostics');
+        }
       } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         emit('grove:timelinehistorytoggle');
@@ -230,7 +234,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stopRecording, updateSetting, triggerScreenshot, isTimeline]);
+  }, [stopRecording, updateSetting, triggerScreenshot, isTimeline, router]);
 
   return (
     <footer
@@ -286,7 +290,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             isPhysicsFrozen={metrics.isPhysicsFrozen}
             auditReport={auditReport}
             isAuditing={isAuditing}
-            onOpenAudit={() => setIsAuditModalOpen(true)}
+            onOpenAudit={() => {
+              if (router) void router.push('/diagnostics');
+            }}
             onTogglePhysics={unfreezePhysics}
           />
         )}
@@ -422,14 +428,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         isOpen={isVideoModalOpen}
         onClose={() => setIsVideoModalOpen(false)}
         onStart={(options) => startRecording(options)}
-      />
-
-      <AuditModal
-        isOpen={isAuditModalOpen}
-        onClose={() => setIsAuditModalOpen(false)}
-        auditReport={auditReport}
-        onRescan={() => fetchAuditReport(true)}
-        loading={isAuditing}
       />
     </footer>
   );

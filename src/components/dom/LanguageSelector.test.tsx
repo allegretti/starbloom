@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import LanguageSelector, { LOCALE_FLAGS } from './LanguageSelector';
 import { I18nProvider } from '@/i18n/I18nContext';
 
