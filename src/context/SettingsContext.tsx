@@ -6,6 +6,7 @@ export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
 export type LabelMode = 'always' | 'hover' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
 export type ViewMode = '3d' | '2d' | 'isometric';
+export type TimeFormat = 'auto' | '12h' | '24h';
 
 export interface GroveSettings {
   // Theme & Cosmos
@@ -52,6 +53,9 @@ export interface GroveSettings {
 
   // Timeline & Avatars
   showTimelineAvatar: boolean;
+
+  // Time & Localization
+  timeFormat: TimeFormat;
 }
 
 export const DEFAULT_SETTINGS: GroveSettings = {
@@ -91,6 +95,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
 
   viewMode: '3d',
   showTimelineAvatar: true,
+  timeFormat: 'auto',
 };
 
 export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gource';

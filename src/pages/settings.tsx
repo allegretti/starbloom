@@ -11,6 +11,7 @@ import {
   LabelMode,
   BadgeMode,
   ViewMode,
+  TimeFormat,
   SETTINGS_PRESETS,
   PresetKey,
   detectActivePreset,
@@ -697,11 +698,15 @@ export default function SettingsPage() {
             t('settings.glassBlur'),
             t('settings.starDensity'),
             t('settings.starSpeed'),
+            t('settings.timeFormat'),
             'theme',
             'blur',
             'star',
             'color',
             'glass',
+            'time',
+            '12h',
+            '24h',
           ]) && (
             <section className='flex flex-col gap-3'>
               <div className='border-b border-white/[0.07] pb-2'>
@@ -826,6 +831,26 @@ export default function SettingsPage() {
                     value={settings.starSpeed}
                     ariaLabel={t('settings.aria.starSpeed')}
                     onChange={(val) => updateSetting('starSpeed', val)}
+                  />
+                </SettingRow>
+              )}
+
+              {matchesSearch(t('settings.timeFormat'), t('settings.timeFormatDesc'), 'time', '12h', '24h', 'clock') && (
+                <SettingRow
+                  label={t('settings.timeFormat')}
+                  description={t('settings.timeFormatDesc')}
+                  isModified={isSettingModified(settings, 'timeFormat')}
+                  onReset={() => resetSingle('timeFormat')}
+                  resetTitle={t('settings.studio.resetItem')}
+                >
+                  <SegmentedControl<TimeFormat>
+                    value={settings.timeFormat}
+                    onChange={(val) => updateSetting('timeFormat', val)}
+                    options={[
+                      { label: t('settings.timeFormat.auto'), value: 'auto' },
+                      { label: '12h (AM/PM)', value: '12h' },
+                      { label: '24h', value: '24h' },
+                    ]}
                   />
                 </SettingRow>
               )}

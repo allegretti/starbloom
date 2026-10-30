@@ -2,7 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import CommitList from './CommitList';
 import TimelineSlider, { formatCommitAuthors } from './TimelineSlider';
-import CommitDateBadge from './CommitDateBadge';
+import CommitDateBadge, { formatCommitTime } from './CommitDateBadge';
+import { SettingsProvider } from '@/context/SettingsContext';
 import { filterCommits, listAuthors, type TimelineCommit } from '@/lib/timelineTypes';
 
 const mockCommits: TimelineCommit[] = [
@@ -191,14 +192,43 @@ describe('TimelineSlider', () => {
 });
 
 describe('CommitDateBadge', () => {
+  it('formats commit time according to locale defaults and explicit settings', () => {
+    // Fixed date: 15:42 UTC
+    const date = new Date('2026-10-30T15:42:00Z');
+
+    // Auto format in English locale -> 12-hour AM/PM format
+    const enAuto = formatCommitTime(date, 'en', 'auto');
+    expect(enAuto).toMatch(/(AM|PM)/i);
+
+    // Auto format in Portuguese locale -> 24-hour format
+    const ptAuto = formatCommitTime(date, 'pt', 'auto');
+    expect(ptAuto).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(ptAuto).not.toMatch(/(AM|PM)/i);
+
+    // Explicit 12h in Portuguese locale -> should produce AM/PM
+    const pt12h = formatCommitTime(date, 'pt', '12h');
+    expect(pt12h).toMatch(/(AM|PM)/i);
+
+    // Explicit 24h in English locale -> should produce 24h format
+    const en24h = formatCommitTime(date, 'en', '24h');
+    expect(en24h).toMatch(/^\d{2}:\d{2}$/);
+    expect(en24h).not.toMatch(/(AM|PM)/i);
+  });
+
   it('renders nothing when no dateString is passed', () => {
-    const { container } = render(<CommitDateBadge dateString={null} isHistoryOpen={false} />);
+    const { container } = render(
+      <SettingsProvider>
+        <CommitDateBadge dateString={null} isHistoryOpen={false} />
+      </SettingsProvider>,
+    );
     expect(container.firstChild).toBeNull();
   });
 
   it('renders prominent year box, month, day, and time with proper offset when history opens', () => {
     const { rerender } = render(
-      <CommitDateBadge dateString='2026-10-30T15:42:00Z' isHistoryOpen={false} />,
+      <SettingsProvider>
+        <CommitDateBadge dateString='2026-10-30T15:42:00Z' isHistoryOpen={false} />
+      </SettingsProvider>,
     );
 
     const badge = screen.getByTestId('commit-date-badge');
@@ -207,7 +237,11 @@ describe('CommitDateBadge', () => {
     expect(screen.getByText('2026')).toBeDefined();
 
     // Rerender with history open -> should shift to left-[344px]
-    rerender(<CommitDateBadge dateString='2026-10-30T15:42:00Z' isHistoryOpen={true} />);
+    rerender(
+      <SettingsProvider>
+        <CommitDateBadge dateString='2026-10-30T15:42:00Z' isHistoryOpen={true} />
+      </SettingsProvider>,
+    );
     expect(badge.className).toContain('left-[344px]');
   });
 });
