@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useTimeline, useTimelinePlayback, TIMELINE_SPEEDS, TimelineSpeed } from '@/hooks/useTimeline';
-import { getAuthorColor, getAuthorInitials } from '@/lib/authorColorMap';
+import { getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from '@/lib/authorColorMap';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail, TimeMachineToggleDetail } from './types';
 import { useTranslation } from '@/i18n/I18nContext';
 import { formatDate } from '@/lib/formatDate';
@@ -138,7 +138,14 @@ export function TimeMachineDock() {
     }
   }, [progressPercent]);
 
-  if (!isOpen) return null;
+  const [imgError, setImgError] = useState(false);
+  const avatarUrl = getAuthorAvatarUrl(activeCommit?.authorEmail, activeCommit?.authorName);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [avatarUrl]);
+
+  if (!isOpen || router?.pathname === '/timeline') return null;
 
   const oldestDate = commits[0]?.date;
   const newestDate = commits[commits.length - 1]?.date;
@@ -148,6 +155,8 @@ export function TimeMachineDock() {
   return (
     <aside
       data-testid='timemachine-dock'
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
       className='fixed bottom-[46px] left-1/2 z-[86] flex w-[720px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col gap-2.5 rounded-[14px] border border-amber-500/35 bg-[rgba(12,16,26,0.92)] p-3 px-4 font-sans select-none shadow-[0_16px_40px_rgba(0,0,0,0.75),0_0_20px_rgba(245,158,11,0.15)] backdrop-blur-[18px] animate-slide-up'
     >
       <div className='flex items-center justify-between gap-3 border-b border-white/[0.08] pb-2'>
@@ -194,13 +203,25 @@ export function TimeMachineDock() {
 
       <div className='flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-[rgba(18,24,38,0.65)] px-3 py-2'>
         <div className='flex min-w-0 flex-1 items-center gap-2.5'>
-          <div
-            title={activeCommit?.authorName}
-            style={{ backgroundColor: authorColor }}
-            className='flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[0.68rem] font-bold text-white shadow-[0_0_6px_rgba(0,0,0,0.4)]'
-          >
-            {authorInitials}
-          </div>
+          {activeCommit && avatarUrl && !imgError ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={avatarUrl}
+              alt={activeCommit.authorName}
+              title={activeCommit.authorName}
+              onError={() => setImgError(true)}
+              style={{ borderColor: authorColor }}
+              className='h-7 w-7 flex-shrink-0 rounded-full border-2 bg-slate-900 object-cover shadow-[0_0_8px_rgba(0,0,0,0.4)]'
+            />
+          ) : (
+            <div
+              title={activeCommit?.authorName}
+              style={{ backgroundColor: authorColor }}
+              className='flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[0.68rem] font-bold text-white shadow-[0_0_6px_rgba(0,0,0,0.4)]'
+            >
+              {authorInitials}
+            </div>
+          )}
           <div className='flex min-w-0 flex-col gap-0.5'>
             <div
               title={activeCommit?.message}
