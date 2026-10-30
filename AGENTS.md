@@ -405,7 +405,7 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 | ---------------------------------- | ----------------------- |
 | Agent rules + architecture summary | `AGENTS.md` (this file) |
 | System design / data flow          | `docs/ARCHITECTURE.md`  |
-| User quickstart (install + run)    | `docs/QUICKSTART.md`    |
+| Quickstart & CLI usage             | `README.md`             |
 | Keyboard & mouse shortcuts         | `docs/KEYBOARD.md`      |
 | Dev setup / workflow / debugging   | `docs/DEVELOPMENT.md`   |
 | Contribution process               | `docs/CONTRIBUTING.md`  |

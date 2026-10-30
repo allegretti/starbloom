@@ -29,6 +29,7 @@ node-grove
 ```
 
 The CLI starts a local server on `127.0.0.1:3042` and opens your browser automatically:
+
 - **Drag**: Rotate camera (3D) or pan (2D).
 - **Scroll**: Smooth zoom in/out.
 - **Shift + Drag**: Pan camera in 3D.
@@ -92,6 +93,17 @@ console.log(grove.url); // http://127.0.0.1:3042
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
 - **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>).
 - **High-Resolution Export**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>) and record 60fps MP4/WebM videos (<kbd>V</kbd>).
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause & Solution |
+| :--- | :--- |
+| `error: no package.json found` | Run the CLI from a Node.js project directory (or pass the path: `node-grove ./path/to/project`). |
+| `ERR_UI_MISSING` | The pre-built UI bundle is missing. Run `yarn export` in the source repository to build `out/`. |
+| Port already in use | The CLI automatically picks the next free port starting from `3042`. You can also pin one with `--port <port>`. |
+| Blank canvas / WebGL error | Ensure hardware acceleration is enabled in your browser. Modern WebGL2 support is required. |
 
 ---
 
