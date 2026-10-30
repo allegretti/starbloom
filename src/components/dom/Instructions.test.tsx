@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Instructions from './Instructions';
+import Instructions, { resetInstructionsShownForTest } from './Instructions';
 import { InteractionProvider, useInteractions } from '@/context/InteractionContext';
 
 function Controls() {
@@ -25,6 +25,7 @@ const setup = () =>
 const card = () => screen.getByTestId('instructions-card');
 
 beforeEach(() => {
+  resetInstructionsShownForTest();
   vi.useFakeTimers();
 });
 afterEach(() => {
@@ -94,6 +95,38 @@ describe('Instructions', () => {
     act(() => {
       vi.advanceTimersByTime(220);
     });
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+  });
+
+  it('dismisses immediately when clicking the close button', () => {
+    setup();
+    const closeBtn = screen.getByTestId('instructions-close-button');
+    expect(closeBtn).toBeDefined();
+
+    fireEvent.click(closeBtn);
+    expect(card().getAttribute('data-done')).toBe('true');
+
+    act(() => {
+      vi.advanceTimersByTime(220);
+    });
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+  });
+
+  it('does not re-open upon remounting in the same session', () => {
+    const { unmount } = setup();
+    expect(screen.getByTestId('instructions-card')).toBeDefined();
+
+    // Unmount (simulating navigating to another page)
+    unmount();
+
+    // Re-mount (simulating navigating back to Project page)
+    const second = render(
+      <InteractionProvider>
+        <Instructions>intro copy</Instructions>
+      </InteractionProvider>,
+    );
+
+    expect(second.container.firstChild).toBeNull();
     expect(screen.queryByTestId('instructions-card')).toBeNull();
   });
 });

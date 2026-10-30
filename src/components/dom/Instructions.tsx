@@ -16,6 +16,17 @@ interface Hint {
 const DISMISS_MS = 220;
 /** Auto-dismiss timeout: card fades out after 10 seconds if not already dismissed. */
 const AUTO_DISMISS_MS = 10000;
+/** Progress tick interval in milliseconds. */
+const TICK_INTERVAL_MS = 50;
+
+let hasShownInstructionsThisSession = false;
+
+export function resetInstructionsShownForTest() {
+  hasShownInstructionsThisSession = false;
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    sessionStorage.removeItem('grove:instructions_shown');
+  }
+}
 
 /**
  * Transient onboarding card.
@@ -30,13 +41,39 @@ const AUTO_DISMISS_MS = 10000;
 export default function Instructions({ children }: InstructionsProps) {
   const { t } = useTranslation();
   const { rotated, zoomed, moved } = useInteractions();
+  const [alreadyShown] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return hasShownInstructionsThisSession || sessionStorage.getItem('grove:instructions_shown') === 'true';
+  });
   const [timedOut, setTimedOut] = useState(false);
+  const [manualClosed, setManualClosed] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setTimedOut(true), AUTO_DISMISS_MS);
-    return () => clearTimeout(timer);
+    if (typeof window !== 'undefined') {
+      hasShownInstructionsThisSession = true;
+      sessionStorage.setItem('grove:instructions_shown', 'true');
+    }
   }, []);
+
+  useEffect(() => {
+    if (alreadyShown) return;
+
+    const interval = setInterval(() => {
+      setElapsedMs((prev) => {
+        const next = prev + TICK_INTERVAL_MS;
+        if (next >= AUTO_DISMISS_MS) {
+          setTimedOut(true);
+          clearInterval(interval);
+          return AUTO_DISMISS_MS;
+        }
+        return next;
+      });
+    }, TICK_INTERVAL_MS);
+
+    return () => clearInterval(interval);
+  }, [alreadyShown]);
 
   const hints: Hint[] = [];
   if (!rotated) {
@@ -75,7 +112,7 @@ export default function Instructions({ children }: InstructionsProps) {
   }
 
   const hasInteracted = rotated || zoomed || moved;
-  const done = hints.length === 0 || timedOut;
+  const done = hints.length === 0 || timedOut || manualClosed;
 
   useEffect(() => {
     if (!done) {
@@ -86,7 +123,13 @@ export default function Instructions({ children }: InstructionsProps) {
     return () => clearTimeout(timer);
   }, [done]);
 
-  if (dismissed) return null;
+  if (alreadyShown || dismissed) return null;
+
+  // Countdown timer circle calculations: r = 11, circumference = 2 * PI * 11
+  const radius = 11;
+  const circumference = 2 * Math.PI * radius;
+  const progress = Math.min(1, Math.max(0, elapsedMs / AUTO_DISMISS_MS));
+  const strokeDashoffset = circumference * (1 - progress);
 
   return (
     <div
@@ -99,6 +142,49 @@ export default function Instructions({ children }: InstructionsProps) {
         done ? 'pointer-events-none -translate-y-[calc(50%+8px)] opacity-0' : '-translate-y-1/2 opacity-100',
       )}
     >
+      {/* Circular close button with clockwise countdown progress border */}
+      <button
+        type='button'
+        onClick={() => setManualClosed(true)}
+        aria-label={t('common.close')}
+        title={t('common.close')}
+        data-testid='instructions-close-button'
+        className='group absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-all duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-1'
+      >
+        <svg width='28' height='28' viewBox='0 0 28 28' className='overflow-visible'>
+          {/* Base track border */}
+          <circle
+            cx='14'
+            cy='14'
+            r={radius}
+            fill='rgba(255, 255, 255, 0.05)'
+            stroke='rgba(255, 255, 255, 0.2)'
+            strokeWidth='1.8'
+            className='transition-colors group-hover:fill-white/10'
+          />
+          {/* Clockwise white countdown progress ring */}
+          <circle
+            cx='14'
+            cy='14'
+            r={radius}
+            fill='none'
+            stroke='#ffffff'
+            strokeWidth='1.8'
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap='round'
+            transform='rotate(-90 14 14)'
+          />
+          {/* X icon in the center */}
+          <path
+            d='M10.5 10.5L17.5 17.5M17.5 10.5L10.5 17.5'
+            stroke='currentColor'
+            strokeWidth='1.6'
+            strokeLinecap='round'
+          />
+        </svg>
+      </button>
+
       {/* Intro copy stays until the user performs their first interaction. */}
       {!hasInteracted && (
         <p className='mb-6 hidden leading-normal md:block [&_a:hover]:text-blue-300 [&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors'>
