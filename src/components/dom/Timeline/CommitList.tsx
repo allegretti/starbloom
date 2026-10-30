@@ -51,7 +51,7 @@ export function CommitList({
       aria-label={t('timeline.commitHistory')}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-[46px] left-3 top-[102px] z-[85] flex w-[304px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(13,17,28,0.88)] shadow-xl backdrop-blur-[16px] max-[860px]:bottom-[198px]'
+      className='fixed bottom-[124px] left-3 top-[102px] z-[85] flex w-[320px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(13,17,28,0.92)] shadow-[0_16px_40px_rgba(0,0,0,0.7)] backdrop-blur-[18px]'
     >
       <div className='p-2 pb-0'>
         <div
@@ -139,6 +139,9 @@ export function CommitList({
               {filteredCommits.map((commit, i) => {
                 const isActive = commit.sha === activeSha;
                 const isPast = i <= activeOrderIndex;
+                const authorColor = getAuthorColor(commit.authorName);
+                const authorInitials = getAuthorInitials(commit.authorName);
+                const authorAvatarUrl = getAuthorAvatarUrl(commit.authorEmail, commit.authorName);
 
                 return (
                   <li key={commit.sha} role='presentation'>
@@ -173,10 +176,28 @@ export function CommitList({
                       >
                         {commit.message || t('timeline.untitled')}
                       </span>
-                      <span className='truncate whitespace-nowrap text-[0.66rem] text-gray-400'>
+                      <div className='flex items-center gap-1.5 truncate whitespace-nowrap text-[0.66rem] text-gray-400'>
+                        {authorAvatarUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={authorAvatarUrl}
+                            alt=''
+                            aria-hidden='true'
+                            style={{ borderColor: authorColor }}
+                            className='h-3.5 w-3.5 flex-shrink-0 rounded-full border bg-slate-900 object-cover'
+                          />
+                        ) : (
+                          <span
+                            style={{ backgroundColor: authorColor }}
+                            aria-hidden='true'
+                            className='inline-flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-full text-[0.55rem] font-bold text-slate-950'
+                          >
+                            {authorInitials}
+                          </span>
+                        )}
                         <code className='font-mono text-purple-300'>{commit.shortSha}</code> · {commit.authorName} ·{' '}
                         {formatDate(commit.date, locale)}
-                      </span>
+                      </div>
                     </button>
                   </li>
                 );
