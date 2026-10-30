@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import CommitList from './CommitList';
 import TimelineSlider, { formatCommitAuthors } from './TimelineSlider';
+import CommitDateBadge from './CommitDateBadge';
 import { filterCommits, listAuthors, type TimelineCommit } from '@/lib/timelineTypes';
 
 const mockCommits: TimelineCommit[] = [
@@ -186,5 +187,27 @@ describe('TimelineSlider', () => {
 
     fireEvent.keyDown(window, { key: 'End' });
     expect(onSeek).toHaveBeenCalledWith(2);
+  });
+});
+
+describe('CommitDateBadge', () => {
+  it('renders nothing when no dateString is passed', () => {
+    const { container } = render(<CommitDateBadge dateString={null} isHistoryOpen={false} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('renders prominent year box, month, day, and time with proper offset when history opens', () => {
+    const { rerender } = render(
+      <CommitDateBadge dateString='2026-10-30T15:42:00Z' isHistoryOpen={false} />,
+    );
+
+    const badge = screen.getByTestId('commit-date-badge');
+    expect(badge).toBeDefined();
+    expect(badge.className).toContain('left-4');
+    expect(screen.getByText('2026')).toBeDefined();
+
+    // Rerender with history open -> should shift to left-[344px]
+    rerender(<CommitDateBadge dateString='2026-10-30T15:42:00Z' isHistoryOpen={true} />);
+    expect(badge.className).toContain('left-[344px]');
   });
 });

@@ -5,6 +5,7 @@ import { useTimeline, useTimelinePlayback } from '@/hooks/useTimeline';
 import { filterCommits, listAuthors, type TimelineFilter, type TimelineScanDetail } from '@/lib/timelineTypes';
 import CommitList from '@/components/dom/Timeline/CommitList';
 import TimelineSlider from '@/components/dom/Timeline/TimelineSlider';
+import CommitDateBadge from '@/components/dom/Timeline/CommitDateBadge';
 import TimelineTree from '@/components/canvas/TimelineTree';
 import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
@@ -160,6 +161,8 @@ export default function TimelinePage() {
           error={error}
         />
       )}
+
+      <CommitDateBadge dateString={activeCommit?.date} isHistoryOpen={isHistoryOpen} />
 
       <TimelineSlider
         currentCommit={activeCommit}
