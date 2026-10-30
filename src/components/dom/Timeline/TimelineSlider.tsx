@@ -20,6 +20,19 @@ interface TimelineSliderProps {
   newestDate?: string;
 }
 
+export function formatCommitAuthors(rawAuthor?: string): string {
+  if (!rawAuthor) return '';
+  const parts = rawAuthor
+    .split(/[,;/]|\s+&\s+|\s+and\s+/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return rawAuthor;
+  if (parts.length <= 3) return parts.join(', ');
+  const firstThree = parts.slice(0, 3).join(', ');
+  const remaining = parts.length - 3;
+  return `${firstThree} +${remaining} authors`;
+}
+
 export function TimelineSlider({
   currentCommit,
   currentIndex,
@@ -118,15 +131,21 @@ export function TimelineSlider({
               <code className='flex-shrink-0 rounded border border-purple-400/35 bg-purple-400/[0.15] px-1.5 py-0.5 font-mono text-[0.66rem] font-bold text-purple-200'>
                 {currentCommit.shortSha}
               </code>
+              <span
+                title={currentCommit.authorName}
+                className='flex-shrink-0 text-[0.74rem] font-semibold text-amber-300/90'
+              >
+                {formatCommitAuthors(currentCommit.authorName)}
+              </span>
+              <span className='text-slate-500 font-normal flex-shrink-0' aria-hidden='true'>
+                ·
+              </span>
               <h2
                 title={currentCommit.message}
-                className='m-0 truncate whitespace-nowrap text-[0.78rem] font-semibold text-slate-100 max-w-[45vw]'
+                className='m-0 min-w-0 truncate whitespace-nowrap text-[0.78rem] font-medium text-slate-100 max-w-[45vw]'
               >
                 {currentCommit.message || t('timeline.untitled')}
               </h2>
-              <span className='hidden sm:inline-block truncate text-[0.68rem] text-slate-400'>
-                · {currentCommit.authorName} · {formatDate(currentCommit.date, locale)}
-              </span>
             </>
           ) : (
             <h2 className='m-0 truncate whitespace-nowrap text-[0.78rem] font-semibold text-slate-300'>

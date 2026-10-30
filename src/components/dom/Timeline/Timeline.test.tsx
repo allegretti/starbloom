@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import CommitList from './CommitList';
-import TimelineSlider from './TimelineSlider';
+import TimelineSlider, { formatCommitAuthors } from './TimelineSlider';
 import { filterCommits, listAuthors, type TimelineCommit } from '@/lib/timelineTypes';
 
 const mockCommits: TimelineCommit[] = [
@@ -35,6 +35,15 @@ const mockCommits: TimelineCommit[] = [
 ];
 
 describe('Timeline Helpers', () => {
+  it('formatCommitAuthors handles single, multiple, and overflow authors', () => {
+    expect(formatCommitAuthors('')).toBe('');
+    expect(formatCommitAuthors('Daniel Allegretti')).toBe('Daniel Allegretti');
+    expect(formatCommitAuthors('Alice, Bob')).toBe('Alice, Bob');
+    expect(formatCommitAuthors('Alice, Bob, Carol')).toBe('Alice, Bob, Carol');
+    expect(formatCommitAuthors('Alice, Bob, Carol, Dave')).toBe('Alice, Bob, Carol +1 authors');
+    expect(formatCommitAuthors('Alice, Bob, Carol, Dave, Eve')).toBe('Alice, Bob, Carol +2 authors');
+  });
+
   it('filterCommits filters by query and author', () => {
     expect(filterCommits(mockCommits, { author: null, query: '' })).toHaveLength(3);
 
