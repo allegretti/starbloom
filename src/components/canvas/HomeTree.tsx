@@ -376,7 +376,7 @@ export function HomeTree() {
       data={activeData}
       onNodeClick={handleNodeClick}
       diff={activeDiff}
-      author={isTimeMachine ? timeMachineAuthor : null}
+      author={null}
     />
   );
 }

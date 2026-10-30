@@ -41,14 +41,17 @@ const scratchDir = new THREE.Vector3();
 const scratchForce = new THREE.Vector3();
 const scratchQuat = new THREE.Quaternion();
 const scratchMid = new THREE.Vector3();
+const scratchCamDir = new THREE.Vector3();
+const scratchDesired = new THREE.Vector3();
 const upVector = new THREE.Vector3(0, 1, 0);
 
 // Gource tuning parameters adapted to Node Grove scale
-const GOURCE_ACTION_DIST = 4.2; // Sweet spot distance where author stops repelling
-const GOURCE_BEAM_DIST = 7.8; // Max comfortable distance; author attracts towards file beyond this
-const GOURCE_PERSONAL_SPACE = 2.8; // Repulsion between authors
-const GOURCE_MAX_INFLUENCE = 5; // Number of files influencing author flight simultaneously
-const GOURCE_MAX_SPEED = 11.0;
+const GOURCE_ACTION_DIST = 5.5; // Sweet spot distance where author stops repelling
+const GOURCE_BEAM_DIST = 9.0; // Max comfortable distance; author attracts towards file beyond this
+const GOURCE_PERSONAL_SPACE = 3.2; // Repulsion between authors
+const GOURCE_MIN_TREE_RADIUS = 12.0; // Minimum distance from tree origin to prevent wandering inside graph
+const GOURCE_MAX_INFLUENCE = 4; // Number of files influencing author flight simultaneously
+const GOURCE_MAX_SPEED = 12.0;
 const GOURCE_FRICTION = 2.4;
 const GOURCE_IDLE_FADE_START = 4.0; // Seconds of idle before non-current authors fade
 const GOURCE_IDLE_FADE_DURATION = 2.0; // Seconds to fade to 0 opacity
@@ -249,12 +252,13 @@ export function UserParticles({
   }, [authorName, authorEmail, actionsKey, resolvedActions, positions]);
 
   // Gource C++ Physics Loop (ActionDist, BeamDist, PersonalSpace, Friction & Idle Fade)
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1);
     const slots = authorsMapRef.current;
     if (slots.size === 0) return;
 
     const slotsArray = Array.from(slots.values());
+    const camPos = state.camera.position;
 
     slots.forEach((slot) => {
       slot.idleTime += dt;
@@ -271,7 +275,7 @@ export function UserParticles({
 
       slot.accel.set(0, 0, 0);
 
-      // 1. Attraction and Repulsion to Active Targets (Gource logic)
+      // 1. Attraction and Repulsion to Active Targets (stays outside graph, biased towards camera)
       if (slot.activeActions.length > 0 && positions) {
         let influenceCount = 0;
 
@@ -279,27 +283,23 @@ export function UserParticles({
           const targetPos = positions.get(action.id);
           if (!targetPos) continue;
 
-          scratchDir.subVectors(targetPos, slot.pos);
-          // Elevation & camera-facing bias: hover slightly above and in front of the atom
-          scratchDir.y += 1.6;
-          scratchDir.z += 1.2;
-          const dist = scratchDir.length();
+          // Compute ideal vantage point: in front of target node facing the camera
+          scratchCamDir.subVectors(camPos, targetPos);
+          if (scratchCamDir.lengthSq() < 0.001) scratchCamDir.set(0, 1, 5);
+          scratchCamDir.normalize();
 
-          if (dist > 0.001) {
+          // Desired spot is outside the node, between the node and the camera, slightly elevated
+          scratchDesired.copy(targetPos).addScaledVector(scratchCamDir, GOURCE_ACTION_DIST);
+          scratchDesired.y += 1.8;
+
+          scratchDir.subVectors(scratchDesired, slot.pos);
+          const distToDesired = scratchDir.length();
+
+          if (distToDesired > 0.001) {
             scratchDir.normalize();
-
-            // Repelling force if within ActionDist (comfort zone)
-            if (dist < GOURCE_ACTION_DIST) {
-              const repelMag = (GOURCE_ACTION_DIST - dist) * 7.5;
-              scratchForce.copy(scratchDir).multiplyScalar(-repelMag);
-              slot.accel.add(scratchForce);
-            }
-            // Attracting force if beyond BeamDist
-            else if (dist > GOURCE_BEAM_DIST) {
-              const attractMag = (dist - GOURCE_BEAM_DIST) * 5.2;
-              scratchForce.copy(scratchDir).multiplyScalar(attractMag);
-              slot.accel.add(scratchForce);
-            }
+            const springMag = Math.min(distToDesired * 5.8, 45.0);
+            scratchForce.copy(scratchDir).multiplyScalar(springMag);
+            slot.accel.add(scratchForce);
           }
 
           influenceCount++;
@@ -307,7 +307,30 @@ export function UserParticles({
         }
       }
 
-      // 2. Personal space repulsion between authors (Gource applyForceUser)
+      // 2. Repulsion from Graph Origin (keeps author strictly on outside perimeter of tree)
+      const distFromCenter = Math.hypot(slot.pos.x, slot.pos.z);
+      if (distFromCenter < GOURCE_MIN_TREE_RADIUS) {
+        // Push outward away from center, with a bias towards camera
+        scratchDir.set(slot.pos.x, 0.5, slot.pos.z);
+        if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0.5, 1);
+        scratchDir.normalize();
+        scratchDir.addScaledVector(camPos, 0.35).normalize();
+
+        const pushMag = (GOURCE_MIN_TREE_RADIUS - distFromCenter) * 8.5;
+        scratchForce.copy(scratchDir).multiplyScalar(pushMag);
+        slot.accel.add(scratchForce);
+      }
+
+      // 3. Keep safe distance from camera so author doesn't clip into camera lens
+      scratchDir.subVectors(slot.pos, camPos);
+      const distToCam = scratchDir.length();
+      if (distToCam > 0.001 && distToCam < 8.0) {
+        scratchDir.normalize();
+        scratchForce.copy(scratchDir).multiplyScalar((8.0 - distToCam) * 7.0);
+        slot.accel.add(scratchForce);
+      }
+
+      // 4. Personal space repulsion between authors (Gource applyForceUser)
       for (const other of slotsArray) {
         if (other === slot || other.opacity <= 0) continue;
         scratchDir.subVectors(other.pos, slot.pos);
@@ -320,7 +343,7 @@ export function UserParticles({
         }
       }
 
-      // 3. Integrate Velocity & Position (Gource Pawn::logic)
+      // 5. Integrate Velocity & Position (Gource Pawn::logic)
       slot.vel.addScaledVector(slot.accel, dt);
 
       // Clamp max speed
@@ -336,7 +359,7 @@ export function UserParticles({
       // Advance position
       slot.pos.addScaledVector(slot.vel, dt);
 
-      // 4. Update Trail Ring Buffer
+      // 6. Update Trail Ring Buffer
       if (speed > 0.25) {
         slot.trailHead = (slot.trailHead + 1) % TRAIL_LENGTH;
         slot.trailHistory[slot.trailHead]?.copy(slot.pos);
@@ -408,7 +431,12 @@ function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
 
       // Pulse slightly when actively moving or firing lasers
       const activityScale = 1.0 + (slot.idleTime < 1.2 ? (1.2 - slot.idleTime) * 0.22 : 0);
-      meshGroupRef.current.scale.set(activityScale, activityScale, activityScale);
+
+      // Perspective compensation: scale with distance to camera so apparent screen size remains stable
+      const distToCam = state.camera.position.distanceTo(meshGroupRef.current.position);
+      const perspectiveScale = THREE.MathUtils.clamp(distToCam / 22.0, 0.65, 3.2);
+      const totalScale = activityScale * perspectiveScale;
+      meshGroupRef.current.scale.set(totalScale, totalScale, totalScale);
 
       // Update material opacities smoothly
       authorMat.opacity = 0.95 * slot.opacity;
@@ -601,11 +629,24 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions }: ConicalLase
       return;
     }
 
-    // Intense beam during initial 2.5s burst, then steady pulsing beam while active
-    const burstFactor = slot.idleTime < 2.5 ? 1.0 : slot.isCurrentAuthor ? 0.58 + 0.18 * Math.sin(state.clock.elapsedTime * 4.5) : Math.max(0, 1.0 - (slot.idleTime - 2.5) / 1.5);
-    const effectiveOpacity = burstFactor * slot.opacity;
+    // Start hard (solid strike for 250ms), then begin a slow, graceful fade-out into transparency
+    const HARD_STRIKE_S = 0.25;
+    const FADE_OUT_S = 2.6; // Total lifetime ~2.85s
 
-    if (effectiveOpacity <= 0.02) {
+    let fadeFactor = 0;
+    if (slot.idleTime < HARD_STRIKE_S) {
+      fadeFactor = 1.0;
+    } else if (slot.idleTime < HARD_STRIKE_S + FADE_OUT_S) {
+      const progress = (slot.idleTime - HARD_STRIKE_S) / FADE_OUT_S;
+      // Exponential decay: starts transparent fade immediately, lingers gently as it fades out
+      fadeFactor = Math.pow(1.0 - progress, 1.5);
+    } else {
+      fadeFactor = 0;
+    }
+
+    const effectiveOpacity = fadeFactor * slot.opacity;
+
+    if (effectiveOpacity <= 0.01) {
       outerMesh.visible = false;
       innerMesh.visible = false;
       return;
@@ -623,11 +664,13 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions }: ConicalLase
     outerMesh.quaternion.copy(scratchQuat);
     innerMesh.quaternion.copy(scratchQuat);
 
-    outerMesh.scale.set(1, dist, 1);
+    // As the beam fades out, outer glow expands subtly into the dark space
+    const dissipation = 1.0 + (1.0 - fadeFactor) * 0.45;
+    outerMesh.scale.set(dissipation, dist, dissipation);
     innerMesh.scale.set(1, dist, 1);
 
-    outerMaterial.opacity = Math.min(0.85, effectiveOpacity * 0.82);
-    innerMaterial.opacity = Math.min(0.96, effectiveOpacity * 0.95);
+    outerMaterial.opacity = Math.min(0.85, effectiveOpacity * 0.85);
+    innerMaterial.opacity = Math.min(0.96, Math.pow(fadeFactor, 1.8) * 0.95 * slot.opacity);
   });
 
   return (
@@ -662,7 +705,7 @@ function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockw
     });
   }, [colors.outer]);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (!groupRef.current || !meshRef.current) return;
     const endPos = positions?.get(targetId);
     if (!endPos || slot.opacity <= 0.01) {
@@ -670,9 +713,8 @@ function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockw
       return;
     }
 
-    // Repeat gentle pulse on target while current author is active
-    const cycle = slot.idleTime < 1.2 ? slot.idleTime / 1.2 : slot.isCurrentAuthor ? (state.clock.elapsedTime * 0.9) % 1.0 : -1;
-    if (cycle < 0) {
+    const SHOCKWAVE_DURATION = 2.2;
+    if (slot.idleTime >= SHOCKWAVE_DURATION) {
       groupRef.current.visible = false;
       return;
     }
@@ -680,10 +722,10 @@ function ImpactShockwave({ slot, targetId, actionType, positions }: ImpactShockw
     groupRef.current.visible = true;
     groupRef.current.position.copy(endPos);
 
-    const p = Math.min(1.0, Math.max(0.0, cycle));
-    const scale = 0.8 + p * 2.2;
+    const p = slot.idleTime / SHOCKWAVE_DURATION;
+    const scale = 0.7 + p * 2.4;
     meshRef.current.scale.set(scale, scale, scale);
-    ringMat.opacity = (1.0 - p) * (slot.idleTime < 1.2 ? 0.85 : 0.45) * slot.opacity;
+    ringMat.opacity = Math.pow(1.0 - p, 1.4) * 0.85 * slot.opacity;
   });
 
   return (

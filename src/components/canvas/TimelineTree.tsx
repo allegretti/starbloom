@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TechConfig } from '@/config/techIcons';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import type { AuthorInfo } from '@/components/canvas/UserParticles';
+import { useSettings } from '@/context/SettingsContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
@@ -24,6 +25,7 @@ const emitScan = (detail: TimelineScanDetail) => emit<TimelineScanDetail>('grove
  * never refetches.
  */
 export function TimelineTree() {
+  const { settings } = useSettings();
   const cache = useRef(new Map<string, Scan>());
   const [sha, setSha] = useState<string | null>(null);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
@@ -122,7 +124,7 @@ export function TimelineTree() {
       data={current.scan}
       diff={diff}
       onNodeClick={handleNodeClick}
-      author={currentAuthor}
+      author={settings.showTimelineAvatar ? currentAuthor : null}
     />
   );
 }
