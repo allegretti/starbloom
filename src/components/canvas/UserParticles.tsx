@@ -432,11 +432,10 @@ function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
       const activityScale = 1.0 + (slot.idleTime < 0.8 ? (0.8 - slot.idleTime) * 0.25 : 0);
 
       // Perspective compensation:
-      // Avatar must be at least double the previous size (base factor 2.4),
-      // and as the camera moves further away, it scales up so it always stays distinctly large and prominent!
+      // Reduced by 50% as requested (base factor 1.2), scaling with camera distance
       const distToCam = state.camera.position.distanceTo(meshGroupRef.current.position);
-      const perspectiveScale = Math.max(1.2, Math.pow(distToCam / 12.0, 1.05));
-      const totalScale = activityScale * 2.4 * perspectiveScale;
+      const perspectiveScale = Math.max(1.0, Math.pow(distToCam / 14.0, 1.02));
+      const totalScale = activityScale * 1.2 * perspectiveScale;
       meshGroupRef.current.scale.set(totalScale, totalScale, totalScale);
 
       // Update material opacities smoothly
@@ -486,16 +485,16 @@ function UserAuthorEntity({ slot, positions }: UserAuthorEntityProps) {
           {/* Halo Ring framing the avatar */}
           <mesh ref={ringRef} position={[0, 0, 0.02]} geometry={avatarRingGeo} material={ringMat} />
 
-          {/* Author Name Tag */}
+          {/* Author Name Tag (positioned underneath the avatar) */}
           {/* @ts-ignore */}
           <Text
-            position={[0, 0.92, 0.02]}
+            position={[0, -0.92, 0.02]}
             fontSize={0.28}
             color='#ffffff'
             outlineWidth={0.045}
             outlineColor='#020617'
             anchorX='center'
-            anchorY='bottom'
+            anchorY='top'
           >
             {slot.name}
           </Text>

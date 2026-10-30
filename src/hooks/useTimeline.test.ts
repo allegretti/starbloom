@@ -146,4 +146,26 @@ describe('useTimelinePlayback', () => {
     // Auto-stops at end
     expect(result.current.isPlaying).toBe(false);
   });
+
+  it('preserves isPlaying during initial loading and auto-plays when commits arrive', () => {
+    const { result, rerender } = renderHook(
+      ({ count, readyIndex }) => useTimelinePlayback(count, readyIndex, true),
+      {
+        initialProps: { count: 0, readyIndex: null as number | null },
+      },
+    );
+
+    // Still true while loading (count == 0)
+    expect(result.current.isPlaying).toBe(true);
+
+    // Commits arrive (count == 3) and canvas becomes ready (readyIndex == 0)
+    rerender({ count: 3, readyIndex: 0 });
+    expect(result.current.isPlaying).toBe(true);
+
+    // Advances automatically after step ms
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
+    expect(result.current.index).toBe(1);
+  });
 });

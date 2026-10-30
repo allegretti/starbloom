@@ -79,6 +79,7 @@ export function useTimelinePlayback(count: number, readyIndex: number | null, in
 
   useEffect(() => {
     if (!isPlaying) return;
+    if (count <= 1) return;
     if (index >= count - 1) {
       setIsPlaying(false);
       return;
