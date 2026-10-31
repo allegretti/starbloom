@@ -1,6 +1,6 @@
 # Roadmap — Node Grove
 
-Current version: **v0.2.29**. Official MVP Launch targeted for **v0.5.0**.
+Current version: **v0.3.6**. Official MVP Launch targeted for **v0.5.0**.
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
 O lançamento oficial do **MVP do Node Grove será na versão 0.5.0**.

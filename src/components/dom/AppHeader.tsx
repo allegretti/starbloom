@@ -233,7 +233,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'min-[681px]:inline-block',
           )}
         >
-          v0.2.29
+          v0.3.6
         </span>
       </div>
 

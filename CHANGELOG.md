@@ -2,6 +2,26 @@
 
 All notable changes and architectural milestones for Node Grove.
 
+## [v0.3.6] — Video Studio Suite & Outdated Dependency Insights
+
+- **Video Studio Hero Feature (`/video`)**:
+  - **Overlays Gravados no Vídeo Final**: Abertura cinematográfica (*Title Card Intro* de 2 a 3 segundos) e camadas de texto queimadas diretamente nos frames do vídeo exportado (`.mp4` ou `.webm`), 100% livres de marca d'água.
+  - **Logotipo Personalizado**: Suporte a upload de arquivo de imagem local (`FileReader` Data URL) e URLs remotas, posicionado com acabamento translúcido acetinado no canto superior do vídeo.
+  - **Date Stamp & Commit Overlay**: Badge superior em tempo real com indicador pulsante, data do commit, short SHA e autor ativo.
+  - **Top Contributors Leaderboard**: Ranking flutuante dos maiores contribuidores com contagem de commits gravado no canto inferior direito.
+  - **Assistente Inteligente de FFmpeg (CLI & Web)**:
+    - Flag `--setup-ffmpeg`: detecta automaticamente a plataforma do usuário (`brew` no macOS, `winget` no Windows, `apt`/`dnf`/`pacman` no Linux) e guia a instalação interativa.
+    - Prompt amigável no `node-grove`: avisa sobre exportação em WebM caso o usuário decline, sem travar ou interromper a inicialização do servidor.
+    - Web UI com botão de 1 clique para copiar o comando exato de instalação para o terminal.
+- **Visual Insights de Dependências Desatualizadas (`outdated dependencies`)**:
+  - Análise semântica SemVer de versões `major` (âmbar `#f59e0b`), `minor` (amarelo `#eab308`) e `patch` (amarelo suave `#fde047`).
+  - Anéis 3D instanciados com glow pulsante (`OutdatedHalos.tsx`), respeitando a prioridade de alertas críticos de segurança (`AuditHalos.tsx`).
+  - Card dedicado no `InspectorSidebar.tsx` com comando de atualização em 1 clique (`yarn add <pkg>@latest`).
+  - Nova aba segmentada em `/diagnostics` alternando entre `🛡️ Security CVEs` e `📦 Outdated Dependencies`, com métricas, filtros e navegação 3D.
+- **Empacotamento e Distribuição Limpa**:
+  - `prepack` gerando o bundle estático `out/` com todas as páginas HTML estáticas.
+  - Validação de execução global zero-config em ambiente limpo via tarball npm.
+
 ## [v0.2.29] — UI/UX Overhaul & Structural Reorganization
 
 - **Navigation Rebrand**: Renamed "Explore" to **"Project"** (`/`) across all headers and navigation links.

@@ -1,6 +1,6 @@
 {
   "name": "node-grove",
-  "version": "0.2.29",
+  "version": "0.3.6",
   "description": "Your Node.js project as a living 3D universe",
   "keywords": [
     "visualization",
