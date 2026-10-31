@@ -52,3 +52,4 @@ Node Grove relies on several exceptional open-source libraries:
 All product names, logos, symbols, and brands displayed within the 3D canvas and interface (including but not limited to React, Node.js, Next.js, Three.js, TypeScript, JavaScript, GitHub, GitLab, Bitbucket, Azure, etc.) are trademarks or registered trademarks of their respective owners.
 
 Their inclusion in Node Grove is solely for **identification, software architecture comprehension, and project visualization purposes**. Use of these names, logos, and brands does not imply any affiliation, sponsorship, endorsement, or recommendation by the respective trademark holders.
+
