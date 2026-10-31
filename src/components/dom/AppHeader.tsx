@@ -63,8 +63,7 @@ export function GlobalNav() {
         'shadow-[inset_0_1px_3px_rgba(0,0,0,0.25)]',
         'max-[520px]:gap-0.5',
         'max-[520px]:p-0.5',
-      )}
-    >
+      )}>
       {NAV_LINKS.map(({ path, labelKey, Icon, activeColor }) => {
         const isActive = currentPath === path;
         const isGitDependent = (path === '/timeline' || path === '/video') && isGit === false;
@@ -76,8 +75,7 @@ export function GlobalNav() {
               key={path}
               title={disabledTitle}
               aria-disabled='true'
-              className='group inline-flex cursor-not-allowed items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium text-white/30 opacity-40 max-[640px]:gap-1 max-[640px]:px-2 max-[640px]:text-xs'
-            >
+              className='group inline-flex cursor-not-allowed items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium text-white/30 opacity-40 max-[640px]:gap-1 max-[640px]:px-2 max-[640px]:text-xs'>
               <Icon size={14} className='text-white/30' />
               <span>{t(labelKey)}</span>
             </span>
@@ -94,8 +92,7 @@ export function GlobalNav() {
                 isActive
                   ? 'bg-white/10 text-white shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)]'
                   : 'bg-transparent text-white/60 hover:bg-white/5 hover:text-white',
-              )}
-            >
+              )}>
               <Icon
                 size={14}
                 className={isActive ? activeColor : 'text-white/40 transition-colors group-hover:text-white/70'}
@@ -176,8 +173,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         'shadow-[0_4px_24px_rgba(0,0,0,0.35)]',
         '[backdrop-filter:blur(var(--grove-glass-blur,14px))]',
         '[-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]',
-      )}
-    >
+      )}>
       <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-3')}>
         <Link href='/' passHref legacyBehavior>
           <a
@@ -193,8 +189,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               'focus-visible:outline-2',
               'focus-visible:outline-grove-accent',
               'focus-visible:outline-offset-4',
-            )}
-          >
+            )}>
             <NodeGroveLogo size={32} />
             <span
               className={cn(
@@ -209,8 +204,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
                 'tracking-tight',
                 'text-transparent',
                 'min-[421px]:inline-block',
-              )}
-            >
+              )}>
               <span className='text-slate-400'>Node</span>Grove
             </span>
           </a>
@@ -231,8 +225,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'tracking-wide',
             'text-grove-accent',
             'min-[681px]:inline-block',
-          )}
-        >
+          )}>
           v0.3.6
         </span>
       </div>
@@ -268,8 +261,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'hover:text-white',
             '[&:hover_kbd]:border-grove-accent/35',
             '[&:hover_kbd]:text-grove-accent',
-          )}
-        >
+          )}>
           <svg
             width='16'
             height='16'
@@ -280,8 +272,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             strokeLinecap='round'
             strokeLinejoin='round'
             aria-hidden='true'
-            className={cn('flex-shrink-0', 'text-grove-accent')}
-          >
+            className={cn('flex-shrink-0', 'text-grove-accent')}>
             <circle cx='11' cy='11' r='8' />
             <line x1='21' y1='21' x2='16.65' y2='16.65' />
           </svg>
@@ -297,8 +288,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               'font-mono',
               'text-[11px]',
               'text-slate-400',
-            )}
-          >
+            )}>
             ⌘K
           </kbd>
         </button>

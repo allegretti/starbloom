@@ -25,8 +25,7 @@ export function TimelineFilters({ filter, onChange, authors }: TimelineFiltersPr
         value={filter.author ?? ''}
         onChange={(e) => onChange({ ...filter, author: e.target.value || null })}
         aria-label={t('timeline.filterAuthor')}
-        className='h-7 w-[112px] min-w-0 cursor-pointer rounded-[7px] border border-white/10 bg-white/[0.04] px-1.5 text-[0.74rem] text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-2'
-      >
+        className='h-7 w-[112px] min-w-0 cursor-pointer rounded-[7px] border border-white/10 bg-white/[0.04] px-1.5 text-[0.74rem] text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-2'>
         <option value='' className='bg-slate-900 text-white'>
           {t('timeline.allAuthors', { count: authors.length })}
         </option>

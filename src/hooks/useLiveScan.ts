@@ -121,7 +121,7 @@ export function useLiveScan(port: number = 3042) {
           retryCountRef.current += 1;
           setRetryCount(retryCountRef.current);
 
-          const delay = Math.min(2000 * (2 ** attempt), 30000);
+          const delay = Math.min(2000 * 2 ** attempt, 30000);
           if (reconnectTimerRef.current) {
             clearTimeout(reconnectTimerRef.current);
           }

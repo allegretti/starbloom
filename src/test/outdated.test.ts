@@ -1,10 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import {
-  classifyUpdate,
-  parseOutdatedOutput,
-  clearOutdatedCache,
-  runOutdated,
-} from '../../server/outdated.mjs';
+import { classifyUpdate, parseOutdatedOutput, clearOutdatedCache, runOutdated } from '../../server/outdated.mjs';
 
 describe('server/outdated', () => {
   beforeEach(() => {
@@ -99,4 +94,3 @@ describe('server/outdated', () => {
     }, 20000);
   });
 });
-

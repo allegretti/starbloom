@@ -78,8 +78,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
           target='_blank'
           rel='noreferrer'
           title={remote.webUrl}
-          className='min-w-0 flex-1 truncate font-mono text-[11.8px] text-slate-300 no-underline transition-colors hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2'
-        >
+          className='min-w-0 flex-1 truncate font-mono text-[11.8px] text-slate-300 no-underline transition-colors hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2'>
           {remote.label} ↗
         </a>
       ) : (
@@ -97,15 +96,13 @@ export function RemoteChip({ status }: RemoteChipProps) {
             behind: status.behind,
             remote: remote.name,
           })}
-          className='flex-shrink-0 whitespace-nowrap rounded border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-px font-mono text-[11px] font-semibold tabular-nums text-emerald-400'
-        >
+          className='flex-shrink-0 whitespace-nowrap rounded border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-px font-mono text-[11px] font-semibold tabular-nums text-emerald-400'>
           ↑{status.ahead} ↓{status.behind}
         </span>
       ) : (
         <span
           title={t('remote.noUpstreamTitle')}
-          className='flex-shrink-0 whitespace-nowrap rounded border border-white/10 bg-white/5 px-1.5 py-px font-mono text-[10.5px] text-white/40'
-        >
+          className='flex-shrink-0 whitespace-nowrap rounded border border-white/10 bg-white/5 px-1.5 py-px font-mono text-[10.5px] text-white/40'>
           {t('remote.noUpstream')}
         </span>
       )}
@@ -116,16 +113,14 @@ export function RemoteChip({ status }: RemoteChipProps) {
         disabled={state === 'busy'}
         aria-busy={state === 'busy'}
         title={message ?? t('remote.fetchTitle')}
-        className='inline-flex flex-shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-100 transition-all hover:enabled:-translate-y-0.5 hover:enabled:border-sky-400/40 hover:enabled:bg-sky-500/20 hover:enabled:text-white disabled:cursor-progress disabled:opacity-65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1'
-      >
+        className='inline-flex flex-shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-100 transition-all hover:enabled:-translate-y-0.5 hover:enabled:border-sky-400/40 hover:enabled:bg-sky-500/20 hover:enabled:text-white disabled:cursor-progress disabled:opacity-65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-1'>
         <RefreshCwIcon size={11} className={state === 'busy' ? 'animate-spin' : undefined} />
         {labels[state]}
       </button>
       {state === 'error' && (
         <ControlStatus
           title={message ?? undefined}
-          className={errorCode === 'AUTH' ? 'border-amber-500/40 text-amber-300' : undefined}
-        >
+          className={errorCode === 'AUTH' ? 'border-amber-500/40 text-amber-300' : undefined}>
           {getErrorLabel()}
         </ControlStatus>
       )}

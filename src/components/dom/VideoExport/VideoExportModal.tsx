@@ -37,21 +37,18 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
     <div
       data-testid='video-export-backdrop'
       onClick={onClose}
-      className='fixed inset-0 z-[1050] grid place-items-center bg-black/65 p-4 backdrop-blur-md animate-fade-in'
-    >
+      className='fixed inset-0 z-[1050] grid place-items-center bg-black/65 p-4 backdrop-blur-md animate-fade-in'>
       <div
         data-testid='video-export-dialog'
         role='dialog'
         aria-modal='true'
         aria-labelledby='video-export-title'
         onClick={(e) => e.stopPropagation()}
-        className='flex w-full max-w-[440px] flex-col gap-4 rounded-2xl border border-white/10 bg-[#121218]/95 p-[20px_22px] font-compact text-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.6)] animate-scale-up'
-      >
+        className='flex w-full max-w-[440px] flex-col gap-4 rounded-2xl border border-white/10 bg-[#121218]/95 p-[20px_22px] font-compact text-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.6)] animate-scale-up'>
         <div className='flex items-center justify-between'>
           <h2
             id='video-export-title'
-            className='m-0 flex items-center gap-2 text-[1.05rem] font-semibold text-slate-50'
-          >
+            className='m-0 flex items-center gap-2 text-[1.05rem] font-semibold text-slate-50'>
             <svg
               width='18'
               height='18'
@@ -61,8 +58,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               strokeWidth='2'
               strokeLinecap='round'
               strokeLinejoin='round'
-              aria-hidden='true'
-            >
+              aria-hidden='true'>
               <polygon points='23 7 16 12 23 17 23 7' />
               <rect x='1' y='5' width='15' height='14' rx='2' ry='2' />
             </svg>
@@ -73,8 +69,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
             onClick={onClose}
             aria-label={t('video.close')}
             data-testid='close-modal-button'
-            className='cursor-pointer rounded-md border-none bg-transparent p-1 text-[1.2rem] text-slate-400 transition-colors duration-150 hover:text-slate-50'
-          >
+            className='cursor-pointer rounded-md border-none bg-transparent p-1 text-[1.2rem] text-slate-400 transition-colors duration-150 hover:text-slate-50'>
             &times;
           </button>
         </div>
@@ -86,8 +81,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
           <div
             role='radiogroup'
             aria-labelledby='video-format-label'
-            className='flex rounded-lg border border-white/[0.08] bg-white/[0.05] p-[3px]'
-          >
+            className='flex rounded-lg border border-white/[0.08] bg-white/[0.05] p-[3px]'>
             <button
               type='button'
               role='radio'
@@ -99,8 +93,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
                 format === 'mp4'
                   ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
-              )}
-            >
+              )}>
               MP4 (H.264)
             </button>
             <button
@@ -114,8 +107,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
                 format === 'webm'
                   ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
-              )}
-            >
+              )}>
               WebM
             </button>
           </div>
@@ -128,8 +120,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
           <div
             role='radiogroup'
             aria-labelledby='video-fps-label'
-            className='flex rounded-lg border border-white/[0.08] bg-white/[0.05] p-[3px]'
-          >
+            className='flex rounded-lg border border-white/[0.08] bg-white/[0.05] p-[3px]'>
             <button
               type='button'
               role='radio'
@@ -141,8 +132,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
                 fps === 60
                   ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
-              )}
-            >
+              )}>
               {t('video.fps60')}
             </button>
             <button
@@ -156,8 +146,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
                 fps === 30
                   ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
-              )}
-            >
+              )}>
               {t('video.fps30')}
             </button>
           </div>
@@ -169,16 +158,14 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
           <button
             type='button'
             onClick={onClose}
-            className='cursor-pointer rounded-lg border border-white/[0.12] bg-transparent px-3.5 py-[7px] text-[0.8rem] font-medium text-slate-400 transition-colors duration-150 hover:border-white/25 hover:text-slate-50'
-          >
+            className='cursor-pointer rounded-lg border border-white/[0.12] bg-transparent px-3.5 py-[7px] text-[0.8rem] font-medium text-slate-400 transition-colors duration-150 hover:border-white/25 hover:text-slate-50'>
             {t('common.cancel')}
           </button>
           <button
             type='button'
             onClick={handleStart}
             data-testid='confirm-start-record-button'
-            className='inline-flex cursor-pointer items-center gap-[0.4rem] rounded-lg border-none bg-gradient-to-br from-red-500 to-red-600 px-4 py-[7px] text-[0.8rem] font-semibold text-white shadow-[0_4px_12px_rgba(239,68,68,0.35)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(239,68,68,0.45)] active:translate-y-0'
-          >
+            className='inline-flex cursor-pointer items-center gap-[0.4rem] rounded-lg border-none bg-gradient-to-br from-red-500 to-red-600 px-4 py-[7px] text-[0.8rem] font-semibold text-white shadow-[0_4px_12px_rgba(239,68,68,0.35)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(239,68,68,0.45)] active:translate-y-0'>
             <svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
               <circle cx='12' cy='12' r='10' />
             </svg>

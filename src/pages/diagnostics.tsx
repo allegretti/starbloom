@@ -335,8 +335,7 @@ export default function DiagnosticsPage() {
           width: `${panelWidth}px`,
           transition: isDragging ? 'none' : 'width 0.16s ease',
         }}
-        className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px] max-md:!w-full max-md:max-w-full'
-      >
+        className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px] max-md:!w-full max-md:max-w-full'>
         {/* Left Drag Handle */}
         <div
           onPointerDown={handlePointerDown}
@@ -346,8 +345,7 @@ export default function DiagnosticsPage() {
           className={cn(
             'group absolute bottom-0 left-0 top-0 z-20 flex w-2.5 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-emerald-500/20 max-md:hidden',
             isDragging ? 'bg-emerald-500/35' : 'bg-transparent',
-          )}
-        >
+          )}>
           <div
             className={cn(
               'h-9 w-[3px] rounded-sm transition-colors duration-150 group-hover:bg-emerald-400',
@@ -363,8 +361,7 @@ export default function DiagnosticsPage() {
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-lg border',
                 getShieldClasses(summary.total > 0 ? highestSeverityOverall : 'clean'),
-              )}
-            >
+              )}>
               <svg
                 width='18'
                 height='18'
@@ -374,8 +371,7 @@ export default function DiagnosticsPage() {
                 strokeWidth='2'
                 strokeLinecap='round'
                 strokeLinejoin='round'
-                aria-hidden='true'
-              >
+                aria-hidden='true'>
                 <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
                 <path d='m9 12 2 2 4-4' />
               </svg>
@@ -383,9 +379,7 @@ export default function DiagnosticsPage() {
             <div>
               <h1 className='m-0 text-base font-bold tracking-tight text-white'>{t('nav.diagnostics')}</h1>
               <p className='m-0 text-[0.74rem] text-slate-400'>
-                {summary.total > 0
-                  ? t('status.vulnsCount', { count: summary.total })
-                  : t('audit.noVulnsDesc')}
+                {summary.total > 0 ? t('status.vulnsCount', { count: summary.total }) : t('audit.noVulnsDesc')}
               </p>
             </div>
           </div>
@@ -397,8 +391,7 @@ export default function DiagnosticsPage() {
               disabled={loading}
               title={t('audit.rescanTitle')}
               data-testid='diagnostics-rescan-button'
-              className='flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.76rem] font-medium text-slate-200 transition-all duration-150 hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
-            >
+              className='flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.76rem] font-medium text-slate-200 transition-all duration-150 hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'>
               <svg
                 width='13'
                 height='13'
@@ -408,8 +401,7 @@ export default function DiagnosticsPage() {
                 strokeWidth='2'
                 strokeLinecap='round'
                 strokeLinejoin='round'
-                className={cn('transition-transform duration-500', loading && 'animate-spin')}
-              >
+                className={cn('transition-transform duration-500', loading && 'animate-spin')}>
                 <path d='M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2' />
               </svg>
               <span>{loading ? t('audit.scanning') : t('audit.rescan')}</span>
@@ -421,9 +413,16 @@ export default function DiagnosticsPage() {
               aria-label={t('audit.closeAria')}
               title={t('audit.closeAria')}
               data-testid='diagnostics-close-button'
-              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400'
-            >
-              <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400'>
+              <svg
+                width='13'
+                height='13'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2.2'
+                strokeLinecap='round'
+                strokeLinejoin='round'>
                 <line x1='18' y1='6' x2='6' y2='18' />
                 <line x1='6' y1='6' x2='18' y2='18' />
               </svg>
@@ -445,16 +444,14 @@ export default function DiagnosticsPage() {
               activeTab === 'security'
                 ? 'bg-white/10 text-white shadow-sm border border-white/15'
                 : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
-            )}
-          >
+            )}>
             <span>🛡️</span>
             <span>{t('outdated.tabSecurity')}</span>
             <span
               className={cn(
                 'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
                 summary.total > 0 ? 'bg-red-500/25 text-red-300 font-bold' : 'bg-white/10 text-slate-400',
-              )}
-            >
+              )}>
               {summary.total}
             </span>
           </button>
@@ -471,16 +468,14 @@ export default function DiagnosticsPage() {
               activeTab === 'outdated'
                 ? 'bg-white/10 text-white shadow-sm border border-white/15'
                 : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
-            )}
-          >
+            )}>
             <span>📦</span>
             <span>{t('outdated.tabTitle')}</span>
             <span
               className={cn(
                 'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
                 outdatedSummary.total > 0 ? 'bg-amber-500/25 text-amber-300 font-bold' : 'bg-white/10 text-slate-400',
-              )}
-            >
+              )}>
               {outdatedSummary.total}
             </span>
           </button>
@@ -498,8 +493,7 @@ export default function DiagnosticsPage() {
                   severityFilter === 'critical'
                     ? 'border-red-500 bg-red-500/[0.18] shadow-[0_0_12px_rgba(239,68,68,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-red-500/40 hover:bg-red-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-red-400'>{summary.critical}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.critical')}</span>
               </button>
@@ -512,8 +506,7 @@ export default function DiagnosticsPage() {
                   severityFilter === 'high'
                     ? 'border-orange-500 bg-orange-500/[0.18] shadow-[0_0_12px_rgba(249,115,22,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-orange-500/40 hover:bg-orange-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-orange-400'>{summary.high}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.high')}</span>
               </button>
@@ -526,8 +519,7 @@ export default function DiagnosticsPage() {
                   severityFilter === 'moderate'
                     ? 'border-yellow-500 bg-yellow-500/[0.18] shadow-[0_0_12px_rgba(234,179,8,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-yellow-500/40 hover:bg-yellow-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-yellow-400'>{summary.moderate}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.moderate')}</span>
               </button>
@@ -540,8 +532,7 @@ export default function DiagnosticsPage() {
                   severityFilter === 'low'
                     ? 'border-sky-400 bg-sky-500/[0.18] shadow-[0_0_12px_rgba(56,189,248,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-sky-400/40 hover:bg-sky-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-sky-400'>{summary.low + summary.info}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.lowInfo')}</span>
               </button>
@@ -550,7 +541,14 @@ export default function DiagnosticsPage() {
             {/* 3. Search and Severity Filters */}
             <div className='flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-slate-950/40 px-4 py-3'>
               <div className='flex flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-emerald-400/50 focus-within:bg-white/[0.07]'>
-                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-slate-400'>
+                <svg
+                  width='14'
+                  height='14'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  className='text-slate-400'>
                   <circle cx='11' cy='11' r='8' />
                   <line x1='21' y1='21' x2='16.65' y2='16.65' />
                 </svg>
@@ -565,8 +563,7 @@ export default function DiagnosticsPage() {
                   <button
                     type='button'
                     onClick={() => setSearch('')}
-                    className='text-slate-400 hover:text-white text-xs'
-                  >
+                    className='text-slate-400 hover:text-white text-xs'>
                     ✕
                   </button>
                 )}
@@ -585,8 +582,7 @@ export default function DiagnosticsPage() {
                         isSelected
                           ? 'border border-emerald-400/40 bg-emerald-500/20 text-white'
                           : 'border border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200',
-                      )}
-                    >
+                      )}>
                       {sev === 'all' ? t('spotlight.layer.all') : severityLabel(sev)}
                     </button>
                   );
@@ -605,8 +601,7 @@ export default function DiagnosticsPage() {
                       className={cn(
                         'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
                         getCardBorderClass(pkg.highestSeverity),
-                      )}
-                    >
+                      )}>
                       {/* Package title row */}
                       <div className='flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5'>
                         <div className='flex items-center gap-2.5'>
@@ -618,8 +613,7 @@ export default function DiagnosticsPage() {
                             className={cn(
                               'rounded border px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider',
                               getSeverityBadgeClasses(pkg.highestSeverity),
-                            )}
-                          >
+                            )}>
                             {severityLabel(pkg.highestSeverity)}
                           </span>
                         </div>
@@ -628,9 +622,14 @@ export default function DiagnosticsPage() {
                           type='button'
                           onClick={() => handleFocusNode(pkg.packageName)}
                           title={t('audit.focusTitle', { name: pkg.packageName })}
-                          className='inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'
-                        >
-                          <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                          className='inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'>
+                          <svg
+                            width='12'
+                            height='12'
+                            viewBox='0 0 24 24'
+                            fill='none'
+                            stroke='currentColor'
+                            strokeWidth='2'>
                             <circle cx='12' cy='12' r='10' />
                             <circle cx='12' cy='12' r='3' />
                           </svg>
@@ -649,10 +648,15 @@ export default function DiagnosticsPage() {
                                   href={adv.url}
                                   target='_blank'
                                   rel='noopener noreferrer'
-                                  className='flex-shrink-0 text-sky-400 hover:text-sky-300 text-[0.72rem] font-medium inline-flex items-center gap-1'
-                                >
+                                  className='flex-shrink-0 text-sky-400 hover:text-sky-300 text-[0.72rem] font-medium inline-flex items-center gap-1'>
                                   <span>GHSA</span>
-                                  <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                                  <svg
+                                    width='11'
+                                    height='11'
+                                    viewBox='0 0 24 24'
+                                    fill='none'
+                                    stroke='currentColor'
+                                    strokeWidth='2'>
                                     <path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' />
                                     <polyline points='15 3 21 3 21 9' />
                                     <line x1='10' y1='14' x2='21' y2='3' />
@@ -667,8 +671,7 @@ export default function DiagnosticsPage() {
                                 {adv.cves.map((cve) => (
                                   <span
                                     key={cve}
-                                    className='rounded border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 font-mono text-[0.68rem] text-red-300'
-                                  >
+                                    className='rounded border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 font-mono text-[0.68rem] text-red-300'>
                                     {cve}
                                   </span>
                                 ))}
@@ -719,8 +722,7 @@ export default function DiagnosticsPage() {
                   outdatedFilter === 'major'
                     ? 'border-amber-500 bg-amber-500/[0.18] shadow-[0_0_12px_rgba(245,158,11,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-amber-500/40 hover:bg-amber-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-amber-400'>{outdatedSummary.major}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.major')}</span>
               </button>
@@ -733,8 +735,7 @@ export default function DiagnosticsPage() {
                   outdatedFilter === 'minor'
                     ? 'border-yellow-500 bg-yellow-500/[0.18] shadow-[0_0_12px_rgba(234,179,8,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-yellow-500/40 hover:bg-yellow-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-yellow-300'>{outdatedSummary.minor}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.minor')}</span>
               </button>
@@ -747,8 +748,7 @@ export default function DiagnosticsPage() {
                   outdatedFilter === 'patch'
                     ? 'border-sky-400 bg-sky-500/[0.18] shadow-[0_0_12px_rgba(56,189,248,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-sky-400/40 hover:bg-sky-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-sky-400'>{outdatedSummary.patch}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.patch')}</span>
               </button>
@@ -761,8 +761,7 @@ export default function DiagnosticsPage() {
                   outdatedFilter === 'all'
                     ? 'border-emerald-400 bg-emerald-500/[0.18] shadow-[0_0_12px_rgba(52,211,153,0.25)]'
                     : 'border-white/[0.08] bg-white/[0.03] hover:border-emerald-400/40 hover:bg-emerald-500/[0.08]',
-                )}
-              >
+                )}>
                 <span className='font-mono text-xl font-bold text-slate-200'>{outdatedSummary.total}</span>
                 <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.all')}</span>
               </button>
@@ -771,7 +770,14 @@ export default function DiagnosticsPage() {
             {/* Outdated Search and Filter */}
             <div className='flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-slate-950/40 px-4 py-3'>
               <div className='flex flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-amber-400/50 focus-within:bg-white/[0.07]'>
-                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-slate-400'>
+                <svg
+                  width='14'
+                  height='14'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  className='text-slate-400'>
                   <circle cx='11' cy='11' r='8' />
                   <line x1='21' y1='21' x2='16.65' y2='16.65' />
                 </svg>
@@ -786,8 +792,7 @@ export default function DiagnosticsPage() {
                   <button
                     type='button'
                     onClick={() => setSearch('')}
-                    className='text-slate-400 hover:text-white text-xs'
-                  >
+                    className='text-slate-400 hover:text-white text-xs'>
                     ✕
                   </button>
                 )}
@@ -806,8 +811,7 @@ export default function DiagnosticsPage() {
                         isSelected
                           ? 'border border-amber-400/40 bg-amber-500/20 text-white'
                           : 'border border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200',
-                      )}
-                    >
+                      )}>
                       {filter === 'all'
                         ? t('outdated.all')
                         : filter === 'major'
@@ -834,8 +838,7 @@ export default function DiagnosticsPage() {
                         className={cn(
                           'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
                           getUpdateCardBorderClass(pkg.updateType),
-                        )}
-                      >
+                        )}>
                         {/* Package title & versions row */}
                         <div className='flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5'>
                           <div className='flex items-center gap-2.5'>
@@ -849,8 +852,7 @@ export default function DiagnosticsPage() {
                               className={cn(
                                 'rounded border px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider',
                                 getUpdateTypeBadgeClasses(pkg.updateType),
-                              )}
-                            >
+                              )}>
                               {pkg.updateType === 'major'
                                 ? t('outdated.majorUpdate')
                                 : pkg.updateType === 'minor'
@@ -868,8 +870,7 @@ export default function DiagnosticsPage() {
                                 setCopiedPkg(pkg.packageName);
                                 setTimeout(() => setCopiedPkg(null), 2000);
                               }}
-                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'
-                            >
+                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'>
                               <span>{isCopied ? t('outdated.copied') : t('outdated.copyCommand')}</span>
                             </button>
 
@@ -877,9 +878,14 @@ export default function DiagnosticsPage() {
                               type='button'
                               onClick={() => handleFocusNode(pkg.packageName)}
                               title={t('outdated.focusNode')}
-                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'
-                            >
-                              <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'>
+                              <svg
+                                width='12'
+                                height='12'
+                                viewBox='0 0 24 24'
+                                fill='none'
+                                stroke='currentColor'
+                                strokeWidth='2'>
                                 <circle cx='12' cy='12' r='10' />
                                 <circle cx='12' cy='12' r='3' />
                               </svg>

@@ -71,8 +71,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
         display: 'flex',
         flexDirection: 'column',
         gap: '0.85rem',
-      }}
-    >
+      }}>
       <div
         style={{
           display: 'flex',
@@ -80,8 +79,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
           alignItems: 'center',
           paddingBottom: '0.85rem',
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-        }}
-      >
+        }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           <span
             style={{
@@ -97,8 +95,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
               fontWeight: 600,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-            }}
-          >
+            }}>
             {t('file.badge')}
           </span>
           <h1
@@ -109,8 +106,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
               fontWeight: 700,
               letterSpacing: '-0.02em',
               wordBreak: 'break-all',
-            }}
-          >
+            }}>
             {t('file.title', { path: file.path })}
           </h1>
         </div>
@@ -132,8 +128,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             cursor: 'pointer',
             transition: 'all 0.18s ease',
             flexShrink: 0,
-          }}
-        >
+          }}>
           ×
         </button>
       </div>
@@ -144,8 +139,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
           margin: 0,
           fontSize: '0.78rem',
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-        }}
-      >
+        }}>
         {t('file.ref', { ref: file.ref })}
         {file.ref !== 'HEAD' && <span style={{ color: '#64748b', fontSize: '0.78rem' }}> {t('file.notHead')}</span>}
       </p>
@@ -159,8 +153,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
-          }}
-        >
+          }}>
           <div
             style={{
               background: 'rgba(15, 23, 42, 0.85)',
@@ -172,8 +165,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
               fontSize: '0.72rem',
               color: '#94a3b8',
-            }}
-          >
+            }}>
             <span>{file.path.split('/').pop()}</span>
             <span>{t('common.lineCount', { count: content.split('\n').length })}</span>
           </div>
@@ -186,8 +178,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
               fontSize: '0.78rem',
               lineHeight: 1.55,
               color: '#cbd5e1',
-            }}
-          >
+            }}>
             <pre style={{ margin: '0', color: '#cbd5e1', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
               {content}
             </pre>
@@ -203,8 +194,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             textAlign: 'center',
             color: '#94a3b8',
             fontSize: '0.82rem',
-          }}
-        >
+          }}>
           {t('file.loading')}
         </div>
       )}
@@ -228,8 +218,7 @@ export default function FileSidebar({ file, onClose }: FileSidebarProps) {
             alignItems: 'center',
             gap: '0.35rem',
             transition: 'color 0.15s ease',
-          }}
-        >
+          }}>
           {t('file.back')}
         </button>
       </div>

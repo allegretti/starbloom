@@ -60,8 +60,7 @@ function ActionButton({
         variant === 'accent' &&
           'border-grove-accent/45 bg-grove-accent/15 text-grove-accent hover:border-grove-accent hover:bg-grove-accent/25',
         className,
-      )}
-    >
+      )}>
       {children}
     </button>
   );
@@ -550,8 +549,7 @@ export default function SettingsPage() {
           width: `${panelWidth}px`,
           transition: isDragging ? 'none' : 'width 0.16s ease',
         }}
-        className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'
-      >
+        className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'>
         {/* Drag Handle on Left Edge */}
         <div
           onPointerDown={handlePointerDown}
@@ -561,8 +559,7 @@ export default function SettingsPage() {
           className={cn(
             'group absolute bottom-0 left-0 top-0 z-20 flex w-2.5 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-grove-accent/20 max-md:hidden',
             isDragging ? 'bg-grove-accent/35' : 'bg-transparent',
-          )}
-        >
+          )}>
           <div
             className={cn(
               'h-9 w-[3px] rounded-sm transition-colors duration-150 group-hover:bg-grove-accent',
@@ -578,9 +575,7 @@ export default function SettingsPage() {
               <SettingsIcon size={18} />
             </div>
             <div className='min-w-0'>
-              <h1 className='m-0 truncate text-base font-bold tracking-tight text-white'>
-                {t('settings.title')}
-              </h1>
+              <h1 className='m-0 truncate text-base font-bold tracking-tight text-white'>{t('settings.title')}</h1>
               <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-white/55'>
                 <span className='inline-flex items-center gap-1.5 font-medium text-emerald-300/90'>
                   <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]' />
@@ -600,8 +595,7 @@ export default function SettingsPage() {
               onClick={() => {
                 resetDefaults();
                 pulsePhysics(0.5);
-              }}
-            >
+              }}>
               {t('settings.resetDefaults')}
               {modifiedCount > 0 && (
                 <span className='rounded-full bg-red-500/25 px-1.5 py-0 font-mono text-[10px] text-red-200'>
@@ -615,9 +609,16 @@ export default function SettingsPage() {
               aria-label={t('common.close')}
               title={t('common.close')}
               data-testid='settings-close-button'
-              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'
-            >
-              <svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
+              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'>
+              <svg
+                width='13'
+                height='13'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2.2'
+                strokeLinecap='round'
+                strokeLinejoin='round'>
                 <line x1='18' y1='6' x2='6' y2='18' />
                 <line x1='6' y1='6' x2='18' y2='18' />
               </svg>
@@ -639,8 +640,7 @@ export default function SettingsPage() {
               strokeLinecap='round'
               strokeLinejoin='round'
               aria-hidden='true'
-              className='pointer-events-none absolute left-2.5 text-white/40'
-            >
+              className='pointer-events-none absolute left-2.5 text-white/40'>
               <circle cx='11' cy='11' r='8' />
               <line x1='21' y1='21' x2='16.65' y2='16.65' />
             </svg>
@@ -657,8 +657,7 @@ export default function SettingsPage() {
                 type='button'
                 onClick={() => setSearchQuery('')}
                 aria-label={t('settings.studio.searchClear')}
-                className='absolute right-2 cursor-pointer rounded px-1 text-xs text-white/50 hover:text-white'
-              >
+                className='absolute right-2 cursor-pointer rounded px-1 text-xs text-white/50 hover:text-white'>
                 ✕
               </button>
             )}
@@ -686,8 +685,7 @@ export default function SettingsPage() {
                     isCurrent
                       ? 'border-grove-accent/60 bg-grove-accent/20 text-grove-accent shadow-[0_0_10px_rgb(var(--grove-accent-rgb)/0.18)]'
                       : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/20 hover:bg-white/[0.08] hover:text-white',
-                  )}
-                >
+                  )}>
                   {t(`settings.preset.${pKey}.name` as MessageKey)}
                 </button>
               );
@@ -705,8 +703,7 @@ export default function SettingsPage() {
           <div
             role='tablist'
             aria-label={t('settings.title')}
-            className='grid flex-shrink-0 grid-cols-5 gap-1 border-b border-white/[0.08] bg-black/25 p-1.5 max-[480px]:grid-cols-3'
-          >
+            className='grid flex-shrink-0 grid-cols-5 gap-1 border-b border-white/[0.08] bg-black/25 p-1.5 max-[480px]:grid-cols-3'>
             {TABS.map((tab) => {
               const selected = activeTab === tab.key;
               const label = t(tab.labelKey);
@@ -724,8 +721,7 @@ export default function SettingsPage() {
                     selected
                       ? 'border-grove-accent/45 bg-grove-accent/15 text-grove-accent shadow-[0_2px_10px_rgb(var(--grove-accent-rgb)/0.14)]'
                       : 'border-transparent bg-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/90',
-                  )}
-                >
+                  )}>
                   <span aria-hidden='true' className='text-[13px] leading-none'>
                     {tab.icon}
                   </span>
@@ -780,8 +776,7 @@ export default function SettingsPage() {
                   description={t('settings.themePresetDesc')}
                   isModified={isSettingModified(settings, 'themePreset')}
                   onReset={() => resetSingle('themePreset')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <ThemePresetCards
                     options={themeOptions}
                     value={settings.themePreset}
@@ -796,8 +791,7 @@ export default function SettingsPage() {
                   description={t('settings.accentColorDesc')}
                   isModified={isSettingModified(settings, 'accentColor')}
                   onReset={() => resetSingle('accentColor')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <ColorSwatches value={settings.accentColor} onChange={(hex) => updateSetting('accentColor', hex)} />
                 </SettingRow>
               )}
@@ -830,8 +824,7 @@ export default function SettingsPage() {
                   description={t('settings.glassBlurDesc')}
                   isModified={isSettingModified(settings, 'uiGlassBlur')}
                   onReset={() => resetSingle('uiGlassBlur')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={4}
                     max={28}
@@ -853,8 +846,7 @@ export default function SettingsPage() {
                   description={t('settings.starDensityDesc')}
                   isModified={isSettingModified(settings, 'starCount')}
                   onReset={() => resetSingle('starCount')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0}
                     max={3000}
@@ -876,8 +868,7 @@ export default function SettingsPage() {
                   description={t('settings.starSpeedDesc')}
                   isModified={isSettingModified(settings, 'starSpeed')}
                   onReset={() => resetSingle('starSpeed')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0}
                     max={3}
@@ -899,8 +890,7 @@ export default function SettingsPage() {
                   description={t('settings.timeFormatDesc')}
                   isModified={isSettingModified(settings, 'timeFormat')}
                   onReset={() => resetSingle('timeFormat')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SegmentedControl<TimeFormat>
                     value={settings.timeFormat}
                     onChange={(val) => updateSetting('timeFormat', val)}
@@ -941,8 +931,7 @@ export default function SettingsPage() {
                   description={t('settings.viewModeDesc')}
                   isModified={isSettingModified(settings, 'viewMode')}
                   onReset={() => resetSingle('viewMode')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SegmentedControl<ViewMode>
                     value={settings.viewMode}
                     onChange={(val) => updateSetting('viewMode', val)}
@@ -971,8 +960,7 @@ export default function SettingsPage() {
                         {t('settings.studio.switchTo3d')}
                       </ActionButton>
                     </>
-                  }
-                >
+                  }>
                   <SliderControl
                     min={30}
                     max={90}
@@ -1000,8 +988,7 @@ export default function SettingsPage() {
                     <ActionButton variant='accent' onClick={handleTestFlight}>
                       {t('settings.studio.testFlight')}
                     </ActionButton>
-                  }
-                >
+                  }>
                   <SliderControl
                     min={0.5}
                     max={4.5}
@@ -1047,8 +1034,7 @@ export default function SettingsPage() {
                   <ActionButton
                     variant={isNodeZoomActive ? 'accent' : 'ghost'}
                     onClick={handleToggleNodeZoom}
-                    aria-pressed={isNodeZoomActive}
-                  >
+                    aria-pressed={isNodeZoomActive}>
                     🔍 {isNodeZoomActive ? t('settings.studio.nodeZoomActive') : t('settings.studio.nodeZoom')}
                   </ActionButton>
                   {isNodeZoomActive && exemplarNodeIds.length > 1 && (
@@ -1067,8 +1053,7 @@ export default function SettingsPage() {
                   description={t('settings.iconStyleDesc')}
                   isModified={isSettingModified(settings, 'iconStyle')}
                   onReset={() => resetSingle('iconStyle')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SegmentedControl<IconStyle>
                     value={settings.iconStyle}
                     onChange={(val) => updateSetting('iconStyle', val)}
@@ -1088,8 +1073,7 @@ export default function SettingsPage() {
                   description={t('settings.iconScaleDesc')}
                   isModified={isSettingModified(settings, 'iconScale')}
                   onReset={() => resetSingle('iconScale')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0.4}
                     max={1.6}
@@ -1164,8 +1148,7 @@ export default function SettingsPage() {
                   description={t('settings.labelVisibilityDesc')}
                   isModified={isSettingModified(settings, 'labelMode')}
                   onReset={() => resetSingle('labelMode')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SegmentedControl<LabelMode>
                     value={settings.labelMode}
                     onChange={(val) => updateSetting('labelMode', val)}
@@ -1184,8 +1167,7 @@ export default function SettingsPage() {
                   description={t('settings.badgeModeDesc')}
                   isModified={isSettingModified(settings, 'badgeMode')}
                   onReset={() => resetSingle('badgeMode')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SegmentedControl<BadgeMode>
                     value={settings.badgeMode}
                     onChange={(val) => updateSetting('badgeMode', val)}
@@ -1236,8 +1218,7 @@ export default function SettingsPage() {
                       isPhysicsFrozen
                         ? 'border-white/15 bg-white/[0.05] text-white/60'
                         : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
-                    )}
-                  >
+                    )}>
                     <span
                       className={cn(
                         'h-1.5 w-1.5 rounded-full',
@@ -1298,8 +1279,7 @@ export default function SettingsPage() {
                   disabledHint={<span>{t('settings.studio.meshDisabledHint')}</span>}
                   isModified={isSettingModified(settings, 'architectureMeshIntensity')}
                   onReset={() => resetSingle('architectureMeshIntensity')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0.05}
                     max={0.8}
@@ -1323,8 +1303,7 @@ export default function SettingsPage() {
                   description={t('settings.repulsionDesc')}
                   isModified={isSettingModified(settings, 'repulsionStrength')}
                   onReset={() => resetSingle('repulsionStrength', true)}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={5}
                     max={150}
@@ -1345,8 +1324,7 @@ export default function SettingsPage() {
                   description={t('settings.springRestDesc')}
                   isModified={isSettingModified(settings, 'springRestLength')}
                   onReset={() => resetSingle('springRestLength', true)}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={1}
                     max={25}
@@ -1367,8 +1345,7 @@ export default function SettingsPage() {
                   description={t('settings.springStrengthDesc')}
                   isModified={isSettingModified(settings, 'springStrength')}
                   onReset={() => resetSingle('springStrength', true)}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0.05}
                     max={2.0}
@@ -1389,8 +1366,7 @@ export default function SettingsPage() {
                   description={t('settings.centerForceDesc')}
                   isModified={isSettingModified(settings, 'centerForce')}
                   onReset={() => resetSingle('centerForce', true)}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0.0}
                     max={0.2}
@@ -1411,8 +1387,7 @@ export default function SettingsPage() {
                   description={t('settings.dampingDesc')}
                   isModified={isSettingModified(settings, 'damping')}
                   onReset={() => resetSingle('damping', true)}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0.7}
                     max={0.99}
@@ -1438,8 +1413,7 @@ export default function SettingsPage() {
                     <ActionButton variant='accent' onClick={() => replaySprout()}>
                       {t('settings.studio.testBloom')}
                     </ActionButton>
-                  }
-                >
+                  }>
                   <SliderControl
                     min={0.0}
                     max={4.0}
@@ -1547,8 +1521,7 @@ export default function SettingsPage() {
                   description={t('settings.diffTransitionDesc')}
                   isModified={isSettingModified(settings, 'diffTransitionDuration')}
                   onReset={() => resetSingle('diffTransitionDuration')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0.15}
                     max={2.0}
@@ -1570,8 +1543,7 @@ export default function SettingsPage() {
                   description={t('settings.diffStaggerDesc')}
                   isModified={isSettingModified(settings, 'diffStaggerMs')}
                   onReset={() => resetSingle('diffStaggerMs')}
-                  resetTitle={t('settings.studio.resetItem')}
-                >
+                  resetTitle={t('settings.studio.resetItem')}>
                   <SliderControl
                     min={0}
                     max={1000}
@@ -1602,8 +1574,7 @@ export default function SettingsPage() {
                           isActive
                             ? 'border-grove-accent/55 bg-grove-accent/10'
                             : 'border-white/[0.08] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]',
-                        )}
-                      >
+                        )}>
                         <div>
                           <h3 className='m-0 text-[0.82rem] font-semibold text-white'>
                             {t(`settings.preset.${key}.name` as MessageKey)}
@@ -1617,8 +1588,7 @@ export default function SettingsPage() {
                           onClick={() => {
                             applyPreset(key);
                             pulsePhysics(0.6);
-                          }}
-                        >
+                          }}>
                           {t('settings.applyProfile')}
                         </ActionButton>
                       </div>
@@ -1667,8 +1637,7 @@ export default function SettingsPage() {
                     </div>
                     {importStatus && (
                       <span
-                        className={cn('text-xs font-medium', importStatus.ok ? 'text-emerald-400' : 'text-red-400')}
-                      >
+                        className={cn('text-xs font-medium', importStatus.ok ? 'text-emerald-400' : 'text-red-400')}>
                         {importStatus.text}
                       </span>
                     )}

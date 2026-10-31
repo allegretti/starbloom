@@ -69,8 +69,7 @@ function Badge({
       className={cn(
         'rounded-md border border-white/[0.06] px-2 py-[3px] font-mono text-[0.72rem] font-medium',
         className,
-      )}
-    >
+      )}>
       {children}
     </span>
   );
@@ -398,8 +397,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
       data-settings-panel
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] animate-slide-drawer flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]'
-    >
+      className='fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] animate-slide-drawer flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]'>
       <div className='flex flex-col gap-[0.45rem] border-b border-white/[0.08] pb-[0.85rem]'>
         <div className='flex items-center justify-between gap-2'>
           <span
@@ -416,8 +414,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         ? 'aggregator'
                         : 'file',
               ),
-            )}
-          >
+            )}>
             {item.type === 'package'
               ? t('inspector.modePackage')
               : item.type === 'script'
@@ -435,8 +432,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             onClick={onClose}
             aria-label={t('inspector.close')}
             title={t('inspector.closeShort')}
-            className='flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-transparent text-[1.15rem] leading-none text-slate-400 transition-all duration-200 hover:scale-105 hover:border-white/25 hover:bg-white/10 hover:text-white'
-          >
+            className='flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-transparent text-[1.15rem] leading-none text-slate-400 transition-all duration-200 hover:scale-105 hover:border-white/25 hover:bg-white/10 hover:text-white'>
             ×
           </button>
         </div>
@@ -480,8 +476,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           <div className='flex flex-wrap items-center gap-[0.45rem]'>
             <Badge
               bg={item.kind === 'dep' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(192, 132, 252, 0.15)'}
-              color={item.kind === 'dep' ? '#38bdf8' : '#c084fc'}
-            >
+              color={item.kind === 'dep' ? '#38bdf8' : '#c084fc'}>
               {item.kind === 'dep' ? t('inspector.prodDep') : t('inspector.devDep')}
             </Badge>
             {(packageInfo?.version || item.version) && (
@@ -521,13 +516,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 return (
                   <div
                     style={{ borderColor: `${sevColor}55`, background: `${sevColor}12` }}
-                    className='flex flex-col gap-[0.7rem] rounded-[10px] border p-[0.9rem]'
-                  >
+                    className='flex flex-col gap-[0.7rem] rounded-[10px] border p-[0.9rem]'>
                     <div className='mb-1.5 flex items-center justify-between'>
                       <span
                         style={{ color: sevColor }}
-                        className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase'
-                      >
+                        className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase'>
                         {t('inspector.securityAdvisory')}
                       </span>
                       <Badge bg={`${sevColor}33`} color={sevColor}>
@@ -550,8 +543,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         borderColor: `${sevColor}44`,
                         color: sevColor,
                       }}
-                      className='mt-1 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold'
-                    >
+                      className='mt-1 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold'>
                       {t('inspector.viewReport')}
                     </button>
                   </div>
@@ -574,13 +566,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   <div
                     data-testid='inspector-outdated-card'
                     style={{ borderColor: `${badgeColor}55`, background: `${badgeColor}12` }}
-                    className='flex flex-col gap-[0.7rem] rounded-[10px] border p-[0.9rem]'
-                  >
+                    className='flex flex-col gap-[0.7rem] rounded-[10px] border p-[0.9rem]'>
                     <div className='mb-1 flex items-center justify-between'>
                       <span
                         style={{ color: badgeColor }}
-                        className='flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.05em]'
-                      >
+                        className='flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.05em]'>
                         <span>📦</span> {t('outdated.updateAvailable')}
                       </span>
                       <Badge bg={`${badgeColor}33`} color={badgeColor}>
@@ -604,8 +594,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         borderColor: `${badgeColor}44`,
                         color: badgeColor,
                       }}
-                      className='mt-0.5 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold transition hover:brightness-110'
-                    >
+                      className='mt-0.5 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold transition hover:brightness-110'>
                       {copySuccess
                         ? t('outdated.copied')
                         : `Copy: yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}@latest`}
@@ -621,8 +610,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   </span>
                   <span
                     title={packageInfo?.version ?? t('inspector.notInstalled')}
-                    className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
-                  >
+                    className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
                     {packageInfo?.installed ? `v${packageInfo.version}` : t('inspector.notInstalled')}
                   </span>
                 </div>
@@ -632,8 +620,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   </span>
                   <span
                     title={packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}
-                    className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
-                  >
+                    className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
                     {packageInfo?.requestedVersion ?? item.version ?? t('inspector.latest')}
                   </span>
                 </div>
@@ -686,8 +673,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                           type='button'
                           onClick={() => handleNavigateToNode(dep)}
                           title={t('inspector.focusIn3d', { id: dep })}
-                          className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-yellow-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/20 hover:shadow-[0_2px_8px_rgba(251,191,36,0.25)]'
-                        >
+                          className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-yellow-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/20 hover:shadow-[0_2px_8px_rgba(251,191,36,0.25)]'>
                           <span>📄</span>
                           <span>{dep.split('/').pop()}</span>
                         </button>
@@ -708,8 +694,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   <button
                     type='button'
                     onClick={() => copyToClipboard(`yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}`)}
-                    className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
-                  >
+                    className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'>
                     {copySuccess ? t('common.copied') : t('common.copy')}
                   </button>
                 </div>
@@ -720,8 +705,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   href={packageInfo?.npmUrl ?? `https://www.npmjs.com/package/${item.name}`}
                   target='_blank'
                   rel='noreferrer'
-                  className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'
-                >
+                  className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'>
                   {t('inspector.npmPackage')}
                 </a>
                 {packageInfo?.repository && (
@@ -729,8 +713,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     href={packageInfo.repository}
                     target='_blank'
                     rel='noreferrer'
-                    className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'
-                  >
+                    className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'>
                     {t('inspector.repository')}
                   </a>
                 )}
@@ -739,8 +722,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     href={packageInfo.homepage}
                     target='_blank'
                     rel='noreferrer'
-                    className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'
-                  >
+                    className='inline-flex items-center gap-1.5 rounded-md border border-blue-400/20 bg-white/[0.05] px-2.5 py-[5px] text-[0.78rem] font-medium text-blue-400 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-300'>
                     {t('inspector.homepage')}
                   </a>
                 )}
@@ -772,8 +754,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 <button
                   type='button'
                   onClick={() => copyToClipboard(item.command ?? '')}
-                  className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
-                >
+                  className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'>
                   {copySuccess ? t('common.copied') : t('common.copy')}
                 </button>
               </div>
@@ -790,8 +771,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               scriptRunning
                 ? 'cursor-not-allowed border border-amber-500/40 bg-amber-500/20 text-amber-400 animate-pulse'
                 : 'cursor-pointer bg-gradient-to-br from-emerald-600 to-emerald-500 text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(16,185,129,0.45)] active:translate-y-0',
-            )}
-          >
+            )}>
             {scriptRunning ? (
               <>
                 <span className='inline-block h-3.5 w-3.5 rounded-full border-2 border-amber-400/30 border-t-amber-400 animate-spin' />{' '}
@@ -818,8 +798,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 {scriptResult && (
                   <Badge
                     bg={scriptResult.ok ? 'rgba(52, 211, 153, 0.2)' : 'rgba(239, 68, 68, 0.2)'}
-                    color={scriptResult.ok ? '#34d399' : '#f87171'}
-                  >
+                    color={scriptResult.ok ? '#34d399' : '#f87171'}>
                     {scriptResult.ok ? 'exit 0' : `exit ${scriptResult.exitCode ?? 1}`}
                   </Badge>
                 )}
@@ -827,8 +806,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   <button
                     type='button'
                     onClick={() => copyToClipboard(`${scriptResult.stdout ?? ''}\n${scriptResult.stderr ?? ''}`.trim())}
-                    className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
-                  >
+                    className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'>
                     {t('common.copyOutput')}
                   </button>
                 )}
@@ -838,8 +816,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             <pre
               ref={terminalRef}
               data-testid='terminal-output'
-              className='m-0 h-[180px] max-h-[280px] overflow-y-auto p-2.5 font-mono text-[0.75rem] leading-[1.45] text-slate-300 whitespace-pre-wrap break-all [scrollbar-width:thin]'
-            >
+              className='m-0 h-[180px] max-h-[280px] overflow-y-auto p-2.5 font-mono text-[0.75rem] leading-[1.45] text-slate-300 whitespace-pre-wrap break-all [scrollbar-width:thin]'>
               {scriptRunning ? (
                 `$ yarn run ${item.name}\n${t('inspector.executing')}\n`
               ) : scriptResult ? (
@@ -868,8 +845,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
               onClick={() => {
                 emit('grove:inspect', { type: 'scripts-group', scripts: {} });
               }}
-              className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'
-            >
+              className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'>
               {t('inspector.viewAllScripts')}
             </button>
           )}
@@ -905,8 +881,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   key={name}
                   onClick={() => onSelectScript?.(name, cmd)}
                   title={t('inspector.inspectAndRun', { name })}
-                  className='flex cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-[0.65rem_0.85rem] transition-all duration-150 hover:translate-x-0.5 hover:border-sky-400/30 hover:bg-white/[0.07]'
-                >
+                  className='flex cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-[0.65rem_0.85rem] transition-all duration-150 hover:translate-x-0.5 hover:border-sky-400/30 hover:bg-white/[0.07]'>
                   <div className='flex flex-col gap-1 overflow-hidden'>
                     <span className='font-mono text-[0.85rem] font-semibold text-slate-50'>{name}</span>
                     <span className='overflow-hidden font-mono text-[0.72rem] text-slate-500 text-ellipsis whitespace-nowrap'>
@@ -920,8 +895,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       onSelectScript?.(name, cmd);
                     }}
                     title={t('inspector.runThisScript')}
-                    className='shrink-0 cursor-pointer rounded-md border border-emerald-400/30 bg-emerald-400/15 px-2 py-1 text-[0.75rem] font-semibold text-emerald-400 transition-all duration-150 hover:bg-emerald-400 hover:text-black'
-                  >
+                    className='shrink-0 cursor-pointer rounded-md border border-emerald-400/30 bg-emerald-400/15 px-2 py-1 text-[0.75rem] font-semibold text-emerald-400 transition-all duration-150 hover:bg-emerald-400 hover:text-black'>
                     {t('common.run')}
                   </button>
                 </div>
@@ -968,8 +942,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
                   })}
                   data-testid='parent-back-button'
-                  className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'
-                >
+                  className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'>
                   <span>←</span>
                   <span>
                     {t('inspector.backToParent', {
@@ -989,8 +962,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 <>
                   <div
                     data-testid='image-preview-container'
-                    className='flex flex-col items-center gap-2.5 rounded-lg border border-white/[0.08] bg-black/40 p-3'
-                  >
+                    className='flex flex-col items-center gap-2.5 rounded-lg border border-white/[0.08] bg-black/40 p-3'>
                     <div className='flex min-h-[120px] max-h-[240px] w-full items-center justify-center overflow-hidden rounded-md border border-white/[0.05] bg-[repeating-conic-gradient(rgba(255,255,255,0.04)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px]'>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -1012,8 +984,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     disabled={openingEditor}
                     data-testid='open-editor-button'
                     title={t('inspector.openInEditorTitle')}
-                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'
-                  >
+                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'>
                     <span>
                       {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
                     </span>
@@ -1042,8 +1013,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       </span>
                       <span
                         title={item.ref}
-                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
-                      >
+                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
                         {item.ref}
                       </span>
                     </div>
@@ -1064,8 +1034,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                         type='button'
                         onClick={() => setShowRawCode((prev) => !prev)}
                         data-testid='toggle-raw-code-button'
-                        className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'
-                      >
+                        className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'>
                         <span>{showRawCode ? t('inspector.hideSvgXml') : t('inspector.showSvgXml')}</span>
                         <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
                       </button>
@@ -1073,8 +1042,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       {showRawCode && (
                         <div
                           data-testid='file-code-container'
-                          className='flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'
-                        >
+                          className='flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'>
                           <div className='flex items-center justify-between border-b border-white/[0.06] bg-slate-900/85 px-2.5 py-1.5 font-mono text-[0.72rem] text-slate-400'>
                             <span>
                               {item.path.split('/').pop()} •{' '}
@@ -1088,8 +1056,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 setTimeout(() => setCopySuccess(false), 2000);
                               }}
                               title={t('inspector.copySvg')}
-                              className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
-                            >
+                              className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'>
                               {copySuccess ? t('common.copiedShort') : t('common.copy')}
                             </button>
                           </div>
@@ -1109,8 +1076,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     disabled={openingEditor}
                     data-testid='open-editor-button'
                     title={t('inspector.openInEditorTitle')}
-                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'
-                  >
+                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'>
                     <span>
                       {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
                     </span>
@@ -1147,8 +1113,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       </span>
                       <span
                         title={item.ref}
-                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'
-                      >
+                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
                         {item.ref}
                       </span>
                     </div>
@@ -1171,8 +1136,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 type='button'
                                 onClick={() => handleNavigateToNode(imp)}
                                 title={t('inspector.focusInMap', { id: imp })}
-                                className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-sky-400/25 bg-sky-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-sky-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-400/20 hover:shadow-[0_2px_8px_rgba(56,189,248,0.25)]'
-                              >
+                                className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-sky-400/25 bg-sky-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-sky-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400 hover:bg-sky-400/20 hover:shadow-[0_2px_8px_rgba(56,189,248,0.25)]'>
                                 <span>{imp.includes('/') ? '📄' : '📦'}</span>
                                 <span>{imp.split('/').pop()}</span>
                               </button>
@@ -1196,8 +1160,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                                 type='button'
                                 onClick={() => handleNavigateToNode(dep)}
                                 title={t('inspector.focusInMap', { id: dep })}
-                                className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-yellow-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/20 hover:shadow-[0_2px_8px_rgba(251,191,36,0.25)]'
-                              >
+                                className='inline-flex max-w-full cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-amber-400/25 bg-amber-400/[0.08] px-2 py-1 font-mono text-[0.73rem] whitespace-nowrap text-yellow-300 text-ellipsis transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-400 hover:bg-amber-400/20 hover:shadow-[0_2px_8px_rgba(251,191,36,0.25)]'>
                                 <span>📄</span>
                                 <span>{dep.split('/').pop()}</span>
                               </button>
@@ -1212,8 +1175,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     type='button'
                     onClick={() => setShowRawCode((prev) => !prev)}
                     data-testid='toggle-raw-code-button'
-                    className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'
-                  >
+                    className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'>
                     <span>{showRawCode ? t('inspector.hideCodePreview') : t('inspector.showCodePreview')}</span>
                     <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
                   </button>
@@ -1221,8 +1183,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                   {showRawCode && (
                     <div
                       data-testid='file-code-container'
-                      className='flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'
-                    >
+                      className='flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-[#080c14]'>
                       <div className='flex items-center justify-between border-b border-white/[0.06] bg-slate-900/85 px-2.5 py-1.5 font-mono text-[0.72rem] text-slate-400'>
                         <span>
                           {item.path.split('/').pop()} •{' '}
@@ -1238,8 +1199,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                             setTimeout(() => setCopySuccess(false), 2000);
                           }}
                           title={t('inspector.copyContent')}
-                          className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'
-                        >
+                          className='shrink-0 cursor-pointer rounded border border-white/10 bg-white/[0.06] px-2 py-[3px] text-[0.72rem] text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-white'>
                           {copySuccess ? t('common.copiedShort') : t('common.copy')}
                         </button>
                       </div>
@@ -1276,8 +1236,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 label: hierarchyInfo.parentLabel || hierarchyInfo.parentId,
               })}
               data-testid='parent-back-button'
-              className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'
-            >
+              className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'>
               <span>←</span>
               <span>{t('inspector.backToParent', { label: hierarchyInfo.parentLabel || hierarchyInfo.parentId })}</span>
             </button>
@@ -1297,8 +1256,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
 
             <div
               data-testid='aggregator-children-list'
-              className='flex max-h-[380px] flex-col gap-1.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]'
-            >
+              className='flex max-h-[380px] flex-col gap-1.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]'>
               {filteredChildren.length === 0 ? (
                 <p className='m-0 flex items-center justify-center p-4 text-[0.8rem] text-slate-400'>
                   {hierarchyInfo.children.length === 0 ? t('inspector.noChildren') : t('inspector.noFilterMatch')}
@@ -1311,8 +1269,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                     onClick={() => handleNavigateToNode(child.id)}
                     title={t('inspector.selectInMap', { label: child.label })}
                     data-testid={`child-node-${child.id}`}
-                    className='flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-[0.55rem_0.75rem] text-left transition-all duration-150 hover:translate-x-0.5 hover:border-sky-400/30 hover:bg-sky-400/[0.08]'
-                  >
+                    className='flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-[0.55rem_0.75rem] text-left transition-all duration-150 hover:translate-x-0.5 hover:border-sky-400/30 hover:bg-sky-400/[0.08]'>
                     <div className='flex min-w-0 items-center gap-2'>
                       <span className='shrink-0 text-base'>{getChildEmoji(child.kind, child.id)}</span>
                       <span className='overflow-hidden font-mono text-[0.82rem] font-medium text-slate-100 text-ellipsis whitespace-nowrap'>
@@ -1334,8 +1291,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
         type='button'
         onClick={onClose}
         aria-label={t('inspector.backAria')}
-        className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'
-      >
+        className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'>
         {t('inspector.back')}
       </button>
     </aside>

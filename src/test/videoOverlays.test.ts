@@ -76,7 +76,11 @@ describe('videoOverlays', () => {
       expect(mockCtx.save).toHaveBeenCalled();
       expect(mockCtx.fillText).toHaveBeenCalledWith('My Project', expect.any(Number), expect.any(Number));
       expect(mockCtx.fillText).toHaveBeenCalledWith('Evolution in 3D', expect.any(Number), expect.any(Number));
-      expect(mockCtx.fillText).toHaveBeenCalledWith('42 commits • 2025-01-01 — 2026-10-31', expect.any(Number), expect.any(Number));
+      expect(mockCtx.fillText).toHaveBeenCalledWith(
+        '42 commits • 2025-01-01 — 2026-10-31',
+        expect.any(Number),
+        expect.any(Number),
+      );
       expect(mockCtx.restore).toHaveBeenCalled();
     });
 
@@ -93,7 +97,13 @@ describe('videoOverlays', () => {
       };
 
       drawIntroTitleCard(mockCtx, 1920, 1080, options);
-      expect(mockCtx.drawImage).toHaveBeenCalledWith(mockImg, expect.any(Number), expect.any(Number), expect.any(Number), expect.any(Number));
+      expect(mockCtx.drawImage).toHaveBeenCalledWith(
+        mockImg,
+        expect.any(Number),
+        expect.any(Number),
+        expect.any(Number),
+        expect.any(Number),
+      );
     });
   });
 
@@ -112,7 +122,13 @@ describe('videoOverlays', () => {
       drawPersistentLogo(mockCtx, 1920, 1080, completeImg);
 
       expect(mockCtx.save).toHaveBeenCalled();
-      expect(mockCtx.drawImage).toHaveBeenCalledWith(completeImg, expect.any(Number), expect.any(Number), expect.any(Number), expect.any(Number));
+      expect(mockCtx.drawImage).toHaveBeenCalledWith(
+        completeImg,
+        expect.any(Number),
+        expect.any(Number),
+        expect.any(Number),
+        expect.any(Number),
+      );
       expect(mockCtx.restore).toHaveBeenCalled();
     });
   });
@@ -190,9 +206,12 @@ describe('videoOverlays', () => {
       compositeVideoFrame(mockCtx, mockWebglCanvas, options);
 
       expect(mockCtx.drawImage).toHaveBeenCalledWith(mockWebglCanvas, 0, 0, 1920, 1080);
-      expect(mockCtx.fillText).toHaveBeenCalledWith(expect.stringContaining('2026-01-01'), expect.any(Number), expect.any(Number));
+      expect(mockCtx.fillText).toHaveBeenCalledWith(
+        expect.stringContaining('2026-01-01'),
+        expect.any(Number),
+        expect.any(Number),
+      );
       expect(mockCtx.fillText).toHaveBeenCalledWith('TOP CONTRIBUTORS', expect.any(Number), expect.any(Number));
     });
   });
 });
-

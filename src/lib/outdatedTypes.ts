@@ -24,4 +24,3 @@ export interface OutdatedReport {
   packages: Record<string, OutdatedPackageInfo>;
   timestamp: number;
 }
-

@@ -194,8 +194,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 isIsolated
                   ? 'border-sky-400 bg-sky-500/20 text-sky-100 shadow-[0_0_8px_rgba(56,189,248,0.4)]'
                   : 'border-white/15 bg-white/5 text-slate-400 hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white',
-              )}
-            >
+              )}>
               <svg
                 width='11'
                 height='11'
@@ -205,8 +204,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 strokeWidth='2.5'
                 strokeLinecap='round'
                 strokeLinejoin='round'
-                aria-hidden='true'
-              >
+                aria-hidden='true'>
                 <circle cx='12' cy='12' r='10' />
                 <line x1='22' y1='12' x2='18' y2='12' />
                 <line x1='6' y1='12' x2='2' y2='12' />
@@ -223,8 +221,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               onClick={handleResetLayer}
               title={t('diff.resetFilter')}
               data-testid='diff-reset-layer'
-              className='cursor-pointer rounded border border-white/15 bg-white/10 px-1.5 py-px text-[10px] font-semibold text-slate-300 transition-all hover:bg-white/20 hover:text-white'
-            >
+              className='cursor-pointer rounded border border-white/15 bg-white/10 px-1.5 py-px text-[10px] font-semibold text-slate-300 transition-all hover:bg-white/20 hover:text-white'>
               {t('common.all')}
             </button>
           )}
@@ -239,8 +236,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
                 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
                 activeLayer === 'added' ? TONE_CLASSES.added.active : TONE_CLASSES.added.inactive,
-              )}
-            >
+              )}>
               +{result.added}
             </button>
           )}
@@ -254,8 +250,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
                 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
                 activeLayer === 'removed' ? TONE_CLASSES.removed.active : TONE_CLASSES.removed.inactive,
-              )}
-            >
+              )}>
               −{result.removed}
             </button>
           )}
@@ -269,16 +264,14 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
                 'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
                 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
                 activeLayer === 'modified' ? TONE_CLASSES.modified.active : TONE_CLASSES.modified.inactive,
-              )}
-            >
+              )}>
               ~{result.modified}
             </button>
           )}
           {!hasChanges && (
             <span
               title={t('diff.noChanges')}
-              className='inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-400'
-            >
+              className='inline-flex items-center rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-400'>
               +0 −0
             </span>
           )}

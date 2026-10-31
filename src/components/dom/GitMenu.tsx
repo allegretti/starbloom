@@ -2,13 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
-import {
-  ExternalLinkIcon,
-  RepoBookIcon,
-  ChevronDownIcon,
-  FolderIcon,
-  ForgeIcon,
-} from './NavIcons';
+import { ExternalLinkIcon, RepoBookIcon, ChevronDownIcon, FolderIcon, ForgeIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
@@ -125,16 +119,14 @@ export function GitMenu({
           aria-expanded={menuOpen}
           aria-label={t('git.noGitTitle')}
           title={t('git.noGitDesc')}
-          className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-mono text-[12px] font-medium text-amber-300 transition-all duration-150 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2'
-        >
+          className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-mono text-[12px] font-medium text-amber-300 transition-all duration-150 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2'>
           <FolderIcon size={14} className='text-amber-400' />
           <span>{t('git.noGitChip')}</span>
           <span
             className={cn(
               'ml-0.5 inline-flex items-center text-amber-300/60 transition-transform duration-200 group-hover:text-amber-200',
               menuOpen ? 'rotate-180' : 'rotate-0',
-            )}
-          >
+            )}>
             <ChevronDownIcon size={11} />
           </span>
         </button>
@@ -143,8 +135,7 @@ export function GitMenu({
           <div
             role='region'
             aria-label={t('git.noGitTitle')}
-            className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[360px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(245,158,11,0.08)] backdrop-blur-[20px]'
-          >
+            className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[360px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(245,158,11,0.08)] backdrop-blur-[20px]'>
             {/* Header */}
             <div className='flex items-center gap-2.5 border-b border-white/[0.08] pb-2.5'>
               <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400'>
@@ -185,8 +176,7 @@ export function GitMenu({
         aria-expanded={menuOpen}
         aria-label={username ? t('git.userMenu', { username }) : t('git.repoMenu')}
         title={username ? `@${username}` : (status?.user?.name ?? displayLabel)}
-        className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] p-[3px_8px_3px_5px] font-mono text-[12.5px] font-medium text-neutral-100 transition-all duration-150 hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2'
-      >
+        className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] p-[3px_8px_3px_5px] font-mono text-[12.5px] font-medium text-neutral-100 transition-all duration-150 hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2'>
         <span className='inline-flex items-center text-slate-300'>
           <ForgeIcon forge={forge.type} size={18} />
         </span>
@@ -205,8 +195,7 @@ export function GitMenu({
               backgroundColor: `${authorColor}28`,
               borderColor: `${authorColor}50`,
               color: authorColor,
-            }}
-          >
+            }}>
             {initials}
           </span>
         )}
@@ -214,8 +203,7 @@ export function GitMenu({
           className={cn(
             'ml-0.5 inline-flex items-center text-white/40 transition-all duration-200 group-hover:text-white/85',
             menuOpen ? 'rotate-180' : 'rotate-0',
-          )}
-        >
+          )}>
           <ChevronDownIcon size={11} />
         </span>
       </button>
@@ -224,8 +212,7 @@ export function GitMenu({
         <div
           role='region'
           aria-label={t('git.controlsAria')}
-          className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[380px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(56,189,248,0.08)] backdrop-blur-[20px]'
-        >
+          className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[380px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(56,189,248,0.08)] backdrop-blur-[20px]'>
           {/* 1. FORGE USER / AUTHOR */}
           <div className='flex w-full flex-col gap-1.5'>
             <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
@@ -239,15 +226,10 @@ export function GitMenu({
                 role='link'
                 onClick={() => setMenuOpen(false)}
                 title={t('git.openProfile', { username: username ?? '' })}
-                className='group flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90 no-underline transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
-              >
-                <span className='text-[13px] font-medium text-slate-100 group-hover:text-white'>
-                  {displayName}
-                </span>
+                className='group flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90 no-underline transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white'>
+                <span className='text-[13px] font-medium text-slate-100 group-hover:text-white'>{displayName}</span>
                 {username && (
-                  <span className='font-mono text-[12px] text-white/50 group-hover:text-white/70'>
-                    @{username}
-                  </span>
+                  <span className='font-mono text-[12px] text-white/50 group-hover:text-white/70'>@{username}</span>
                 )}
                 <span className='ml-auto text-slate-400 opacity-75 group-hover:opacity-100 group-hover:text-white'>
                   <ExternalLinkIcon size={13} />
@@ -255,13 +237,9 @@ export function GitMenu({
               </a>
             ) : (
               <div className='flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90'>
-                <span className='text-[13px] font-medium text-slate-100'>
-                  {displayName}
-                </span>
+                <span className='text-[13px] font-medium text-slate-100'>{displayName}</span>
                 {status?.user?.email && (
-                  <span className='font-mono text-[11px] text-white/45'>
-                    &lt;{status.user.email}&gt;
-                  </span>
+                  <span className='font-mono text-[11px] text-white/45'>&lt;{status.user.email}&gt;</span>
                 )}
               </div>
             )}
@@ -311,8 +289,7 @@ export function GitMenu({
               <div
                 role='menu'
                 aria-label={t('git.linksAria')}
-                className='box-border flex w-full flex-col rounded-lg border border-white/[0.06] bg-white/[0.02] p-1'
-              >
+                className='box-border flex w-full flex-col rounded-lg border border-white/[0.06] bg-white/[0.02] p-1'>
                 <a
                   href={repoUrl}
                   target='_blank'
@@ -320,8 +297,7 @@ export function GitMenu({
                   role='menuitem'
                   onClick={() => setMenuOpen(false)}
                   title={t('git.openRepo', { label: repoLabel ?? '' })}
-                  className='group flex items-center justify-between gap-2.5 rounded-md p-2 font-mono text-[12.5px] text-white/90 no-underline transition-all hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:-outline-offset-1'
-                >
+                  className='group flex items-center justify-between gap-2.5 rounded-md p-2 font-mono text-[12.5px] text-white/90 no-underline transition-all hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:-outline-offset-1'>
                   <div className='flex items-center gap-2 overflow-hidden [&>svg]:flex-shrink-0 [&>svg]:text-sky-400 [&>svg]:opacity-75 group-hover:[&>svg]:opacity-100'>
                     <RepoBookIcon size={14} />
                     <div className='flex flex-col gap-px overflow-hidden truncate whitespace-nowrap'>

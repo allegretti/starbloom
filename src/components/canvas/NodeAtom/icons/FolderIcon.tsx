@@ -142,8 +142,7 @@ export function FolderIcon({
       scale={scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
-      onClick={handleClick}
-    >
+      onClick={handleClick}>
       {/* Back Cover: Main backing */}
       <mesh geometry={backCoverGeometry} material={materials.bodyMaterial} position={[0, 0, -0.05]} />
 

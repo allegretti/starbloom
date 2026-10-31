@@ -135,8 +135,7 @@ export function PackageJsonIcon({ position = [0, 0, 0], scale = 1, onClick }: Ic
       scale={scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
-      onClick={handleClick}
-    >
+      onClick={handleClick}>
       {/* Crate body */}
       <mesh geometry={crateGeometry} material={woodMaterial} />
 

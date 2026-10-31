@@ -354,8 +354,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         resetDefaults,
         exportJson,
         importJson,
-      }}
-    >
+      }}>
       {children}
     </SettingsContext.Provider>
   );

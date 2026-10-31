@@ -46,4 +46,3 @@ describe('UI Primitives (shadcn)', () => {
     });
   });
 });
-

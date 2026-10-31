@@ -48,8 +48,7 @@ export default function Page() {
         <a href='https://www.github.com/allegretti' target='_blank' rel='noreferrer'>
           Daniel Allegretti
         </a>
-        {t('pages.home.introAfter')}{' '}
-        {t('pages.home.introInspired')}{' '}
+        {t('pages.home.introAfter')} {t('pages.home.introInspired')}{' '}
         <a href='https://github.com/acaudwell/Gource' target='_blank' rel='noreferrer'>
           Gource
         </a>{' '}

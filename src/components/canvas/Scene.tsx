@@ -435,8 +435,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         width: '100vw',
         height: '100vh',
         ...((props['style'] as React.CSSProperties) || {}),
-      }}
-    >
+      }}>
       <ScreenshotCapture />
       <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} />
       <color attach='background' args={[currentTheme.bg]} />

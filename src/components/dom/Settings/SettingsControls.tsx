@@ -63,8 +63,7 @@ export function SliderControl({
     <div
       ref={containerRef}
       onPointerDown={(e) => e.stopPropagation()}
-      className={cn('flex w-full flex-col gap-1', disabled && 'pointer-events-none opacity-45')}
-    >
+      className={cn('flex w-full flex-col gap-1', disabled && 'pointer-events-none opacity-45')}>
       <div className='flex w-full items-center gap-3'>
         <div className='relative flex flex-1 items-center'>
           {defaultPercent !== null && (
@@ -156,8 +155,7 @@ export function SegmentedControl<T extends string>({
       className={cn(
         'grid w-full grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-1 rounded-lg border border-white/10 bg-black/35 p-[3px]',
         disabled && 'pointer-events-none opacity-45',
-      )}
-    >
+      )}>
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -170,8 +168,7 @@ export function SegmentedControl<T extends string>({
             opt.value === value
               ? 'border-grove-accent/55 bg-grove-accent/20 text-grove-accent shadow-[0_0_12px_rgb(var(--grove-accent-rgb)/0.14)]'
               : 'border-transparent bg-transparent text-white/65 hover:bg-white/[0.06] hover:text-white',
-          )}
-        >
+          )}>
           {opt.label}
         </button>
       ))}
@@ -256,14 +253,12 @@ export function ThemePresetCards({
               active
                 ? 'border-grove-accent/60 bg-grove-accent/15 shadow-[0_0_14px_rgb(var(--grove-accent-rgb)/0.16)]'
                 : 'border-white/10 bg-black/30 hover:border-white/20 hover:bg-white/[0.05]',
-            )}
-          >
+            )}>
             <div
               style={{
                 background: `radial-gradient(circle at 75% 25%, ${opt.glow}, ${opt.bg} 72%)`,
               }}
-              className='relative h-7 w-full overflow-hidden rounded border border-white/12'
-            >
+              className='relative h-7 w-full overflow-hidden rounded border border-white/12'>
               <span
                 style={{ backgroundColor: opt.dot, boxShadow: `0 0 6px ${opt.dot}` }}
                 className='absolute bottom-1.5 left-2 h-2 w-2 rounded-full'
@@ -274,8 +269,7 @@ export function ThemePresetCards({
               className={cn(
                 'truncate text-[11.5px] font-semibold',
                 active ? 'text-grove-accent' : 'text-white/75 group-hover:text-white',
-              )}
-            >
+              )}>
               {opt.label}
             </span>
           </button>
@@ -320,8 +314,7 @@ export function SettingRow({
         disabled
           ? 'border-white/[0.05] bg-white/[0.015]'
           : 'border-white/[0.07] bg-white/[0.025] hover:border-white/[0.13] hover:bg-white/[0.035]',
-      )}
-    >
+      )}>
       <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
           <div className='flex flex-wrap items-center gap-1.5'>
@@ -340,8 +333,7 @@ export function SettingRow({
                 onClick={onReset}
                 title={resetTitle}
                 aria-label={`${resetTitle}: ${label}`}
-                className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-white/65 transition-colors hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-grove-accent focus-visible:outline focus-visible:outline-1 focus-visible:outline-grove-accent'
-              >
+                className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-white/65 transition-colors hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-grove-accent focus-visible:outline focus-visible:outline-1 focus-visible:outline-grove-accent'>
                 ↺
               </button>
             )}

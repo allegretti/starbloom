@@ -131,12 +131,7 @@ describe('UserParticles', () => {
     positions.set('test.ts', new THREE.Vector3(2, 0, 0));
 
     const renderer = await ReactThreeTestRenderer.create(
-      <UserParticles
-        author={{ name: 'Speed Tester' }}
-        targetNodeIds={['test.ts']}
-        positions={positions}
-        speed={10}
-      />,
+      <UserParticles author={{ name: 'Speed Tester' }} targetNodeIds={['test.ts']} positions={positions} speed={10} />,
     );
 
     await renderer.advanceFrames(2, 0.005);

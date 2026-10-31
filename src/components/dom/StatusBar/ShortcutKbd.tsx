@@ -7,4 +7,3 @@ export function ShortcutKbd({ children }: { children: ReactNode }) {
     </kbd>
   );
 }
-

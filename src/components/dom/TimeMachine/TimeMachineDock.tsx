@@ -190,8 +190,7 @@ export function TimeMachineDock() {
       data-testid='timemachine-dock'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-[46px] left-1/2 z-[86] flex w-[720px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col gap-2.5 rounded-[14px] border border-amber-500/35 bg-[rgba(12,16,26,0.92)] p-3 px-4 font-sans select-none shadow-[0_16px_40px_rgba(0,0,0,0.75),0_0_20px_rgba(245,158,11,0.15)] backdrop-blur-[18px] animate-slide-up'
-    >
+      className='fixed bottom-[46px] left-1/2 z-[86] flex w-[720px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col gap-2.5 rounded-[14px] border border-amber-500/35 bg-[rgba(12,16,26,0.92)] p-3 px-4 font-sans select-none shadow-[0_16px_40px_rgba(0,0,0,0.75),0_0_20px_rgba(245,158,11,0.15)] backdrop-blur-[18px] animate-slide-up'>
       <div className='flex items-center justify-between gap-3 border-b border-white/[0.08] pb-2'>
         <div className='flex items-center gap-2'>
           <span className='h-[7px] w-[7px] rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b] animate-pulse' />
@@ -212,8 +211,7 @@ export function TimeMachineDock() {
             aria-label={t('timeMachine.playbackSpeed')}
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value) as TimelineSpeed)}
-            className='cursor-pointer rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-300 outline-none transition-colors hover:bg-white/[0.12] hover:text-white'
-          >
+            className='cursor-pointer rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[0.68rem] font-semibold text-slate-300 outline-none transition-colors hover:bg-white/[0.12] hover:text-white'>
             {TIMELINE_SPEEDS.map((s) => (
               <option key={s} value={s} className='bg-slate-900 text-white'>
                 {s}×
@@ -227,8 +225,7 @@ export function TimeMachineDock() {
             title={t('timeMachine.returnTitle')}
             aria-label={t('timeMachine.returnAria')}
             data-testid='timemachine-exit-button'
-            className='inline-flex cursor-pointer items-center gap-1 rounded-[5px] border border-amber-500/35 bg-amber-500/[0.15] px-2 py-[3px] text-[0.68rem] font-semibold text-amber-100 transition-all duration-150 hover:border-amber-400 hover:bg-amber-500/[0.28] hover:text-white active:scale-[0.96]'
-          >
+            className='inline-flex cursor-pointer items-center gap-1 rounded-[5px] border border-amber-500/35 bg-amber-500/[0.15] px-2 py-[3px] text-[0.68rem] font-semibold text-amber-100 transition-all duration-150 hover:border-amber-400 hover:bg-amber-500/[0.28] hover:text-white active:scale-[0.96]'>
             {t('timeMachine.present')}
           </button>
         </div>
@@ -250,16 +247,14 @@ export function TimeMachineDock() {
             <div
               title={activeCommit?.authorName}
               style={{ backgroundColor: authorColor }}
-              className='flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[0.68rem] font-bold text-white shadow-[0_0_6px_rgba(0,0,0,0.4)]'
-            >
+              className='flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[0.68rem] font-bold text-white shadow-[0_0_6px_rgba(0,0,0,0.4)]'>
               {authorInitials}
             </div>
           )}
           <div className='flex min-w-0 flex-col gap-0.5'>
             <div
               title={activeCommit?.message}
-              className='truncate whitespace-nowrap text-[0.76rem] font-semibold text-slate-100'
-            >
+              className='truncate whitespace-nowrap text-[0.76rem] font-semibold text-slate-100'>
               {activeCommit?.message || (loading ? t('timeMachine.loadingCommits') : t('timeMachine.noCommit'))}
             </div>
             <div className='flex items-center gap-2 text-[0.66rem] text-slate-400'>
@@ -279,8 +274,7 @@ export function TimeMachineDock() {
           className={cn(
             'rounded px-1.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wider',
             getStatusChipClasses(scanStatus),
-          )}
-        >
+          )}>
           {scanStatus === 'loading'
             ? t('timeMachine.scanning')
             : scanStatus === 'ready'
@@ -299,8 +293,7 @@ export function TimeMachineDock() {
             disabled={index <= 0}
             title={t('timeMachine.oldestTitle')}
             aria-label={t('timeMachine.oldest')}
-            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'
-          >
+            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'>
             |◀
           </button>
           <button
@@ -310,8 +303,7 @@ export function TimeMachineDock() {
             title={t('timeMachine.stepBackTitle')}
             aria-label={t('timeMachine.stepBack')}
             data-testid='timemachine-step-back'
-            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'
-          >
+            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'>
             ◀
           </button>
           <button
@@ -320,8 +312,7 @@ export function TimeMachineDock() {
             title={isPlaying ? t('timeMachine.pauseTitle') : t('timeMachine.playTitle')}
             aria-label={isPlaying ? t('timeline.pause') : t('timeline.play')}
             data-testid='timemachine-play-button'
-            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-amber-500/50 bg-amber-500/[0.22] text-xs text-amber-400 transition-all duration-150 hover:border-amber-500/60 hover:bg-amber-500/[0.35] hover:text-white active:scale-[0.92]'
-          >
+            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-amber-500/50 bg-amber-500/[0.22] text-xs text-amber-400 transition-all duration-150 hover:border-amber-500/60 hover:bg-amber-500/[0.35] hover:text-white active:scale-[0.92]'>
             {isPlaying ? '⏸' : '▶'}
           </button>
           <button
@@ -331,8 +322,7 @@ export function TimeMachineDock() {
             title={t('timeMachine.stepForwardTitle')}
             aria-label={t('timeMachine.stepForward')}
             data-testid='timemachine-step-forward'
-            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'
-          >
+            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'>
             ▶
           </button>
           <button
@@ -341,8 +331,7 @@ export function TimeMachineDock() {
             disabled={index >= max}
             title={t('timeMachine.latestTitle')}
             aria-label={t('timeMachine.latest')}
-            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'
-          >
+            className='inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.05] text-xs text-slate-300 transition-all duration-150 hover:border-amber-500/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92]'>
             ▶|
           </button>
         </div>

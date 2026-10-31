@@ -143,8 +143,7 @@ export function TimelineSlider({
       data-testid='timeline-slider'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-[38px] left-0 right-0 z-[86] flex h-[80px] w-full select-none flex-col justify-center gap-1.5 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.92))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'
-    >
+      className='fixed bottom-[38px] left-0 right-0 z-[86] flex h-[80px] w-full select-none flex-col justify-center gap-1.5 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.92))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'>
       {/* Row 1: Commit info & metadata (left) | Legend, Counter & Speed (right) */}
       <div className='flex items-center justify-between gap-3 min-w-0'>
         <div className='flex items-center gap-2 min-w-0 flex-1 overflow-hidden'>
@@ -166,8 +165,7 @@ export function TimelineSlider({
               </code>
               <span
                 title={currentCommit.authorName}
-                className='flex-shrink-0 text-[0.74rem] font-semibold text-amber-300/90'
-              >
+                className='flex-shrink-0 text-[0.74rem] font-semibold text-amber-300/90'>
                 {formatCommitAuthors(currentCommit.authorName)}
               </span>
               <span className='text-slate-500 font-normal flex-shrink-0' aria-hidden='true'>
@@ -175,8 +173,7 @@ export function TimelineSlider({
               </span>
               <h2
                 title={currentCommit.message}
-                className='m-0 min-w-0 truncate whitespace-nowrap text-[0.78rem] font-medium text-slate-100 max-w-[45vw]'
-              >
+                className='m-0 min-w-0 truncate whitespace-nowrap text-[0.78rem] font-medium text-slate-100 max-w-[45vw]'>
                 {currentCommit.message || t('timeline.untitled')}
               </h2>
             </>
@@ -189,7 +186,9 @@ export function TimelineSlider({
 
         <div className='flex items-center gap-2.5 flex-shrink-0'>
           {/* Gource Laser Action Legend */}
-          <div className='hidden md:flex items-center gap-2 text-[0.64rem] font-medium text-slate-400' aria-hidden='true'>
+          <div
+            className='hidden md:flex items-center gap-2 text-[0.64rem] font-medium text-slate-400'
+            aria-hidden='true'>
             <span className='inline-flex items-center gap-1'>
               <span className='h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981]' />
               <span>+Add</span>
@@ -213,8 +212,7 @@ export function TimelineSlider({
             onChange={(e) => onSpeedChange(Number(e.target.value) as TimelineSpeed)}
             aria-label={t('timeline.playbackSpeed')}
             title={t('timeline.playbackSpeed')}
-            className='h-[24px] cursor-pointer rounded border border-white/15 bg-white/[0.06] px-1.5 text-[0.68rem] font-semibold text-slate-300 outline-none transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'
-          >
+            className='h-[24px] cursor-pointer rounded border border-white/15 bg-white/[0.06] px-1.5 text-[0.68rem] font-semibold text-slate-300 outline-none transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'>
             {TIMELINE_SPEEDS.map((s) => (
               <option key={s} value={s} className='bg-slate-900 text-white'>
                 {s}×
@@ -233,8 +231,7 @@ export function TimelineSlider({
             disabled={currentIndex <= 0}
             title={t('timeMachine.oldestTitle')}
             aria-label={t('timeMachine.oldest')}
-            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'
-          >
+            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
             |◀
           </button>
 
@@ -244,8 +241,7 @@ export function TimelineSlider({
             disabled={currentIndex <= 0}
             title={t('timeline.prevCommitTitle')}
             aria-label={t('timeline.prevCommit')}
-            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'
-          >
+            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
             ◀
           </button>
 
@@ -254,8 +250,7 @@ export function TimelineSlider({
             onClick={onTogglePlay}
             title={isPlaying ? t('timeline.pauseTitle') : t('timeline.playTitle')}
             aria-label={isPlaying ? t('timeline.pause') : t('timeline.play')}
-            className='inline-flex h-[26px] w-[30px] cursor-pointer items-center justify-center rounded border border-purple-400/55 bg-purple-500/[0.25] text-[11px] text-purple-200 transition-all hover:border-purple-400/80 hover:bg-purple-500/[0.4] hover:text-white active:scale-95'
-          >
+            className='inline-flex h-[26px] w-[30px] cursor-pointer items-center justify-center rounded border border-purple-400/55 bg-purple-500/[0.25] text-[11px] text-purple-200 transition-all hover:border-purple-400/80 hover:bg-purple-500/[0.4] hover:text-white active:scale-95'>
             {isPlaying ? '⏸' : '▶'}
           </button>
 
@@ -265,8 +260,7 @@ export function TimelineSlider({
             disabled={currentIndex >= max}
             title={t('timeline.nextCommitTitle')}
             aria-label={t('timeline.nextCommit')}
-            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'
-          >
+            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
             ▶
           </button>
 
@@ -276,15 +270,16 @@ export function TimelineSlider({
             disabled={currentIndex >= max}
             title={t('timeMachine.latestTitle')}
             aria-label={t('timeMachine.latest')}
-            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'
-          >
+            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
             ▶|
           </button>
         </div>
 
         <div className='flex items-center gap-2 flex-1 min-w-0'>
           {oldestDate && (
-            <span className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0' aria-hidden='true'>
+            <span
+              className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0'
+              aria-hidden='true'>
               {formatDate(oldestDate, locale)}
             </span>
           )}
@@ -311,7 +306,9 @@ export function TimelineSlider({
           />
 
           {newestDate && (
-            <span className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0' aria-hidden='true'>
+            <span
+              className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0'
+              aria-hidden='true'>
               {formatDate(newestDate, locale)}
             </span>
           )}

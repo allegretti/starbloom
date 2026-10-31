@@ -5,15 +5,7 @@
  * Bitbucket, Azure Repos, Codeberg, Gitea, Forgejo, and self-hosted / generic Git.
  */
 
-export type GitForgeType =
-  | 'github'
-  | 'gitlab'
-  | 'bitbucket'
-  | 'azure'
-  | 'codeberg'
-  | 'gitea'
-  | 'forgejo'
-  | 'git';
+export type GitForgeType = 'github' | 'gitlab' | 'bitbucket' | 'azure' | 'codeberg' | 'gitea' | 'forgejo' | 'git';
 
 export interface GitForge {
   type: GitForgeType;
@@ -184,4 +176,3 @@ export function extractForgeUsername(webUrl?: string | null, forgeType?: GitForg
     return null;
   }
 }
-

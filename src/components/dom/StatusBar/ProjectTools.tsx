@@ -37,8 +37,7 @@ export function ProjectTools({
     <>
       <div
         aria-label={t('status.projectTools')}
-        className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'
-      >
+        className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
         <button
           type='button'
           onClick={() => {
@@ -54,8 +53,7 @@ export function ProjectTools({
             settings.showArchitectureMesh
               ? 'border-purple-400/50 bg-purple-500/20 text-purple-200 shadow-[0_0_10px_rgba(192,132,252,0.45)]'
               : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-purple-400/40 hover:bg-purple-500/15 hover:text-white',
-          )}
-        >
+          )}>
           <svg
             width='13'
             height='13'
@@ -65,8 +63,7 @@ export function ProjectTools({
             strokeWidth='2'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <circle cx='18' cy='5' r='3' />
             <circle cx='6' cy='12' r='3' />
             <circle cx='18' cy='19' r='3' />
@@ -83,8 +80,7 @@ export function ProjectTools({
           title={t('status.radarTitle')}
           aria-label={t('status.radarToggle')}
           data-testid='radar-minimap-button'
-          className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.08] bg-white/[0.04] px-2 text-[11px] font-semibold text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-1'
-        >
+          className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.08] bg-white/[0.04] px-2 text-[11px] font-semibold text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-1'>
           <svg
             width='13'
             height='13'
@@ -94,8 +90,7 @@ export function ProjectTools({
             strokeWidth='2'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <circle cx='12' cy='12' r='10' />
             <circle cx='12' cy='12' r='4' />
             <line x1='12' y1='2' x2='12' y2='12' />
@@ -126,11 +121,10 @@ export function ProjectTools({
             isGit === false
               ? 'cursor-not-allowed opacity-35 border-white/[0.05] bg-white/[0.02] text-slate-500'
               : 'cursor-pointer active:scale-95 ' +
-                (isTimeMachineActive
-                  ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.45)]'
-                  : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'),
-          )}
-        >
+                  (isTimeMachineActive
+                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.45)]'
+                    : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'),
+          )}>
           <svg
             width='13'
             height='13'
@@ -140,8 +134,7 @@ export function ProjectTools({
             strokeWidth='2'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <circle cx='12' cy='12' r='10' />
             <polyline points='12 6 12 12 16 14' />
           </svg>
@@ -160,8 +153,7 @@ export function ProjectTools({
             isPresentationActive
               ? 'border-indigo-400/50 bg-indigo-500/20 text-indigo-200 shadow-[0_0_10px_rgba(99,102,241,0.45)]'
               : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-indigo-400/40 hover:bg-indigo-500/15 hover:text-white',
-          )}
-        >
+          )}>
           <svg
             width='13'
             height='13'
@@ -171,8 +163,7 @@ export function ProjectTools({
             strokeWidth='2'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <polygon points='5 3 19 12 5 21 5 3' />
           </svg>
           <span>{isPresentationActive ? t('status.touring') : t('status.presentation')}</span>
@@ -186,8 +177,7 @@ export function ProjectTools({
         type='button'
         onClick={onTogglePhysics}
         title={isPhysicsFrozen ? t('status.physicsFrozenTitle') : t('status.physicsActiveTitle')}
-        className='inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-300 transition-all hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-1'
-      >
+        className='inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-300 transition-all hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-1'>
         <span
           className={cn(
             'h-1.5 w-1.5 flex-shrink-0 rounded-full transition-all duration-300',

@@ -42,7 +42,8 @@ export function OutdatedHalos({
 
     positions.forEach((_, nodeId) => {
       // If a package has a critical or high security vulnerability, let the security halo take priority
-      const auditSev = auditReport?.packages[nodeId]?.highestSeverity ?? auditReport?.directDependencies[nodeId]?.highestSeverity;
+      const auditSev =
+        auditReport?.packages[nodeId]?.highestSeverity ?? auditReport?.directDependencies[nodeId]?.highestSeverity;
       if (auditSev === 'critical' || auditSev === 'high') return;
 
       const pkg = outdatedReport.packages[nodeId];
@@ -103,4 +104,3 @@ export function OutdatedHalos({
 }
 
 export default OutdatedHalos;
-

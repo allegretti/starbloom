@@ -86,8 +86,7 @@ export default function IconBase({
       scale={scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
-      onClick={handleClick}
-    >
+      onClick={handleClick}>
       {children}
     </group>
   );

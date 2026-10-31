@@ -161,7 +161,9 @@ describe('GitToolbar and GitMenu', () => {
       user: { name: 'Local Dev', email: 'dev@localhost', username: null },
     };
 
-    render(<GitMenu branches={{ isGit: true, local: ['main'], remote: [] }} status={localOnlyStatus} offline={false} />);
+    render(
+      <GitMenu branches={{ isGit: true, local: ['main'], remote: [] }} status={localOnlyStatus} offline={false} />,
+    );
 
     const userButton = screen.getByRole('button');
     fireEvent.click(userButton);

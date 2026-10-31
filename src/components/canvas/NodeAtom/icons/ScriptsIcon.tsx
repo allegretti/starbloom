@@ -69,8 +69,7 @@ export function ScriptsIcon({ theme, position = [0, 0, 0], scale = 1, onClick }:
       scale={scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
-      onClick={handleClick}
-    >
+      onClick={handleClick}>
       {books.map((book, i) => (
         <group key={i} position={[0, book.y, 0]} rotation={[0, book.rotY, 0]}>
           <mesh geometry={coverGeo} material={book.cover} position={[0, 0, 0]} />

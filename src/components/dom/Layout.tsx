@@ -34,8 +34,7 @@ const Layout = forwardRef<HTMLDivElement, LayoutProps>(({ children, className, .
       className={cn(
         'absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-[var(--grove-bg,#18181b)] text-[#f9fafb] transition-colors duration-300',
         className,
-      )}
-    >
+      )}>
       {children}
     </div>
   );

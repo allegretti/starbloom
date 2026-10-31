@@ -51,14 +51,12 @@ export function CommitList({
       aria-label={t('timeline.commitHistory')}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-[124px] left-3 top-[102px] z-[85] flex w-[320px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(13,17,28,0.92)] shadow-[0_16px_40px_rgba(0,0,0,0.7)] backdrop-blur-[18px]'
-    >
+      className='fixed bottom-[124px] left-3 top-[102px] z-[85] flex w-[320px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border border-white/10 bg-[rgba(13,17,28,0.92)] shadow-[0_16px_40px_rgba(0,0,0,0.7)] backdrop-blur-[18px]'>
       <div className='p-2 pb-0'>
         <div
           role='tablist'
           aria-label={t('timeline.views')}
-          className='flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.04] p-[3px]'
-        >
+          className='flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.04] p-[3px]'>
           <button
             type='button'
             role='tab'
@@ -69,8 +67,7 @@ export function CommitList({
               activeTab === 'commits'
                 ? 'bg-purple-400/[0.22] text-white shadow-[0_1px_3px_rgba(0,0,0,0.35)]'
                 : 'bg-transparent text-white/60 hover:bg-white/[0.06] hover:text-white',
-            )}
-          >
+            )}>
             <span>{t('timeline.commits')}</span>
             <small className='rounded-full bg-white/10 px-[5px] py-px text-[0.65rem] text-inherit'>
               {commits.length}
@@ -86,8 +83,7 @@ export function CommitList({
               activeTab === 'authors'
                 ? 'bg-purple-400/[0.22] text-white shadow-[0_1px_3px_rgba(0,0,0,0.35)]'
                 : 'bg-transparent text-white/60 hover:bg-white/[0.06] hover:text-white',
-            )}
-          >
+            )}>
             <span>{t('timeline.authors')}</span>
             <small className='rounded-full bg-white/10 px-[5px] py-px text-[0.65rem] text-inherit'>
               {authors.length}
@@ -134,8 +130,7 @@ export function CommitList({
             <ol
               role='listbox'
               aria-label={t('timeline.commitsAria')}
-              className='m-0 flex-1 list-none overflow-y-auto p-1.5 overscroll-contain [scrollbar-width:thin]'
-            >
+              className='m-0 flex-1 list-none overflow-y-auto p-1.5 overscroll-contain [scrollbar-width:thin]'>
               {filteredCommits.map((commit, i) => {
                 const isActive = commit.sha === activeSha;
                 const isPast = i <= activeOrderIndex;
@@ -157,8 +152,7 @@ export function CommitList({
                           ? 'bg-purple-400/[0.18] shadow-[inset_0_0_0_1px_rgba(167,139,250,0.35)]'
                           : 'bg-transparent hover:bg-white/[0.05]',
                         isActive || isPast ? 'opacity-100' : 'opacity-60 hover:opacity-100',
-                      )}
-                    >
+                      )}>
                       {/* Big Author Avatar occupying full height of the list item */}
                       <div className='relative flex-shrink-0'>
                         {authorAvatarUrl ? (
@@ -180,8 +174,7 @@ export function CommitList({
                             className={cn(
                               'flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white/20 text-xs font-bold text-slate-950 transition-transform',
                               isActive && 'scale-105 shadow-[0_0_12px_rgba(167,139,250,0.45)]',
-                            )}
-                          >
+                            )}>
                             {authorInitials}
                           </span>
                         )}
@@ -197,8 +190,7 @@ export function CommitList({
                       <div className='flex min-w-0 flex-1 flex-col justify-center gap-0.5 overflow-hidden'>
                         <span
                           title={commit.message}
-                          className='truncate whitespace-nowrap text-[0.78rem] font-semibold leading-tight text-slate-100'
-                        >
+                          className='truncate whitespace-nowrap text-[0.78rem] font-semibold leading-tight text-slate-100'>
                           {commit.message || t('timeline.untitled')}
                         </span>
                         <div className='flex items-center gap-1.5 truncate whitespace-nowrap text-[0.66rem] text-slate-400'>
@@ -237,8 +229,7 @@ export function CommitList({
             <ol
               role='listbox'
               aria-label={t('timeline.contributors')}
-              className='m-0 flex flex-1 flex-col gap-1.5 list-none overflow-y-auto p-2 overscroll-contain [scrollbar-width:thin]'
-            >
+              className='m-0 flex flex-1 flex-col gap-1.5 list-none overflow-y-auto p-2 overscroll-contain [scrollbar-width:thin]'>
               {authors.map((author) => {
                 const isSelected = filter.author === author.name;
                 const color = getAuthorColor(author.name);
@@ -264,8 +255,7 @@ export function CommitList({
                         isSelected
                           ? 'border-purple-400/50 bg-purple-400/[0.12]'
                           : 'border-white/[0.06] bg-white/[0.025] hover:border-white/[0.14] hover:bg-white/[0.06]',
-                      )}
-                    >
+                      )}>
                       <div className='flex w-full items-center gap-2'>
                         {avatarUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
@@ -280,16 +270,14 @@ export function CommitList({
                           <span
                             style={{ backgroundColor: color }}
                             aria-hidden='true'
-                            className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[0.65rem] font-bold text-slate-950 shadow-[0_0_6px_rgba(0,0,0,0.3)]'
-                          >
+                            className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[0.65rem] font-bold text-slate-950 shadow-[0_0_6px_rgba(0,0,0,0.3)]'>
                             {initials}
                           </span>
                         )}
                         <div className='flex min-w-0 flex-1 flex-col gap-px'>
                           <span
                             title={author.name}
-                            className='truncate whitespace-nowrap text-[0.78rem] font-semibold text-gray-100'
-                          >
+                            className='truncate whitespace-nowrap text-[0.78rem] font-semibold text-gray-100'>
                             {author.name}
                           </span>
                           <span className='text-[0.7rem] font-medium tabular-nums text-purple-400'>

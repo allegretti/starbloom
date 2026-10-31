@@ -165,10 +165,7 @@ export function UserParticles({
     return EMPTY_ACTIONS;
   }, [targetActions, targetNodeIds, actionType]);
 
-  const actionsKey = useMemo(
-    () => resolvedActions.map((a) => `${a.id}:${a.type}`).join(','),
-    [resolvedActions],
-  );
+  const actionsKey = useMemo(() => resolvedActions.map((a) => `${a.id}:${a.type}`).join(','), [resolvedActions]);
 
   // Register / update author state when a commit arrives
   useEffect(() => {
@@ -479,8 +476,7 @@ function UserAuthorEntity({ slot, positions, speed = 1 }: UserAuthorEntityProps)
                 outlineColor='#0f172a'
                 textAlign='center'
                 anchorX='center'
-                anchorY='middle'
-              >
+                anchorY='middle'>
                 {slot.initials}
               </Text>
             </>
@@ -498,8 +494,7 @@ function UserAuthorEntity({ slot, positions, speed = 1 }: UserAuthorEntityProps)
             outlineWidth={0.045}
             outlineColor='#020617'
             anchorX='center'
-            anchorY='top'
-          >
+            anchorY='top'>
             {slot.name}
           </Text>
         </Billboard>
@@ -639,7 +634,7 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions, speed = 1 }: 
     // Start hard (solid strike), then begin a visible, smooth fade-out into transparency
     // Lifetime inversely scales with playback speed so fast forward (2x, 10x, 50x, 100x) stays sharp and responsive
     const speedFactor = Math.max(0.5, speed || 1.0);
-    const HARD_STRIKE_S = Math.max(0.012, 0.10 / speedFactor);
+    const HARD_STRIKE_S = Math.max(0.012, 0.1 / speedFactor);
     const FADE_OUT_S = Math.max(0.025, 0.65 / speedFactor);
 
     let fadeFactor = 0;

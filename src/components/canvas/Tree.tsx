@@ -275,7 +275,9 @@ export default function Tree({
     }
   });
 
-  const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(outdatedReportProp ?? null);
+  const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(
+    outdatedReportProp ?? null,
+  );
   const outdatedReport = outdatedReportProp !== undefined ? outdatedReportProp : internalOutdatedReport;
 
   useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
@@ -1551,8 +1553,7 @@ export default function Tree({
       scale={scale}
       onPointerDown={handleGroupPointerDown}
       onPointerMissed={handlePointerMissed}
-      {...props}
-    >
+      {...props}>
       {settings.showLines &&
         visibleLinks.map((link) => {
           const isAddedLink = addedSet.has(link.target);
@@ -1610,8 +1611,7 @@ export default function Tree({
             parentId={parentOf.get(node.id)}
             positions={positions}
             isFrozen={isFrozen}
-            exiting={isExiting}
-          >
+            exiting={isExiting}>
             <NodeAtom
               kind={config.kind}
               label={config.label}

@@ -90,7 +90,9 @@ describe('RemoteChip', () => {
   it('reports an offline network failure gracefully', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(jsonResponse({ ok: false, code: 'NETWORK', message: 'the remote could not be reached' }))),
+      vi.fn(() =>
+        Promise.resolve(jsonResponse({ ok: false, code: 'NETWORK', message: 'the remote could not be reached' })),
+      ),
     );
 
     render(<RemoteChip status={status()} />);

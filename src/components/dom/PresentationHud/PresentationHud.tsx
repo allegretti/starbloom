@@ -61,8 +61,7 @@ export function PresentationHud({
       data-testid='presentation-hud'
       role='region'
       aria-label={t('presentation.regionAria')}
-      className='fixed left-1/2 top-[72px] z-[95] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-5 whitespace-nowrap rounded-full border border-indigo-400/35 bg-slate-900/90 px-4 py-2 font-compact text-slate-50 shadow-[0_10px_30px_rgba(0,0,0,0.6),0_0_20px_rgba(99,102,241,0.25)] backdrop-blur-[16px] select-none animate-slide-down'
-    >
+      className='fixed left-1/2 top-[72px] z-[95] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-5 whitespace-nowrap rounded-full border border-indigo-400/35 bg-slate-900/90 px-4 py-2 font-compact text-slate-50 shadow-[0_10px_30px_rgba(0,0,0,0.6),0_0_20px_rgba(99,102,241,0.25)] backdrop-blur-[16px] select-none animate-slide-down'>
       <div className='flex items-center gap-2'>
         <span
           aria-hidden='true'
@@ -77,8 +76,7 @@ export function PresentationHud({
           strokeWidth='2'
           strokeLinecap='round'
           strokeLinejoin='round'
-          aria-hidden='true'
-        >
+          aria-hidden='true'>
           <path d='M23 7l-7 5 7 5V7z' />
           <rect x='1' y='5' width='15' height='14' rx='2' ry='2' />
         </svg>
@@ -97,8 +95,7 @@ export function PresentationHud({
       {total > 1 && (
         <div
           aria-label={t('presentation.stepIndicator')}
-          className='flex items-center gap-[0.35rem] max-[600px]:hidden'
-        >
+          className='flex items-center gap-[0.35rem] max-[600px]:hidden'>
           {Array.from({ length: total }).map((_, i) => (
             <button
               key={`dot-${i}`}
@@ -121,8 +118,7 @@ export function PresentationHud({
           onClick={onPrev}
           title={t('presentation.prevTitle')}
           aria-label={t('presentation.prev')}
-          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.08] p-0 text-slate-100 transition-all duration-150 hover:scale-105 hover:bg-indigo-400/[0.35] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'
-        >
+          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.08] p-0 text-slate-100 transition-all duration-150 hover:scale-105 hover:bg-indigo-400/[0.35] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'>
           <svg
             width='12'
             height='12'
@@ -132,8 +128,7 @@ export function PresentationHud({
             strokeWidth='2.5'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <polyline points='15 18 9 12 15 6' />
           </svg>
         </button>
@@ -144,8 +139,7 @@ export function PresentationHud({
           title={isPaused ? t('presentation.resumeTitle') : t('presentation.pauseTitle')}
           aria-label={isPaused ? t('presentation.resume') : t('presentation.pause')}
           data-testid='presentation-pause-button'
-          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-indigo-400/40 bg-indigo-400/20 p-0 text-slate-100 transition-all duration-150 hover:scale-105 hover:bg-indigo-400/[0.35] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'
-        >
+          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-indigo-400/40 bg-indigo-400/20 p-0 text-slate-100 transition-all duration-150 hover:scale-105 hover:bg-indigo-400/[0.35] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'>
           {isPaused ? (
             <svg width='11' height='11' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
               <polygon points='5 3 19 12 5 21 5 3' />
@@ -163,8 +157,7 @@ export function PresentationHud({
           onClick={onNext}
           title={t('presentation.nextTitle')}
           aria-label={t('presentation.next')}
-          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.08] p-0 text-slate-100 transition-all duration-150 hover:scale-105 hover:bg-indigo-400/[0.35] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'
-        >
+          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.08] p-0 text-slate-100 transition-all duration-150 hover:scale-105 hover:bg-indigo-400/[0.35] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'>
           <svg
             width='12'
             height='12'
@@ -174,8 +167,7 @@ export function PresentationHud({
             strokeWidth='2.5'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <polyline points='9 18 15 12 9 6' />
           </svg>
         </button>
@@ -186,8 +178,7 @@ export function PresentationHud({
           title={t('presentation.exitTitle')}
           aria-label={t('presentation.exit')}
           data-testid='presentation-close-button'
-          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-red-500/35 bg-red-500/[0.16] p-0 text-red-300 transition-all duration-150 hover:scale-105 hover:bg-red-500/30 hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'
-        >
+          className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full border border-red-500/35 bg-red-500/[0.16] p-0 text-red-300 transition-all duration-150 hover:scale-105 hover:bg-red-500/30 hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-1 focus-visible:outline-indigo-400 focus-visible:outline-offset-1'>
           <svg
             width='11'
             height='11'
@@ -197,8 +188,7 @@ export function PresentationHud({
             strokeWidth='2.5'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <line x1='18' y1='6' x2='6' y2='18' />
             <line x1='6' y1='6' x2='18' y2='18' />
           </svg>

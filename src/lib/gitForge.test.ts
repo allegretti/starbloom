@@ -125,4 +125,3 @@ describe('extractForgeUsername', () => {
     expect(extractForgeUsername('not-a-url')).toBeNull();
   });
 });
-

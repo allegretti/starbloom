@@ -1,9 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import {
-  recordNavigation,
-  getPreviousPath,
-  resetNavigationHistory,
-} from './navigationHistory';
+import { recordNavigation, getPreviousPath, resetNavigationHistory } from './navigationHistory';
 
 describe('navigationHistory', () => {
   beforeEach(() => {
@@ -54,4 +50,3 @@ describe('navigationHistory', () => {
     expect(getPreviousPath('/settings')).toBe('/timeline');
   });
 });
-

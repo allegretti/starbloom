@@ -255,8 +255,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       data-testid='status-bar'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-3 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'
-    >
+      className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-3 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
       <div className='flex flex-shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
         <button
           type='button'
@@ -272,8 +271,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             settings.viewMode !== '3d'
               ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.25)]'
               : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-white',
-          )}
-        >
+          )}>
           <svg
             width='13'
             height='13'
@@ -283,8 +281,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             strokeWidth='2'
             strokeLinecap='round'
             strokeLinejoin='round'
-            aria-hidden='true'
-          >
+            aria-hidden='true'>
             <path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' />
             {settings.viewMode !== '2d' && <polyline points='3.27 6.96 12 12.01 20.73 6.96' />}
             {settings.viewMode !== '2d' && <line x1='12' y1='22.08' x2='12' y2='12' />}
@@ -315,8 +312,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           <div className='flex items-center gap-2'>
             <div
               aria-label={t('timeline.commitHistory')}
-              className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'
-            >
+              className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
               <button
                 type='button'
                 onClick={() => emit('grove:timelinehistorytoggle')}
@@ -328,8 +324,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   isTimelineHistoryOpen
                     ? 'border-purple-400/50 bg-purple-500/20 text-purple-200 shadow-[0_0_10px_rgba(192,132,252,0.45)]'
                     : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-purple-400/40 hover:bg-purple-500/15 hover:text-white',
-                )}
-              >
+                )}>
                 <svg
                   width='13'
                   height='13'
@@ -339,8 +334,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   strokeWidth='2'
                   strokeLinecap='round'
                   strokeLinejoin='round'
-                  aria-hidden='true'
-                >
+                  aria-hidden='true'>
                   <circle cx='12' cy='12' r='10' />
                   <polyline points='12 6 12 12 16 14' />
                 </svg>
@@ -359,8 +353,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   settings.showTimelineAvatar
                     ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.35)]'
                     : 'border-white/[0.08] bg-white/[0.04] text-slate-400 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-slate-200',
-                )}
-              >
+                )}>
                 <svg
                   width='13'
                   height='13'
@@ -370,8 +363,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                   strokeWidth='2'
                   strokeLinecap='round'
                   strokeLinejoin='round'
-                  aria-hidden='true'
-                >
+                  aria-hidden='true'>
                   <path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' />
                   <circle cx='12' cy='7' r='4' />
                 </svg>
@@ -396,8 +388,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         {isSettings && (
           <div
             aria-label={t('status.settingsInfoAria')}
-            className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'
-          >
+            className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
             <span className='px-2 py-0.5 text-xs text-white/60'>{t('status.settingsInfo')}</span>
           </div>
         )}
@@ -416,8 +407,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       {toastMessage && (
         <div
           role='status'
-          className='pointer-events-none fixed bottom-14 left-1/2 z-[100] -translate-x-1/2 rounded-lg border border-sky-400/30 bg-slate-900/90 px-3.5 py-1.5 text-center font-mono text-xs text-sky-200 shadow-xl backdrop-blur-md'
-        >
+          className='pointer-events-none fixed bottom-14 left-1/2 z-[100] -translate-x-1/2 rounded-lg border border-sky-400/30 bg-slate-900/90 px-3.5 py-1.5 text-center font-mono text-xs text-sky-200 shadow-xl backdrop-blur-md'>
           {toastMessage}
         </div>
       )}

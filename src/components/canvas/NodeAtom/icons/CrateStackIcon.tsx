@@ -52,8 +52,7 @@ export function CrateStackIcon({ position = [0, 0, 0], scale = 1, onClick }: Ico
       scale={scale}
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
-      onClick={handleClick}
-    >
+      onClick={handleClick}>
       {crates.map((crate, i) => (
         <group key={i} position={[0, crate.y, 0]} rotation={[0, crate.rotY, 0]}>
           <mesh geometry={crateGeo} material={i % 2 === 0 ? woodMat : woodDarkMat} />

@@ -66,8 +66,7 @@ export function LanguageSelector() {
           'hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:shadow-[0_0_12px_rgba(255,255,255,0.08)]',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2',
           isOpen && 'border-white/25 bg-white/10 shadow-[0_0_14px_rgba(255,255,255,0.1)]',
-        )}
-      >
+        )}>
         <span role='img' aria-label={currentLabel} className='select-none text-[17px]'>
           {currentFlag}
         </span>
@@ -75,8 +74,7 @@ export function LanguageSelector() {
           className={cn(
             'inline-flex items-center text-white/40 transition-all duration-200 group-hover:text-white/85',
             isOpen ? 'rotate-180' : 'rotate-0',
-          )}
-        >
+          )}>
           <ChevronDownIcon size={11} />
         </span>
       </button>
@@ -86,8 +84,7 @@ export function LanguageSelector() {
           role='menu'
           aria-label={t('header.language')}
           data-testid='language-dropdown'
-          className='absolute right-0 top-[calc(100%+8px)] z-[130] flex w-48 animate-fade-in flex-col gap-1 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-2 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(56,189,248,0.08)] backdrop-blur-[20px]'
-        >
+          className='absolute right-0 top-[calc(100%+8px)] z-[130] flex w-48 animate-fade-in flex-col gap-1 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-2 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(56,189,248,0.08)] backdrop-blur-[20px]'>
           <div className='border-b border-white/[0.08] px-2.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-white/45'>
             {t('header.language')}
           </div>
@@ -115,8 +112,7 @@ export function LanguageSelector() {
                     isCurrent
                       ? 'border border-grove-accent/30 bg-grove-accent/15 text-white shadow-[0_0_10px_rgba(56,189,248,0.15)]'
                       : 'border border-transparent bg-transparent text-slate-300 hover:border-white/10 hover:bg-white/[0.06] hover:text-white',
-                  )}
-                >
+                  )}>
                   <div className='flex items-center gap-2.5'>
                     <span role='img' aria-hidden='true' className='select-none text-[16px]'>
                       {flag}
@@ -135,8 +131,7 @@ export function LanguageSelector() {
                       strokeLinecap='round'
                       strokeLinejoin='round'
                       aria-hidden='true'
-                      className='text-grove-accent'
-                    >
+                      className='text-grove-accent'>
                       <polyline points='20 6 9 17 4 12' />
                     </svg>
                   )}

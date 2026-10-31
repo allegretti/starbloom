@@ -278,8 +278,7 @@ export default function VideoPage() {
         className={cn(
           'fixed left-5 top-[70px] bottom-5 z-40 flex flex-col gap-4 overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/85 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-[24px] pointer-events-auto transition-all duration-300 select-none custom-scrollbar',
           isPanelCollapsed ? 'w-[64px] p-3' : 'w-[390px] max-w-[calc(100vw-2.5rem)]',
-        )}
-      >
+        )}>
         {/* Header */}
         <div className='flex items-center justify-between border-b border-white/[0.08] pb-3'>
           <div className={cn('flex items-center gap-2.5 overflow-hidden', isPanelCollapsed && 'hidden')}>
@@ -295,8 +294,7 @@ export default function VideoPage() {
             type='button'
             onClick={() => setIsPanelCollapsed((prev) => !prev)}
             title={isPanelCollapsed ? 'Expand Panel' : 'Collapse Panel'}
-            className='flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition'
-          >
+            className='flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition'>
             {isPanelCollapsed ? '→' : '←'}
           </button>
         </div>
@@ -356,8 +354,7 @@ export default function VideoPage() {
                   <button
                     type='button'
                     onClick={() => setCustomLogo('')}
-                    className='text-[11px] text-pink-400 hover:text-pink-300 transition cursor-pointer'
-                  >
+                    className='text-[11px] text-pink-400 hover:text-pink-300 transition cursor-pointer'>
                     {t('video.clearLogo')}
                   </button>
                 )}
@@ -375,8 +372,7 @@ export default function VideoPage() {
                   type='button'
                   onClick={() => fileInputRef.current?.click()}
                   className='flex-shrink-0 cursor-pointer rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-white/15 transition'
-                  title={t('video.uploadLogo')}
-                >
+                  title={t('video.uploadLogo')}>
                   📁 {t('video.uploadLogo')}
                 </button>
                 <input
@@ -391,7 +387,11 @@ export default function VideoPage() {
               {customLogo && (
                 <div className='flex items-center gap-2 rounded-lg bg-white/5 p-2'>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={customLogo} alt='Logo preview' className='h-7 w-7 rounded object-contain bg-white/10 p-0.5' />
+                  <img
+                    src={customLogo}
+                    alt='Logo preview'
+                    className='h-7 w-7 rounded object-contain bg-white/10 p-0.5'
+                  />
                   <span className='truncate font-mono text-[10.5px] text-slate-300'>{customLogo.slice(0, 35)}...</span>
                 </div>
               )}
@@ -461,8 +461,7 @@ export default function VideoPage() {
                       ? 'border-pink-500/60 bg-pink-500/15 text-white font-medium shadow-[0_0_12px_rgba(236,72,153,0.2)]'
                       : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10',
                     !capabilities.hasFfmpeg && 'opacity-40 cursor-not-allowed',
-                  )}
-                >
+                  )}>
                   <span className='text-[12px] font-semibold'>MP4 (H.264)</span>
                   <span className='text-[10px] text-slate-400'>Keynote • PPT • LinkedIn</span>
                 </button>
@@ -474,8 +473,7 @@ export default function VideoPage() {
                     format === 'webm'
                       ? 'border-pink-500/60 bg-pink-500/15 text-white font-medium shadow-[0_0_12px_rgba(236,72,153,0.2)]'
                       : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10',
-                  )}
-                >
+                  )}>
                   <span className='text-[12px] font-semibold'>WebM</span>
                   <span className='text-[10px] text-slate-400'>Web &amp; Browsers</span>
                 </button>
@@ -489,8 +487,7 @@ export default function VideoPage() {
                     <button
                       type='button'
                       onClick={handleCopyFfmpegHint}
-                      className='cursor-pointer text-slate-400 hover:text-white transition'
-                    >
+                      className='cursor-pointer text-slate-400 hover:text-white transition'>
                       {hasCopiedHint ? '✓ Copied' : 'Copy'}
                     </button>
                   </div>
@@ -507,8 +504,7 @@ export default function VideoPage() {
                     className={cn(
                       'rounded px-2 py-0.5 text-xs font-semibold transition',
                       fps === 60 ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white',
-                    )}
-                  >
+                    )}>
                     60 FPS
                   </button>
                   <button
@@ -517,8 +513,7 @@ export default function VideoPage() {
                     className={cn(
                       'rounded px-2 py-0.5 text-xs font-semibold transition',
                       fps === 30 ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white',
-                    )}
-                  >
+                    )}>
                     30 FPS
                   </button>
                 </div>
@@ -533,8 +528,7 @@ export default function VideoPage() {
                     className={cn(
                       'rounded px-2 py-0.5 text-xs font-semibold transition',
                       resolution === '1080p' ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white',
-                    )}
-                  >
+                    )}>
                     1080p
                   </button>
                   <button
@@ -543,8 +537,7 @@ export default function VideoPage() {
                     className={cn(
                       'rounded px-2 py-0.5 text-xs font-semibold transition',
                       resolution === '4k' ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white',
-                    )}
-                  >
+                    )}>
                     4K
                   </button>
                 </div>
@@ -565,8 +558,7 @@ export default function VideoPage() {
                     className={cn(
                       'rounded px-2 py-0.5 text-xs font-semibold transition',
                       speed === s ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white',
-                    )}
-                  >
+                    )}>
                     {s}×
                   </button>
                 ))}
@@ -580,8 +572,7 @@ export default function VideoPage() {
                   type='button'
                   onClick={handleStartRender}
                   disabled={timelineLoading || filteredCommits.length === 0}
-                  className='flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(236,72,153,0.35)] transition-all hover:scale-[1.02] hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed'
-                >
+                  className='flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(236,72,153,0.35)] transition-all hover:scale-[1.02] hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed'>
                   <VideoIcon size={16} />
                   <span>{t('video.startRender')}</span>
                 </button>
@@ -589,8 +580,7 @@ export default function VideoPage() {
                 <button
                   type='button'
                   onClick={handleStopRender}
-                  className='flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-500 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(239,68,68,0.4)] transition-all hover:scale-[1.02] hover:bg-red-600 active:scale-[0.98]'
-                >
+                  className='flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-500 py-3 text-sm font-semibold text-white shadow-[0_4px_20px_rgba(239,68,68,0.4)] transition-all hover:scale-[1.02] hover:bg-red-600 active:scale-[0.98]'>
                   <span>⏹</span>
                   <span>{t('video.stopRender')}</span>
                 </button>
@@ -627,8 +617,7 @@ export default function VideoPage() {
           className={cn(
             'fixed top-20 right-8 z-30 max-w-sm rounded-2xl border border-white/15 bg-slate-900/80 p-5 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-[20px] transition-all duration-500 pointer-events-none select-none',
             isIntroActive ? 'scale-105 opacity-100' : 'opacity-85 hover:opacity-100',
-          )}
-        >
+          )}>
           <div className='flex items-center gap-3'>
             {customLogo ? (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -665,8 +654,7 @@ export default function VideoPage() {
       {showAuthors && authors.length > 0 && (
         <div
           data-testid='video-authors-overlay'
-          className='fixed bottom-6 right-8 z-30 flex flex-col gap-1.5 rounded-xl border border-white/10 bg-slate-950/70 p-3 shadow-lg backdrop-blur-md pointer-events-none select-none max-w-xs'
-        >
+          className='fixed bottom-6 right-8 z-30 flex flex-col gap-1.5 rounded-xl border border-white/10 bg-slate-950/70 p-3 shadow-lg backdrop-blur-md pointer-events-none select-none max-w-xs'>
           <span className='font-mono text-[10.5px] font-semibold uppercase tracking-wider text-slate-400'>
             Top Contributors
           </span>
@@ -685,8 +673,7 @@ export default function VideoPage() {
       {showDate && activeCommit && (
         <div
           data-testid='video-date-overlay'
-          className='fixed top-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 font-mono text-xs text-white shadow-xl backdrop-blur-md pointer-events-none select-none'
-        >
+          className='fixed top-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-white/15 bg-black/60 px-4 py-1.5 font-mono text-xs text-white shadow-xl backdrop-blur-md pointer-events-none select-none'>
           <span className='h-2 w-2 rounded-full bg-emerald-400 animate-pulse' />
           <span>{activeCommit.date ? activeCommit.date.slice(0, 10) : ''}</span>
           <span className='text-slate-400'>•</span>

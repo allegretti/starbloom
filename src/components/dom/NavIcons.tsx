@@ -30,8 +30,7 @@ export function ProjectIcon({ size = 16, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <circle cx='12' cy='12' r='10' />
       <polygon points='16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76' fill='currentColor' fillOpacity='0.25' />
     </svg>
@@ -54,8 +53,7 @@ export function TimelineIcon({ size = 16, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <circle cx='12' cy='12' r='10' />
       <polyline points='12 6 12 12 16 14' />
     </svg>
@@ -74,8 +72,7 @@ export function VideoIcon({ size = 16, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <polygon points='23 7 16 12 23 17 23 7' />
       <rect x='1' y='5' width='15' height='14' rx='2' ry='2' />
     </svg>
@@ -94,8 +91,7 @@ export function DiagnosticsIcon({ size = 16, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
       <path d='m9 12 2 2 4-4' />
     </svg>
@@ -114,8 +110,7 @@ export function SettingsIcon({ size = 16, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <circle cx='12' cy='12' r='3' />
       <path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z' />
     </svg>
@@ -134,8 +129,7 @@ export function ExternalLinkIcon({ size = 14, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' />
       <polyline points='15 3 21 3 21 9' />
       <line x1='10' y1='14' x2='21' y2='3' />
@@ -155,8 +149,7 @@ export function RepoBookIcon({ size = 14, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <path d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z' />
       <path d='M6 6h10' />
       <path d='M6 10h10' />
@@ -176,8 +169,7 @@ export function UserIcon({ size = 14, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' />
       <circle cx='12' cy='7' r='4' />
     </svg>
@@ -196,8 +188,7 @@ export function ChevronDownIcon({ size = 12, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <polyline points='6 9 12 15 18 9' />
     </svg>
   );
@@ -215,8 +206,7 @@ export function GitBranchIcon({ size = 13, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <line x1='6' y1='3' x2='6' y2='15' />
       <circle cx='18' cy='6' r='3' />
       <circle cx='6' cy='18' r='3' />
@@ -237,8 +227,7 @@ export function GitCompareIcon({ size = 13, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <circle cx='18' cy='18' r='3' />
       <circle cx='6' cy='6' r='3' />
       <path d='M13 6h3a2 2 0 0 1 2 2v7' />
@@ -259,8 +248,7 @@ export function RefreshCwIcon({ size = 11, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <polyline points='23 4 23 10 17 10' />
       <polyline points='1 20 1 14 7 14' />
       <path d='M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15' />
@@ -280,8 +268,7 @@ export function FolderIcon({ size = 16, className }: IconProps) {
       strokeLinecap='round'
       strokeLinejoin='round'
       aria-hidden='true'
-      className={className}
-    >
+      className={className}>
       <path d='M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z' />
     </svg>
   );

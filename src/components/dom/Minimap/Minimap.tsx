@@ -492,16 +492,14 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
     return (
       <aside
         data-testid='minimap-container'
-        className='fixed bottom-[48px] right-4 z-[85] select-none font-sans animate-fade-in'
-      >
+        className='fixed bottom-[48px] right-4 z-[85] select-none font-sans animate-fade-in'>
         <button
           type='button'
           onClick={() => setIsCollapsed(false)}
           title={t('minimap.expandTitle')}
           aria-label={t('minimap.expand')}
           data-testid='minimap-pill'
-          className='inline-flex cursor-pointer items-center gap-1.5 rounded-[20px] border border-sky-400/35 bg-[rgba(10,14,24,0.9)] px-2.5 py-[5px] text-[0.68rem] font-semibold tracking-wider text-slate-200 shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[12px] transition-all duration-200 hover:-translate-y-px hover:border-sky-400 hover:bg-slate-900/95 hover:shadow-[0_8px_24px_rgba(56,189,248,0.3)] active:scale-[0.96]'
-        >
+          className='inline-flex cursor-pointer items-center gap-1.5 rounded-[20px] border border-sky-400/35 bg-[rgba(10,14,24,0.9)] px-2.5 py-[5px] text-[0.68rem] font-semibold tracking-wider text-slate-200 shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[12px] transition-all duration-200 hover:-translate-y-px hover:border-sky-400 hover:bg-slate-900/95 hover:shadow-[0_8px_24px_rgba(56,189,248,0.3)] active:scale-[0.96]'>
           <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse' />
           <span>{t('minimap.radar')}</span>
           <span className='rounded border border-sky-400/20 bg-sky-400/[0.12] px-[5px] py-px text-[0.62rem] font-semibold text-sky-300'>
@@ -518,12 +516,10 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
   return (
     <aside
       data-testid='minimap-container'
-      className='fixed bottom-[48px] right-4 z-[85] select-none font-sans animate-fade-in'
-    >
+      className='fixed bottom-[48px] right-4 z-[85] select-none font-sans animate-fade-in'>
       <div
         data-testid='minimap-card'
-        className='flex w-[260px] flex-col overflow-hidden rounded-xl border border-sky-400/25 bg-[rgba(10,14,24,0.88)] shadow-[0_12px_36px_rgba(0,0,0,0.65),0_0_1px_rgba(56,189,248,0.4)] backdrop-blur-[16px] transition-all duration-200 hover:border-sky-400/45 hover:shadow-[0_16px_40px_rgba(0,0,0,0.75),0_0_12px_rgba(56,189,248,0.25)]'
-      >
+        className='flex w-[260px] flex-col overflow-hidden rounded-xl border border-sky-400/25 bg-[rgba(10,14,24,0.88)] shadow-[0_12px_36px_rgba(0,0,0,0.65),0_0_1px_rgba(56,189,248,0.4)] backdrop-blur-[16px] transition-all duration-200 hover:border-sky-400/45 hover:shadow-[0_16px_40px_rgba(0,0,0,0.75),0_0_12px_rgba(56,189,248,0.25)]'>
         <div className='flex items-center justify-between border-b border-sky-400/15 bg-slate-900/65 px-2.5 py-2'>
           <div className='flex items-center gap-1.5'>
             <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse' />
@@ -541,8 +537,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
               onClick={() => setZoom((z) => Math.min(3.0, z * 1.25))}
               title={t('minimap.zoomInTitle')}
               aria-label={t('minimap.zoomIn')}
-              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
-            >
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'>
               +
             </button>
             <button
@@ -550,8 +545,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
               onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}
               title={t('minimap.zoomOutTitle')}
               aria-label={t('minimap.zoomOut')}
-              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
-            >
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'>
               -
             </button>
             <button
@@ -559,8 +553,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
               onClick={() => setZoom(1.0)}
               title={t('minimap.recenterTitle')}
               aria-label={t('minimap.recenter')}
-              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
-            >
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'>
               ⊙
             </button>
             <button
@@ -569,8 +562,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
               title={t('minimap.minimizeTitle')}
               aria-label={t('minimap.minimize')}
               data-testid='minimap-minimize-button'
-              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
-            >
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'>
               _
             </button>
             <button
@@ -579,8 +571,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
               title={t('minimap.closeTitle')}
               aria-label={t('minimap.close')}
               data-testid='minimap-close-button'
-              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'
-            >
+              className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border-none bg-transparent text-slate-400 transition-all duration-150 hover:bg-white/10 hover:text-slate-100 active:scale-[0.92]'>
               ✕
             </button>
           </div>
@@ -602,8 +593,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
             <div
               style={{ top: `${tooltipPos.y}px`, left: `${tooltipPos.x}px` }}
               data-testid='minimap-tooltip'
-              className='pointer-events-none absolute z-10 flex -translate-x-1/2 -translate-y-[130%] items-center gap-1 whitespace-nowrap rounded border border-sky-400/40 bg-slate-900/95 px-1.5 py-[3px] text-[0.62rem] font-semibold text-slate-50 shadow-[0_4px_12px_rgba(0,0,0,0.5)] backdrop-blur-[8px]'
-            >
+              className='pointer-events-none absolute z-10 flex -translate-x-1/2 -translate-y-[130%] items-center gap-1 whitespace-nowrap rounded border border-sky-400/40 bg-slate-900/95 px-1.5 py-[3px] text-[0.62rem] font-semibold text-slate-50 shadow-[0_4px_12px_rgba(0,0,0,0.5)] backdrop-blur-[8px]'>
               <span>{hoveredNode.label}</span>
               <span style={{ color: getNodeColor(hoveredNode.kind), fontSize: '0.55rem' }}>({hoveredNode.kind})</span>
             </div>

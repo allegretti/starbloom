@@ -90,7 +90,14 @@ export function drawIntroTitleCard(
     const logoX = x + 32 * scale;
     const logoY = textCenterY - logoSize / 2;
 
-    drawRoundedRect(ctx, logoX - 6 * scale, logoY - 6 * scale, logoSize + 12 * scale, logoSize + 12 * scale, 12 * scale);
+    drawRoundedRect(
+      ctx,
+      logoX - 6 * scale,
+      logoY - 6 * scale,
+      logoSize + 12 * scale,
+      logoSize + 12 * scale,
+      12 * scale,
+    );
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.fill();
 
@@ -295,4 +302,3 @@ export function compositeVideoFrame(
     }
   }
 }
-
