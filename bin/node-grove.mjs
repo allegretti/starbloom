@@ -19,7 +19,25 @@ program
   .option('-p, --port <port>', 'port to listen on (default: first free from 3042)')
   .option('--no-open', 'do not open the browser automatically')
   .option('--json', 'print the scan result as JSON and exit (no server)')
+  .option('--check-ffmpeg', 'check FFmpeg installation status for video export')
   .action(async (dir, opts) => {
+    if (opts.checkFfmpeg) {
+      const { getFfmpegPath } = await import('../server/ffmpegWrapper.mjs');
+      const ffmpegPath = await getFfmpegPath();
+      if (ffmpegPath) {
+        console.log(`\x1b[32m✓\x1b[0m FFmpeg is available: ${ffmpegPath}`);
+        console.log('  Video Studio has full MP4 (H.264) and WebM export capabilities enabled.');
+      } else {
+        console.log('\x1b[33m!\x1b[0m FFmpeg was not detected on your system.');
+        console.log('  Video Studio will record WebM videos directly in-browser.');
+        console.log('  To enable high-compatibility MP4 export (for PowerPoint, Keynote & LinkedIn):');
+        console.log('    • macOS:   brew install ffmpeg');
+        console.log('    • Debian:  sudo apt-get install ffmpeg');
+        console.log('    • Windows: winget install Gyan.FFmpeg');
+      }
+      return;
+    }
+
     const projectPath = resolve(process.cwd(), dir);
 
     if (!existsSync(join(projectPath, 'package.json'))) {
@@ -39,6 +57,15 @@ program
       console.log(`node-grove serving ${grove.projectPath}`);
       console.log(`  → ${grove.url}`);
       console.log('  press Ctrl+C to stop');
+
+      const { getFfmpegPath } = await import('../server/ffmpegWrapper.mjs');
+      getFfmpegPath()
+        .then((ffmpegPath) => {
+          if (!ffmpegPath) {
+            console.log('  ℹ  Tip: run "brew install ffmpeg" for native MP4 export in Video Studio');
+          }
+        })
+        .catch(() => undefined);
 
       if (opts.open) {
         open(grove.url);

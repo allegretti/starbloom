@@ -107,7 +107,7 @@ try {
   execFileSync('git', ['clone', '-q', bare, worker]);
 
   await check('a clone lists main and origin/main, with no bare origin entry', async () => {
-    assert.deepEqual(await listBranches(worker), { local: ['main'], remote: ['origin/main'] });
+    assert.deepEqual(await listBranches(worker), { isGit: true, local: ['main'], remote: ['origin/main'] });
   });
 
   await check('ahead/behind is zero before fetching', async () => {
@@ -148,7 +148,7 @@ try {
     const status = await readStatus(lonely);
     assert.equal(status.remote, null);
     assert.equal(status.available, false);
-    assert.deepEqual(await listBranches(lonely), { local: ['main'], remote: [] });
+    assert.deepEqual(await listBranches(lonely), { isGit: true, local: ['main'], remote: [] });
   });
 
   await check('fetching a repo without a remote fails as NO_REMOTE', async () => {

@@ -62,6 +62,7 @@ describe('GlobalNav navigation', () => {
 
     expect(screen.getByText('Project')).toBeDefined();
     expect(screen.getByText('Timeline')).toBeDefined();
+    expect(screen.getByText('Video')).toBeDefined();
     expect(screen.getByText('Diagnostics')).toBeDefined();
     expect(screen.getByText('Settings')).toBeDefined();
 
@@ -79,6 +80,18 @@ describe('GlobalNav navigation', () => {
 
     const timelineLink = screen.getByText('Timeline').closest('a');
     expect(timelineLink?.getAttribute('aria-current')).toBe('page');
+
+    const projectLink = screen.getByText('Project').closest('a');
+    expect(projectLink?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('marks Video as active on /video route', () => {
+    mockUseRouter.mockReturnValue({ pathname: '/video' });
+
+    render(<GlobalNav />);
+
+    const videoLink = screen.getByText('Video').closest('a');
+    expect(videoLink?.getAttribute('aria-current')).toBe('page');
 
     const projectLink = screen.getByText('Project').closest('a');
     expect(projectLink?.getAttribute('aria-current')).toBeNull();
@@ -105,7 +118,7 @@ describe('GlobalNav navigation', () => {
     expect(settingsLink?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('disables Timeline link when project is not a git repository', () => {
+  it('disables Timeline and Video links when project is not a git repository', () => {
     mockUseRouter.mockReturnValue({ pathname: '/' });
     render(<GlobalNav />);
 
@@ -114,5 +127,9 @@ describe('GlobalNav navigation', () => {
     const disabledTimeline = screen.getByTitle('Timeline requires a Git repository');
     expect(disabledTimeline).toBeDefined();
     expect(disabledTimeline.getAttribute('aria-disabled')).toBe('true');
+
+    const disabledVideo = screen.getByTitle('Video export requires a Git repository');
+    expect(disabledVideo).toBeDefined();
+    expect(disabledVideo.getAttribute('aria-disabled')).toBe('true');
   });
 });

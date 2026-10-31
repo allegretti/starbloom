@@ -78,6 +78,7 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
   afterAll(async () => {
     grove.fsWatch?.close();
     grove.wss.close();
+    grove.server.closeAllConnections?.();
     await new Promise<void>((resolve) => grove.server.close(() => resolve()));
     // The file watcher debounces rescans by 300 ms; let a pending one finish
     // before deleting the fixture so it does not read half-removed files.
@@ -282,6 +283,7 @@ describe('Grove routes on a non-git project directory', () => {
   afterAll(async () => {
     started.fsWatch?.close();
     started.wss.close();
+    started.server.closeAllConnections?.();
     await new Promise<void>((resolve) => started.server.close(() => resolve()));
     rmSync(nonGitFixture.root, { recursive: true, force: true });
   });

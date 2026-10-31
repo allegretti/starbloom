@@ -11,11 +11,13 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 ## 🚀 Trilha de Lançamento do MVP (v0.5.0)
 
 ### [x] `v0.2.26` — Sincronização & Architecture Mesh
+
 - [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`docs/HANDOFF.md`, etc.).
 - [x] **FEAT-8 Architecture Mesh**: Análise estática de imports em 3D, conexões arquiteturais reais via arcos aditivos, painel no `InspectorSidebar` (Imports & Dependentes), botão Mesh na `StatusBar` (<kbd>A</kbd>) e configurações.
 - [x] **Auditoria de Segurança Local**: `yarn verify:security` com zero segredos/tokens no histórico e CI.
 
 ### [x] `v0.2.28` — Refactor de UI/UX & Catálogo de Tecnologias/Ícones
+
 - [x] **1. Grande Refactor de Interface com o Usuário (UI/UX)**:
   - Todo o UI/UX de todas as telas foi revisado e polido para gerar mais valor, ergonomia e intuitividade para os usuários.
   - Hierarquia visual nítida, refinamento de micro-interações, consistência de tipografia e paleta em todas as views (`/`, `/timeline`, `/settings`).
@@ -29,6 +31,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Orientação correta das faces traseiras dos nós (rotação $180^\circ$ no eixo Y) e física suave de hover/seleção táctil em 3D.
 
 ### [x] `v0.2.29` — UI/UX Overhaul & Reorganização Estrutural (Versão Atual)
+
 - [x] **1. Rebranding de Navegação ("Explore" → "Project")**:
   - Renomeação universal de "Explore" para "Project" na navegação global, links e headers.
 - [x] **2. Header Superior Redesenhado**:
@@ -61,6 +64,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
     8. ⚡ Presets & Backup (`presets`)
 
 ### [x] Migração de Styling: `styled-components` → Tailwind v3 + shadcn/ui (Concluído)
+
 - [x] **Infraestrutura**: instalar Tailwind v3 + PostCSS, criar `tailwind.config.ts` e `postcss.config.js`, substituir `src/styles/index.css` pelas diretivas `@tailwind`.
 - [x] **Theming completo**: tokens CSS `--grove-*` para os 4 presets + `accentColor`, com `data-theme` no `<html>` controlado pelo `SettingsContext`.
 - [x] **Migração dos 18 arquivos** com `styled-components` (320 usos de `styled.*`), em baby steps validando `tsc + lint + test + build`.
@@ -68,6 +72,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [x] **Limpeza**: remover `styled-components` e `@types/styled-components`, atualizar `AGENTS.md` e demais docs.
 
 ### [x] `v0.4.0` — Ecossistema Git Universal & Multi-Forge (Concluído)
+
 - [x] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
   - Suporte completo a detecção de remotos, avatares de autores, links diretos para commit/branch/PR e autenticação segura para:
     1. GitHub
@@ -89,6 +94,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 ---
 
 ### [ ] `v0.3.0` — Bug Hunt & Testes E2E Determinísticos (Playwright)
+
 - [ ] Catalogação estruturada de edge cases e inconsistências de animação e interação 3D.
 - [ ] Desenvolvimento conjunto de cenários automatizados em Playwright capazes de reproduzir cada interação em 100% das execuções:
   - Seleção de nó e fechamento/abertura de drawer do inspetor.
@@ -98,21 +104,24 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [ ] Asserções determinísticas de regressão para Three.js / React 18 render loops.
 
 ### [ ] `v0.3.2` — Autores/Devs com Partículas & Feixes de Laser 3D (Gource Heritage)
+
 - [ ] Partículas 3D dos autores movendo-se no espaço tridimensional durante a reprodução da timeline.
 - [ ] Feixes de laser dinâmicos conectando o autor aos nós adicionados ou modificados em tempo real no canvas 3D.
 - [ ] Leaderboard flutuante de autores ativos no frame.
 
 ### [ ] `v0.3.4` — Opções Avançadas de Timeline & Visual Insights
+
 - [ ] Filtros avançados por autores, pastas, escopos e commits semânticos.
 - [ ] Marcadores de marcos históricos, branches e tags na régua temporal.
 - [ ] Agrupamento temporal inteligente e personalização da velocidade de scrub.
 - [ ] **Visual Insights de Dependências**:
   - Destaque visual pulsante para nós com vulnerabilidades de segurança (crítico/alto em vermelho/magenta).
-  - Visualização de pacotes desatualizados (*outdated dependencies* em amarelo/âmbar) para diagnóstico imediato do software.
+  - Visualização de pacotes desatualizados (_outdated dependencies_ em amarelo/âmbar) para diagnóstico imediato do software.
 
 ### [ ] `v0.3.6` — Suíte de Exportação de Vídeo ("Hero Feature") [Frente B]
+
 - [ ] **Title Cards Personalizáveis**:
-  - Opção no modal de exportação para definir Título do Projeto, Subtítulo e Período (ex: *"Node Grove — 2024–2026"*).
+  - Opção no modal de exportação para definir Título do Projeto, Subtítulo e Período (ex: _"Node Grove — 2024–2026"_).
 - [ ] **Logo Personalizado**:
   - Upload ou caminho de arquivo/URL do logotipo da empresa ou equipe (renderizado no canto superior do vídeo).
 - [ ] **Exportação 100% Limpa & Sem Marca d'Água**:
@@ -123,17 +132,20 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [ ] Opções de resolução (1080p, 4K), framerate (30fps, 60fps) e bitrate calibrados.
 
 ### [ ] `v0.3.8` — Performance Adaptativa (60 FPS Contínuos)
+
 - [ ] Sistema adaptativo de ajuste automático de performance:
   - Monitoramento contínuo de framerate e tempo de quadro.
   - Ativação ou desativação inteligente de recursos pesados (densidade de estrelas, subdivisões da Architecture Mesh, rotação contínua de orbitais) para assegurar fluidez e 60 FPS contínuos em qualquer máquina.
 
 ### [ ] `v0.4.5` — Assets de Lançamento & Demonstração [Frente C]
+
 - [ ] Gravação de showcase oficial em alta definição (vídeo de 15 a 30 segundos do projeto nascendo e evoluindo).
 - [ ] GIF animado de alta qualidade para o topo do `README.md`.
 - [ ] Social Preview Card 1200×630 (`public/og-image.png`) para links de compartilhamento (OpenGraph / Twitter Cards).
 - [ ] Teste de empacotamento com `yarn pack` e validação de execução do tarball em diretório limpo.
 
 ### 🏆 `v0.5.0` — Lançamento Oficial do MVP (MVP Launch)
+
 - [ ] Publicação do pacote `node-grove` no registro público do npm (`npm install -g node-grove` e `npx node-grove`).
 - [ ] Teste e validação de instalação global multiplataforma (macOS, Linux, Windows).
 - [ ] Divulgação pública (Show HN, GitHub Trending, comunidades open-source), documentação oficial e release notes.
@@ -143,7 +155,9 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 ## Histórico & Fases de Desenvolvimento Concluídas
 
 ### Fase 0 — Validation (done)
+
 Proved the visualization works on real projects (not just a mock).
+
 - [x] Decouple `Tree` from the static map: prop `data: Record<string, TechConfig>`
 - [x] `buildLinks()` takes the map as a parameter
 - [x] `useRouter` → `onNodeClick?: (id) => void` callback
@@ -151,9 +165,10 @@ Proved the visualization works on real projects (not just a mock).
 - [x] `scanProject(rootDir)` combines configs + root tree + `package.json`
 - [x] Inject project data at runtime (`/api/scan` + fetch)
 - [x] Test on 3 real projects; measure FPS / load / memory
-**Result**: scan < 20ms, payload ≤ 12KB, stable 60fps, ~257MB heap.
+      **Result**: scan < 20ms, payload ≤ 12KB, stable 60fps, ~257MB heap.
 
 ### Fase 1 — Minimal CLI (done)
+
 - [x] Remove `private: true`
 - [x] `bin` entry points
 - [x] `main` / `exports` for the programmatic API
@@ -165,6 +180,7 @@ Proved the visualization works on real projects (not just a mock).
 ### 🎯 MVP Launch Checklist (Bloqueadores para v1.0.0)
 
 #### Core Polish
+
 - [x] **Gource Attribution** no README.md + docs (inspiração declarada e referenciada)
 - [x] **Bugfix Camera Auto-Zoom** - auto-framing respeita interação do usuário + Settings preview
 - [x] **Feature Tree View** - documentação e polish da árvore expansível/colapsável
@@ -172,6 +188,7 @@ Proved the visualization works on real projects (not just a mock).
 - [x] **Camera Zoom Out Bug** - zoom out automático não reseta interações manuais + Settings preview isolado
 
 #### Gource-Inspired Features (Gap Analysis)
+
 - [x] **2D View Mode** - vista ortográfica estilo Gource (toggle 3D/2D)
 - [x] **Timeline Page** - slider temporal de commits + exportação de vídeo
 - [x] **Git User Visualization** - usuários do git alterando arquivos na árvore (color-coded por autor)
@@ -179,17 +196,20 @@ Proved the visualization works on real projects (not just a mock).
 - [x] **Bloom/Physics Parity** - calibração de parâmetros Gource (atrito, mola elástica, impulso explosivo de florescimento/sprout e preset 'Gource Heritage')
 
 #### Release Prep
+
 - [x] Security audit (`yarn verify:security` — zero segredos, tokens ou chaves no histórico)
 - [x] CODE_OF_CONDUCT.md + SECURITY.md (Contributor Covenant v2.0 + política de segurança e modelo de isolamento local)
 - [x] GitHub Actions CI passing
 
 ### 🚨 Prioridade Máxima — Bug Fixes & Working Tree Visual Diff
+
 - [x] **BF-1. Resiliência de Fetch & AbortController no Diff Scan**
 - [x] **BF-2. Suporte a "Working Tree" (Arquivos Locais Não Comitados / Staged)**
 - [x] **BF-3. Detecção e Efeito Visual de Nós Modificados (`modified` State)**
 - [x] **BF-4. Nascimento de Nós Filhos na Posição do Nó Pai (Sprouting / Bloom Physics)**
 
 ### 🌟 Prioridade Alta — Features de UI/UX, Navegação & Experiência Visual
+
 - [x] **FEAT-1. Toolbar Dedicada de Git & Perfil do GitHub**
 - [x] **FEAT-2. Menu de Navegação Global no Header com Motion Design**
 - [x] **FEAT-3. Aprimoramento Visual e Estético do Diff no Grafo 3D**
@@ -202,8 +222,17 @@ Proved the visualization works on real projects (not just a mock).
 - [x] **FEAT-10. Radar / Minimap 2D de Navegação Espacial**
 - [x] **FEAT-11. Settings Page & Configuration Suite**
 - [x] **FEAT-12. Timeline Page (Evolução Temporal do Repositório)**
+- [x] **FEAT-13. Video Studio Suite (`/video`) & Customização de Vídeo**:
+  - Aba primária dedicada de navegação (`/video`) no `AppHeader` com ícone de câmera e suporte resiliente para repositórios git.
+  - Painel Glassmorphic com controles de Title Card (título e subtítulo do projeto em banner cinemático de introdução).
+  - Suporte a logo personalizado da empresa/time com saída 100% limpa e livre de marcas d'água.
+  - Overlays dinâmicos configuráveis: ranking dos principais contribuidores (Top Contributors) e carimbo de data/hash do commit ativo em tempo real.
+  - Alternância de qualidade e framerate (1080p Full HD vs 4K Ultra HD; 60 FPS ultra-smooth vs 30 FPS padrão).
+  - Detecção amigável de FFmpeg com comando de um clique (`brew install ffmpeg`) e fallback inteligente para WebM nativo sem bloquear o usuário.
+  - Opção de linha de comando `node-grove --check-ffmpeg` e instrução contextual no terminal durante a inicialização do servidor.
 
 ### Fase 5 — Tree Topology, File Discovery & Rich Inspection
+
 - [x] **2.1. Root Orphan Files & Lockfile Parenting**
 - [x] **2.2. Folder Clusters & Context-Aware 3D Atoms**
 - [x] **2.3. Package Inspection Sidebar**
