@@ -148,7 +148,7 @@ yarn verify:git     # verify git integration plumbing
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
-- [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.3.0`)
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.5.0`)
 - [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
 - [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
 
@@ -158,7 +158,7 @@ Canonical agent rules and system constraints for AI coding assistants live in [A
 
 ## Open Source & Community
 
-Node Grove is being prepared for its public open-source release (`v0.3.0`). We welcome community involvement, icon contributions, and architectural discussions.
+Node Grove is being prepared for its public open-source release (`v0.5.0`). We welcome community involvement, icon contributions, and architectural discussions.
 
 - See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for our public release checklist and security standards.
 - See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for how to set up the local environment and submit pull requests.

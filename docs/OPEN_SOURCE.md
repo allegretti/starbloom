@@ -121,4 +121,4 @@ When open-sourcing, encourage contributions by establishing clear development tr
 | Update `LICENSE` copyright attribution                      |  ✅ Done   | Daniel Allegretti and contributors                    |
 | Add `.github/workflows/ci.yml` CI pipeline                  |  ✅ Done   | Automated lint, tsc, test, and build in CI            |
 | Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  |  ✅ Done   | Contributor Covenant v2.1 & vulnerability disclosure  |
-| Official v0.3.0 MVP Launch on npm                           | ⏳ Pending | Public registry release                               |
+| Official v0.5.0 MVP Launch on npm                           | ⏳ Pending | Public registry release                               |
