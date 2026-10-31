@@ -188,6 +188,20 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ---
 
+### [ ] `v0.2.80` — Suporte a Múltiplos Provedores Git & Forges (Multi-Forge Support)
+
+- [ ] Suporte a:
+  1. Bitbucket
+  2. GitLab
+  3. Azure Repos
+  4. Gitea
+  5. Codeberg
+  6. AWS CodeCommit
+  7. Google Cloud Source Repositories
+  8. Forgejo
+
+---
+
 ### 🏆 `v0.3.0` — Lançamento Oficial do MVP (MVP Launch)
 
 - [ ] Publicação do pacote `node-grove` no registro público do npm.
@@ -408,6 +422,7 @@ Proved the visualization works on real projects (not just a mock).
 - [ ] Fetch: opt-in `--prune` toggle and a "fetch all remotes" action
 - [ ] Ahead/behind when the branch has no upstream: compare with the remote's
       default branch (intentionally omitted — it was misleading when guessed)
+- [ ] Suporte a múltiplos provedores e forges Git: Bitbucket, GitLab, Azure Repos, Gitea, Codeberg, AWS CodeCommit, Google Cloud Source Repositories, Forgejo
 
 ### Fase 3 — Extras
 
