@@ -739,6 +739,12 @@ export const es: Messages = {
   'video.noGitTitle': 'Repositorio Git Requerido',
   'video.noGitDesc':
     'La generación de vídeo visualiza el historial de commits y el crecimiento del equipo a lo largo del tiempo. Abre Node Grove en un repositorio Git para usar el Estudio de Vídeo.',
+  'video.adaptiveMode': 'Modo 60 FPS Adaptativo',
+  'video.adaptiveModeDesc': 'Ajusta el cosmos y orbitales bajo carga para eliminar fotogramas caídos',
+  'video.tierHigh': 'Alta Fidelidad',
+  'video.tierBalanced': 'Modo Equilibrado',
+  'video.tierPerformance': 'Modo Rendimiento',
+  'video.realtimeFps': '{fps} FPS',
 
   // ---------------------------------------------------------------------------
   // Outdated Dependencies

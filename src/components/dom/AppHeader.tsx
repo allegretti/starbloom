@@ -226,7 +226,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'text-grove-accent',
             'min-[681px]:inline-block',
           )}>
-          v0.3.6
+          v0.3.8
         </span>
       </div>
 

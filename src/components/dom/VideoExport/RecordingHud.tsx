@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '@/i18n/I18nContext';
+import { useGroveEvent } from '@/lib/groveEvents';
+import type { AdaptivePerfMetrics, PerformanceTier } from '@/lib/adaptivePerformance';
 
 export interface RecordingHudProps {
   durationSec: number;
@@ -15,6 +17,14 @@ export function formatDuration(sec: number): string {
 
 export function RecordingHud({ durationSec, fps = 60, onStop }: RecordingHudProps) {
   const { t } = useTranslation();
+  const [metrics, setMetrics] = useState<AdaptivePerfMetrics | null>(null);
+
+  useGroveEvent<AdaptivePerfMetrics>('grove:adaptiveperf', (detail) => {
+    if (detail) setMetrics(detail);
+  });
+
+  const displayFps = metrics ? metrics.fps : fps;
+  const tier: PerformanceTier = metrics ? metrics.tier : 0;
 
   return (
     <div
@@ -28,9 +38,27 @@ export function RecordingHud({ durationSec, fps = 60, onStop }: RecordingHudProp
         className='text-[0.8rem] font-semibold tracking-wider tabular-nums text-red-300'>
         REC {formatDuration(durationSec)}
       </span>
-      <span className='rounded bg-white/[0.08] px-[5px] py-[1px] text-[0.68rem] font-medium text-slate-400'>
-        {fps} FPS
-      </span>
+
+      {/* Adaptive 60 FPS Indicator Badge */}
+      <div
+        data-testid='recording-fps-badge'
+        className='flex items-center gap-1.5 rounded-md bg-white/[0.08] px-2 py-0.5 text-[0.68rem] font-medium'>
+        <span
+          className={
+            tier === 0
+              ? 'text-emerald-400 font-bold'
+              : tier === 1
+                ? 'text-amber-300 font-bold'
+                : 'text-purple-400 font-bold animate-pulse'
+          }>
+          {displayFps} FPS
+        </span>
+        <span className='text-white/30'>•</span>
+        <span className={tier === 0 ? 'text-emerald-300' : tier === 1 ? 'text-amber-200' : 'text-purple-300'}>
+          {tier === 0 ? t('video.tierHigh') : tier === 1 ? t('video.tierBalanced') : t('video.tierPerformance')}
+        </span>
+      </div>
+
       <button
         type='button'
         onClick={onStop}

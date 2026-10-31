@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSettings } from '@/context/SettingsContext';
+import { getAdaptiveTier } from '@/lib/adaptivePerformance';
 
 interface OrbitalsProps {
   material: THREE.Material;
@@ -18,7 +19,17 @@ export default function Orbitals({ material, primaryColor, hovered = false, diff
 
   useFrame((_, delta) => {
     if (settings.rotateOrbitals === false) return;
+    const tier = getAdaptiveTier();
+    // In Performance Rescue (Tier 2): freeze all orbital rotations to conserve 60 FPS video stream
+    if (tier === 2) return;
+
     const isSpeedUp = diffState === 'modified' || hovered;
+    // In Balanced (Tier 1): only rotate ring 1 at gentle speed for idle unhovered nodes
+    if (tier === 1 && !isSpeedUp) {
+      if (ring1Ref.current) ring1Ref.current.rotation.z += delta * 0.2;
+      return;
+    }
+
     const speed = isSpeedUp ? 1.0 : 0.3;
     if (ring1Ref.current) ring1Ref.current.rotation.z += delta * speed;
     if (ring2Ref.current) ring2Ref.current.rotation.z += delta * speed;

@@ -233,6 +233,44 @@ describe('VideoPage Studio (/video)', () => {
       expect.objectContaining({
         fps: 60,
         format: 'mp4',
+        adaptivePerformance: true,
+      }),
+    );
+
+    vi.useRealTimers();
+  });
+
+  it('allows toggling Adaptive 60 FPS performance mode', async () => {
+    vi.useFakeTimers();
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    expect(screen.getByText(/Adaptive 60 FPS Mode/i)).toBeDefined();
+
+    // Toggle off adaptive mode
+    const adaptiveCheckbox = screen.getByRole('checkbox', { name: /Adaptive 60 FPS Mode/i });
+    fireEvent.click(adaptiveCheckbox);
+
+    const startBtn = screen.getByText(/Render Video/i);
+    await act(async () => {
+      fireEvent.click(startBtn);
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(3100);
+    });
+
+    expect(mockStartRecording).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fps: 60,
+        format: 'mp4',
+        adaptivePerformance: false,
       }),
     );
 

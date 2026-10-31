@@ -770,6 +770,12 @@ export const en = {
   'video.noGitTitle': 'Git Repository Required',
   'video.noGitDesc':
     'Video generation visualizes commit history and team growth over time. Please open Node Grove in a Git repository to use Video Studio.',
+  'video.adaptiveMode': 'Adaptive 60 FPS Mode',
+  'video.adaptiveModeDesc': 'Auto-tunes cosmos & orbitals under load to eliminate dropped frames',
+  'video.tierHigh': 'High Quality',
+  'video.tierBalanced': 'Balanced Mode',
+  'video.tierPerformance': 'Performance Mode',
+  'video.realtimeFps': '{fps} FPS',
 
   // ---------------------------------------------------------------------------
   // Outdated Dependencies

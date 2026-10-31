@@ -734,6 +734,12 @@ export const it: Messages = {
   'video.noGitTitle': 'Repository Git Richiesto',
   'video.noGitDesc':
     'La generazione di video visualizza la cronologia dei commit nel tempo. Apri Node Grove in un repository Git.',
+  'video.adaptiveMode': 'Modalità 60 FPS Adattiva',
+  'video.adaptiveModeDesc': 'Regola cosmo e orbitali sotto carico per eliminare frame persi',
+  'video.tierHigh': 'Alta Fedeltà',
+  'video.tierBalanced': 'Modalità Bilanciata',
+  'video.tierPerformance': 'Modalità Prestazioni',
+  'video.realtimeFps': '{fps} FPS',
 
   // ---------------------------------------------------------------------------
   // Outdated Dependencies

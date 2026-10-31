@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { emit } from '@/lib/groveEvents';
 import type { VideoOverlayRenderOptions } from '@/lib/videoOverlays';
 import { compositeVideoFrame } from '@/lib/videoOverlays';
+import { setAdaptiveActive, resetAdaptivePerformance } from '@/lib/adaptivePerformance';
 
 export interface VideoRecordOptions {
   fps?: 30 | 60;
@@ -9,6 +10,7 @@ export interface VideoRecordOptions {
   fileName?: string;
   overlays?: VideoOverlayRenderOptions;
   getOverlays?: () => VideoOverlayRenderOptions;
+  adaptivePerformance?: boolean;
 }
 
 export interface VideoExportEventDetail {
@@ -47,6 +49,8 @@ export function useVideoRecorder() {
       if (timerRef.current) clearInterval(timerRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       isLoopActiveRef.current = false;
+      setAdaptiveActive(false);
+      resetAdaptivePerformance();
     };
   }, []);
 
@@ -54,6 +58,8 @@ export function useVideoRecorder() {
     setError(null);
     optionsRef.current = options;
     const fps = options.fps ?? 60;
+    const adaptiveMode = options.adaptivePerformance ?? true;
+    setAdaptiveActive(adaptiveMode);
 
     const canvas = document.querySelector('canvas') as HTMLCanvasElement | null;
     if (!canvas) {
@@ -142,6 +148,10 @@ export function useVideoRecorder() {
         setIsRecording(false);
         if (timerRef.current) clearInterval(timerRef.current);
 
+        // Reset adaptive performance to baseline fidelity
+        setAdaptiveActive(false);
+        resetAdaptivePerformance();
+
         // Stop all stream tracks to release GPU/camera resources
         targetStream?.getTracks().forEach((track) => track.stop());
 
@@ -227,6 +237,8 @@ export function useVideoRecorder() {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+    setAdaptiveActive(false);
+    resetAdaptivePerformance();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }

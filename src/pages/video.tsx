@@ -36,6 +36,7 @@ export default function VideoPage() {
   const [format, setFormat] = useState<'mp4' | 'webm'>('mp4');
   const [fps, setFps] = useState<30 | 60>(60);
   const [resolution, setResolution] = useState<'1080p' | '4k'>('1080p');
+  const [adaptivePerformance, setAdaptivePerformance] = useState(true);
   const [showTitleCard, setShowTitleCard] = useState(true);
   const [projectTitle, setProjectTitle] = useState('Node Grove');
   const [projectSubtitle, setProjectSubtitle] = useState('Living 3D Universe • Codebase Evolution');
@@ -217,6 +218,7 @@ export default function VideoPage() {
         fps,
         format,
         fileName: filename,
+        adaptivePerformance,
         getOverlays: () => overlaysRef.current,
       });
 
@@ -232,7 +234,18 @@ export default function VideoPage() {
         setIsPlaying(true);
       }
     }, 3000);
-  }, [isRecording, isProcessing, setIndex, setIsPlaying, projectTitle, format, startRecording, fps, showTitleCard]);
+  }, [
+    isRecording,
+    isProcessing,
+    setIndex,
+    setIsPlaying,
+    projectTitle,
+    format,
+    startRecording,
+    fps,
+    adaptivePerformance,
+    showTitleCard,
+  ]);
 
   const handleStopRender = useCallback(() => {
     stopRecording();
@@ -540,6 +553,28 @@ export default function VideoPage() {
                     )}>
                     4K
                   </button>
+                </div>
+              </div>
+
+              {/* Adaptive 60 FPS Engine Toggle */}
+              <div className='flex flex-col gap-1 border-t border-white/[0.06] pt-2'>
+                <div className='flex items-center justify-between'>
+                  <div className='flex flex-col pr-2'>
+                    <span className='text-xs font-medium text-slate-200 flex items-center gap-1'>
+                      <span>⚡</span> {t('video.adaptiveMode')}
+                    </span>
+                    <span className='text-[10px] text-slate-400 leading-snug'>{t('video.adaptiveModeDesc')}</span>
+                  </div>
+                  <label className='relative inline-flex items-center cursor-pointer flex-shrink-0'>
+                    <input
+                      type='checkbox'
+                      aria-label={t('video.adaptiveMode')}
+                      checked={adaptivePerformance}
+                      onChange={(e) => setAdaptivePerformance(e.target.checked)}
+                      className='sr-only peer'
+                    />
+                    <div className="w-8 h-4.5 bg-white/10 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-pink-500"></div>
+                  </label>
                 </div>
               </div>
             </div>

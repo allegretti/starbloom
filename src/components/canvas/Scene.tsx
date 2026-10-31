@@ -1,5 +1,5 @@
-import { useRef, useEffect, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { useRef, useEffect, useState, useMemo } from 'react';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Preload, Stars } from '@react-three/drei';
 import { ReactNode } from 'react';
 import * as THREE from 'three';
@@ -13,6 +13,12 @@ import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsCon
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 import type { CameraPanDetail } from '@/components/dom/Minimap';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import {
+  recordAdaptiveFrame,
+  getAdaptiveTier,
+  type PerformanceTier,
+  type AdaptivePerfMetrics,
+} from '@/lib/adaptivePerformance';
 
 export interface ThemeVisualConfig {
   bg: string;
@@ -176,6 +182,34 @@ function broadcastCameraUpdate(controls: OrbitControlsRef): void {
 
 function broadcastCameraDistance(distance: number): void {
   emit('grove:cameradistance', { distance });
+}
+
+function AdaptivePerformanceLoop() {
+  useFrame((_, delta) => {
+    recordAdaptiveFrame(delta);
+  });
+  return null;
+}
+
+function AdaptiveStars({ starCount, starSpeed }: { starCount: number; starSpeed: number }) {
+  const [tier, setTier] = useState<PerformanceTier>(() => getAdaptiveTier());
+
+  useGroveEvent<AdaptivePerfMetrics>('grove:adaptiveperf', (detail) => {
+    if (detail && detail.tier !== tier) {
+      setTier(detail.tier);
+    }
+  });
+
+  const effectiveCount = useMemo(() => {
+    if (starCount <= 0) return 0;
+    if (tier === 2) return 0;
+    if (tier === 1) return Math.max(50, Math.round(starCount * 0.4));
+    return starCount;
+  }, [starCount, tier]);
+
+  if (effectiveCount <= 0) return null;
+
+  return <Stars radius={300} depth={100} count={effectiveCount} factor={4} saturation={0} fade speed={starSpeed} />;
 }
 
 export default function Scene({ children, ...props }: SceneProps) {
@@ -472,17 +506,8 @@ export default function Scene({ children, ...props }: SceneProps) {
         onStart={handleOrbitStart}
         onChange={handleOrbitChange}
       />
-      {settings.starCount > 0 && (
-        <Stars
-          radius={300}
-          depth={100}
-          count={settings.starCount}
-          factor={4}
-          saturation={0}
-          fade
-          speed={settings.starSpeed}
-        />
-      )}
+      <AdaptivePerformanceLoop />
+      {settings.starCount > 0 && <AdaptiveStars starCount={settings.starCount} starSpeed={settings.starSpeed} />}
       <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>
     </Canvas>
   );

@@ -730,6 +730,12 @@ export const de: Messages = {
   'video.noGitTitle': 'Git-Repository Erforderlich',
   'video.noGitDesc':
     'Die Videoerstellung visualisiert die Commit-Historie im Zeitverlauf. Öffnen Sie Node Grove in einem Git-Repository.',
+  'video.adaptiveMode': 'Adaptiver 60-FPS-Modus',
+  'video.adaptiveModeDesc': 'Passt Kosmos und Orbitale unter Last an, um Frame-Drops zu vermeiden',
+  'video.tierHigh': 'Hohe Qualität',
+  'video.tierBalanced': 'Ausgewogener Modus',
+  'video.tierPerformance': 'Leistungsmodus',
+  'video.realtimeFps': '{fps} FPS',
 
   // ---------------------------------------------------------------------------
   // Outdated Dependencies

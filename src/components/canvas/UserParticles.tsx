@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Billboard, Text } from '@react-three/drei';
 import { getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from '@/lib/authorColorMap';
 import { prefersReducedMotion } from '@/lib/motion';
+import { getAdaptiveTier } from '@/lib/adaptivePerformance';
 
 export type ActionType = 'added' | 'modified' | 'removed';
 
@@ -556,6 +557,12 @@ function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
 
   useFrame(() => {
     if (!pointsRef.current) return;
+    const tier = getAdaptiveTier();
+    if (tier === 2) {
+      trailMat.opacity = 0;
+      return;
+    }
+
     const posAttr = trailGeo.attributes['position'] as THREE.BufferAttribute | undefined;
     if (!posAttr) return;
 
@@ -568,7 +575,7 @@ function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
       array[i * 3 + 2] = pt.z;
     }
     posAttr.needsUpdate = true;
-    trailMat.opacity = 0.55 * slot.opacity;
+    trailMat.opacity = (tier === 1 ? 0.3 : 0.55) * slot.opacity;
   });
 
   return <points ref={pointsRef} geometry={trailGeo} material={trailMat} />;
@@ -656,7 +663,8 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions, speed = 1 }: 
       return;
     }
 
-    outerMesh.visible = true;
+    const tier = getAdaptiveTier();
+    outerMesh.visible = tier < 2;
     innerMesh.visible = true;
 
     scratchMid.addVectors(slot.pos, endPos).multiplyScalar(0.5);
@@ -712,6 +720,11 @@ function ImpactShockwave({ slot, targetId, actionType, positions, speed = 1 }: I
 
   useFrame(() => {
     if (!groupRef.current || !meshRef.current) return;
+    const tier = getAdaptiveTier();
+    if (tier === 2) {
+      groupRef.current.visible = false;
+      return;
+    }
     const endPos = positions?.get(targetId);
     if (!endPos || slot.opacity <= 0.01) {
       groupRef.current.visible = false;
