@@ -42,24 +42,28 @@ export function resetInstructionsShownForTest() {
 export default function Instructions({ children }: InstructionsProps) {
   const { t } = useTranslation();
   const { rotated, zoomed, moved } = useInteractions();
-  const [alreadyShown] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return hasShownInstructionsThisSession || sessionStorage.getItem('grove:instructions_shown') === 'true';
-  });
+  const [mounted, setMounted] = useState(false);
+  const [alreadyShown, setAlreadyShown] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [manualClosed, setManualClosed] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     if (typeof window !== 'undefined') {
-      hasShownInstructionsThisSession = true;
-      sessionStorage.setItem('grove:instructions_shown', 'true');
+      const shown = hasShownInstructionsThisSession || sessionStorage.getItem('grove:instructions_shown') === 'true';
+      if (shown) {
+        setAlreadyShown(true);
+      } else {
+        hasShownInstructionsThisSession = true;
+        sessionStorage.setItem('grove:instructions_shown', 'true');
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (alreadyShown) return;
+    if (!mounted || alreadyShown) return;
 
     const interval = setInterval(() => {
       setElapsedMs((prev) => {
@@ -74,7 +78,7 @@ export default function Instructions({ children }: InstructionsProps) {
     }, TICK_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, [alreadyShown]);
+  }, [mounted, alreadyShown]);
 
   const hints: Hint[] = [];
   if (!rotated) {
@@ -124,6 +128,7 @@ export default function Instructions({ children }: InstructionsProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!mounted) return;
     const cardEl = cardRef.current;
     if (!cardEl) return;
     const stopBubble = (e: Event) => {
@@ -137,10 +142,10 @@ export default function Instructions({ children }: InstructionsProps) {
       cardEl.removeEventListener('mousedown', stopBubble);
       cardEl.removeEventListener('touchstart', stopBubble);
     };
-  }, []);
+  }, [mounted]);
 
   useEffect(() => {
-    if (done) return;
+    if (!mounted || done) return;
     const backdropEl = backdropRef.current;
     if (!backdropEl) return;
     const handleOutsideClick = (e: Event) => {
@@ -156,7 +161,7 @@ export default function Instructions({ children }: InstructionsProps) {
       backdropEl.removeEventListener('mousedown', handleOutsideClick);
       backdropEl.removeEventListener('touchstart', handleOutsideClick);
     };
-  }, [done]);
+  }, [mounted, done]);
 
   useEffect(() => {
     if (done) return;
@@ -178,7 +183,7 @@ export default function Instructions({ children }: InstructionsProps) {
     return () => clearTimeout(timer);
   }, [done]);
 
-  if (alreadyShown || dismissed) return null;
+  if (!mounted || alreadyShown || dismissed) return null;
 
   // Countdown timer circle calculations: r = 11, circumference = 2 * PI * 11
   const radius = 11;
@@ -194,6 +199,10 @@ export default function Instructions({ children }: InstructionsProps) {
           data-testid='instructions-backdrop'
           aria-hidden='true'
           className='fixed inset-0 z-20 cursor-default'
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            handleClose();
+          }}
           onClick={(e) => {
             e.stopPropagation();
             handleClose();

@@ -21,6 +21,16 @@ Node Grove has two runnable parts that share the same 3D UI:
 The CLI scans a target project (via git) and serves the pre-built UI; the Next
 app exposes the same endpoints as API routes for development and static hosting.
 
+### Local Package Principles (Architectural Manifesto)
+
+Node Grove is a **developer tool running locally on the user's machine** (`127.0.0.1`), packaged as an npm global CLI. It is **not** a traditional web application, cloud service, or multi-tenant website:
+
+1. **Zero Runtime SSR:** In production, Next.js does not run a server. Express serves static files from `out/` and exposes local git APIs. Next.js is only a build-time compiler (SSG).
+2. **Anti-Hydration Mismatch:** Any component reading client state (`localStorage`, `sessionStorage`, `window`) must guard initial render with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) to prevent SSR HTML vs client Virtual DOM mismatch.
+3. **Offline-First & Zero Telemetry:** No analytics, no phone-home, no cookies. Local operations only.
+4. **Localhost Isolation:** Server binds to `127.0.0.1`. Mutating endpoints require same-origin headers via `requestGuard.mjs`.
+5. **Lean Distribution:** Only `bin/`, `server/`, `scripts/`, `out/` are packaged for npm. Build tools stay in `devDependencies`.
+
 ---
 
 ## Component hierarchy

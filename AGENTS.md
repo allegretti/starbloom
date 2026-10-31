@@ -23,6 +23,35 @@ Path alias: `@/*` → `src/*`. TypeScript is strict **plus** `noUncheckedIndexed
 
 ---
 
+## Architectural Manifesto — Local CLI Package (Read Before Coding)
+
+Node Grove is a **developer tool running locally on the user's machine** (`127.0.0.1`), packaged as an npm global CLI. It is **not** a traditional web application, cloud service, or multi-tenant website.
+
+Keep these principles front and center when designing or reviewing changes:
+
+1. **Zero Runtime SSR (Express + Static Export):**
+   - In production, Next.js does **NOT** run as a Node server. The CLI launches a lightweight Express server (`server/index.mjs`) serving pre-compiled static assets from `out/` and exposing local `/api/*` routes.
+   - Next.js is strictly a **build-time compiler (SSG)** creating the static bundle.
+   - Never introduce `getServerSideProps`, cookies, server-side user sessions, or cloud multi-tenancy.
+
+2. **Strict Hydration Rule (Anti-Mismatch Guarantee):**
+   - Because `next export` bakes HTML snapshots into `out/`, any component reading browser-only state (`localStorage`, `sessionStorage`, `window.innerWidth`, screen queries, client dates) **must never read them during synchronous initial render**.
+   - Always guard client-only UI with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) or dynamic client imports. Mismatches crash the React tree with red hydration errors.
+
+3. **No SEO, No PWA, Offline-First:**
+   - Meta tags, web crawlers, search ranking, and Service Worker caching are irrelevant.
+   - Zero telemetry: no analytics, no external tracking, no phoning home. Everything stays on the developer's machine.
+
+4. **Localhost Isolation & Security:**
+   - The Express server strictly binds to `127.0.0.1` (never `0.0.0.0`).
+   - Mutations (`/api/script/run`, `/api/git/fetch`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser.
+   - Git operations are read-only and local; git stderr is sanitized to prevent credential/token leaks.
+
+5. **Lean Package Distribution:**
+   - `package.json` publishes only `bin/`, `server/`, `scripts/`, `out/`, `README.md`, and `LICENSE`. Next.js, React build tools, Vitest, and TypeScript live in `devDependencies`. The end-user downloads a tiny, instant-install artifact.
+
+---
+
 ## Repo layout (accurate as of this doc)
 
 ```
