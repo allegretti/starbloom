@@ -184,3 +184,4 @@ export function extractForgeUsername(webUrl?: string | null, forgeType?: GitForg
     return null;
   }
 }
+
