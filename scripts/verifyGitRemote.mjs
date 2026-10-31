@@ -69,11 +69,18 @@ await check('https URL keeps an ordinary port', () => {
 });
 
 await check('local remotes get no link and no filesystem path', () => {
-  for (const url of ['file:///tmp/upstream.git', '/tmp/upstream.git', '../upstream.git']) {
+  for (const url of [
+    'file:///tmp/upstream.git',
+    '/tmp/upstream.git',
+    '../upstream.git',
+    'C:\\repo\\upstream.git',
+    'C:/repo/upstream.git',
+  ]) {
     const info = toRemoteInfo('origin', url);
     assert.equal(info.webUrl, null);
     assert.equal(info.label, 'origin');
     assert.equal(JSON.stringify(info).includes('/tmp'), false);
+    assert.equal(JSON.stringify(info).includes('repo'), false);
   }
 });
 

@@ -199,7 +199,7 @@ Proved the visualization works on real projects (not just a mock).
 
 - [x] Security audit (`yarn verify:security` — zero segredos, tokens ou chaves no histórico)
 - [x] CODE_OF_CONDUCT.md + SECURITY.md (Contributor Covenant v2.0 + política de segurança e modelo de isolamento local)
-- [x] GitHub Actions CI passing
+- [x] GitHub Actions CI passing (Node 18, 20, 22, 24 e multi-OS)
 
 ### 🚨 Prioridade Máxima — Bug Fixes & Working Tree Visual Diff
 

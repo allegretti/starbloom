@@ -189,6 +189,9 @@ export async function listBranches(repoPath) {
  */
 export function toRemoteInfo(name, url) {
   const value = String(url).trim();
+  if (/^[a-zA-Z]:[\\/]/.test(value) || /^[\\/]/.test(value)) {
+    return { name, label: name, webUrl: null };
+  }
   let host = '';
   let path = '';
   let webUrl = null;

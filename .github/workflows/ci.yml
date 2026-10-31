@@ -14,11 +14,19 @@ jobs:
   validate:
     name: Node ${{ matrix.node-version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        node-version: [24.x]
+        node-version: [18.x, 20.x, 22.x, 24.x]
+        include:
+          - os: macos-latest
+            node-version: 24.x
+          - os: windows-latest
+            node-version: 24.x
 
     steps:
       - name: Checkout repository
@@ -65,14 +73,14 @@ jobs:
 
       - name: Verify CLI Executable
         run: |
-          chmod +x ./bin/node-grove.mjs
-          ./bin/node-grove.mjs --help
+          chmod +x ./bin/node-grove.mjs || true
+          node ./bin/node-grove.mjs --help
 
           # Smoke test: boot the CLI against this repo, hit /api/scan, then stop it.
           PORT=3456
           LOG="$RUNNER_TEMP/node-grove-smoke.log"
           SCAN="$RUNNER_TEMP/node-grove-scan.json"
-          ./bin/node-grove.mjs . --port "$PORT" --no-open > "$LOG" 2>&1 &
+          node ./bin/node-grove.mjs . --port "$PORT" --no-open > "$LOG" 2>&1 &
           GROVE_PID=$!
           trap 'kill "$GROVE_PID" 2>/dev/null || true' EXIT
 
