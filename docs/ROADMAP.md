@@ -118,18 +118,18 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - [x] Destaque visual pulsante para nós com vulnerabilidades de segurança (crítico/alto em vermelho/magenta via `AuditHalos`).
   - [x] Visualização de pacotes desatualizados (_outdated dependencies_ em amarelo/âmbar via `OutdatedHalos`) para diagnóstico imediato do software com classificação SemVer (major/minor/patch), cards no Inspector com comando de atualização em 1 clique e aba completa em `/diagnostics`.
 
-### [ ] `v0.3.6` — Suíte de Exportação de Vídeo ("Hero Feature") [Frente B]
+### [x] `v0.3.6` — Suíte de Exportação de Vídeo ("Hero Feature") [Frente B] (Concluído)
 
-- [ ] **Title Cards Personalizáveis**:
-  - Opção no modal de exportação para definir Título do Projeto, Subtítulo e Período (ex: _"Node Grove — 2024–2026"_).
-- [ ] **Logo Personalizado**:
-  - Upload ou caminho de arquivo/URL do logotipo da empresa ou equipe (renderizado no canto superior do vídeo).
-- [ ] **Exportação 100% Limpa & Sem Marca d'Água**:
+- [x] **Title Cards Personalizáveis**:
+  - Opção no Video Studio para definir Título do Projeto, Subtítulo e Período (ex: _"Node Grove — 2024–2026"_), gravados diretamente nos frames do vídeo com intro cinematográfica.
+- [x] **Logo Personalizado**:
+  - Upload de arquivo de imagem local (`FileReader` data URL) ou URL/caminho do logotipo da empresa ou equipe (renderizado no canto superior do vídeo).
+- [x] **Exportação 100% Limpa & Sem Marca d'Água**:
   - Renderização pronta para apresentações executivas, all-hands e compartilhamento em redes sociais.
-- [ ] **Detecção & Setup Amigável de FFmpeg**:
-  - Detecção inteligente de FFmpeg com instalação sob demanda no CLI (`node-grove --setup-ffmpeg`) e no modal da Web UI (1-clique ou comando guiado `brew install ffmpeg`).
+- [x] **Detecção & Setup Amigável de FFmpeg**:
+  - Detecção inteligente de FFmpeg com instalação sob demanda no CLI (`node-grove --setup-ffmpeg`) e no modal da Web UI (1-clique ou comando guiado conforme o SO: `brew`, `apt`, `winget`).
   - Fallback suave para WebM quando FFmpeg não estiver presente, com aviso explicativo sobre compatibilidade no LinkedIn/PowerPoint.
-- [ ] Opções de resolução (1080p, 4K), framerate (30fps, 60fps) e bitrate calibrados.
+- [x] Opções de resolução (1080p, 4K), framerate (30fps, 60fps) e bitrate calibrados.
 
 ### [ ] `v0.3.8` — Performance Adaptativa (60 FPS Contínuos)
 

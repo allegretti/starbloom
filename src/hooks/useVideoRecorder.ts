@@ -1,10 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { emit } from '@/lib/groveEvents';
+import type { VideoOverlayRenderOptions } from '@/lib/videoOverlays';
+import { compositeVideoFrame } from '@/lib/videoOverlays';
 
 export interface VideoRecordOptions {
   fps?: 30 | 60;
   format?: 'mp4' | 'webm';
   fileName?: string;
+  overlays?: VideoOverlayRenderOptions;
+  getOverlays?: () => VideoOverlayRenderOptions;
 }
 
 export interface VideoExportEventDetail {
@@ -34,11 +38,15 @@ export function useVideoRecorder() {
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const optionsRef = useRef<VideoRecordOptions>({});
+  const rafRef = useRef<number | null>(null);
+  const isLoopActiveRef = useRef(false);
 
-  // Clean up timer on unmount
+  // Clean up timer and animation loop on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      isLoopActiveRef.current = false;
     };
   }, []);
 
@@ -54,15 +62,66 @@ export function useVideoRecorder() {
     }
 
     try {
-      // @ts-ignore - captureStream exists on HTMLCanvasElement in modern browsers
-      const stream: MediaStream = canvas.captureStream ? canvas.captureStream(fps) : null;
-      if (!stream) {
+      let targetStream: MediaStream | null = null;
+      const hasOverlayRequest = Boolean(options.getOverlays || options.overlays);
+
+      if (hasOverlayRequest) {
+        try {
+          const compositeCanvas = document.createElement('canvas');
+          compositeCanvas.width = canvas.width || 1920;
+          compositeCanvas.height = canvas.height || 1080;
+          const ctx = compositeCanvas.getContext('2d');
+
+          if (ctx && typeof (compositeCanvas as any).captureStream === 'function') {
+            let logoImg: HTMLImageElement | null = null;
+            const initial = options.getOverlays ? options.getOverlays() : options.overlays;
+            const customLogoSrc = (initial as any)?.customLogo;
+            if (customLogoSrc && typeof customLogoSrc === 'string') {
+              logoImg = new Image();
+              logoImg.crossOrigin = 'anonymous';
+              logoImg.src = customLogoSrc;
+            }
+
+            isLoopActiveRef.current = true;
+            const renderLoop = () => {
+              if (!isLoopActiveRef.current) return;
+              if (compositeCanvas.width !== canvas.width || compositeCanvas.height !== canvas.height) {
+                compositeCanvas.width = canvas.width;
+                compositeCanvas.height = canvas.height;
+              }
+              const currentOverlays = options.getOverlays ? options.getOverlays() : options.overlays;
+              if (currentOverlays) {
+                compositeVideoFrame(ctx, canvas, {
+                  ...currentOverlays,
+                  customLogoImg: currentOverlays.customLogoImg ?? logoImg,
+                });
+              } else {
+                ctx.drawImage(canvas, 0, 0, compositeCanvas.width, compositeCanvas.height);
+              }
+              rafRef.current = requestAnimationFrame(renderLoop);
+            };
+            renderLoop();
+
+            // @ts-ignore - captureStream exists on HTMLCanvasElement in modern browsers
+            targetStream = compositeCanvas.captureStream(fps);
+          }
+        } catch {
+          // Fallback to direct WebGL stream if 2D context fails
+        }
+      }
+
+      if (!targetStream) {
+        // @ts-ignore - captureStream exists on HTMLCanvasElement in modern browsers
+        targetStream = canvas.captureStream ? canvas.captureStream(fps) : null;
+      }
+
+      if (!targetStream) {
         setError('Canvas captureStream not supported by this browser');
         return false;
       }
 
       const mimeType = getSupportedMimeType();
-      const recorder = new MediaRecorder(stream, {
+      const recorder = new MediaRecorder(targetStream, {
         mimeType,
         videoBitsPerSecond: 8_000_000, // 8 Mbps high-definition
       });
@@ -75,11 +134,16 @@ export function useVideoRecorder() {
       };
 
       recorder.onstop = async () => {
+        isLoopActiveRef.current = false;
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
         setIsRecording(false);
         if (timerRef.current) clearInterval(timerRef.current);
 
         // Stop all stream tracks to release GPU/camera resources
-        stream.getTracks().forEach((track) => track.stop());
+        targetStream?.getTracks().forEach((track) => track.stop());
 
         const blob = new Blob(chunksRef.current, { type: mimeType });
         if (blob.size === 0) {
@@ -158,6 +222,11 @@ export function useVideoRecorder() {
   }, []);
 
   const stopRecording = useCallback(() => {
+    isLoopActiveRef.current = false;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }

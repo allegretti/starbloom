@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -127,6 +127,67 @@ export default function VideoPage() {
     }
   }, [isRecording, index, filteredCommits.length, stopRecording, setIsPlaying]);
 
+  const oldestDate = filteredCommits[0]?.date ? filteredCommits[0].date.slice(0, 10) : '';
+  const newestDate = filteredCommits[filteredCommits.length - 1]?.date
+    ? filteredCommits[filteredCommits.length - 1]!.date.slice(0, 10)
+    : '';
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      if (dataUrl) setCustomLogo(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const overlaysRef = useRef({
+    isIntroActive,
+    showTitleCard,
+    projectTitle,
+    projectSubtitle,
+    customLogo,
+    commitsCount: filteredCommits.length,
+    dateRange: oldestDate && newestDate ? `${oldestDate} — ${newestDate}` : '',
+    showDate,
+    activeCommit,
+    showAuthors,
+    topAuthors: authors.slice(0, 3).map((a) => ({ name: a.name, count: a.count })),
+  });
+
+  useEffect(() => {
+    overlaysRef.current = {
+      isIntroActive,
+      showTitleCard,
+      projectTitle,
+      projectSubtitle,
+      customLogo,
+      commitsCount: filteredCommits.length,
+      dateRange: oldestDate && newestDate ? `${oldestDate} — ${newestDate}` : '',
+      showDate,
+      activeCommit,
+      showAuthors,
+      topAuthors: authors.slice(0, 3).map((a) => ({ name: a.name, count: a.count })),
+    };
+  }, [
+    isIntroActive,
+    showTitleCard,
+    projectTitle,
+    projectSubtitle,
+    customLogo,
+    filteredCommits.length,
+    oldestDate,
+    newestDate,
+    showDate,
+    activeCommit,
+    showAuthors,
+    authors,
+  ]);
+
   // Execute rendering flow: Countdown -> Title Card (2s) -> Playback & Record -> Auto Stop
   const handleStartRender = useCallback(() => {
     if (isRecording || isProcessing) return;
@@ -156,6 +217,7 @@ export default function VideoPage() {
         fps,
         format,
         fileName: filename,
+        getOverlays: () => overlaysRef.current,
       });
 
       if (!started) return;
@@ -186,11 +248,6 @@ export default function VideoPage() {
     setHasCopiedHint(true);
     setTimeout(() => setHasCopiedHint(false), 2000);
   };
-
-  const oldestDate = filteredCommits[0]?.date ? filteredCommits[0].date.slice(0, 10) : '';
-  const newestDate = filteredCommits[filteredCommits.length - 1]?.date
-    ? filteredCommits[filteredCommits.length - 1]!.date.slice(0, 10)
-    : '';
 
   if (isGit === false) {
     return (
@@ -290,17 +347,55 @@ export default function VideoPage() {
             </div>
 
             {/* 2. Custom Logo */}
-            <div className='flex flex-col gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5'>
-              <label className='font-semibold text-slate-100 flex items-center gap-1.5'>
-                <span>🏢</span> {t('video.customLogo')}
-              </label>
-              <input
-                type='text'
-                value={customLogo}
-                onChange={(e) => setCustomLogo(e.target.value)}
-                placeholder={t('video.customLogoPlaceholder')}
-                className='rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-mono text-xs text-white focus:border-pink-500/50 focus:outline-none'
-              />
+            <div className='flex flex-col gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5'>
+              <div className='flex items-center justify-between'>
+                <label className='font-semibold text-slate-100 flex items-center gap-1.5'>
+                  <span>🏢</span> {t('video.customLogo')}
+                </label>
+                {customLogo && (
+                  <button
+                    type='button'
+                    onClick={() => setCustomLogo('')}
+                    className='text-[11px] text-pink-400 hover:text-pink-300 transition cursor-pointer'
+                  >
+                    {t('video.clearLogo')}
+                  </button>
+                )}
+              </div>
+
+              <div className='flex items-center gap-2'>
+                <input
+                  type='text'
+                  value={customLogo}
+                  onChange={(e) => setCustomLogo(e.target.value)}
+                  placeholder={t('video.customLogoPlaceholder')}
+                  className='flex-1 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-mono text-xs text-white focus:border-pink-500/50 focus:outline-none'
+                />
+                <button
+                  type='button'
+                  onClick={() => fileInputRef.current?.click()}
+                  className='flex-shrink-0 cursor-pointer rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-white/15 transition'
+                  title={t('video.uploadLogo')}
+                >
+                  📁 {t('video.uploadLogo')}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type='file'
+                  accept='image/*'
+                  className='hidden'
+                  onChange={handleLogoFileUpload}
+                />
+              </div>
+
+              {customLogo && (
+                <div className='flex items-center gap-2 rounded-lg bg-white/5 p-2'>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={customLogo} alt='Logo preview' className='h-7 w-7 rounded object-contain bg-white/10 p-0.5' />
+                  <span className='truncate font-mono text-[10.5px] text-slate-300'>{customLogo.slice(0, 35)}...</span>
+                </div>
+              )}
+
               <span className='text-[10.5px] text-emerald-400/80 flex items-center gap-1 mt-0.5'>
                 <span>✓</span> {t('video.watermarkFree')}
               </span>

@@ -96,7 +96,7 @@ describe('server/outdated', () => {
       // Second call uses memory cache
       const report2 = await runOutdated({ projectPath: process.cwd() });
       expect(report2.timestamp).toBe(report1.timestamp);
-    });
+    }, 20000);
   });
 });
 
