@@ -150,4 +150,27 @@ describe('GitToolbar and GitMenu', () => {
     const repoItem = screen.getByRole('menuitem', { name: /repository \(gitlab\)/i });
     expect(repoItem.getAttribute('href')).toBe('https://gitlab.com/acme/project');
   });
+
+  it('renders clean fallback in GitMenu when local repo has no remote configured', () => {
+    const localOnlyStatus = {
+      isGit: true,
+      remote: null,
+      ahead: 0,
+      behind: 0,
+      available: false,
+      user: { name: 'Local Dev', email: 'dev@localhost', username: null },
+    };
+
+    render(<GitMenu branches={{ isGit: true, local: ['main'], remote: [] }} status={localOnlyStatus} offline={false} />);
+
+    const userButton = screen.getByRole('button');
+    fireEvent.click(userButton);
+
+    // Section 1 shows user name
+    expect(screen.getByText('Local Dev')).toBeDefined();
+    // Section 3 shows Local repository (no remote configured)
+    expect(screen.getByText('Local repository (no remote configured)')).toBeDefined();
+    // Section 5 repository link is absent since repoUrl is null
+    expect(screen.queryByRole('menuitem', { name: /repository/i })).toBeNull();
+  });
 });

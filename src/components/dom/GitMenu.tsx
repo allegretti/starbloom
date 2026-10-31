@@ -283,7 +283,14 @@ export function GitMenu({
               {t('git.remoteUpstream')}
             </span>
             <div className='box-border flex w-full items-center [&>*]:w-full'>
-              <RemoteChip status={status} />
+              {status?.remote ? (
+                <RemoteChip status={status} />
+              ) : (
+                <div className='flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[12px] text-white/50'>
+                  <span className='inline-block h-1.5 w-1.5 rounded-full bg-slate-500' />
+                  <span>{t('remote.noRemote')}</span>
+                </div>
+              )}
             </div>
           </div>
 

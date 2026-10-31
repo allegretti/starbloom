@@ -173,6 +173,27 @@ export default function TimelinePage() {
     );
   }
 
+  if (isGit && !loading && !error && commits.length === 0) {
+    return (
+      <div className='absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center pointer-events-auto'>
+        <div className='flex max-w-md flex-col items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl'>
+          <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400'>
+            <TimelineIcon size={24} />
+          </div>
+          <div className='flex flex-col gap-1.5'>
+            <h2 className='text-lg font-semibold text-white'>{t('timeline.noCommitsTitle')}</h2>
+            <p className='text-sm text-white/60 leading-relaxed'>{t('timeline.noCommitsDesc')}</p>
+          </div>
+          <Link href='/' passHref legacyBehavior>
+            <a className='inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'>
+              {t('timeline.backToProject')}
+            </a>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       {isHistoryOpen && (

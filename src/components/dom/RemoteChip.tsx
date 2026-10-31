@@ -22,6 +22,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<FetchState>('idle');
   const [message, setMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   // Feedback for a fetch that changes nothing is the "ok" label alone.
   useEffect(() => {
@@ -43,6 +44,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
   const handleFetch = async () => {
     setState('busy');
     setMessage(null);
+    setErrorCode(null);
     try {
       const response = await fetch(`/api/git/fetch?remote=${encodeURIComponent(remote.name)}`, {
         method: 'POST',
@@ -50,13 +52,22 @@ export function RemoteChip({ status }: RemoteChipProps) {
         cache: 'no-store',
       });
       const result = await response.json().catch(() => null);
-      if (!result?.ok) throw new Error(result?.message ?? t('remote.fetchFailed'));
+      if (!result?.ok) {
+        if (result?.code) setErrorCode(result.code);
+        throw new Error(result?.message ?? t('remote.fetchFailed'));
+      }
       setState('done');
       emit('grove:gitrefresh');
     } catch (err) {
       setState('error');
       setMessage(err instanceof Error ? err.message : t('remote.fetchFailed'));
     }
+  };
+
+  const getErrorLabel = () => {
+    if (errorCode === 'AUTH') return t('remote.authFailed');
+    if (errorCode === 'NETWORK') return t('remote.networkFailed');
+    return t('remote.failed');
   };
 
   return (
@@ -77,7 +88,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
         </span>
       )}
 
-      {status?.available && (
+      {status?.available ? (
         <span
           aria-live='polite'
           aria-label={t('remote.aheadBehindAria', { ahead: status.ahead, behind: status.behind })}
@@ -89,6 +100,13 @@ export function RemoteChip({ status }: RemoteChipProps) {
           className='flex-shrink-0 whitespace-nowrap rounded border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-px font-mono text-[11px] font-semibold tabular-nums text-emerald-400'
         >
           ↑{status.ahead} ↓{status.behind}
+        </span>
+      ) : (
+        <span
+          title={t('remote.noUpstreamTitle')}
+          className='flex-shrink-0 whitespace-nowrap rounded border border-white/10 bg-white/5 px-1.5 py-px font-mono text-[10.5px] text-white/40'
+        >
+          {t('remote.noUpstream')}
         </span>
       )}
 
@@ -103,7 +121,14 @@ export function RemoteChip({ status }: RemoteChipProps) {
         <RefreshCwIcon size={11} className={state === 'busy' ? 'animate-spin' : undefined} />
         {labels[state]}
       </button>
-      {state === 'error' && <ControlStatus title={message ?? undefined}>{t('remote.failed')}</ControlStatus>}
+      {state === 'error' && (
+        <ControlStatus
+          title={message ?? undefined}
+          className={errorCode === 'AUTH' ? 'border-amber-500/40 text-amber-300' : undefined}
+        >
+          {getErrorLabel()}
+        </ControlStatus>
+      )}
     </ControlGroup>
   );
 }

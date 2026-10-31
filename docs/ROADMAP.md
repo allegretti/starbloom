@@ -204,7 +204,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [x] **2. Modo Diretório / Projeto Avulso (Resiliência Sem Git)**:
   - Detecção graciosa de projetos sem pasta `.git` (projetos recém-criados, templates ou zips descompactados).
   - Ocultação/desativação suave de rotas orientadas a histórico (Linha do Tempo) e seletores de branch, mantendo 100% da visualização 3D, inspeção de pacotes, terminal de scripts, auditoria de segurança e configurações.
-- [ ] **3. Modo Arquivo Local / Offline (Sem Acesso Remoto)**:
+- [x] **3. Modo Arquivo Local / Offline (Sem Acesso Remoto)**:
   - Tratamento inteligente para repositórios onde o desenvolvedor não possui credenciais do remote ou está offline: preserva a navegação no histórico local e exibe status amigável de arquivo local em vez de erros agressivos de autenticação.
 - [ ] **4. Visual Diff Avançado & Sincronização Remota**:
   - Comparação visual entre branches locais e remotas com destaque tridimensional.

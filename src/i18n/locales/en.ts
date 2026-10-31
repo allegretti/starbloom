@@ -112,6 +112,11 @@ export const en = {
   'remote.fetchTitle': 'git fetch',
   'remote.failed': 'failed',
   'remote.fetchFailed': 'fetch failed',
+  'remote.noRemote': 'Local repository (no remote configured)',
+  'remote.noUpstream': 'no upstream',
+  'remote.noUpstreamTitle': 'Current branch has no upstream tracking branch',
+  'remote.authFailed': 'auth failed',
+  'remote.networkFailed': 'offline',
 
   // ---------------------------------------------------------------------------
   // File sidebar
@@ -641,6 +646,8 @@ export const en = {
   'timeline.commitHistory': 'Commit History',
   'timeline.noGitTitle': 'No Git Repository',
   'timeline.noGitDesc': 'The Timeline replay requires Git commit history to animate project changes over time.',
+  'timeline.noCommitsTitle': 'No Commits Found',
+  'timeline.noCommitsDesc': 'This branch has no commits yet. Make your first commit to unlock historical 3D replay.',
   'timeline.backToProject': 'Back to Project',
   'timeline.views': 'Timeline Views',
   'timeline.commits': 'Commits',

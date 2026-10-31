@@ -70,7 +70,7 @@ describe('RemoteChip', () => {
     window.removeEventListener('grove:gitrefresh', refresh);
   });
 
-  it('reports a failed fetch without refreshing', async () => {
+  it('reports a failed fetch with auth failure message', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.resolve(jsonResponse({ ok: false, code: 'AUTH', message: 'Authentication failed' }))),
@@ -81,10 +81,22 @@ describe('RemoteChip', () => {
     render(<RemoteChip status={status()} />);
     fireEvent.click(screen.getByRole('button'));
 
-    await waitFor(() => expect(screen.getByText('failed')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('auth failed')).toBeTruthy());
     expect(screen.getByRole('button').textContent).toBe('retry');
     expect(refresh).not.toHaveBeenCalled();
     window.removeEventListener('grove:gitrefresh', refresh);
+  });
+
+  it('reports an offline network failure gracefully', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ ok: false, code: 'NETWORK', message: 'the remote could not be reached' }))),
+    );
+
+    render(<RemoteChip status={status()} />);
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() => expect(screen.getByText('offline')).toBeTruthy());
   });
 });
 

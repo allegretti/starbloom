@@ -303,12 +303,23 @@ export async function readTimeline(repoPath, { ref = 'HEAD', limit = 200 } = {})
   assertSafeRef(ref);
   const max = Math.min(Math.max(Math.trunc(Number(limit)) || 1, 1), TIMELINE_MAX_LIMIT);
 
-  // One extra commit tells us whether history was truncated.
-  const out = await runGit(
-    repoPath,
-    ['log', '--first-parent', `--max-count=${max + 1}`, `--format=${TIMELINE_FORMAT}`, ref, '--'],
-    { timeout: 15000 },
-  );
+  let out = '';
+  try {
+    // One extra commit tells us whether history was truncated.
+    out = await runGit(
+      repoPath,
+      ['log', '--first-parent', `--max-count=${max + 1}`, `--format=${TIMELINE_FORMAT}`, ref, '--'],
+      { timeout: 15000 },
+    );
+  } catch (err) {
+    if (
+      err instanceof GitError &&
+      /does not have any commits yet|bad default revision|unknown revision|fatal: your current branch/i.test(err.stderr)
+    ) {
+      return { isGit: true, commits: [], hasMore: false };
+    }
+    throw err;
+  }
 
   const commits = out
     .split('\x1e')
