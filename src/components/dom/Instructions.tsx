@@ -1,7 +1,8 @@
-import { ReactNode, Fragment, useEffect, useState } from 'react';
+import { ReactNode, Fragment, useEffect, useState, useRef } from 'react';
 import { useInteractions } from '@/context/InteractionContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
+import { emit } from '@/lib/groveEvents';
 
 interface InstructionsProps {
   children: ReactNode;
@@ -114,6 +115,60 @@ export default function Instructions({ children }: InstructionsProps) {
   const hasInteracted = rotated || zoomed || moved;
   const done = hints.length === 0 || timedOut || manualClosed;
 
+  const handleClose = () => {
+    setManualClosed(true);
+    emit('grove:fitcamera');
+  };
+
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const cardEl = cardRef.current;
+    if (!cardEl) return;
+    const stopBubble = (e: Event) => {
+      e.stopPropagation();
+    };
+    cardEl.addEventListener('pointerdown', stopBubble);
+    cardEl.addEventListener('mousedown', stopBubble);
+    cardEl.addEventListener('touchstart', stopBubble);
+    return () => {
+      cardEl.removeEventListener('pointerdown', stopBubble);
+      cardEl.removeEventListener('mousedown', stopBubble);
+      cardEl.removeEventListener('touchstart', stopBubble);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (done) return;
+    const backdropEl = backdropRef.current;
+    if (!backdropEl) return;
+    const handleOutsideClick = (e: Event) => {
+      e.stopPropagation();
+      e.preventDefault();
+      handleClose();
+    };
+    backdropEl.addEventListener('pointerdown', handleOutsideClick);
+    backdropEl.addEventListener('mousedown', handleOutsideClick);
+    backdropEl.addEventListener('touchstart', handleOutsideClick);
+    return () => {
+      backdropEl.removeEventListener('pointerdown', handleOutsideClick);
+      backdropEl.removeEventListener('mousedown', handleOutsideClick);
+      backdropEl.removeEventListener('touchstart', handleOutsideClick);
+    };
+  }, [done]);
+
+  useEffect(() => {
+    if (done) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [done]);
+
   useEffect(() => {
     if (!done) {
       setDismissed(false);
@@ -132,25 +187,39 @@ export default function Instructions({ children }: InstructionsProps) {
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <div
-      data-testid='instructions-card'
-      data-done={done}
-      style={{ maxWidth: 'calc(100% - 28px)' }}
-      className={cn(
-        'absolute z-20 max-w-lg rounded-lg bg-zinc-800/75 p-8 text-sm leading-5 shadow-xl transition-all duration-[220ms] ease-out motion-reduce:transition-none md:p-10 md:text-base md:leading-6',
-        'left-1/2 top-[calc(50%+50px)] -translate-x-1/2',
-        done ? 'pointer-events-none -translate-y-[calc(50%+8px)] opacity-0' : '-translate-y-1/2 opacity-100',
+    <Fragment>
+      {!done && (
+        <div
+          ref={backdropRef}
+          data-testid='instructions-backdrop'
+          aria-hidden='true'
+          className='fixed inset-0 z-20 cursor-default'
+          onClick={(e) => {
+            e.stopPropagation();
+            handleClose();
+          }}
+        />
       )}
-    >
-      {/* Circular close button with clockwise countdown progress border */}
-      <button
-        type='button'
-        onClick={() => setManualClosed(true)}
-        aria-label={t('common.close')}
-        title={t('common.close')}
-        data-testid='instructions-close-button'
-        className='group absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-all duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-1'
+      <div
+        ref={cardRef}
+        data-testid='instructions-card'
+        data-done={done}
+        style={{ maxWidth: 'calc(100% - 28px)' }}
+        className={cn(
+          'absolute z-30 max-w-lg rounded-lg bg-zinc-800/75 p-8 text-sm leading-5 shadow-xl transition-all duration-[220ms] ease-out motion-reduce:transition-none md:p-10 md:text-base md:leading-6',
+          'left-1/2 top-[calc(50%+50px)] -translate-x-1/2',
+          done ? 'pointer-events-none -translate-y-[calc(50%+8px)] opacity-0' : '-translate-y-1/2 opacity-100',
+        )}
       >
+        {/* Circular close button with clockwise countdown progress border */}
+        <button
+          type='button'
+          onClick={handleClose}
+          aria-label={t('common.close')}
+          title={t('common.close')}
+          data-testid='instructions-close-button'
+          className='group absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-all duration-150 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-1'
+        >
         <svg width='28' height='28' viewBox='0 0 28 28' className='overflow-visible'>
           {/* Base track border */}
           <circle
@@ -199,5 +268,6 @@ export default function Instructions({ children }: InstructionsProps) {
         ))}
       </div>
     </div>
-  );
+  </Fragment>
+);
 }

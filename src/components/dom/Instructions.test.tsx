@@ -98,18 +98,70 @@ describe('Instructions', () => {
     expect(screen.queryByTestId('instructions-card')).toBeNull();
   });
 
-  it('dismisses immediately when clicking the close button', () => {
+  it('dismisses immediately when clicking the close button and dispatches fitcamera', () => {
+    const fitCameraSpy = vi.fn();
+    window.addEventListener('grove:fitcamera', fitCameraSpy);
+
     setup();
     const closeBtn = screen.getByTestId('instructions-close-button');
     expect(closeBtn).toBeDefined();
 
     fireEvent.click(closeBtn);
     expect(card().getAttribute('data-done')).toBe('true');
+    expect(fitCameraSpy).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(220);
     });
     expect(screen.queryByTestId('instructions-card')).toBeNull();
+    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+  });
+
+  it('dismisses when clicking outside (on backdrop) and dispatches fitcamera without disarming fit', () => {
+    const fitCameraSpy = vi.fn();
+    window.addEventListener('grove:fitcamera', fitCameraSpy);
+
+    setup();
+    const backdrop = screen.getByTestId('instructions-backdrop');
+    expect(backdrop).toBeDefined();
+
+    fireEvent.pointerDown(backdrop);
+    expect(card().getAttribute('data-done')).toBe('true');
+    expect(fitCameraSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.advanceTimersByTime(220);
+    });
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+    expect(screen.queryByTestId('instructions-backdrop')).toBeNull();
+    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+  });
+
+  it('dismisses when pressing Escape and dispatches fitcamera', () => {
+    const fitCameraSpy = vi.fn();
+    window.addEventListener('grove:fitcamera', fitCameraSpy);
+
+    setup();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(card().getAttribute('data-done')).toBe('true');
+    expect(fitCameraSpy).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.advanceTimersByTime(220);
+    });
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+  });
+
+  it('does not dismiss when clicking inside the instructions card', () => {
+    const fitCameraSpy = vi.fn();
+    window.addEventListener('grove:fitcamera', fitCameraSpy);
+
+    setup();
+    fireEvent.pointerDown(card());
+    expect(card().getAttribute('data-done')).toBe('false');
+    expect(fitCameraSpy).not.toHaveBeenCalled();
+    window.removeEventListener('grove:fitcamera', fitCameraSpy);
   });
 
   it('does not re-open upon remounting in the same session', () => {
