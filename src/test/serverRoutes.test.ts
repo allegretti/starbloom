@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { WebSocket as WsClient } from 'ws';
 import { createGroveServer, startGrove } from '../../server/index.mjs';
 
 const hasGit = (() => {
@@ -204,6 +205,30 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     const missing = await fetch(`${baseUrl}/does-not-exist`);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toContain('not-found-page');
+  });
+
+  it('accepts WebSocket upgrade connection on the server and broadcasts rescan', async () => {
+    const wsUrl = baseUrl.replace(/^http:/, 'ws:');
+    const ws = new WsClient(`${wsUrl}/`);
+
+    await new Promise<void>((resolve, reject) => {
+      ws.once('open', () => resolve());
+      ws.once('error', (err: unknown) => reject(err));
+    });
+
+    expect(ws.readyState).toBe(WsClient.OPEN);
+
+    // Test receiving broadcast on rescan
+    const messagePromise = new Promise<string>((resolve) => {
+      ws.once('message', (data: { toString(): string }) => resolve(data.toString()));
+    });
+
+    await fetch(`${baseUrl}/api/rescan`, { method: 'POST' });
+
+    const message = await messagePromise;
+    expect(message).toContain('scan-updated');
+
+    ws.close();
   });
 
   it('startGrove({ port: 0 }) reports the port bound by the OS', async () => {

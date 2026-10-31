@@ -462,6 +462,29 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   });
 
   const server = createServer(app);
+
+  server.on('upgrade', (request, socket, head) => {
+    wss.handleUpgrade(request, socket, head, (ws) => {
+      wss.emit('connection', ws, request);
+    });
+  });
+
+  server.on('close', () => {
+    for (const client of clients) {
+      try {
+        client.terminate();
+      } catch {
+        // Ignore termination errors on close
+      }
+    }
+    clients.clear();
+    try {
+      wss.close();
+    } catch {
+      // Ignore close errors
+    }
+  });
+
   return { app, server, rescan, wss, fsWatch, projectPath: absProjectPath, outDir };
 }
 
