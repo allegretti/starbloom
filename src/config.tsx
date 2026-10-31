@@ -2,9 +2,9 @@ import Head from 'next/head';
 
 const titleDefault = 'Node Grove';
 const url = 'https://github.com/allegretti/node-grove/';
-const description = 'Interactive 3D structural visualization of Node projects.';
+const description = 'Your Node.js project as a living 3D universe.';
 const author = 'Daniel Allegretti';
-const keywords = ['Node', 'Software Health Check', 'Software Visualization', 'Software Engineering', 'Data Science'];
+const keywords = ['Node', 'Software Health Check', 'Software Visualization', 'Software Engineering', '3D Universe', 'Gource'];
 
 export default function Header({ title = titleDefault }) {
   return (

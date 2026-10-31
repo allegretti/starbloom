@@ -22,20 +22,20 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
 
 ### A. Security & Sensitive Data Audit
 
-- [ ] **Git History Sanitization**: Run an automated scan (e.g., `gitleaks` or `trufflehog`) across the entire git commit log to verify no credentials, personal access tokens, private remote URLs, or secret keys exist in past commits.
-- [ ] **Git Remote Leak Prevention**: Verify that remote tokenized URLs (e.g., `https://user:token@github.com/...`) are never accepted or reflected in terminal logs or UI errors (guaranteed by `server/git.mjs` and `src/lib/apiError.ts`).
-- [ ] **Local Artifacts in `.gitignore`**: Verify that `.env`, `.env.local`, `out/`, `.next/`, `node_modules/`, and local scratchpad directories remain strictly ignored.
+- [x] **Git History Sanitization**: Run an automated scan (e.g., `yarn verify:security` / `gitleaks`) across the entire git commit log to verify no credentials, personal access tokens, private remote URLs, or secret keys exist in past commits.
+- [x] **Git Remote Leak Prevention**: Verify that remote tokenized URLs (e.g., `https://user:token@github.com/...`) are never accepted or reflected in terminal logs or UI errors (guaranteed by `server/git.mjs` and `src/lib/apiError.ts`).
+- [x] **Local Artifacts in `.gitignore`**: Verify that `.env`, `.env.local`, `out/`, `.next/`, `node_modules/`, and local scratchpad directories remain strictly ignored.
 
 ### B. Legal & Attribution
 
 - [x] **License Attribution**: Update the root `LICENSE` file with the official project copyright (Daniel Allegretti and Node Grove contributors) under the standard MIT License.
-- [ ] **Third-Party Assets**: Ensure all bundled SVG icons in `public/icons/` and `src/components/canvas/NodeAtom/icons/` use open-source friendly licenses (e.g., MIT, Apache 2.0, or official brand assets with attribution).
+- [x] **Third-Party Assets**: Documented in `THIRD_PARTY_NOTICES.md` with full attribution for Simple Icons (CC0), Devicon (MIT), and official trademark disclaimers.
 
 ### C. GitHub Repository Setup
 
 - [ ] **Repository Description & Topics**:
-  - Description: _"Interactive 3D visualization of Node.js project structures as atomic models (Next.js, Three.js, React Three Fiber, Express)."_
-  - Topics/Tags: `3d`, `threejs`, `react-three-fiber`, `nodejs`, `visualization`, `dependency-graph`, `cli`, `nextjs`.
+  - Description: _"Your Node.js project as a living 3D universe (Next.js, Three.js, React Three Fiber, Express, CLI)."_
+  - Topics/Tags: `3d`, `threejs`, `react-three-fiber`, `nodejs`, `universe`, `cosmos`, `visualization`, `dependency-graph`, `gource`, `cli`.
 - [ ] **Branch Protection (`main`)**:
   - Require pull request reviews before merging.
   - Require status checks to pass before merging (`lint`, `type-check`, `unit-tests`, `build`).

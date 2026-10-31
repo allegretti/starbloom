@@ -1,7 +1,7 @@
 {
   "name": "node-grove",
   "version": "0.2.29",
-  "description": "Interactive 3D visualization of Node.js project structures as atomic models",
+  "description": "Your Node.js project as a living 3D universe",
   "keywords": [
     "visualization",
     "3d",
@@ -9,7 +9,9 @@
     "nodejs",
     "dependencies",
     "cli",
-    "atomic"
+    "universe",
+    "cosmos",
+    "gource"
   ],
   "authors": [
     "Daniel Allegretti <https://www.github.com/allegretti>"
@@ -34,10 +36,11 @@
     "scripts",
     "out",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=18.0.0"
   },
   "dependencies": {
     "commander": "^15.0.0",

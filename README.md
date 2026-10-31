@@ -1,6 +1,6 @@
 # node-grove
 
-Interactive 3D visualization of Node.js project structures as living atomic models. Every dependency, script, config file, and directory becomes an atom with a nucleus, orbital rings, and camera-facing billboard labels.
+Your Node.js project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body with orbital rings and camera-facing billboard labels, turning your software architecture and team development history into an interactive cosmos.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
 
@@ -143,7 +143,6 @@ yarn verify:git     # verify git integration plumbing
 
 ## Documentation Map
 
-- [docs/QUICKSTART.md](docs/QUICKSTART.md) — Install and run in under a minute
 - [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
