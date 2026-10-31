@@ -115,4 +115,39 @@ describe('GitToolbar and GitMenu', () => {
     expect(screen.getByText(/git init && git add/)).toBeDefined();
     expect(screen.getByText(/3D tree, package inspection, scripts/)).toBeDefined();
   });
+
+  it('renders multi-forge support correctly for GitLab remote', () => {
+    const gitlabStatus = {
+      remote: {
+        name: 'origin',
+        label: 'gitlab.com/acme/project',
+        webUrl: 'https://gitlab.com/acme/project',
+      },
+      ahead: 1,
+      behind: 0,
+      available: true,
+      user: { name: 'Sarah Connor', email: 'sarah@acme.com', username: 'sarahc' },
+    };
+
+    render(<GitMenu branches={branches} status={gitlabStatus} offline={false} />);
+
+    const userButton = screen.getByRole('button', { name: /user menu for @sarahc/i });
+    expect(userButton.getAttribute('title')).toBe('@sarahc');
+    // Initials badge instead of avatar since GitLab does not provide public avatar URL
+    expect(screen.getByText('SC')).toBeDefined();
+
+    fireEvent.click(userButton);
+
+    // Section 1: GITLAB USER
+    expect(screen.getByText('GITLAB USER')).toBeDefined();
+    expect(screen.getByText('Sarah Connor')).toBeDefined();
+    expect(screen.getByText('@sarahc')).toBeDefined();
+
+    const profileLink = screen.getByRole('link', { name: /sarah connor/i });
+    expect(profileLink.getAttribute('href')).toBe('https://gitlab.com/sarahc');
+
+    // Repository link: Repository (GitLab)
+    const repoItem = screen.getByRole('menuitem', { name: /repository \(gitlab\)/i });
+    expect(repoItem.getAttribute('href')).toBe('https://gitlab.com/acme/project');
+  });
 });

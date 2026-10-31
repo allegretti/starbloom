@@ -2,10 +2,18 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
-import { GithubIcon, ExternalLinkIcon, RepoBookIcon, ChevronDownIcon, FolderIcon } from './NavIcons';
+import {
+  ExternalLinkIcon,
+  RepoBookIcon,
+  ChevronDownIcon,
+  FolderIcon,
+  ForgeIcon,
+} from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
+import { detectGitForge, extractForgeUsername } from '@/lib/gitForge';
+import { getAuthorColor, getAuthorInitials } from '@/lib/authorColorMap';
 import type { BranchLists, GitStatus } from '../../../server/git.mjs';
 
 async function readJson<T>(url: string): Promise<T | null> {
@@ -92,17 +100,20 @@ export function GitMenu({
     };
   }, [menuOpen]);
 
-  // Extract GitHub user handle from status.user or from remote webUrl
-  const username =
-    status?.user?.username ||
-    (status?.remote?.webUrl ? status.remote.webUrl.match(/^https:\/\/github\.com\/([^/]+)/)?.[1] : null) ||
-    null;
-
+  // Detect remote Git Forge (GitHub, GitLab, Bitbucket, Azure Repos, Codeberg, Gitea, or classic Git)
   const repoUrl = status?.remote?.webUrl ?? null;
   const repoLabel = status?.remote?.label ?? null;
-  const avatarUrl = username ? `https://github.com/${username}.png` : null;
-  const displayLabel = username ?? repoLabel?.split('/')[1] ?? 'Git';
+  const forge = detectGitForge(repoUrl, repoLabel);
+  const forgeUsername = extractForgeUsername(repoUrl, forge.type);
+  const username = status?.user?.username || forgeUsername || null;
+  const displayName = status?.user?.name || username || `${forge.name} User`;
+  const displayLabel = username ?? repoLabel?.split('/')[1] ?? forge.name;
   const isGit = status?.isGit !== false && branches?.isGit !== false;
+
+  const avatarUrl = forge.supportsAvatar && username ? `https://github.com/${username}.png` : null;
+  const authorColor = getAuthorColor(displayName);
+  const initials = getAuthorInitials(displayName);
+  const profileUrl = username ? forge.getUserProfileUrl(username, repoUrl) : null;
 
   if (!isGit) {
     return (
@@ -177,7 +188,7 @@ export function GitMenu({
         className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] p-[3px_8px_3px_5px] font-mono text-[12.5px] font-medium text-neutral-100 transition-all duration-150 hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2'
       >
         <span className='inline-flex items-center text-slate-300'>
-          <GithubIcon size={20} />
+          <ForgeIcon forge={forge.type} size={18} />
         </span>
         {avatarUrl && !avatarError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -188,8 +199,15 @@ export function GitMenu({
             className='h-6 w-6 flex-shrink-0 rounded-full border border-white/20 bg-zinc-800 object-cover'
           />
         ) : (
-          <span className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-white/20 bg-emerald-400/15 text-[11px] font-semibold text-emerald-400'>
-            {(username ?? displayLabel)[0]?.toUpperCase() ?? 'G'}
+          <span
+            className='inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-white/20 text-[11px] font-semibold'
+            style={{
+              backgroundColor: `${authorColor}28`,
+              borderColor: `${authorColor}50`,
+              color: authorColor,
+            }}
+          >
+            {initials}
           </span>
         )}
         <span
@@ -208,32 +226,45 @@ export function GitMenu({
           aria-label={t('git.controlsAria')}
           className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[380px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(56,189,248,0.08)] backdrop-blur-[20px]'
         >
-          {/* 1. GITHUB USER */}
+          {/* 1. FORGE USER / AUTHOR */}
           <div className='flex w-full flex-col gap-1.5'>
             <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
-              GITHUB USER
+              {t('git.userSection', { forge: forge.name }).toUpperCase()}
             </span>
-            <a
-              href={username ? `https://github.com/${username}` : '#'}
-              target='_blank'
-              rel='noopener noreferrer'
-              role='link'
-              onClick={() => setMenuOpen(false)}
-              title={t('git.openProfile', { username: username ?? '' })}
-              className='group flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90 no-underline transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
-            >
-              <span className='text-[13px] font-medium text-slate-100 group-hover:text-white'>
-                {status?.user?.name || username || 'GitHub User'}
-              </span>
-              {username && (
-                <span className='font-mono text-[12px] text-white/50 group-hover:text-white/70'>
-                  @{username}
+            {profileUrl ? (
+              <a
+                href={profileUrl}
+                target='_blank'
+                rel='noopener noreferrer'
+                role='link'
+                onClick={() => setMenuOpen(false)}
+                title={t('git.openProfile', { username: username ?? '' })}
+                className='group flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90 no-underline transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+              >
+                <span className='text-[13px] font-medium text-slate-100 group-hover:text-white'>
+                  {displayName}
                 </span>
-              )}
-              <span className='ml-auto text-slate-400 opacity-75 group-hover:opacity-100 group-hover:text-white'>
-                <ExternalLinkIcon size={13} />
-              </span>
-            </a>
+                {username && (
+                  <span className='font-mono text-[12px] text-white/50 group-hover:text-white/70'>
+                    @{username}
+                  </span>
+                )}
+                <span className='ml-auto text-slate-400 opacity-75 group-hover:opacity-100 group-hover:text-white'>
+                  <ExternalLinkIcon size={13} />
+                </span>
+              </a>
+            ) : (
+              <div className='flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-white/90'>
+                <span className='text-[13px] font-medium text-slate-100'>
+                  {displayName}
+                </span>
+                {status?.user?.email && (
+                  <span className='font-mono text-[11px] text-white/45'>
+                    &lt;{status.user.email}&gt;
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 2. BRANCH DE TRABALHO */}
@@ -287,7 +318,9 @@ export function GitMenu({
                   <div className='flex items-center gap-2 overflow-hidden [&>svg]:flex-shrink-0 [&>svg]:text-sky-400 [&>svg]:opacity-75 group-hover:[&>svg]:opacity-100'>
                     <RepoBookIcon size={14} />
                     <div className='flex flex-col gap-px overflow-hidden truncate whitespace-nowrap'>
-                      <span className='text-[12.5px] font-medium text-slate-100'>{t('git.repository')}</span>
+                      <span className='text-[12.5px] font-medium text-slate-100'>
+                        {t('git.repository')} ({forge.name})
+                      </span>
                       {repoLabel && (
                         <span className='truncate whitespace-nowrap text-[11px] text-white/45'>{repoLabel}</span>
                       )}

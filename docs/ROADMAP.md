@@ -190,7 +190,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ### [ ] `v0.4.0` — Ecossistema Git Universal & Multi-Forge
 
-- [ ] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
+- [x] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
   - Suporte completo a detecção de remotos, avatares de autores, links diretos para commit/branch/PR e autenticação segura para:
     1. Bitbucket
     2. GitLab
