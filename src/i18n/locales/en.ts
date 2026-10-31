@@ -770,6 +770,30 @@ export const en = {
     'Video generation visualizes commit history and team growth over time. Please open Node Grove in a Git repository to use Video Studio.',
 
   // ---------------------------------------------------------------------------
+  // Outdated Dependencies
+  // ---------------------------------------------------------------------------
+  'outdated.tabTitle': 'Outdated Packages',
+  'outdated.tabSecurity': 'Security CVEs',
+  'outdated.updateAvailable': 'Update Available',
+  'outdated.majorUpdate': 'Major Update',
+  'outdated.minorUpdate': 'Minor Update',
+  'outdated.patchUpdate': 'Patch Update',
+  'outdated.all': 'All',
+  'outdated.major': 'Major',
+  'outdated.minor': 'Minor',
+  'outdated.patch': 'Patch',
+  'outdated.current': 'Current',
+  'outdated.wanted': 'Wanted',
+  'outdated.latest': 'Latest',
+  'outdated.copyCommand': 'Copy update command',
+  'outdated.copied': 'Copied!',
+  'outdated.noOutdated': 'All dependencies up to date!',
+  'outdated.noOutdatedDesc':
+    'Zero outdated packages found. Your dependency tree is aligned with the latest registry releases.',
+  'outdated.searchPlaceholder': 'Search outdated dependencies...',
+  'outdated.focusNode': 'Focus in 3D',
+
+  // ---------------------------------------------------------------------------
   // Minimap / radar
   // ---------------------------------------------------------------------------
   'minimap.expandTitle': 'Expand Spatial Radar (Shortcut: M)',

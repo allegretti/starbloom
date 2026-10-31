@@ -738,6 +738,30 @@ export const es: Messages = {
   'video.noGitDesc':
     'La generación de vídeo visualiza el historial de commits y el crecimiento del equipo a lo largo del tiempo. Abre Node Grove en un repositorio Git para usar el Estudio de Vídeo.',
 
+  // ---------------------------------------------------------------------------
+  // Outdated Dependencies
+  // ---------------------------------------------------------------------------
+  'outdated.tabTitle': 'Paquetes Desactualizados',
+  'outdated.tabSecurity': 'CVEs de Seguridad',
+  'outdated.updateAvailable': 'Actualización Disponible',
+  'outdated.majorUpdate': 'Actualización Mayor',
+  'outdated.minorUpdate': 'Actualización Menor',
+  'outdated.patchUpdate': 'Actualización de Parche',
+  'outdated.all': 'Todos',
+  'outdated.major': 'Mayor',
+  'outdated.minor': 'Menor',
+  'outdated.patch': 'Parche',
+  'outdated.current': 'Actual',
+  'outdated.wanted': 'Deseada',
+  'outdated.latest': 'Más Reciente',
+  'outdated.copyCommand': 'Copiar comando de actualización',
+  'outdated.copied': '¡Copiado!',
+  'outdated.noOutdated': '¡Todas las dependencias al día!',
+  'outdated.noOutdatedDesc':
+    'No se encontraron paquetes desactualizados. Tu árbol de dependencias está alineado con las versiones más recientes.',
+  'outdated.searchPlaceholder': 'Buscar dependencias desactualizadas...',
+  'outdated.focusNode': 'Enfocar en 3D',
+
   'minimap.expandTitle': 'Expandir el radar espacial (Atajo: M)',
   'minimap.expand': 'Expandir el radar espacial',
   'minimap.radar': 'RADAR',

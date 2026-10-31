@@ -114,9 +114,9 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [ ] Filtros avançados por autores, pastas, escopos e commits semânticos.
 - [ ] Marcadores de marcos históricos, branches e tags na régua temporal.
 - [ ] Agrupamento temporal inteligente e personalização da velocidade de scrub.
-- [ ] **Visual Insights de Dependências**:
-  - Destaque visual pulsante para nós com vulnerabilidades de segurança (crítico/alto em vermelho/magenta).
-  - Visualização de pacotes desatualizados (_outdated dependencies_ em amarelo/âmbar) para diagnóstico imediato do software.
+- [x] **Visual Insights de Dependências**:
+  - [x] Destaque visual pulsante para nós com vulnerabilidades de segurança (crítico/alto em vermelho/magenta via `AuditHalos`).
+  - [x] Visualização de pacotes desatualizados (_outdated dependencies_ em amarelo/âmbar via `OutdatedHalos`) para diagnóstico imediato do software com classificação SemVer (major/minor/patch), cards no Inspector com comando de atualização em 1 clique e aba completa em `/diagnostics`.
 
 ### [ ] `v0.3.6` — Suíte de Exportação de Vídeo ("Hero Feature") [Frente B]
 

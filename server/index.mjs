@@ -30,6 +30,7 @@ import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
 import { hasFfmpeg } from './ffmpegWrapper.mjs';
 import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } from './videoExport.mjs';
 import { runAudit } from './audit.mjs';
+import { runOutdated } from './outdated.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -452,6 +453,18 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Audit execution failed' });
+    }
+  });
+
+  // GET /api/package/outdated - outdated dependencies report
+  app.get('/api/package/outdated', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const fresh = req.query.fresh === 'true';
+    try {
+      const report = await runOutdated({ projectPath: absProjectPath, fresh });
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Outdated check failed' });
     }
   });
 

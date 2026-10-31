@@ -729,6 +729,30 @@ export const de: Messages = {
   'video.noGitDesc':
     'Die Videoerstellung visualisiert die Commit-Historie im Zeitverlauf. Öffnen Sie Node Grove in einem Git-Repository.',
 
+  // ---------------------------------------------------------------------------
+  // Outdated Dependencies
+  // ---------------------------------------------------------------------------
+  'outdated.tabTitle': 'Veraltete Pakete',
+  'outdated.tabSecurity': 'Sicherheits-CVEs',
+  'outdated.updateAvailable': 'Update verfügbar',
+  'outdated.majorUpdate': 'Major-Update',
+  'outdated.minorUpdate': 'Minor-Update',
+  'outdated.patchUpdate': 'Patch-Update',
+  'outdated.all': 'Alle',
+  'outdated.major': 'Major',
+  'outdated.minor': 'Minor',
+  'outdated.patch': 'Patch',
+  'outdated.current': 'Aktuell',
+  'outdated.wanted': 'Gewünscht',
+  'outdated.latest': 'Neueste',
+  'outdated.copyCommand': 'Update-Befehl kopieren',
+  'outdated.copied': 'Kopiert!',
+  'outdated.noOutdated': 'Alle Abhängigkeiten sind aktuell!',
+  'outdated.noOutdatedDesc':
+    'Keine veralteten Pakete gefunden. Ihr Abhängigkeitsbaum entspricht den neuesten Registry-Versionen.',
+  'outdated.searchPlaceholder': 'Veraltete Abhängigkeiten suchen...',
+  'outdated.focusNode': 'In 3D fokussieren',
+
   'minimap.expandTitle': 'Raumradar erweitern (Tastenkürzel: M)',
   'minimap.expand': 'Raumradar erweitern',
   'minimap.radar': 'RADAR',

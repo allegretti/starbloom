@@ -8,11 +8,13 @@ import { useInteractions } from '@/context/InteractionContext';
 import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
 import { AuditHalos } from './AuditHalos';
+import { OutdatedHalos } from './OutdatedHalos';
 import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
 import { useDiffPlayback } from './useDiffPlayback';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import type { AuditReport } from '@/lib/auditTypes';
+import type { OutdatedReport } from '@/lib/outdatedTypes';
 import { diffScans } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
@@ -50,6 +52,8 @@ interface TreeProps extends GroupProps {
   onNodeSelect?: (nodeId: string | null) => void;
   /** Security audit report to highlight vulnerable packages with 3D alert halos. */
   auditReport?: AuditReport | null;
+  /** Outdated dependencies report to highlight packages with newer releases. */
+  outdatedReport?: OutdatedReport | null;
   /** Git author for Gource-style commit replay & 3D avatars */
   author?: AuthorInfo | null;
   /** Target node IDs touched by current commit */
@@ -247,6 +251,7 @@ export default function Tree({
   selectedNodeId,
   onNodeSelect,
   auditReport: auditReportProp,
+  outdatedReport: outdatedReportProp,
   author,
   targetNodeIds,
   targetActions,
@@ -267,6 +272,15 @@ export default function Tree({
   useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
     if (detail) {
       setInternalAuditReport(detail);
+    }
+  });
+
+  const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(outdatedReportProp ?? null);
+  const outdatedReport = outdatedReportProp !== undefined ? outdatedReportProp : internalOutdatedReport;
+
+  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+    if (detail) {
+      setInternalOutdatedReport(detail);
     }
   });
 
@@ -1690,6 +1704,15 @@ export default function Tree({
       )}
 
       <AuditHalos
+        auditReport={auditReport}
+        positions={positions}
+        scales={nodeScales}
+        isFrozen={isFrozen}
+        enabled={true}
+      />
+
+      <OutdatedHalos
+        outdatedReport={outdatedReport}
         auditReport={auditReport}
         positions={positions}
         scales={nodeScales}

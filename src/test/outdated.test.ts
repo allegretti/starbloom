@@ -1,0 +1,102 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import {
+  classifyUpdate,
+  parseOutdatedOutput,
+  clearOutdatedCache,
+  runOutdated,
+} from '../../server/outdated.mjs';
+
+describe('server/outdated', () => {
+  beforeEach(() => {
+    clearOutdatedCache();
+  });
+
+  describe('classifyUpdate', () => {
+    it('detects major version bumps', () => {
+      expect(classifyUpdate('13.5.11', '16.4.3')).toBe('major');
+      expect(classifyUpdate('8.10.1', '9.0.0')).toBe('major');
+      expect(classifyUpdate('^1.0.0', '2.0.0')).toBe('major');
+    });
+
+    it('detects minor version bumps', () => {
+      expect(classifyUpdate('18.0.27', '18.2.0')).toBe('minor');
+      expect(classifyUpdate('3.4.0', '3.5.1')).toBe('minor');
+    });
+
+    it('detects patch version bumps', () => {
+      expect(classifyUpdate('1.6.1', '1.6.2')).toBe('patch');
+      expect(classifyUpdate('0.149.0', '0.149.3')).toBe('patch');
+    });
+
+    it('handles missing or malformed versions gracefully', () => {
+      expect(classifyUpdate('', '1.0.0')).toBe('patch');
+      expect(classifyUpdate('1.0.0', '')).toBe('patch');
+    });
+  });
+
+  describe('parseOutdatedOutput', () => {
+    it('parses empty output cleanly', () => {
+      const res = parseOutdatedOutput('');
+      expect(res.ok).toBe(true);
+      expect(res.summary.total).toBe(0);
+      expect(Object.keys(res.packages).length).toBe(0);
+    });
+
+    it('handles invalid JSON gracefully', () => {
+      const res = parseOutdatedOutput('not json at all');
+      expect(res.ok).toBe(false);
+      expect(res.summary.total).toBe(0);
+    });
+
+    it('parses npm outdated JSON format accurately', () => {
+      const sample = JSON.stringify({
+        next: {
+          current: '13.5.11',
+          wanted: '13.5.11',
+          latest: '16.4.3',
+          dependent: 'node-grove',
+          location: '/app/node_modules/next',
+        },
+        react: {
+          current: '18.0.0',
+          wanted: '18.2.0',
+          latest: '18.2.0',
+          dependent: 'node-grove',
+        },
+        vitest: {
+          current: '1.6.1',
+          wanted: '1.6.5',
+          latest: '1.6.5',
+          dependent: 'node-grove',
+        },
+      });
+
+      const res = parseOutdatedOutput(sample);
+      expect(res.ok).toBe(true);
+      expect(res.summary.total).toBe(3);
+      expect(res.summary.major).toBe(1); // next
+      expect(res.summary.minor).toBe(1); // react
+      expect(res.summary.patch).toBe(1); // vitest
+
+      expect(res.packages['next']?.updateType).toBe('major');
+      expect(res.packages['next']?.latest).toBe('16.4.3');
+
+      expect(res.packages['react']?.updateType).toBe('minor');
+      expect(res.packages['vitest']?.updateType).toBe('patch');
+    });
+  });
+
+  describe('runOutdated', () => {
+    it('returns structured report and caches subsequent calls', async () => {
+      const report1 = await runOutdated({ projectPath: process.cwd(), timeoutMs: 15000 });
+      expect(report1).toBeDefined();
+      expect(report1.summary).toBeDefined();
+      expect(typeof report1.summary.total).toBe('number');
+
+      // Second call uses memory cache
+      const report2 = await runOutdated({ projectPath: process.cwd() });
+      expect(report2.timestamp).toBe(report1.timestamp);
+    });
+  });
+});
+

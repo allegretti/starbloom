@@ -15,6 +15,7 @@ import { useTimeouts } from '@/hooks/useTimeouts';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import { cn } from '@/lib/cn';
 import type { AuditReport } from '@/lib/auditTypes';
+import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 import type { TimeMachineToggleDetail } from './TimeMachine/types';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -95,11 +96,24 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   }, []);
 
+  const fetchOutdatedReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
+    try {
+      const res = await fetch(`/api/package/outdated${fresh ? '?fresh=true' : ''}`, { signal });
+      if (!res.ok || signal?.aborted) return;
+      const data: OutdatedReport = await res.json();
+      if (signal?.aborted) return;
+      emit('grove:outdatedreport', data);
+    } catch {
+      // Network failures and cancellations are silent
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     fetchAuditReport(false, controller.signal);
+    fetchOutdatedReport(false, controller.signal);
     return () => controller.abort();
-  }, [fetchAuditReport]);
+  }, [fetchAuditReport, fetchOutdatedReport]);
 
   const triggerScreenshot = useCallback(
     (options?: ScreenshotOptions) => {

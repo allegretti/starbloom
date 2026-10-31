@@ -71,6 +71,52 @@ describe('InspectorSidebar', () => {
       await waitFor(() => expect(screen.getByText('yarn add three')).toBeTruthy());
       expect(screen.getByText('Copy')).toBeTruthy();
     });
+
+    it('renders outdated package alert and copy update command when update is available', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              name: 'three',
+              installed: true,
+              version: '0.149.0',
+              license: 'MIT',
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={pkgItem} onClose={() => undefined} />);
+      await waitFor(() => expect(screen.getByText('yarn add three')).toBeTruthy());
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('grove:outdatedreport', {
+            detail: {
+              ok: true,
+              summary: { major: 1, minor: 0, patch: 0, total: 1 },
+              packages: {
+                three: {
+                  packageName: 'three',
+                  current: '0.149.0',
+                  wanted: '0.149.0',
+                  latest: '0.187.0',
+                  updateType: 'major',
+                },
+              },
+              timestamp: Date.now(),
+            },
+          }),
+        );
+      });
+
+      expect(screen.getByTestId('inspector-outdated-card')).toBeTruthy();
+      expect(screen.getByText(/Update Available/i)).toBeTruthy();
+      expect(screen.getByText(/MAJOR UPDATE/i)).toBeTruthy();
+      expect(screen.getByText('0.187.0')).toBeTruthy();
+      expect(screen.getByText('Copy: yarn add three@latest')).toBeTruthy();
+    });
   });
 
   describe('Script Runner Mode', () => {

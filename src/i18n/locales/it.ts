@@ -733,6 +733,30 @@ export const it: Messages = {
   'video.noGitDesc':
     'La generazione di video visualizza la cronologia dei commit nel tempo. Apri Node Grove in un repository Git.',
 
+  // ---------------------------------------------------------------------------
+  // Outdated Dependencies
+  // ---------------------------------------------------------------------------
+  'outdated.tabTitle': 'Pacchetti Obsoleti',
+  'outdated.tabSecurity': 'CVE di Sicurezza',
+  'outdated.updateAvailable': 'Aggiornamento Disponibile',
+  'outdated.majorUpdate': 'Aggiornamento Major',
+  'outdated.minorUpdate': 'Aggiornamento Minor',
+  'outdated.patchUpdate': 'Aggiornamento Patch',
+  'outdated.all': 'Tutti',
+  'outdated.major': 'Major',
+  'outdated.minor': 'Minor',
+  'outdated.patch': 'Patch',
+  'outdated.current': 'Attuale',
+  'outdated.wanted': 'Desiderata',
+  'outdated.latest': 'Recente',
+  'outdated.copyCommand': 'Copia comando di aggiornamento',
+  'outdated.copied': 'Copiato!',
+  'outdated.noOutdated': 'Tutte le dipendenze sono aggiornate!',
+  'outdated.noOutdatedDesc':
+    'Nessun pacchetto obsoleto trovato. Il tuo albero delle dipendenze è allineato con le ultime versioni del registro.',
+  'outdated.searchPlaceholder': 'Cerca dipendenze obsolete...',
+  'outdated.focusNode': 'Focalizza in 3D',
+
   'minimap.expandTitle': 'Espandi il radar spaziale (Scorciatoia: M)',
   'minimap.expand': 'Espandi il radar spaziale',
   'minimap.radar': 'RADAR',

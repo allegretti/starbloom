@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import type { AuditReport } from '@/lib/auditTypes';
+import type { OutdatedReport } from '@/lib/outdatedTypes';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
@@ -155,6 +156,18 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
     };
     window.addEventListener('grove:auditreport', handleAudit);
     return () => window.removeEventListener('grove:auditreport', handleAudit);
+  }, []);
+
+  // --- Outdated Report State ---
+  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
+
+  useEffect(() => {
+    const handleOutdated = (e: Event) => {
+      const detail = (e as CustomEvent<OutdatedReport>).detail;
+      if (detail) setOutdatedReport(detail);
+    };
+    window.addEventListener('grove:outdatedreport', handleOutdated);
+    return () => window.removeEventListener('grove:outdatedreport', handleOutdated);
   }, []);
 
   // --- Scan Data State for Architecture Mesh & Hierarchy ---
@@ -540,6 +553,62 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       className='mt-1 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold'
                     >
                       {t('inspector.viewReport')}
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {(() => {
+                const pkgOutdated = outdatedReport?.packages[item.name];
+                if (!pkgOutdated) return null;
+
+                const isMajor = pkgOutdated.updateType === 'major';
+                const badgeColor = isMajor ? '#f59e0b' : '#eab308';
+                const updateLabel = isMajor
+                  ? t('outdated.majorUpdate')
+                  : pkgOutdated.updateType === 'minor'
+                    ? t('outdated.minorUpdate')
+                    : t('outdated.patchUpdate');
+
+                return (
+                  <div
+                    data-testid='inspector-outdated-card'
+                    style={{ borderColor: `${badgeColor}55`, background: `${badgeColor}12` }}
+                    className='flex flex-col gap-[0.7rem] rounded-[10px] border p-[0.9rem]'
+                  >
+                    <div className='mb-1 flex items-center justify-between'>
+                      <span
+                        style={{ color: badgeColor }}
+                        className='flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.05em]'
+                      >
+                        <span>📦</span> {t('outdated.updateAvailable')}
+                      </span>
+                      <Badge bg={`${badgeColor}33`} color={badgeColor}>
+                        {updateLabel.toUpperCase()}
+                      </Badge>
+                    </div>
+                    <div className='flex items-center gap-2 font-mono text-xs text-slate-200'>
+                      <span className='text-slate-400'>{pkgOutdated.current}</span>
+                      <span className='text-amber-400'>➔</span>
+                      <span className='font-semibold text-white'>{pkgOutdated.latest}</span>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => {
+                        const isDev = item.kind === 'devDep';
+                        const cmd = `yarn add ${isDev ? '-D ' : ''}${item.name}@latest`;
+                        copyToClipboard(cmd);
+                      }}
+                      style={{
+                        background: `${badgeColor}22`,
+                        borderColor: `${badgeColor}44`,
+                        color: badgeColor,
+                      }}
+                      className='mt-0.5 w-full cursor-pointer rounded-md border px-2.5 py-1 text-[0.74rem] font-semibold transition hover:brightness-110'
+                    >
+                      {copySuccess
+                        ? t('outdated.copied')
+                        : `Copy: yarn add ${item.kind === 'devDep' ? '-D ' : ''}${item.name}@latest`}
                     </button>
                   </div>
                 );

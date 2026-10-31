@@ -6,6 +6,7 @@ import { emit } from '@/lib/groveEvents';
 import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
+import type { OutdatedReport, OutdatedPackageInfo, UpdateType } from '@/lib/outdatedTypes';
 
 function getShieldClasses(severity?: string): string {
   switch (severity) {
@@ -17,6 +18,28 @@ function getShieldClasses(severity?: string): string {
       return 'bg-yellow-500/[0.18] text-yellow-500 border-yellow-500/30';
     default:
       return 'bg-emerald-500/[0.18] text-emerald-400 border-emerald-500/30';
+  }
+}
+
+function getUpdateTypeBadgeClasses(type: UpdateType): string {
+  switch (type) {
+    case 'major':
+      return 'border-amber-500/40 bg-amber-500/20 text-amber-400';
+    case 'minor':
+      return 'border-yellow-500/40 bg-yellow-500/20 text-yellow-300';
+    case 'patch':
+      return 'border-sky-400/40 bg-sky-500/20 text-sky-400';
+  }
+}
+
+function getUpdateCardBorderClass(type: UpdateType): string {
+  switch (type) {
+    case 'major':
+      return 'border-amber-500/35 hover:border-amber-500/60';
+    case 'minor':
+      return 'border-yellow-500/35 hover:border-yellow-500/60';
+    case 'patch':
+      return 'border-sky-500/35 hover:border-sky-500/60';
   }
 }
 
@@ -62,11 +85,19 @@ export default function DiagnosticsPage() {
   const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: 760 });
   const drawerRef = useRef<HTMLDivElement>(null);
 
+  // Diagnostics Tab state (Security vs Outdated)
+  const [activeTab, setActiveTab] = useState<'security' | 'outdated'>('security');
+
   // Audit state
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
+
+  // Outdated state
+  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
+  const [outdatedFilter, setOutdatedFilter] = useState<'all' | UpdateType>('all');
+  const [copiedPkg, setCopiedPkg] = useState<string | null>(null);
 
   // Prevent wheel event propagation to 3D canvas
   useEffect(() => {
@@ -97,15 +128,26 @@ export default function DiagnosticsPage() {
     }
   }, []);
 
-  // Fetch report on mount
+  // Fetch reports on mount
   const fetchReport = useCallback(async (fresh = false) => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`);
-      if (!res.ok) return;
-      const data: AuditReport = await res.json();
-      setAuditReport(data);
-      emit('grove:auditreport', data);
+      const [auditRes, outdatedRes] = await Promise.all([
+        fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`).catch(() => null),
+        fetch(`/api/package/outdated${fresh ? '?fresh=true' : ''}`).catch(() => null),
+      ]);
+
+      if (auditRes && auditRes.ok) {
+        const data: AuditReport = await auditRes.json();
+        setAuditReport(data);
+        emit('grove:auditreport', data);
+      }
+
+      if (outdatedRes && outdatedRes.ok) {
+        const outData: OutdatedReport = await outdatedRes.json();
+        setOutdatedReport(outData);
+        emit('grove:outdatedreport', outData);
+      }
     } catch {
       // Ignore network errors
     } finally {
@@ -231,6 +273,33 @@ export default function DiagnosticsPage() {
       return true;
     });
   }, [auditReport, search, severityFilter]);
+
+  const outdatedSummary = useMemo(
+    () =>
+      outdatedReport?.summary ?? {
+        major: 0,
+        minor: 0,
+        patch: 0,
+        total: 0,
+      },
+    [outdatedReport?.summary],
+  );
+
+  const filteredOutdated = useMemo(() => {
+    if (!outdatedReport || !outdatedReport.packages) return [];
+    const list: OutdatedPackageInfo[] = Object.values(outdatedReport.packages);
+    const q = search.trim().toLowerCase();
+
+    return list.filter((pkg) => {
+      if (outdatedFilter !== 'all' && pkg.updateType !== outdatedFilter) {
+        return false;
+      }
+      if (q) {
+        return pkg.packageName.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [outdatedReport, search, outdatedFilter]);
 
   const severityLabel = (severity: AuditSeverity) =>
     severity === 'critical'
@@ -362,224 +431,492 @@ export default function DiagnosticsPage() {
           </div>
         </div>
 
-        {/* 2. Metrics Overview Cards */}
-        <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
+        {/* Navigation Tabs (Security CVEs vs Outdated Dependencies) */}
+        <div className='flex items-center gap-2 border-b border-white/[0.08] bg-slate-950/70 px-5 py-2'>
           <button
             type='button'
-            onClick={() => setSeverityFilter((prev) => (prev === 'critical' ? 'all' : 'critical'))}
+            onClick={() => {
+              setActiveTab('security');
+              setSearch('');
+            }}
+            data-testid='tab-security'
             className={cn(
-              'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
-              severityFilter === 'critical'
-                ? 'border-red-500 bg-red-500/[0.18] shadow-[0_0_12px_rgba(239,68,68,0.25)]'
-                : 'border-white/[0.08] bg-white/[0.03] hover:border-red-500/40 hover:bg-red-500/[0.08]',
+              'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold transition-all',
+              activeTab === 'security'
+                ? 'bg-white/10 text-white shadow-sm border border-white/15'
+                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
             )}
           >
-            <span className='font-mono text-xl font-bold text-red-400'>{summary.critical}</span>
-            <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.critical')}</span>
+            <span>🛡️</span>
+            <span>{t('outdated.tabSecurity')}</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
+                summary.total > 0 ? 'bg-red-500/25 text-red-300 font-bold' : 'bg-white/10 text-slate-400',
+              )}
+            >
+              {summary.total}
+            </span>
           </button>
 
           <button
             type='button'
-            onClick={() => setSeverityFilter((prev) => (prev === 'high' ? 'all' : 'high'))}
+            onClick={() => {
+              setActiveTab('outdated');
+              setSearch('');
+            }}
+            data-testid='tab-outdated'
             className={cn(
-              'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
-              severityFilter === 'high'
-                ? 'border-orange-500 bg-orange-500/[0.18] shadow-[0_0_12px_rgba(249,115,22,0.25)]'
-                : 'border-white/[0.08] bg-white/[0.03] hover:border-orange-500/40 hover:bg-orange-500/[0.08]',
+              'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold transition-all',
+              activeTab === 'outdated'
+                ? 'bg-white/10 text-white shadow-sm border border-white/15'
+                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
             )}
           >
-            <span className='font-mono text-xl font-bold text-orange-400'>{summary.high}</span>
-            <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.high')}</span>
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setSeverityFilter((prev) => (prev === 'moderate' ? 'all' : 'moderate'))}
-            className={cn(
-              'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
-              severityFilter === 'moderate'
-                ? 'border-yellow-500 bg-yellow-500/[0.18] shadow-[0_0_12px_rgba(234,179,8,0.25)]'
-                : 'border-white/[0.08] bg-white/[0.03] hover:border-yellow-500/40 hover:bg-yellow-500/[0.08]',
-            )}
-          >
-            <span className='font-mono text-xl font-bold text-yellow-400'>{summary.moderate}</span>
-            <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.moderate')}</span>
-          </button>
-
-          <button
-            type='button'
-            onClick={() => setSeverityFilter((prev) => (prev === 'low' ? 'all' : 'low'))}
-            className={cn(
-              'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
-              severityFilter === 'low'
-                ? 'border-sky-400 bg-sky-500/[0.18] shadow-[0_0_12px_rgba(56,189,248,0.25)]'
-                : 'border-white/[0.08] bg-white/[0.03] hover:border-sky-400/40 hover:bg-sky-500/[0.08]',
-            )}
-          >
-            <span className='font-mono text-xl font-bold text-sky-400'>{summary.low + summary.info}</span>
-            <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.lowInfo')}</span>
+            <span>📦</span>
+            <span>{t('outdated.tabTitle')}</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
+                outdatedSummary.total > 0 ? 'bg-amber-500/25 text-amber-300 font-bold' : 'bg-white/10 text-slate-400',
+              )}
+            >
+              {outdatedSummary.total}
+            </span>
           </button>
         </div>
 
-        {/* 3. Search and Severity Filters */}
-        <div className='flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-slate-950/40 px-4 py-3'>
-          <div className='flex flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-emerald-400/50 focus-within:bg-white/[0.07]'>
-            <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-slate-400'>
-              <circle cx='11' cy='11' r='8' />
-              <line x1='21' y1='21' x2='16.65' y2='16.65' />
-            </svg>
-            <input
-              type='text'
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('audit.searchPlaceholder')}
-              className='flex-1 border-none bg-transparent font-sans text-xs text-white placeholder-slate-500 outline-none'
-            />
-            {search && (
+        {activeTab === 'security' ? (
+          <>
+            {/* 2. Metrics Overview Cards */}
+            <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
               <button
                 type='button'
-                onClick={() => setSearch('')}
-                className='text-slate-400 hover:text-white text-xs'
+                onClick={() => setSeverityFilter((prev) => (prev === 'critical' ? 'all' : 'critical'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
+                  severityFilter === 'critical'
+                    ? 'border-red-500 bg-red-500/[0.18] shadow-[0_0_12px_rgba(239,68,68,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-red-500/40 hover:bg-red-500/[0.08]',
+                )}
               >
-                ✕
+                <span className='font-mono text-xl font-bold text-red-400'>{summary.critical}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.critical')}</span>
               </button>
-            )}
-          </div>
 
-          <div className='flex items-center gap-1.5 overflow-x-auto'>
-            {(['all', 'critical', 'high', 'moderate', 'low'] as const).map((sev) => {
-              const isSelected = severityFilter === sev;
-              return (
-                <button
-                  key={sev}
-                  type='button'
-                  onClick={() => setSeverityFilter(sev)}
-                  className={cn(
-                    'rounded-md px-2.5 py-1 text-[0.72rem] font-medium transition-all whitespace-nowrap',
-                    isSelected
-                      ? 'border border-emerald-400/40 bg-emerald-500/20 text-white'
-                      : 'border border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200',
-                  )}
-                >
-                  {sev === 'all' ? t('spotlight.layer.all') : severityLabel(sev)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+              <button
+                type='button'
+                onClick={() => setSeverityFilter((prev) => (prev === 'high' ? 'all' : 'high'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
+                  severityFilter === 'high'
+                    ? 'border-orange-500 bg-orange-500/[0.18] shadow-[0_0_12px_rgba(249,115,22,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-orange-500/40 hover:bg-orange-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-orange-400'>{summary.high}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.high')}</span>
+              </button>
 
-        {/* 4. Packages List or Clean State */}
-        <div className='flex-1 overflow-y-auto p-4 grove-scroll'>
-          {filteredPackages.length > 0 ? (
-            <div className='flex flex-col gap-3'>
-              {filteredPackages.map((pkg) => (
-                <div
-                  key={pkg.packageName}
-                  data-testid={`audit-package-${pkg.packageName}`}
-                  className={cn(
-                    'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
-                    getCardBorderClass(pkg.highestSeverity),
-                  )}
-                >
-                  {/* Package title row */}
-                  <div className='flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5'>
-                    <div className='flex items-center gap-2.5'>
-                      <span className='font-mono text-sm font-semibold text-white'>{pkg.packageName}</span>
-                      <span className='rounded bg-white/[0.07] px-2 py-0.5 font-mono text-[0.68rem] text-slate-300'>
-                        {pkg.advisories[0]?.vulnerableVersions || 'installed'}
-                      </span>
-                      <span
-                        className={cn(
-                          'rounded border px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider',
-                          getSeverityBadgeClasses(pkg.highestSeverity),
-                        )}
-                      >
-                        {severityLabel(pkg.highestSeverity)}
-                      </span>
-                    </div>
+              <button
+                type='button'
+                onClick={() => setSeverityFilter((prev) => (prev === 'moderate' ? 'all' : 'moderate'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
+                  severityFilter === 'moderate'
+                    ? 'border-yellow-500 bg-yellow-500/[0.18] shadow-[0_0_12px_rgba(234,179,8,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-yellow-500/40 hover:bg-yellow-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-yellow-400'>{summary.moderate}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.moderate')}</span>
+              </button>
 
+              <button
+                type='button'
+                onClick={() => setSeverityFilter((prev) => (prev === 'low' ? 'all' : 'low'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all',
+                  severityFilter === 'low'
+                    ? 'border-sky-400 bg-sky-500/[0.18] shadow-[0_0_12px_rgba(56,189,248,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-sky-400/40 hover:bg-sky-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-sky-400'>{summary.low + summary.info}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('audit.lowInfo')}</span>
+              </button>
+            </div>
+
+            {/* 3. Search and Severity Filters */}
+            <div className='flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-slate-950/40 px-4 py-3'>
+              <div className='flex flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-emerald-400/50 focus-within:bg-white/[0.07]'>
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-slate-400'>
+                  <circle cx='11' cy='11' r='8' />
+                  <line x1='21' y1='21' x2='16.65' y2='16.65' />
+                </svg>
+                <input
+                  type='text'
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('audit.searchPlaceholder')}
+                  className='flex-1 border-none bg-transparent font-sans text-xs text-white placeholder-slate-500 outline-none'
+                />
+                {search && (
+                  <button
+                    type='button'
+                    onClick={() => setSearch('')}
+                    className='text-slate-400 hover:text-white text-xs'
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <div className='flex items-center gap-1.5 overflow-x-auto'>
+                {(['all', 'critical', 'high', 'moderate', 'low'] as const).map((sev) => {
+                  const isSelected = severityFilter === sev;
+                  return (
                     <button
+                      key={sev}
                       type='button'
-                      onClick={() => handleFocusNode(pkg.packageName)}
-                      title={t('audit.focusTitle', { name: pkg.packageName })}
-                      className='inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'
+                      onClick={() => setSeverityFilter(sev)}
+                      className={cn(
+                        'rounded-md px-2.5 py-1 text-[0.72rem] font-medium transition-all whitespace-nowrap',
+                        isSelected
+                          ? 'border border-emerald-400/40 bg-emerald-500/20 text-white'
+                          : 'border border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200',
+                      )}
                     >
-                      <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                        <circle cx='12' cy='12' r='10' />
-                        <circle cx='12' cy='12' r='3' />
-                      </svg>
-                      <span>{t('audit.focus')}</span>
+                      {sev === 'all' ? t('spotlight.layer.all') : severityLabel(sev)}
                     </button>
-                  </div>
+                  );
+                })}
+              </div>
+            </div>
 
-                  {/* Advisories */}
-                  <div className='flex flex-col gap-2.5'>
-                    {pkg.advisories.map((adv) => (
-                      <div key={adv.id} className='rounded-lg bg-black/25 p-3 flex flex-col gap-1.5'>
-                        <div className='flex items-start justify-between gap-2'>
-                          <span className='text-[0.82rem] font-medium text-slate-200'>{adv.title}</span>
-                          {adv.url && (
-                            <a
-                              href={adv.url}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              className='flex-shrink-0 text-sky-400 hover:text-sky-300 text-[0.72rem] font-medium inline-flex items-center gap-1'
-                            >
-                              <span>GHSA</span>
-                              <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                                <path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' />
-                                <polyline points='15 3 21 3 21 9' />
-                                <line x1='10' y1='14' x2='21' y2='3' />
-                              </svg>
-                            </a>
-                          )}
+            {/* 4. Packages List or Clean State */}
+            <div className='flex-1 overflow-y-auto p-4 grove-scroll'>
+              {filteredPackages.length > 0 ? (
+                <div className='flex flex-col gap-3'>
+                  {filteredPackages.map((pkg) => (
+                    <div
+                      key={pkg.packageName}
+                      data-testid={`audit-package-${pkg.packageName}`}
+                      className={cn(
+                        'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
+                        getCardBorderClass(pkg.highestSeverity),
+                      )}
+                    >
+                      {/* Package title row */}
+                      <div className='flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5'>
+                        <div className='flex items-center gap-2.5'>
+                          <span className='font-mono text-sm font-semibold text-white'>{pkg.packageName}</span>
+                          <span className='rounded bg-white/[0.07] px-2 py-0.5 font-mono text-[0.68rem] text-slate-300'>
+                            {pkg.advisories[0]?.vulnerableVersions || 'installed'}
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded border px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider',
+                              getSeverityBadgeClasses(pkg.highestSeverity),
+                            )}
+                          >
+                            {severityLabel(pkg.highestSeverity)}
+                          </span>
                         </div>
 
-                        {/* CVE Badges */}
-                        {adv.cves.length > 0 && (
-                          <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
-                            {adv.cves.map((cve) => (
-                              <span
-                                key={cve}
-                                className='rounded border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 font-mono text-[0.68rem] text-red-300'
-                              >
-                                {cve}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                        <button
+                          type='button'
+                          onClick={() => handleFocusNode(pkg.packageName)}
+                          title={t('audit.focusTitle', { name: pkg.packageName })}
+                          className='inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'
+                        >
+                          <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                            <circle cx='12' cy='12' r='10' />
+                            <circle cx='12' cy='12' r='3' />
+                          </svg>
+                          <span>{t('audit.focus')}</span>
+                        </button>
+                      </div>
 
-                        {/* Dependency path */}
-                        {adv.paths && adv.paths.length > 0 && (
-                          <div className='pt-1 text-[0.7rem] text-slate-400 font-mono'>
-                            <span className='text-slate-500'>Path: </span>
-                            {adv.paths[0]}
+                      {/* Advisories */}
+                      <div className='flex flex-col gap-2.5'>
+                        {pkg.advisories.map((adv) => (
+                          <div key={adv.id} className='rounded-lg bg-black/25 p-3 flex flex-col gap-1.5'>
+                            <div className='flex items-start justify-between gap-2'>
+                              <span className='text-[0.82rem] font-medium text-slate-200'>{adv.title}</span>
+                              {adv.url && (
+                                <a
+                                  href={adv.url}
+                                  target='_blank'
+                                  rel='noopener noreferrer'
+                                  className='flex-shrink-0 text-sky-400 hover:text-sky-300 text-[0.72rem] font-medium inline-flex items-center gap-1'
+                                >
+                                  <span>GHSA</span>
+                                  <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                                    <path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' />
+                                    <polyline points='15 3 21 3 21 9' />
+                                    <line x1='10' y1='14' x2='21' y2='3' />
+                                  </svg>
+                                </a>
+                              )}
+                            </div>
+
+                            {/* CVE Badges */}
+                            {adv.cves.length > 0 && (
+                              <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
+                                {adv.cves.map((cve) => (
+                                  <span
+                                    key={cve}
+                                    className='rounded border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 font-mono text-[0.68rem] text-red-300'
+                                  >
+                                    {cve}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Dependency path */}
+                            {adv.paths && adv.paths.length > 0 && (
+                              <div className='pt-1 text-[0.7rem] text-slate-400 font-mono'>
+                                <span className='text-slate-500'>Path: </span>
+                                {adv.paths[0]}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : summary.total === 0 ? (
+                <div className='flex h-full flex-col items-center justify-center p-8 text-center'>
+                  <div className='flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.2)]'>
+                    <svg width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                      <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
+                      <path d='m9 12 2 2 4-4' />
+                    </svg>
+                  </div>
+                  <h2 className='mt-4 text-base font-semibold text-white'>{t('audit.noVulnsTitle')}</h2>
+                  <p className='mt-1 max-w-sm text-xs text-slate-400'>{t('audit.noVulnsDesc')}</p>
+                </div>
+              ) : (
+                <div className='flex h-full flex-col items-center justify-center p-8 text-center'>
+                  <p className='text-sm text-slate-400'>{t('audit.noMatchTitle')}</p>
+                  <p className='mt-1 text-xs text-slate-500'>{t('audit.noMatchDesc')}</p>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Outdated Metrics Overview Cards */}
+            <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
+              <button
+                type='button'
+                onClick={() => setOutdatedFilter((prev) => (prev === 'major' ? 'all' : 'major'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all cursor-pointer',
+                  outdatedFilter === 'major'
+                    ? 'border-amber-500 bg-amber-500/[0.18] shadow-[0_0_12px_rgba(245,158,11,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-amber-500/40 hover:bg-amber-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-amber-400'>{outdatedSummary.major}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.major')}</span>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => setOutdatedFilter((prev) => (prev === 'minor' ? 'all' : 'minor'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all cursor-pointer',
+                  outdatedFilter === 'minor'
+                    ? 'border-yellow-500 bg-yellow-500/[0.18] shadow-[0_0_12px_rgba(234,179,8,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-yellow-500/40 hover:bg-yellow-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-yellow-300'>{outdatedSummary.minor}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.minor')}</span>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => setOutdatedFilter((prev) => (prev === 'patch' ? 'all' : 'patch'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all cursor-pointer',
+                  outdatedFilter === 'patch'
+                    ? 'border-sky-400 bg-sky-500/[0.18] shadow-[0_0_12px_rgba(56,189,248,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-sky-400/40 hover:bg-sky-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-sky-400'>{outdatedSummary.patch}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.patch')}</span>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => setOutdatedFilter('all')}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all cursor-pointer',
+                  outdatedFilter === 'all'
+                    ? 'border-emerald-400 bg-emerald-500/[0.18] shadow-[0_0_12px_rgba(52,211,153,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-emerald-400/40 hover:bg-emerald-500/[0.08]',
+                )}
+              >
+                <span className='font-mono text-xl font-bold text-slate-200'>{outdatedSummary.total}</span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('outdated.all')}</span>
+              </button>
+            </div>
+
+            {/* Outdated Search and Filter */}
+            <div className='flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-slate-950/40 px-4 py-3'>
+              <div className='flex flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-amber-400/50 focus-within:bg-white/[0.07]'>
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' className='text-slate-400'>
+                  <circle cx='11' cy='11' r='8' />
+                  <line x1='21' y1='21' x2='16.65' y2='16.65' />
+                </svg>
+                <input
+                  type='text'
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('outdated.searchPlaceholder')}
+                  className='flex-1 border-none bg-transparent font-sans text-xs text-white placeholder-slate-500 outline-none'
+                />
+                {search && (
+                  <button
+                    type='button'
+                    onClick={() => setSearch('')}
+                    className='text-slate-400 hover:text-white text-xs'
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <div className='flex items-center gap-1.5 overflow-x-auto'>
+                {(['all', 'major', 'minor', 'patch'] as const).map((filter) => {
+                  const isSelected = outdatedFilter === filter;
+                  return (
+                    <button
+                      key={filter}
+                      type='button'
+                      onClick={() => setOutdatedFilter(filter)}
+                      className={cn(
+                        'rounded-md px-2.5 py-1 text-[0.72rem] font-medium transition-all whitespace-nowrap cursor-pointer',
+                        isSelected
+                          ? 'border border-amber-400/40 bg-amber-500/20 text-white'
+                          : 'border border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200',
+                      )}
+                    >
+                      {filter === 'all'
+                        ? t('outdated.all')
+                        : filter === 'major'
+                          ? t('outdated.major')
+                          : filter === 'minor'
+                            ? t('outdated.minor')
+                            : t('outdated.patch')}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Outdated Packages List or Clean State */}
+            <div className='flex-1 overflow-y-auto p-4 grove-scroll'>
+              {filteredOutdated.length > 0 ? (
+                <div className='flex flex-col gap-3'>
+                  {filteredOutdated.map((pkg) => {
+                    const isCopied = copiedPkg === pkg.packageName;
+                    return (
+                      <div
+                        key={pkg.packageName}
+                        data-testid={`outdated-package-${pkg.packageName}`}
+                        className={cn(
+                          'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
+                          getUpdateCardBorderClass(pkg.updateType),
+                        )}
+                      >
+                        {/* Package title & versions row */}
+                        <div className='flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5'>
+                          <div className='flex items-center gap-2.5'>
+                            <span className='font-mono text-sm font-semibold text-white'>{pkg.packageName}</span>
+                            <span className='flex items-center gap-1.5 rounded bg-white/[0.07] px-2 py-0.5 font-mono text-[0.72rem] text-slate-300'>
+                              <span>{pkg.current}</span>
+                              <span className='text-amber-400'>➔</span>
+                              <span className='font-semibold text-white'>{pkg.latest}</span>
+                            </span>
+                            <span
+                              className={cn(
+                                'rounded border px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider',
+                                getUpdateTypeBadgeClasses(pkg.updateType),
+                              )}
+                            >
+                              {pkg.updateType === 'major'
+                                ? t('outdated.majorUpdate')
+                                : pkg.updateType === 'minor'
+                                  ? t('outdated.minorUpdate')
+                                  : t('outdated.patchUpdate')}
+                            </span>
+                          </div>
+
+                          <div className='flex items-center gap-2'>
+                            <button
+                              type='button'
+                              onClick={() => {
+                                const cmd = `yarn add ${pkg.packageName}@latest`;
+                                navigator.clipboard?.writeText(cmd);
+                                setCopiedPkg(pkg.packageName);
+                                setTimeout(() => setCopiedPkg(null), 2000);
+                              }}
+                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'
+                            >
+                              <span>{isCopied ? t('outdated.copied') : t('outdated.copyCommand')}</span>
+                            </button>
+
+                            <button
+                              type='button'
+                              onClick={() => handleFocusNode(pkg.packageName)}
+                              title={t('outdated.focusNode')}
+                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'
+                            >
+                              <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                                <circle cx='12' cy='12' r='10' />
+                                <circle cx='12' cy='12' r='3' />
+                              </svg>
+                              <span>{t('outdated.focusNode')}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {pkg.wanted && pkg.wanted !== pkg.latest && (
+                          <div className='text-[0.72rem] font-mono text-slate-400'>
+                            <span className='text-slate-500'>{t('outdated.wanted')}: </span>
+                            <span>{pkg.wanted}</span>
                           </div>
                         )}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              ))}
+              ) : outdatedSummary.total === 0 ? (
+                <div className='flex h-full flex-col items-center justify-center p-8 text-center'>
+                  <div className='flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.2)]'>
+                    <svg width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                      <polyline points='20 6 9 17 4 12' />
+                    </svg>
+                  </div>
+                  <h2 className='mt-4 text-base font-semibold text-white'>{t('outdated.noOutdated')}</h2>
+                  <p className='mt-1 max-w-sm text-xs text-slate-400'>{t('outdated.noOutdatedDesc')}</p>
+                </div>
+              ) : (
+                <div className='flex h-full flex-col items-center justify-center p-8 text-center'>
+                  <p className='text-sm text-slate-400'>{t('audit.noMatchTitle')}</p>
+                  <p className='mt-1 text-xs text-slate-500'>{t('audit.noMatchDesc')}</p>
+                </div>
+              )}
             </div>
-          ) : summary.total === 0 ? (
-            <div className='flex h-full flex-col items-center justify-center p-8 text-center'>
-              <div className='flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.2)]'>
-                <svg width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                  <path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' />
-                  <path d='m9 12 2 2 4-4' />
-                </svg>
-              </div>
-              <h2 className='mt-4 text-base font-semibold text-white'>{t('audit.noVulnsTitle')}</h2>
-              <p className='mt-1 max-w-sm text-xs text-slate-400'>{t('audit.noVulnsDesc')}</p>
-            </div>
-          ) : (
-            <div className='flex h-full flex-col items-center justify-center p-8 text-center'>
-              <p className='text-sm text-slate-400'>{t('audit.noMatchTitle')}</p>
-              <p className='mt-1 text-xs text-slate-500'>{t('audit.noMatchDesc')}</p>
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </aside>
     </div>
   );

@@ -4,6 +4,7 @@ import DiagnosticsPage from '@/pages/diagnostics';
 import { I18nProvider } from '@/i18n/I18nContext';
 import { recordNavigation, resetNavigationHistory } from '@/lib/navigationHistory';
 import type { AuditReport } from '@/lib/auditTypes';
+import type { OutdatedReport } from '@/lib/outdatedTypes';
 
 const mockPush = vi.fn();
 vi.mock('next/router', () => ({
@@ -72,18 +73,53 @@ const mockReport: AuditReport = {
   },
 };
 
+const mockOutdatedReport: OutdatedReport = {
+  ok: true,
+  timestamp: 123456789,
+  summary: {
+    major: 1,
+    minor: 1,
+    patch: 0,
+    total: 2,
+  },
+  packages: {
+    react: {
+      packageName: 'react',
+      current: '18.2.0',
+      wanted: '18.3.1',
+      latest: '19.0.0',
+      dependent: 'node-grove',
+      updateType: 'major',
+    },
+    zustand: {
+      packageName: 'zustand',
+      current: '4.4.0',
+      wanted: '4.5.2',
+      latest: '4.5.2',
+      dependent: 'node-grove',
+      updateType: 'minor',
+    },
+  },
+};
+
 describe('DiagnosticsPage', () => {
   beforeEach(() => {
     mockPush.mockClear();
     resetNavigationHistory();
     vi.stubGlobal(
       'fetch',
-      vi.fn((url: string) =>
-        Promise.resolve({
+      vi.fn((url: string) => {
+        if (url.includes('/api/package/outdated')) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(mockOutdatedReport),
+          });
+        }
+        return Promise.resolve({
           ok: true,
           json: () => Promise.resolve(mockReport),
-        }),
-      ),
+        });
+      }),
     );
   });
 
@@ -161,5 +197,36 @@ describe('DiagnosticsPage', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(mockPush).toHaveBeenCalledWith('/');
+  });
+
+  it('switches between security and outdated tabs and renders outdated packages', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    // Default tab is security
+    expect(screen.getByText('lodash')).toBeDefined();
+
+    // Click Outdated tab
+    const outdatedTab = screen.getByTestId('tab-outdated');
+    await act(async () => {
+      fireEvent.click(outdatedTab);
+    });
+
+    // Outdated packages should now be rendered
+    expect(screen.getByText('react')).toBeDefined();
+    expect(screen.getByText('zustand')).toBeDefined();
+    expect(screen.getByText('18.2.0')).toBeDefined();
+    expect(screen.getByText('19.0.0')).toBeDefined();
+
+    // Filter by search
+    const searchInput = screen.getByPlaceholderText(/search outdated dependencies/i);
+    fireEvent.change(searchInput, { target: { value: 'react' } });
+    expect(screen.getByText('react')).toBeDefined();
+    expect(screen.queryByText('zustand')).toBeNull();
   });
 });
