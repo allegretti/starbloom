@@ -48,7 +48,39 @@ export function TimelineSlider({
   newestDate,
 }: TimelineSliderProps) {
   const { t, locale } = useTranslation();
+  const containerRef = useRef<HTMLElement | null>(null);
   const rangeRef = useRef<HTMLInputElement | null>(null);
+
+  // Strict native event isolation so dragging or scrubbing the timeline never triggers OrbitControls in 3D canvas
+  useEffect(() => {
+    const container = containerRef.current;
+    const range = rangeRef.current;
+    const stopBubble = (e: Event) => e.stopPropagation();
+
+    if (container) {
+      container.addEventListener('pointerdown', stopBubble);
+      container.addEventListener('mousedown', stopBubble);
+      container.addEventListener('touchstart', stopBubble);
+    }
+    if (range) {
+      range.addEventListener('pointerdown', stopBubble);
+      range.addEventListener('mousedown', stopBubble);
+      range.addEventListener('touchstart', stopBubble);
+    }
+
+    return () => {
+      if (container) {
+        container.removeEventListener('pointerdown', stopBubble);
+        container.removeEventListener('mousedown', stopBubble);
+        container.removeEventListener('touchstart', stopBubble);
+      }
+      if (range) {
+        range.removeEventListener('pointerdown', stopBubble);
+        range.removeEventListener('mousedown', stopBubble);
+        range.removeEventListener('touchstart', stopBubble);
+      }
+    };
+  }, []);
 
   const max = Math.max(totalCount - 1, 0);
   const progressPercent = max > 0 ? `${(currentIndex / max) * 100}%` : '0%';
@@ -106,6 +138,7 @@ export function TimelineSlider({
 
   return (
     <section
+      ref={containerRef}
       aria-label={t('timeline.playbackControls')}
       data-testid='timeline-slider'
       onPointerDown={(e) => e.stopPropagation()}

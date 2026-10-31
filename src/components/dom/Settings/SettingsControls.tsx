@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from '@/i18n/I18nContext';
 import type { ThemePreset } from '@/context/SettingsContext';
 import { cn } from '@/lib/cn';
@@ -36,6 +36,23 @@ export function SliderControl({
   const defaultPercent =
     defaultValue !== undefined ? Math.max(0, Math.min(100, ((defaultValue - min) / span) * 100)) : null;
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Strict native event isolation so adjusting sliders never manipulates 3D canvas
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const stopBubble = (e: Event) => e.stopPropagation();
+    el.addEventListener('pointerdown', stopBubble);
+    el.addEventListener('mousedown', stopBubble);
+    el.addEventListener('touchstart', stopBubble);
+    return () => {
+      el.removeEventListener('pointerdown', stopBubble);
+      el.removeEventListener('mousedown', stopBubble);
+      el.removeEventListener('touchstart', stopBubble);
+    };
+  }, []);
+
   const sliderVars = {
     '--attr-min': String(min),
     '--attr-max': String(max),
@@ -43,7 +60,11 @@ export function SliderControl({
   } as React.CSSProperties;
 
   return (
-    <div className={cn('flex w-full flex-col gap-1', disabled && 'pointer-events-none opacity-45')}>
+    <div
+      ref={containerRef}
+      onPointerDown={(e) => e.stopPropagation()}
+      className={cn('flex w-full flex-col gap-1', disabled && 'pointer-events-none opacity-45')}
+    >
       <div className='flex w-full items-center gap-3'>
         <div className='relative flex flex-1 items-center'>
           {defaultPercent !== null && (

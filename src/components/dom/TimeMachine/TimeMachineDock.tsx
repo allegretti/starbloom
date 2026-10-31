@@ -29,7 +29,39 @@ export function TimeMachineDock() {
   const [scanStatus, setScanStatus] = useState<'loading' | 'ready' | 'error' | 'idle'>('idle');
   const [readySha, setReadySha] = useState<string | null>(null);
 
+  const dockRef = useRef<HTMLElement | null>(null);
   const rangeRef = useRef<HTMLInputElement | null>(null);
+
+  // Strict native event isolation so dragging scrubber never triggers OrbitControls
+  useEffect(() => {
+    const dock = dockRef.current;
+    const range = rangeRef.current;
+    const stopBubble = (e: Event) => e.stopPropagation();
+
+    if (dock) {
+      dock.addEventListener('pointerdown', stopBubble);
+      dock.addEventListener('mousedown', stopBubble);
+      dock.addEventListener('touchstart', stopBubble);
+    }
+    if (range) {
+      range.addEventListener('pointerdown', stopBubble);
+      range.addEventListener('mousedown', stopBubble);
+      range.addEventListener('touchstart', stopBubble);
+    }
+
+    return () => {
+      if (dock) {
+        dock.removeEventListener('pointerdown', stopBubble);
+        dock.removeEventListener('mousedown', stopBubble);
+        dock.removeEventListener('touchstart', stopBubble);
+      }
+      if (range) {
+        range.removeEventListener('pointerdown', stopBubble);
+        range.removeEventListener('mousedown', stopBubble);
+        range.removeEventListener('touchstart', stopBubble);
+      }
+    };
+  }, []);
 
   // Sync ref with router query or git branch events
   useEffect(() => {
@@ -154,6 +186,7 @@ export function TimeMachineDock() {
 
   return (
     <aside
+      ref={dockRef}
       data-testid='timemachine-dock'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}

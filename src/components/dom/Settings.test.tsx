@@ -230,6 +230,30 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(mockPush).toHaveBeenCalledWith('/timeline');
   });
 
+  it('stops native pointerdown and mousedown propagation to protect 3D camera controls', () => {
+    const parentPointerDown = vi.fn();
+    const parentMouseDown = vi.fn();
+
+    const { container } = render(
+      <div onPointerDown={parentPointerDown} onMouseDown={parentMouseDown}>
+        <SettingsProvider>
+          <SettingsPage />
+        </SettingsProvider>
+      </div>,
+    );
+
+    const drawer = container.querySelector('[data-settings-panel="true"]') as HTMLElement;
+    expect(drawer).toBeTruthy();
+
+    const nativePointerDown = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    drawer.dispatchEvent(nativePointerDown);
+    expect(parentPointerDown).not.toHaveBeenCalled();
+
+    const nativeMouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    drawer.dispatchEvent(nativeMouseDown);
+    expect(parentMouseDown).not.toHaveBeenCalled();
+  });
+
   it('exports canvas component rendering HomeTree', () => {
     expect(typeof SettingsPage.canvas).toBe('function');
     const CanvasComponent = SettingsPage.canvas;

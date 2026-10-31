@@ -189,6 +189,40 @@ describe('TimelineSlider', () => {
     fireEvent.keyDown(window, { key: 'End' });
     expect(onSeek).toHaveBeenCalledWith(2);
   });
+
+  it('stops native pointerdown and mousedown propagation on the slider to protect 3D camera controls', () => {
+    const parentPointerDown = vi.fn();
+    const parentMouseDown = vi.fn();
+
+    render(
+      <div onPointerDown={parentPointerDown} onMouseDown={parentMouseDown}>
+        <TimelineSlider
+          currentCommit={mockCommits[0] ?? null}
+          currentIndex={0}
+          totalCount={3}
+          scanStatus='ready'
+          isPlaying={false}
+          speed={1}
+          onTogglePlay={vi.fn()}
+          onStep={vi.fn()}
+          onSeek={vi.fn()}
+          onSpeedChange={vi.fn()}
+        />
+      </div>,
+    );
+
+    const rangeInput = screen.getByRole('slider');
+    const sliderSection = screen.getByTestId('timeline-slider');
+
+    // Dispatch native events to simulate direct user scrubbing
+    const nativePointerDown = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    rangeInput.dispatchEvent(nativePointerDown);
+    expect(parentPointerDown).not.toHaveBeenCalled();
+
+    const nativeMouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    sliderSection.dispatchEvent(nativeMouseDown);
+    expect(parentMouseDown).not.toHaveBeenCalled();
+  });
 });
 
 describe('CommitDateBadge', () => {

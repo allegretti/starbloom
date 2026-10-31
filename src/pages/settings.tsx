@@ -148,13 +148,21 @@ export default function SettingsPage() {
   const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: DEFAULT_WIDTH });
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  // Strict wheel isolation inside settings drawer so scrolling settings never zooms 3D canvas
+  // Strict event isolation inside settings drawer so scrolling or interacting with settings never manipulates 3D canvas
   useEffect(() => {
     const el = drawerRef.current;
     if (!el) return;
-    const stopWheel = (e: Event) => e.stopPropagation();
-    el.addEventListener('wheel', stopWheel, { passive: true });
-    return () => el.removeEventListener('wheel', stopWheel);
+    const stopBubble = (e: Event) => e.stopPropagation();
+    el.addEventListener('wheel', stopBubble, { passive: true });
+    el.addEventListener('pointerdown', stopBubble);
+    el.addEventListener('mousedown', stopBubble);
+    el.addEventListener('touchstart', stopBubble);
+    return () => {
+      el.removeEventListener('wheel', stopBubble);
+      el.removeEventListener('pointerdown', stopBubble);
+      el.removeEventListener('mousedown', stopBubble);
+      el.removeEventListener('touchstart', stopBubble);
+    };
   }, []);
 
   useEffect(() => {
