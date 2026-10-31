@@ -227,3 +227,4 @@ export function recordAdaptiveFrame(deltaSec: number): AdaptivePerfMetrics {
 export function resetAdaptivePerformance(): void {
   globalAdaptiveTracker.reset();
 }
+

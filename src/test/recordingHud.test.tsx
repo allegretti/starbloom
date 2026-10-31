@@ -84,3 +84,4 @@ describe('RecordingHud component', () => {
     expect(screen.getByText(/High Quality/i)).toBeDefined();
   });
 });
+
