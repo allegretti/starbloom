@@ -27,7 +27,7 @@ import {
 import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
 import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
 import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
-import { hasFfmpeg } from './ffmpegWrapper.mjs';
+import { hasFfmpeg, getFfmpegInstallInfo } from './ffmpegWrapper.mjs';
 import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } from './videoExport.mjs';
 import { runAudit } from './audit.mjs';
 import { runOutdated } from './outdated.mjs';
@@ -400,9 +400,12 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   app.get('/api/video/capabilities', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const ffmpeg = await hasFfmpeg();
+    const installInfo = getFfmpegInstallInfo();
     res.json({
       hasFfmpeg: ffmpeg,
       formats: ffmpeg ? ['mp4', 'webm'] : ['webm'],
+      platform: process.platform,
+      installCommand: installInfo.label,
     });
   });
 

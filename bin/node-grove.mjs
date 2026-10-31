@@ -4,9 +4,23 @@
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import * as readline from 'node:readline';
 import { Command } from 'commander';
 import open from 'open';
 import { startGrove } from '../server/index.mjs';
+
+function askQuestion(query) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  return new Promise((resolve) => {
+    rl.question(query, (ans) => {
+      rl.close();
+      resolve(ans.trim());
+    });
+  });
+}
 
 const program = new Command();
 
@@ -20,20 +34,62 @@ program
   .option('--no-open', 'do not open the browser automatically')
   .option('--json', 'print the scan result as JSON and exit (no server)')
   .option('--check-ffmpeg', 'check FFmpeg installation status for video export')
+  .option('--setup-ffmpeg', 'interactive helper to install or configure FFmpeg for native MP4 video export')
   .action(async (dir, opts) => {
+    const { getFfmpegPath, getFfmpegInstallInfo, installFfmpeg } = await import('../server/ffmpegWrapper.mjs');
+
     if (opts.checkFfmpeg) {
-      const { getFfmpegPath } = await import('../server/ffmpegWrapper.mjs');
       const ffmpegPath = await getFfmpegPath();
       if (ffmpegPath) {
         console.log(`\x1b[32m✓\x1b[0m FFmpeg is available: ${ffmpegPath}`);
         console.log('  Video Studio has full MP4 (H.264) and WebM export capabilities enabled.');
       } else {
+        const info = getFfmpegInstallInfo();
         console.log('\x1b[33m!\x1b[0m FFmpeg was not detected on your system.');
         console.log('  Video Studio will record WebM videos directly in-browser.');
         console.log('  To enable high-compatibility MP4 export (for PowerPoint, Keynote & LinkedIn):');
-        console.log('    • macOS:   brew install ffmpeg');
-        console.log('    • Debian:  sudo apt-get install ffmpeg');
-        console.log('    • Windows: winget install Gyan.FFmpeg');
+        console.log(`    • Recommended command: ${info.label}`);
+        console.log('    • Or run: node-grove --setup-ffmpeg');
+      }
+      return;
+    }
+
+    if (opts.setupFfmpeg) {
+      const ffmpegPath = await getFfmpegPath();
+      if (ffmpegPath) {
+        console.log(`\x1b[32m✓\x1b[0m FFmpeg is already installed and ready: ${ffmpegPath}`);
+        console.log('  Video Studio has full MP4 (H.264) and WebM export capabilities enabled.');
+        return;
+      }
+
+      const info = getFfmpegInstallInfo();
+      console.log('\x1b[33m!\x1b[0m FFmpeg was not detected on your system.');
+      console.log('  FFmpeg enables native MP4 (H.264) rendering in Video Studio, ready for PowerPoint, Keynote & LinkedIn.');
+      console.log(`  Recommended command for your system: \x1b[36m${info.label}\x1b[0m\n`);
+
+      if (process.stdin.isTTY) {
+        const answer = await askQuestion(`Would you like to install FFmpeg now via '${info.label}'? [Y/n] `);
+        const shouldInstall = !answer || answer.toLowerCase() === 'y' || answer.toLowerCase() === 'yes';
+
+        if (shouldInstall) {
+          console.log(`\nRunning: ${info.label}...`);
+          const result = await installFfmpeg({ stdio: 'inherit' });
+          if (result.ok) {
+            const newPath = await getFfmpegPath();
+            console.log(`\n\x1b[32m✓\x1b[0m FFmpeg installed successfully! (${newPath || 'ready'})`);
+            console.log('  Video Studio is now configured for native MP4 video export.');
+          } else {
+            console.log(`\n\x1b[31m✕\x1b[0m Installation exited with code ${result.code ?? 1}.`);
+            console.log(`  You can run '${info.label}' manually in your terminal.`);
+          }
+        } else {
+          console.log('\nInstallation skipped.');
+          console.log('  Video Studio will record in WebM format in-browser.');
+          console.log('  (Note: WebM files may not play natively in PowerPoint, Keynote or LinkedIn).');
+          console.log('  You can run "node-grove --setup-ffmpeg" anytime to install it.');
+        }
+      } else {
+        console.log(`To install FFmpeg, run the following command:\n  ${info.label}`);
       }
       return;
     }
@@ -51,21 +107,37 @@ program
       return;
     }
 
+    // FFmpeg detection check before launching server
+    const currentFfmpeg = await getFfmpegPath();
+    if (!currentFfmpeg) {
+      const info = getFfmpegInstallInfo();
+      if (process.stdin.isTTY) {
+        console.log('\x1b[33m!\x1b[0m FFmpeg is not installed (needed for native MP4 video export in Video Studio).');
+        const answer = await askQuestion(`  Would you like to install it now via '${info.label}'? [y/N] `);
+        if (answer.toLowerCase() === 'y' || answer.toLowerCase() === 'yes') {
+          console.log(`\nRunning: ${info.label}...`);
+          const result = await installFfmpeg({ stdio: 'inherit' });
+          if (result.ok) {
+            console.log('\x1b[32m✓\x1b[0m FFmpeg installed! Native MP4 export is ready.\n');
+          } else {
+            console.log(`\x1b[33m!\x1b[0m Installation skipped or failed. Run '${info.label}' manually.\n`);
+          }
+        } else {
+          console.log('  \x1b[36mℹ\x1b[0m Video Studio will record in WebM format.');
+          console.log('    (Note: WebM may not play natively in PowerPoint, Keynote or LinkedIn).');
+          console.log('    To enable MP4 export later, run: node-grove --setup-ffmpeg\n');
+        }
+      } else {
+        console.log(`  ℹ  Tip: run "${info.label}" or "node-grove --setup-ffmpeg" for native MP4 export in Video Studio\n`);
+      }
+    }
+
     try {
       const port = opts.port ? Number(opts.port) : undefined;
       const grove = await startGrove({ projectPath, port });
       console.log(`node-grove serving ${grove.projectPath}`);
       console.log(`  → ${grove.url}`);
       console.log('  press Ctrl+C to stop');
-
-      const { getFfmpegPath } = await import('../server/ffmpegWrapper.mjs');
-      getFfmpegPath()
-        .then((ffmpegPath) => {
-          if (!ffmpegPath) {
-            console.log('  ℹ  Tip: run "brew install ffmpeg" for native MP4 export in Video Studio');
-          }
-        })
-        .catch(() => undefined);
 
       if (opts.open) {
         open(grove.url);

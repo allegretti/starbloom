@@ -179,8 +179,10 @@ export default function VideoPage() {
     setCountdown(null);
   }, [stopRecording, setIsPlaying]);
 
+  const installCmd = capabilities.installCommand || 'brew install ffmpeg';
+
   const handleCopyFfmpegHint = () => {
-    navigator.clipboard?.writeText('brew install ffmpeg');
+    navigator.clipboard?.writeText(installCmd);
     setHasCopiedHint(true);
     setTimeout(() => setHasCopiedHint(false), 2000);
   };
@@ -388,7 +390,7 @@ export default function VideoPage() {
                 <div className='flex flex-col gap-1.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2 text-[11px] text-amber-200/90 leading-relaxed'>
                   <span>{t('video.ffmpegInstallHint')}</span>
                   <div className='flex items-center justify-between rounded bg-black/40 px-2 py-1 font-mono text-[10.5px] text-emerald-400'>
-                    <span>brew install ffmpeg</span>
+                    <span>{installCmd}</span>
                     <button
                       type='button'
                       onClick={handleCopyFfmpegHint}

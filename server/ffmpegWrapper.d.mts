@@ -1,5 +1,30 @@
 export declare function getFfmpegPath(): Promise<string | null>;
 export declare function hasFfmpeg(): Promise<boolean>;
+export declare function resetFfmpegCache(): void;
+
+export interface FfmpegInstallInfo {
+  manager: string;
+  command: string;
+  args: string[];
+  label: string;
+}
+
+export declare function getFfmpegInstallInfo(platform?: string): FfmpegInstallInfo;
+
+export interface InstallFfmpegOptions {
+  platform?: string;
+  stdio?: 'inherit' | 'pipe' | 'ignore';
+  spawnFn?: any;
+}
+
+export interface InstallFfmpegResult {
+  ok: boolean;
+  code?: number;
+  error?: string;
+  label: string;
+}
+
+export declare function installFfmpeg(options?: InstallFfmpegOptions): Promise<InstallFfmpegResult>;
 
 export interface ConvertOptions {
   fps?: number;

@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn as defaultSpawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
 const KNOWN_PATHS = [
@@ -44,6 +44,72 @@ export async function getFfmpegPath() {
 export async function hasFfmpeg() {
   const p = await getFfmpegPath();
   return Boolean(p);
+}
+
+/**
+ * Resets the cached FFmpeg path (primarily for testing and post-install cache invalidation).
+ */
+export function resetFfmpegCache() {
+  cachedFfmpegPath = null;
+}
+
+/**
+ * Detects the recommended FFmpeg install info for the given platform.
+ * @param {string} [platform=process.platform]
+ * @returns {{ manager: string; command: string; args: string[]; label: string }}
+ */
+export function getFfmpegInstallInfo(platform = process.platform) {
+  if (platform === 'darwin') {
+    return {
+      manager: 'brew',
+      command: 'brew',
+      args: ['install', 'ffmpeg'],
+      label: 'brew install ffmpeg',
+    };
+  }
+  if (platform === 'win32') {
+    return {
+      manager: 'winget',
+      command: 'winget',
+      args: ['install', 'Gyan.FFmpeg'],
+      label: 'winget install Gyan.FFmpeg',
+    };
+  }
+
+  // Linux detection
+  if (existsSync('/usr/bin/dnf')) {
+    return { manager: 'dnf', command: 'sudo', args: ['dnf', 'install', '-y', 'ffmpeg'], label: 'sudo dnf install -y ffmpeg' };
+  }
+  if (existsSync('/usr/bin/pacman')) {
+    return { manager: 'pacman', command: 'sudo', args: ['pacman', '-S', '--noconfirm', 'ffmpeg'], label: 'sudo pacman -S ffmpeg' };
+  }
+  return { manager: 'apt', command: 'sudo', args: ['apt-get', 'install', '-y', 'ffmpeg'], label: 'sudo apt-get install ffmpeg' };
+}
+
+/**
+ * Executes the package manager installer for FFmpeg.
+ * @param {object} [options]
+ * @param {string} [options.platform]
+ * @param {import('node:child_process').StdioOptions} [options.stdio]
+ * @param {Function} [options.spawnFn]
+ * @returns {Promise<{ ok: boolean; code?: number; error?: string; label: string }>}
+ */
+export async function installFfmpeg({
+  platform = process.platform,
+  stdio = 'inherit',
+  spawnFn = defaultSpawn,
+} = {}) {
+  const info = getFfmpegInstallInfo(platform);
+  return new Promise((resolve) => {
+    const child = spawnFn(info.command, info.args, { stdio });
+    child.on('close', (code) => {
+      cachedFfmpegPath = null;
+      resolve({ ok: code === 0, code: code ?? 0, label: info.label });
+    });
+    child.on('error', (err) => {
+      resolve({ ok: false, code: -1, error: err.message, label: info.label });
+    });
+  });
 }
 
 /**
