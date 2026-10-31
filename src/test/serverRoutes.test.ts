@@ -245,3 +245,98 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     }
   });
 });
+
+describe('Grove routes on a non-git project directory', () => {
+  let nonGitFixture: { root: string; projectPath: string; outDir: string };
+  let started: Awaited<ReturnType<typeof startGrove>>;
+
+  beforeAll(async () => {
+    const root = mkdtempSync(join(tmpdir(), 'grove-nongit-'));
+    const projectPath = join(root, 'project');
+    const outDir = join(root, 'out');
+
+    mkdirSync(join(projectPath, 'src'), { recursive: true });
+    mkdirSync(outDir, { recursive: true });
+
+    writeFileSync(
+      join(projectPath, 'package.json'),
+      JSON.stringify(
+        {
+          name: 'non-git-app',
+          version: '1.0.0',
+          scripts: { test: 'echo test' },
+          dependencies: { lodash: '^4.17.21' },
+        },
+        null,
+        2,
+      ),
+    );
+    writeFileSync(join(projectPath, 'src', 'index.ts'), 'export const hello = "world";\n');
+    writeFileSync(join(outDir, 'index.html'), '<!doctype html><html><body>grove-ui</body></html>');
+    writeFileSync(join(outDir, '404.html'), '<!doctype html><html><body>not-found-page</body></html>');
+
+    nonGitFixture = { root, projectPath, outDir };
+    started = await startGrove({ projectPath, port: 0, outDir });
+  });
+
+  afterAll(async () => {
+    started.fsWatch?.close();
+    started.wss.close();
+    await new Promise<void>((resolve) => started.server.close(() => resolve()));
+    rmSync(nonGitFixture.root, { recursive: true, force: true });
+  });
+
+  it('GET /api/git/branches returns { isGit: false, local: [], remote: [] } with 200', async () => {
+    const res = await fetch(`${started.url}/api/git/branches`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { isGit: boolean; local: string[]; remote: string[] };
+    expect(body.isGit).toBe(false);
+    expect(body.local).toEqual([]);
+    expect(body.remote).toEqual([]);
+  });
+
+  it('GET /api/git/status returns { isGit: false, ... } with 200', async () => {
+    const res = await fetch(`${started.url}/api/git/status`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { isGit: boolean; remote: unknown; available: boolean };
+    expect(body.isGit).toBe(false);
+    expect(body.remote).toBeNull();
+    expect(body.available).toBe(false);
+  });
+
+  it('GET /api/git/timeline returns { isGit: false, commits: [], hasMore: false } with 200', async () => {
+    const res = await fetch(`${started.url}/api/git/timeline`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { isGit: boolean; commits: unknown[]; hasMore: boolean };
+    expect(body.isGit).toBe(false);
+    expect(body.commits).toEqual([]);
+    expect(body.hasMore).toBe(false);
+  });
+
+  it('GET /api/git/scan scans the project using filesystem fallback', async () => {
+    const res = await fetch(`${started.url}/api/git/scan?ref=HEAD`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { scan: Record<string, unknown> };
+    expect(body.scan['root']).toBeDefined();
+    expect(body.scan['lodash']).toBeDefined();
+  });
+
+  it('GET /api/git/show reads committed file from filesystem fallback', async () => {
+    const res = await fetch(`${started.url}/api/git/show?path=package.json&ref=HEAD`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { content: string };
+    expect(body.content).toContain('"non-git-app"');
+  });
+
+  it('POST /api/git/fetch returns friendly NOT_A_REPO failure', async () => {
+    const res = await fetch(`${started.url}/api/git/fetch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+      body: '{}',
+    });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { ok: boolean; code: string };
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('NOT_A_REPO');
+  });
+});

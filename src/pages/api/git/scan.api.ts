@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gitOrNull, isSafeRef, runGit, readBlobsBatch } from '../../../../server/git.mjs';
+import { gitOrNull, isSafeRef, runGit, readBlobsBatch, isGitRepo } from '../../../../server/git.mjs';
+import { parseGitignore, isIgnoredPath } from '../../../../scripts/gitignore.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { LOCKFILES } from '@/lib/treeGraph';
 import { generateHarmonicChildColor } from '@/lib/colorHarmony';
@@ -238,6 +239,42 @@ function detectFolderTech(folderPath: string, files: string[] = []): { icon: str
 
 const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
 
+function collectLocalFiles(rootDir: string): string[] {
+  const gitignorePath = join(rootDir, '.gitignore');
+  let ignorePatterns: string[] = [];
+  try {
+    if (existsSync(gitignorePath)) {
+      ignorePatterns = parseGitignore(readFileSync(gitignorePath, 'utf8'));
+    }
+  } catch {}
+
+  const defaultExcludes = new Set(['.git', 'node_modules', '.next', 'out', 'dist', 'coverage', '.cache']);
+  const files: string[] = [];
+
+  function walk(currentDir: string, relDir: string) {
+    let entries: import('node:fs').Dirent[] = [];
+    try {
+      entries = readdirSync(currentDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.') && entry.name !== '.gitignore') continue;
+      if (defaultExcludes.has(entry.name)) continue;
+      const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (isIgnoredPath(relPath, ignorePatterns)) continue;
+      if (entry.isDirectory()) {
+        walk(join(currentDir, entry.name), relPath);
+      } else if (entry.isFile()) {
+        files.push(relPath);
+      }
+    }
+  }
+
+  walk(rootDir, '');
+  return files;
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
   const ref = queryString(req.query['ref'], 'HEAD');
   if (!isSafeRef(ref)) {
@@ -246,15 +283,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   try {
     const projectPath = process.cwd();
+    const isRepo = await isGitRepo(projectPath);
+    const effectiveRef = !isRepo ? 'WORKTREE' : ref;
 
     // Read package.json: from working tree or git ref; non-fatal if missing.
     let pkg: any = {};
     try {
-      if (ref === 'WORKTREE') {
+      if (effectiveRef === 'WORKTREE') {
         const pkgContent = readFileSync(join(projectPath, 'package.json'), 'utf8');
         pkg = JSON.parse(pkgContent);
       } else {
-        const pkgContent = (await gitOrNull(projectPath, ['show', `${ref}:package.json`])) || '{}';
+        const pkgContent = (await gitOrNull(projectPath, ['show', `${effectiveRef}:package.json`])) || '{}';
         pkg = JSON.parse(pkgContent);
       }
     } catch {
@@ -413,50 +452,54 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       const fileHashMap = new Map<string, string>();
       let trackedFiles: string[] = [];
 
-      if (ref === 'WORKTREE') {
-        // 1. Files in working directory (tracked + untracked, excluding gitignored)
-        const lsFilesResult = await runGit(projectPath, [
-          'ls-files',
-          '--cached',
-          '--others',
-          '--exclude-standard',
-        ]).catch(() => '');
-        trackedFiles = lsFilesResult.split('\n').filter((f) => f.trim());
+      if (effectiveRef === 'WORKTREE') {
+        if (isRepo) {
+          // 1. Files in working directory (tracked + untracked, excluding gitignored)
+          const lsFilesResult = await runGit(projectPath, [
+            'ls-files',
+            '--cached',
+            '--others',
+            '--exclude-standard',
+          ]).catch(() => '');
+          trackedFiles = lsFilesResult.split('\n').filter((f) => f.trim());
 
-        // 2. Blob hashes for clean tracked files
-        const lsFilesSResult = await runGit(projectPath, ['ls-files', '-s']).catch(() => '');
-        for (const line of lsFilesSResult.split('\n')) {
-          if (!line.trim()) continue;
-          const parts = line.split('\t');
-          if (parts.length === 2 && parts[0] && parts[1]) {
-            const meta = parts[0].split(' ');
-            const sha = meta[1];
-            if (sha) fileHashMap.set(parts[1], sha);
+          // 2. Blob hashes for clean tracked files
+          const lsFilesSResult = await runGit(projectPath, ['ls-files', '-s']).catch(() => '');
+          for (const line of lsFilesSResult.split('\n')) {
+            if (!line.trim()) continue;
+            const parts = line.split('\t');
+            if (parts.length === 2 && parts[0] && parts[1]) {
+              const meta = parts[0].split(' ');
+              const sha = meta[1];
+              if (sha) fileHashMap.set(parts[1], sha);
+            }
           }
-        }
 
-        // 3. Status of modified/untracked/deleted files
-        const statusResult = await runGit(projectPath, ['status', '--porcelain=v1', '-uall']).catch(() => '');
-        const deletedFiles = new Set<string>();
-        for (const line of statusResult.split('\n')) {
-          if (!line) continue;
-          const indexStatus = line[0];
-          const worktreeStatus = line[1];
-          const filePath = line.slice(3).trim();
-          if (indexStatus === 'D' || worktreeStatus === 'D') {
-            deletedFiles.add(filePath);
-          } else if (indexStatus === 'M' || worktreeStatus === 'M' || indexStatus === 'T' || worktreeStatus === 'T') {
-            fileHashMap.set(filePath, 'worktree-dirty-' + filePath);
-          } else if (indexStatus === '?' || worktreeStatus === '?') {
-            fileHashMap.set(filePath, 'worktree-untracked-' + filePath);
+          // 3. Status of modified/untracked/deleted files
+          const statusResult = await runGit(projectPath, ['status', '--porcelain=v1', '-uall']).catch(() => '');
+          const deletedFiles = new Set<string>();
+          for (const line of statusResult.split('\n')) {
+            if (!line) continue;
+            const indexStatus = line[0];
+            const worktreeStatus = line[1];
+            const filePath = line.slice(3).trim();
+            if (indexStatus === 'D' || worktreeStatus === 'D') {
+              deletedFiles.add(filePath);
+            } else if (indexStatus === 'M' || worktreeStatus === 'M' || indexStatus === 'T' || worktreeStatus === 'T') {
+              fileHashMap.set(filePath, 'worktree-dirty-' + filePath);
+            } else if (indexStatus === '?' || worktreeStatus === '?') {
+              fileHashMap.set(filePath, 'worktree-untracked-' + filePath);
+            }
           }
-        }
-        if (deletedFiles.size > 0) {
-          trackedFiles = trackedFiles.filter((f) => !deletedFiles.has(f));
+          if (deletedFiles.size > 0) {
+            trackedFiles = trackedFiles.filter((f) => !deletedFiles.has(f));
+          }
+        } else {
+          trackedFiles = collectLocalFiles(projectPath);
         }
       } else {
         // Git commit ref: read files and blob hashes from git ls-tree
-        const lsTreeResult = await runGit(projectPath, ['ls-tree', '-r', ref, '--']).catch(() => '');
+        const lsTreeResult = await runGit(projectPath, ['ls-tree', '-r', effectiveRef, '--']).catch(() => '');
         for (const line of lsTreeResult.split('\n')) {
           if (!line.trim()) continue;
           const parts = line.split('\t');
@@ -583,7 +626,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const codeFiles = trackedFiles.filter((f) => codeExtensions.some((ext) => f.endsWith(ext)));
 
         if (codeFiles.length > 0) {
-          if (ref === 'WORKTREE') {
+          if (effectiveRef === 'WORKTREE') {
             for (const file of codeFiles) {
               try {
                 const content = readFileSync(join(projectPath, file), 'utf8');
@@ -611,7 +654,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       } catch {}
     } catch {}
 
-    return res.status(200).json({ scan, ref, projectPath });
+    return res.status(200).json({ scan, ref: effectiveRef, projectPath });
   } catch (err) {
     const { status, body } = toApiError(err, 'scan failed');
     res.status(status).json(body);

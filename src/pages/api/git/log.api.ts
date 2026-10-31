@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { isSafeRef, runGit } from '../../../../server/git.mjs';
+import { isGitRepo, isSafeRef, runGit } from '../../../../server/git.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 
 export type Commit = {
@@ -20,6 +20,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   try {
+    if (!(await isGitRepo(process.cwd()))) {
+      return res.status(200).json([]);
+    }
     const log = await runGit(process.cwd(), ['log', ref, '--oneline', '--format=%H|%an|%ad|%s', '-50']);
     const entries = log
       .split('\n')

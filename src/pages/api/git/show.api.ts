@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { isSafeRef, runGit, runGitBuffer } from '../../../../server/git.mjs';
+import { isSafeRef, runGit, runGitBuffer, isGitRepo } from '../../../../server/git.mjs';
 import { ApiError, isSafePath, queryString, toApiError } from '@/lib/apiError';
 
 const IMAGE_MIMES: Record<string, string> = {
@@ -39,7 +39,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   const isImage = Boolean(mime);
 
   try {
-    if (ref === 'WORKTREE') {
+    if (ref === 'WORKTREE' || !(await isGitRepo(process.cwd()))) {
       const projectPath = process.cwd();
       const fullPath = resolve(projectPath, path);
       if (!fullPath.startsWith(projectPath)) {

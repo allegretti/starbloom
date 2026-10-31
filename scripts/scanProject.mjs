@@ -203,6 +203,10 @@ export async function scanProject(rootDir, ref) {
   if (ref && ref !== 'WORKTREE') {
     // Git-aware mode: read project state at the given ref
     const git = simpleGit.simpleGit(rootDir);
+    const isRepo = await git.checkIsRepo().catch(() => false);
+    if (!isRepo) {
+      return scanProject(rootDir, 'WORKTREE');
+    }
 
     // Read package.json from the ref
     const pkgContent = await git.raw(['show', `${ref}:package.json`]);
@@ -283,7 +287,11 @@ export async function scanProject(rootDir, ref) {
     return data;
   } else {
     // Default mode: scan current working directory (existing behavior)
-    pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
+    try {
+      pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
+    } catch {
+      pkg = {};
+    }
 
     const data = {
       root: ROOT_GROUP,

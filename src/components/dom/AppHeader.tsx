@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NodeGroveLogo } from './NodeGroveLogo';
@@ -6,7 +6,7 @@ import { ProjectIcon, TimelineIcon, DiagnosticsIcon, SettingsIcon } from './NavI
 import { GitMenu, GitMenuProps } from './GitMenu';
 import { LanguageSelector } from './LanguageSelector';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
 
@@ -29,6 +29,14 @@ export const NAV_LINKS: NavLinkConfig[] = [
  */
 export function GlobalNav() {
   const { t } = useTranslation();
+  const [isGit, setIsGit] = useState<boolean | null>(null);
+
+  useGroveEvent<{ isGit?: boolean }>('grove:gitstatus', (detail) => {
+    if (detail && typeof detail.isGit === 'boolean') {
+      setIsGit(detail.isGit);
+    }
+  });
+
   let currentPath = '/';
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -57,6 +65,23 @@ export function GlobalNav() {
       )}>
       {NAV_LINKS.map(({ path, labelKey, Icon, activeColor }) => {
         const isActive = currentPath === path;
+        const isTimeline = path === '/timeline';
+        const isTimelineDisabled = isTimeline && isGit === false;
+
+        if (isTimelineDisabled) {
+          return (
+            <span
+              key={path}
+              title={t('nav.timelineRequiresGit')}
+              aria-disabled='true'
+              className='group inline-flex cursor-not-allowed items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium text-white/30 opacity-40 max-[640px]:gap-1 max-[640px]:px-2 max-[640px]:text-xs'
+            >
+              <Icon size={14} className='text-white/30' />
+              <span>{t(labelKey)}</span>
+            </span>
+          );
+        }
+
         return (
           <Link key={path} href={path} passHref legacyBehavior>
             <a

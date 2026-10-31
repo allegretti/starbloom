@@ -13,6 +13,7 @@ export type TimelineSpeed = (typeof TIMELINE_SPEEDS)[number];
 export function useTimeline(ref: string, limit = 300) {
   const [commits, setCommits] = useState<TimelineCommit[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  const [isGit, setIsGit] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -29,6 +30,7 @@ export function useTimeline(ref: string, limit = 300) {
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
+        setIsGit(body?.isGit !== false);
         setCommits(body.commits ?? []);
         setHasMore(Boolean(body.hasMore));
       })
@@ -47,7 +49,7 @@ export function useTimeline(ref: string, limit = 300) {
 
   const refetch = useCallback(() => setRevision((r) => r + 1), []);
 
-  return { commits, hasMore, loading, error, refetch };
+  return { commits, hasMore, isGit, loading, error, refetch };
 }
 
 /**

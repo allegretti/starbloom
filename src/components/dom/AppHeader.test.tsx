@@ -104,4 +104,15 @@ describe('GlobalNav navigation', () => {
     const settingsLink = screen.getByText('Settings').closest('a');
     expect(settingsLink?.getAttribute('aria-current')).toBe('page');
   });
+
+  it('disables Timeline link when project is not a git repository', () => {
+    mockUseRouter.mockReturnValue({ pathname: '/' });
+    render(<GlobalNav />);
+
+    fireEvent(window, new CustomEvent('grove:gitstatus', { detail: { isGit: false } }));
+
+    const disabledTimeline = screen.getByTitle('Timeline requires a Git repository');
+    expect(disabledTimeline).toBeDefined();
+    expect(disabledTimeline.getAttribute('aria-disabled')).toBe('true');
+  });
 });

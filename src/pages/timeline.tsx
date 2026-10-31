@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GetStaticProps } from 'next';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTimeline, useTimelinePlayback } from '@/hooks/useTimeline';
 import { filterCommits, listAuthors, type TimelineFilter, type TimelineScanDetail } from '@/lib/timelineTypes';
@@ -8,6 +9,8 @@ import TimelineSlider from '@/components/dom/Timeline/TimelineSlider';
 import CommitDateBadge from '@/components/dom/Timeline/CommitDateBadge';
 import TimelineTree from '@/components/canvas/TimelineTree';
 import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
+import { TimelineIcon } from '@/components/dom/NavIcons';
+import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 interface PageProps {
@@ -15,6 +18,7 @@ interface PageProps {
 }
 
 export default function TimelinePage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [ref, setRef] = useState<string>('HEAD');
   const [filter, setFilter] = useState<TimelineFilter>({ author: null, query: '' });
@@ -60,7 +64,7 @@ export default function TimelinePage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isHistoryOpen]);
 
-  const { commits, loading, error } = useTimeline(ref);
+  const { commits, loading, error, isGit } = useTimeline(ref);
 
   const authors = useMemo(() => listAuthors(commits), [commits]);
   const filteredCommits = useMemo(() => filterCommits(commits, filter), [commits, filter]);
@@ -144,6 +148,30 @@ export default function TimelinePage() {
 
   const oldestDate = filteredCommits[0]?.date;
   const newestDate = filteredCommits[filteredCommits.length - 1]?.date;
+
+  if (isGit === false) {
+    return (
+      <div className='absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center pointer-events-auto'>
+        <div className='flex max-w-md flex-col items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-xl'>
+          <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400'>
+            <TimelineIcon size={24} />
+          </div>
+          <div className='flex flex-col gap-1.5'>
+            <h2 className='text-lg font-semibold text-white'>{t('timeline.noGitTitle')}</h2>
+            <p className='text-sm text-white/60 leading-relaxed'>{t('timeline.noGitDesc')}</p>
+          </div>
+          <div className='w-full select-all rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-emerald-400'>
+            git init &amp;&amp; git add . &amp;&amp; git commit -m &quot;initial commit&quot;
+          </div>
+          <Link href='/' passHref legacyBehavior>
+            <a className='inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'>
+              {t('timeline.backToProject')}
+            </a>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

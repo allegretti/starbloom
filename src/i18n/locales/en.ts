@@ -40,6 +40,7 @@ export const en = {
   // ---------------------------------------------------------------------------
   'nav.project': 'Project',
   'nav.timeline': 'Timeline',
+  'nav.timelineRequiresGit': 'Timeline requires a Git repository',
   'nav.diagnostics': 'Diagnostics',
   'nav.settings': 'Settings',
   'nav.aria': 'Global navigation',
@@ -70,6 +71,13 @@ export const en = {
   'git.openProfile': 'Open @{username} profile on GitHub',
   'git.profile': 'GitHub Profile',
   'git.userAlt': 'User',
+  'git.noGit': 'No Git',
+  'git.noGitChip': 'Local (No Git)',
+  'git.noGitTitle': 'Local Directory',
+  'git.noGitSubtitle': 'No Git repository detected',
+  'git.noGitDesc': 'This project is running as a local folder. Git branches, diffs, and commit history are inactive.',
+  'git.noGitHint': 'Run git init in your terminal to enable version control and timeline replay.',
+  'git.noGitFeaturesActive': '3D tree, package inspection, scripts, audit, and settings are 100% active.',
 
   // ---------------------------------------------------------------------------
   // Branch / diff / remote selectors
@@ -155,6 +163,7 @@ export const en = {
   'status.timeMachineOpenTitle': 'Open Time Machine Git History Slider (Shortcut: T)',
   'status.timeMachineExit': 'Exit Time Machine',
   'status.timeMachine': 'Time Machine',
+  'status.timeMachineRequiresGit': 'Time Machine requires a Git repository',
   'status.historical': 'Historical',
   'status.history': 'History',
   'status.timeline': 'Timeline',
@@ -629,6 +638,9 @@ export const en = {
   // Timeline page
   // ---------------------------------------------------------------------------
   'timeline.commitHistory': 'Commit History',
+  'timeline.noGitTitle': 'No Git Repository',
+  'timeline.noGitDesc': 'The Timeline replay requires Git commit history to animate project changes over time.',
+  'timeline.backToProject': 'Back to Project',
   'timeline.views': 'Timeline Views',
   'timeline.commits': 'Commits',
   'timeline.authors': 'Authors',

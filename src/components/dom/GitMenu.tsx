@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BranchSelector } from './BranchSelector';
 import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
-import { GithubIcon, ExternalLinkIcon, RepoBookIcon, ChevronDownIcon } from './NavIcons';
+import { GithubIcon, ExternalLinkIcon, RepoBookIcon, ChevronDownIcon, FolderIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { useGroveEvent } from '@/lib/groveEvents';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
 import type { BranchLists, GitStatus } from '../../../server/git.mjs';
 
@@ -42,8 +42,10 @@ export function GitMenu({
     Promise.all([readJson<BranchLists>('/api/git/branches'), readJson<GitStatus>('/api/git/status')])
       .then(([branchData, statusData]) => {
         if (cancelled) return;
+        const isGitRepo = statusData?.isGit !== false && branchData?.isGit !== false;
+        emit('grove:gitstatus', { isGit: isGitRepo, status: statusData });
         if (branchData && Array.isArray(branchData.local) && Array.isArray(branchData.remote)) {
-          setBranches({ local: branchData.local, remote: branchData.remote });
+          setBranches(branchData);
           setOffline(false);
         } else {
           setOffline(true);
@@ -52,6 +54,7 @@ export function GitMenu({
       })
       .catch(() => {
         if (!cancelled) {
+          emit('grove:gitstatus', { isGit: false, status: null });
           setOffline(true);
           setStatus(null);
         }
@@ -99,6 +102,68 @@ export function GitMenu({
   const repoLabel = status?.remote?.label ?? null;
   const avatarUrl = username ? `https://github.com/${username}.png` : null;
   const displayLabel = username ?? repoLabel?.split('/')[1] ?? 'Git';
+  const isGit = status?.isGit !== false && branches?.isGit !== false;
+
+  if (!isGit) {
+    return (
+      <div ref={menuRef} className='relative inline-flex items-center'>
+        <button
+          type='button'
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-haspopup='menu'
+          aria-expanded={menuOpen}
+          aria-label={t('git.noGitTitle')}
+          title={t('git.noGitDesc')}
+          className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-mono text-[12px] font-medium text-amber-300 transition-all duration-150 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-2'
+        >
+          <FolderIcon size={14} className='text-amber-400' />
+          <span>{t('git.noGitChip')}</span>
+          <span
+            className={cn(
+              'ml-0.5 inline-flex items-center text-amber-300/60 transition-transform duration-200 group-hover:text-amber-200',
+              menuOpen ? 'rotate-180' : 'rotate-0',
+            )}
+          >
+            <ChevronDownIcon size={11} />
+          </span>
+        </button>
+
+        {menuOpen && (
+          <div
+            role='region'
+            aria-label={t('git.noGitTitle')}
+            className='absolute right-0 top-[calc(100%+8px)] z-[120] flex w-[360px] max-w-[calc(100vw-2rem)] animate-fade-in flex-col gap-3 rounded-xl border border-white/15 bg-[rgba(13,17,28,0.96)] p-3.5 shadow-[0_16px_40px_-4px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06),0_0_24px_rgba(245,158,11,0.08)] backdrop-blur-[20px]'
+          >
+            {/* Header */}
+            <div className='flex items-center gap-2.5 border-b border-white/[0.08] pb-2.5'>
+              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400'>
+                <FolderIcon size={18} />
+              </div>
+              <div className='flex flex-col'>
+                <span className='text-[13px] font-semibold text-white'>{t('git.noGitTitle')}</span>
+                <span className='text-[11px] text-white/50'>{t('git.noGitSubtitle')}</span>
+              </div>
+            </div>
+
+            {/* Explanation & instructions */}
+            <div className='flex flex-col gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 text-[12px] leading-relaxed text-white/70'>
+              <p>{t('git.noGitDesc')}</p>
+              <div className='select-all rounded border border-white/10 bg-black/40 px-2.5 py-1.5 font-mono text-[11px] text-emerald-400'>
+                git init &amp;&amp; git add . &amp;&amp; git commit -m &quot;initial commit&quot;
+              </div>
+              <p className='text-[11px] text-white/50'>{t('git.noGitHint')}</p>
+            </div>
+
+            {/* Confirmation of active features */}
+            <div className='flex items-center gap-2 text-[11.5px] text-emerald-400/90'>
+              <span className='inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse' />
+              <span>{t('git.noGitFeaturesActive')}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div ref={menuRef} className='relative inline-flex items-center'>

@@ -94,4 +94,25 @@ describe('GitToolbar and GitMenu', () => {
     fireEvent.pointerDown(screen.getByTestId('outside'));
     expect(screen.queryByRole('menu')).toBeNull();
   });
+
+  it('renders No Git chip and popover when project is not a git repository', () => {
+    const noGitStatus = {
+      isGit: false,
+      remote: null,
+      ahead: 0,
+      behind: 0,
+      available: false,
+      user: null,
+    };
+    render(<GitMenu branches={{ isGit: false, local: [], remote: [] }} status={noGitStatus} offline={false} />);
+
+    expect(screen.getByText('Local (No Git)')).toBeDefined();
+
+    const noGitButton = screen.getByRole('button', { name: /Local Directory/i });
+    fireEvent.click(noGitButton);
+
+    expect(screen.getByText('No Git repository detected')).toBeDefined();
+    expect(screen.getByText(/git init && git add/)).toBeDefined();
+    expect(screen.getByText(/3D tree, package inspection, scripts/)).toBeDefined();
+  });
 });

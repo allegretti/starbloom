@@ -23,6 +23,7 @@ export interface RunGitOptions {
 }
 
 export interface BranchLists {
+  isGit?: boolean;
   local: string[];
   remote: string[];
 }
@@ -47,6 +48,7 @@ export interface GitUser {
 }
 
 export interface GitStatus extends AheadBehind {
+  isGit?: boolean;
   remote: RemoteInfo | null;
   user?: GitUser | null;
 }
@@ -63,6 +65,7 @@ export declare function gitOrNull(
   args: string[],
   options?: RunGitOptions,
 ): Promise<string | null>;
+export declare function isGitRepo(repoPath: string): Promise<boolean>;
 export declare function listBranches(repoPath: string): Promise<BranchLists>;
 export declare function readRemote(repoPath: string): Promise<RemoteInfo | null>;
 export declare function toRemoteInfo(name: string, url: string): RemoteInfo;
@@ -82,6 +85,7 @@ export interface TimelineCommit {
 }
 
 export interface Timeline {
+  isGit?: boolean;
   /** Oldest first. */
   commits: TimelineCommit[];
   /** History was cut at `limit`; the newest commits are kept. */

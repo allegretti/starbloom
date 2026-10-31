@@ -201,7 +201,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
     7. Google Cloud Source Repositories
     8. Forgejo
   - Fallback universal para o **ícone clássico do Git** quando o repositório estiver hospedado em servidor genérico, rede interna ou for apenas local.
-- [ ] **2. Modo Diretório / Projeto Avulso (Resiliência Sem Git)**:
+- [x] **2. Modo Diretório / Projeto Avulso (Resiliência Sem Git)**:
   - Detecção graciosa de projetos sem pasta `.git` (projetos recém-criados, templates ou zips descompactados).
   - Ocultação/desativação suave de rotas orientadas a histórico (Linha do Tempo) e seletores de branch, mantendo 100% da visualização 3D, inspeção de pacotes, terminal de scripts, auditoria de segurança e configurações.
 - [ ] **3. Modo Arquivo Local / Offline (Sem Acesso Remoto)**:

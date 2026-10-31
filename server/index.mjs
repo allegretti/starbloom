@@ -15,6 +15,7 @@ import {
   FETCH_MESSAGES,
   GitError,
   fetchRemoteOnce,
+  isGitRepo,
   isSafePath,
   isSafeRef,
   listBranches,
@@ -141,7 +142,11 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(await listBranches(absProjectPath));
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
-      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to get branches', code });
+      if (code === 'NOT_A_REPO') {
+        res.json({ isGit: false, local: [], remote: [] });
+      } else {
+        res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to get branches', code });
+      }
     }
   });
 
@@ -152,7 +157,11 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(await readStatus(absProjectPath));
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
-      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read repo status', code });
+      if (code === 'NOT_A_REPO') {
+        res.json({ isGit: false, remote: null, ahead: 0, behind: 0, available: false, user: null });
+      } else {
+        res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read repo status', code });
+      }
     }
   });
 
@@ -170,7 +179,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json({ ok: true, ...result });
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
-      const status = code === 'BUSY' ? 409 : code === 'INVALID_REMOTE' ? 400 : code === 'NO_GIT' ? 503 : 200;
+      const status = code === 'BUSY' ? 409 : code === 'INVALID_REMOTE' ? 400 : code === 'NOT_A_REPO' ? 400 : code === 'NO_GIT' ? 503 : 200;
       res.status(status).json({ ok: false, code, message: FETCH_MESSAGES[code] ?? 'fetch failed' });
     }
   });
@@ -205,7 +214,11 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(await readTimeline(absProjectPath, { ref, limit: Number(req.query.limit) || 200 }));
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
-      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read timeline', code });
+      if (code === 'NOT_A_REPO') {
+        res.json({ isGit: false, commits: [], hasMore: false });
+      } else {
+        res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to read timeline', code });
+      }
     }
   });
 
@@ -235,7 +248,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     const isImage = Boolean(mime);
 
     try {
-      if (ref === 'WORKTREE') {
+      if (ref === 'WORKTREE' || !(await isGitRepo(absProjectPath))) {
         const fullPath = resolve(absProjectPath, path);
         if (!fullPath.startsWith(absProjectPath)) {
           return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });

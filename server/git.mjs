@@ -133,6 +133,17 @@ export async function gitOrNull(repoPath, args, options) {
   }
 }
 
+/**
+ * Checks whether `repoPath` is inside a git working tree.
+ *
+ * @param {string} repoPath
+ * @returns {Promise<boolean>}
+ */
+export async function isGitRepo(repoPath) {
+  const result = await gitOrNull(repoPath, ['rev-parse', '--is-inside-work-tree']);
+  return result?.trim() === 'true';
+}
+
 const HEADS = 'refs/heads/';
 const REMOTES = 'refs/remotes/';
 
@@ -144,9 +155,12 @@ const REMOTES = 'refs/remotes/';
  * a symref (refs/remotes/origin/HEAD) can be dropped instead of leaking an
  * `origin` entry into the list.
  *
- * @returns {Promise<{ local: string[], remote: string[] }>}
+ * @returns {Promise<{ isGit: boolean, local: string[], remote: string[] }>}
  */
 export async function listBranches(repoPath) {
+  if (!(await isGitRepo(repoPath))) {
+    return { isGit: false, local: [], remote: [] };
+  }
   const output = await runGit(repoPath, [
     'for-each-ref',
     '--format=%(refname) %(symref)',
@@ -163,7 +177,7 @@ export async function listBranches(repoPath) {
     if (full.startsWith(HEADS)) local.push(full.slice(HEADS.length));
     else if (full.startsWith(REMOTES)) remote.push(full.slice(REMOTES.length));
   }
-  return { local, remote };
+  return { isGit: true, local, remote };
 }
 
 /**
@@ -255,10 +269,13 @@ export async function readUser(repoPath) {
 }
 
 export async function readStatus(repoPath) {
+  if (!(await isGitRepo(repoPath))) {
+    return { isGit: false, remote: null, ahead: 0, behind: 0, available: false, user: null };
+  }
   const remote = await readRemote(repoPath);
   const { ahead, behind, available } = await readAheadBehind(repoPath);
   const user = await readUser(repoPath);
-  return { remote, ahead, behind, available, user };
+  return { isGit: true, remote, ahead, behind, available, user };
 }
 
 export const TIMELINE_MAX_LIMIT = 500;
@@ -277,9 +294,12 @@ const TIMELINE_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1e';
  *
  * @param {string} repoPath
  * @param {{ ref?: string, limit?: number }} [options]
- * @returns {Promise<{ commits: Array<{ sha: string, shortSha: string, authorName: string, authorEmail: string, date: string, parents: string[], message: string }>, hasMore: boolean }>}
+ * @returns {Promise<{ isGit: boolean, commits: Array<{ sha: string, shortSha: string, authorName: string, authorEmail: string, date: string, parents: string[], message: string }>, hasMore: boolean }>}
  */
 export async function readTimeline(repoPath, { ref = 'HEAD', limit = 200 } = {}) {
+  if (!(await isGitRepo(repoPath))) {
+    return { isGit: false, commits: [], hasMore: false };
+  }
   assertSafeRef(ref);
   const max = Math.min(Math.max(Math.trunc(Number(limit)) || 1, 1), TIMELINE_MAX_LIMIT);
 
@@ -308,7 +328,7 @@ export async function readTimeline(repoPath, { ref = 'HEAD', limit = 200 } = {})
     });
 
   const hasMore = commits.length > max;
-  return { commits: commits.slice(0, max).reverse(), hasMore };
+  return { isGit: true, commits: commits.slice(0, max).reverse(), hasMore };
 }
 
 // git writes normal progress to stderr, so only the exit status decides success.
@@ -347,6 +367,7 @@ function fetchEnv() {
 }
 
 export async function fetchRemote(repoPath, { remote } = {}) {
+  if (!(await isGitRepo(repoPath))) throw new GitError('NOT_A_REPO');
   const names = (await gitOrNull(repoPath, ['remote']))?.split('\n').filter(Boolean) ?? [];
   if (names.length === 0) throw new GitError('NO_REMOTE');
 
