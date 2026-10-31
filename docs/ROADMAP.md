@@ -190,11 +190,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ### [ ] `v0.4.0` — Ecossistema Git Universal & Multi-Forge
 
-- [ ] Interface avançada com amplas opções de customização para geração e exportação de vídeos da timeline (além de todas as capacidades do Gource):
-  - Ajustes de resolução (1080p, 4K), framerate (60fps, 120fps), bitrate e render quality.
-  - Dinâmica de câmera personalizável durante o vídeo (slow-motion em picos de atividade, aceleração em períodos estáticos).
-  - Overlays de dados configuráveis (título do projeto, estatísticas em tempo real, leaderboard de autores).
-- [ ] **1. Suporte a Provedores Git & Forges Remotas**:
+- [ ] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
   - Suporte completo a detecção de remotos, avatares de autores, links diretos para commit/branch/PR e autenticação segura para:
     1. Bitbucket
     2. GitLab
@@ -204,10 +200,16 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
     6. AWS CodeCommit
     7. Google Cloud Source Repositories
     8. Forgejo
-- [ ] **2. Visual Diff Avançado & Sincronização Remota**:
+  - Fallback universal para o **ícone clássico do Git** quando o repositório estiver hospedado em servidor genérico, rede interna ou for apenas local.
+- [ ] **2. Modo Diretório / Projeto Avulso (Resiliência Sem Git)**:
+  - Detecção graciosa de projetos sem pasta `.git` (projetos recém-criados, templates ou zips descompactados).
+  - Ocultação/desativação suave de rotas orientadas a histórico (Linha do Tempo) e seletores de branch, mantendo 100% da visualização 3D, inspeção de pacotes, terminal de scripts, auditoria de segurança e configurações.
+- [ ] **3. Modo Arquivo Local / Offline (Sem Acesso Remoto)**:
+  - Tratamento inteligente para repositórios onde o desenvolvedor não possui credenciais do remote ou está offline: preserva a navegação no histórico local e exibe status amigável de arquivo local em vez de erros agressivos de autenticação.
+- [ ] **4. Visual Diff Avançado & Sincronização Remota**:
   - Comparação visual entre branches locais e remotas com destaque tridimensional.
   - Ações avançadas de fetch (opt-in `--prune`, fetch de múltiplos remotes configurados).
-- [ ] **3. Testes de Estresse & Dogfooding Pré-Lançamento**:
+- [ ] **5. Testes de Estresse & Dogfooding Pré-Lançamento**:
   - Sessão consolidada de testes e demonstração com monorepos massivos do mundo real.
   - Gravação de showcases oficiais e validação de estabilidade máxima da aplicação.
 
