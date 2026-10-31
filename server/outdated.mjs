@@ -137,6 +137,7 @@ export async function runOutdated({ projectPath = process.cwd(), fresh = false, 
         cwd: projectPath,
         timeout: timeoutMs,
         maxBuffer: 10 * 1024 * 1024,
+        shell: process.platform === 'win32',
       },
       (error, stdout) => {
         // npm outdated exits with 1 when outdated packages are present; that is expected behavior

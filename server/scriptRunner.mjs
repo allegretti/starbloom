@@ -142,7 +142,8 @@ export function runProjectScript(projectPath, scriptName, { timeout = 60000 } = 
     };
 
     if (usesPlugAndPlay(absProjectPath)) {
-      execFile('yarn', ['run', scriptName], options, onDone);
+      const yarnBin = process.platform === 'win32' ? 'yarn.cmd' : 'yarn';
+      execFile(yarnBin, ['run', scriptName], { ...options, shell: process.platform === 'win32' }, onDone);
     } else {
       exec(command, options, onDone);
     }

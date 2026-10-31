@@ -197,6 +197,7 @@ export async function runAudit({ projectPath = process.cwd(), fresh = false, tim
         cwd: projectPath,
         timeout: timeoutMs,
         maxBuffer: 20 * 1024 * 1024, // 20MB buffer for large audits
+        shell: process.platform === 'win32',
       },
       (error, stdout) => {
         // yarn audit exits with non-zero if vulnerabilities are found; that's expected
