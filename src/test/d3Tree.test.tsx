@@ -149,4 +149,33 @@ describe('D3Tree', () => {
     expect(screen.getByText('react')).toBeDefined();
     expect(screen.getByText('lodash (removed)')).toBeDefined();
   });
+
+  it('renders architecture mesh when showArchitectureMesh is enabled', () => {
+    const dataWithImports: Record<string, TechConfig> = {
+      root: { label: 'my-project', kind: 'folder', color: '#38bdf8', icon: 'folder' },
+      'package.json': { label: 'package.json', kind: 'file', color: '#cbd5e1', icon: 'package.json' },
+      deps: { label: 'Dependencies', kind: 'group', color: '#10b981', icon: 'deps' },
+      react: { label: 'react', kind: 'dep', color: '#61dafb', icon: 'react' },
+      'src/App.tsx': {
+        label: 'App.tsx',
+        kind: 'file',
+        color: '#38bdf8',
+        icon: null,
+        imports: ['react'],
+      },
+    };
+
+    const { container } = renderWithProviders(<D3Tree data={dataWithImports} />);
+
+    // Initially mesh is not rendered if disabled
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:togglemesh', { detail: { enabled: true } }));
+    });
+
+    const meshLayer = container.querySelector('.grove-d3-architecture-mesh');
+    expect(meshLayer).toBeDefined();
+
+    const meshPath = container.querySelector('path[d*="Q"]');
+    expect(meshPath).toBeDefined();
+  });
 });

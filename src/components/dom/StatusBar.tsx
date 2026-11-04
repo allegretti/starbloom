@@ -231,6 +231,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         emit('grove:minimaptoggle');
+      } else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        const next = !settings.showArchitectureMesh;
+        updateSetting('showArchitectureMesh', next);
+        emit('grove:togglemesh', { enabled: next });
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         requestZoomStep(1);
@@ -248,7 +253,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stopRecording, updateSetting, triggerScreenshot, isTimeline, router]);
+  }, [stopRecording, updateSetting, triggerScreenshot, isTimeline, router, settings.showArchitectureMesh]);
 
   return (
     <footer

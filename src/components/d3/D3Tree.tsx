@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom';
 import { drag, type D3DragEvent } from 'd3-drag';
@@ -12,6 +12,7 @@ import { D3NodeIcon } from './D3NodeIcon';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
+import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
 
 export interface D3TreeProps {
   data: Record<string, TechConfig>;
@@ -22,7 +23,7 @@ export interface D3TreeProps {
 }
 
 export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProps) {
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
   const [mounted, setMounted] = useState(false);
   const [dimensions, setDimensions] = useState({ width: 1200, height: 800 });
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -33,6 +34,8 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
   const fitScaleRef = useRef<number>(1);
   const isInitialMountRef = useRef<boolean>(true);
   const hasAutoFittedRef = useRef<boolean>(false);
+
+  const architectureLinks: ArchitectureLink[] = useMemo(() => buildArchitectureLinks(data), [data]);
 
   const [transform, setTransform] = useState<{ x: number; y: number; k: number }>({
     x: 600,
@@ -267,6 +270,15 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     }
   });
 
+  // Listen to grove:togglemesh from ProjectTools button or keyboard shortcut A
+  useGroveEvent<{ enabled?: boolean }>('grove:togglemesh', (detail) => {
+    if (detail && detail.enabled !== undefined) {
+      updateSetting('showArchitectureMesh', detail.enabled);
+    } else {
+      updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
+    }
+  });
+
   // Listen to grove:selectnode (Spotlight ⌘K search or external focus)
   useGroveEvent<{ nodeId: string | null; source?: string }>('grove:selectnode', (detail) => {
     if (!detail?.nodeId) {
@@ -375,6 +387,27 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
             <feGaussianBlur stdDeviation='3' result='blur' />
             <feComposite in='SourceGraphic' in2='blur' operator='over' />
           </filter>
+          {/* Architecture Mesh Directional Markers */}
+          <marker
+            id='mesh-arrow-outbound'
+            viewBox='0 0 10 10'
+            refX='6'
+            refY='5'
+            markerWidth='5'
+            markerHeight='5'
+            orient='auto-start-reverse'>
+            <path d='M 0 1.5 L 8 5 L 0 8.5 z' fill='#38bdf8' />
+          </marker>
+          <marker
+            id='mesh-arrow-inbound'
+            viewBox='0 0 10 10'
+            refX='6'
+            refY='5'
+            markerWidth='5'
+            markerHeight='5'
+            orient='auto-start-reverse'>
+            <path d='M 0 1.5 L 8 5 L 0 8.5 z' fill='#fbbf24' />
+          </marker>
         </defs>
 
         <rect width='100%' height='100%' fill={`url(#grove-d3-glow)`} />
@@ -414,6 +447,83 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
               );
             })}
           </g>
+
+          {/* Layer 1.5: Architecture Mesh (Static Dependency Imports) */}
+          {settings.showArchitectureMesh && architectureLinks.length > 0 && (
+            <g className='grove-d3-architecture-mesh' fill='none'>
+              {architectureLinks.map((link) => {
+                const src = getNodeById(link.source);
+                const tgt = getNodeById(link.target);
+                if (
+                  !src ||
+                  !tgt ||
+                  src.x === undefined ||
+                  src.y === undefined ||
+                  tgt.x === undefined ||
+                  tgt.y === undefined
+                ) {
+                  return null;
+                }
+
+                const isOutbound = selectedNodeId ? link.source === selectedNodeId : false;
+                const isInbound = selectedNodeId ? link.target === selectedNodeId : false;
+                const isHighlighted = isOutbound || isInbound;
+
+                const strokeColor = selectedNodeId
+                  ? isOutbound
+                    ? '#38bdf8'
+                    : isInbound
+                      ? '#fbbf24'
+                      : link.kind === 'internal'
+                        ? '#c084fc'
+                        : '#2dd4bf'
+                  : link.kind === 'internal'
+                    ? '#c084fc'
+                    : '#2dd4bf';
+
+                const intensity = settings.architectureMeshIntensity ?? 0.25;
+                const opacity = selectedNodeId
+                  ? isHighlighted
+                    ? 0.95
+                    : Math.max(0.04, intensity * 0.15)
+                  : Math.max(0.15, intensity * 0.85);
+
+                const strokeWidth = isHighlighted ? 2.2 : 1.2;
+
+                const dx = tgt.x - src.x;
+                const dy = tgt.y - src.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist === 0) return null;
+
+                const nx = -dy / dist;
+                const ny = dx / dist;
+                const arcHeight = Math.min(100, Math.max(25, dist * 0.22));
+                const midX = (src.x + tgt.x) / 2;
+                const midY = (src.y + tgt.y) / 2;
+                const cx = midX + nx * arcHeight;
+                const cy = midY + ny * arcHeight;
+
+                return (
+                  <path
+                    key={`mesh-${link.source}->${link.target}`}
+                    d={`M ${src.x} ${src.y} Q ${cx} ${cy} ${tgt.x} ${tgt.y}`}
+                    stroke={strokeColor}
+                    strokeWidth={strokeWidth}
+                    strokeOpacity={opacity}
+                    strokeDasharray={isHighlighted ? undefined : '4 3'}
+                    markerEnd={
+                      isHighlighted
+                        ? isOutbound
+                          ? 'url(#mesh-arrow-outbound)'
+                          : 'url(#mesh-arrow-inbound)'
+                        : undefined
+                    }
+                    className='transition-all duration-300'
+                  />
+                );
+              })}
+            </g>
+          )}
 
           {/* Layer 2: Nodes */}
           <g className='grove-d3-nodes'>

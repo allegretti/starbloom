@@ -220,6 +220,22 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:fitcamera', fitCameraSpy);
   });
 
+  it('toggles architecture mesh on A key press', async () => {
+    const toggleSpy = vi.fn();
+    window.addEventListener('grove:togglemesh', toggleSpy);
+
+    await renderStatusBar();
+
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(toggleSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { enabled: true },
+      }),
+    );
+
+    window.removeEventListener('grove:togglemesh', toggleSpy);
+  });
+
   it('dispatches scrub zoom events on mouse dragging over the scrubber', async () => {
     const zoomHandler = vi.fn();
     window.addEventListener('grove:camerazoom', zoomHandler);
