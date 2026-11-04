@@ -104,24 +104,46 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     const svgElement = select(svgRef.current);
     const nodeGroups = svgElement.selectAll<SVGGElement, D3NodeDatum>('.grove-d3-node');
 
+    // Bind datum to DOM element so D3 internal handlers always have access to __data__
+    nodeGroups.each(function () {
+      const id = this.getAttribute('data-node-id');
+      if (id) {
+        const datum = getNodeById(id);
+        if (datum) {
+          (this as unknown as { __data__: D3NodeDatum }).__data__ = datum;
+        }
+      }
+    });
+
     const dragBehavior = drag<SVGGElement, D3NodeDatum>()
+      .subject(function (this: SVGGElement, _event, d) {
+        if (d && d.x !== undefined && d.y !== undefined) return d;
+        const id = this.getAttribute('data-node-id');
+        return (id ? getNodeById(id) : undefined) ?? { x: 0, y: 0 };
+      })
       .on('start', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
+        const target = d || (event.subject as D3NodeDatum | undefined);
+        if (!target || target.x === undefined || target.y === undefined) return;
         if (!event.active) simulation.alphaTarget(0.3).restart();
-        d.fx = d.x;
-        d.fy = d.y;
+        target.fx = target.x;
+        target.fy = target.y;
       })
       .on('drag', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
-        d.fx = event.x;
-        d.fy = event.y;
+        const target = d || (event.subject as D3NodeDatum | undefined);
+        if (!target) return;
+        target.fx = event.x;
+        target.fy = event.y;
       })
       .on('end', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
+        const target = d || (event.subject as D3NodeDatum | undefined);
+        if (!target) return;
         if (!event.active) simulation.alphaTarget(0);
-        d.fx = null;
-        d.fy = null;
+        target.fx = null;
+        target.fy = null;
       });
 
     nodeGroups.call(dragBehavior);
-  }, [nodes, simulation]);
+  }, [nodes, simulation, getNodeById]);
 
   // Broadcast graph metrics to StatusBar
   useEffect(() => {
@@ -200,6 +222,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
   });
 
   const handleNodeClick = (id: string, e?: React.MouseEvent) => {
+    if (e?.defaultPrevented) return;
     e?.stopPropagation();
     setSelectedNodeId(id);
     emit('grove:selectnode', { nodeId: id });
@@ -341,6 +364,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
               return (
                 <g
                   key={node.id}
+                  data-node-id={node.id}
                   className='grove-d3-node cursor-pointer'
                   transform={`translate(${node.x}, ${node.y})`}
                   onClick={(e) => handleNodeClick(node.id, e)}

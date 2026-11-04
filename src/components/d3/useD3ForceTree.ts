@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import {
   forceSimulation,
   forceLink,
@@ -149,6 +149,7 @@ export function useD3ForceTree({
 
   // Persistent coordinates cache for incremental updates (avoids reshuffling when branches switch)
   const posCacheRef = useRef<Map<string, { x: number; y: number; vx: number; vy: number }>>(new Map());
+  const nodeMapRef = useRef<Map<string, D3NodeDatum>>(new Map());
 
   const diffBase = diff?.base;
   const diffBaseRef = diff?.baseRef;
@@ -254,8 +255,10 @@ export function useD3ForceTree({
 
     // Prepare link objects
     const nodeMap = new Map<string, D3NodeDatum>();
+    nodeMapRef.current.clear();
     for (const node of newNodes) {
       nodeMap.set(node.id, node);
+      nodeMapRef.current.set(node.id, node);
     }
 
     const newLinks: D3LinkDatum[] = rawLinks
@@ -352,9 +355,12 @@ export function useD3ForceTree({
     }
   };
 
-  const getNodeById = (id: string): D3NodeDatum | undefined => {
-    return nodes.find((n) => n.id === id);
-  };
+  const getNodeById = useCallback(
+    (id: string): D3NodeDatum | undefined => {
+      return nodeMapRef.current.get(id) || nodes.find((n) => n.id === id);
+    },
+    [nodes],
+  );
 
   return {
     nodes,

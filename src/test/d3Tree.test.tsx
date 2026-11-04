@@ -84,6 +84,16 @@ describe('D3Tree', () => {
     }).not.toThrow();
   });
 
+  it('binds simulation data to node elements for d3-drag interactions', () => {
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+
+    const reactNode = container.querySelector('[data-node-id="react"]');
+    expect(reactNode).toBeDefined();
+    const datum = (reactNode as unknown as { __data__?: { id?: string; radius?: number } })?.__data__;
+    expect(datum?.id).toBe('react');
+    expect(datum?.radius).toBeGreaterThan(0);
+  });
+
   it('renders diff highlights for added, removed, and modified nodes', () => {
     const baseData: Record<string, TechConfig> = {
       root: { label: 'my-project', kind: 'folder', color: '#38bdf8', icon: 'folder' },
