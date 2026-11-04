@@ -97,10 +97,9 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
         emit('grove:cameradistance', { distance: virtualDist });
       });
 
-    // Disable default d3 double-click zoom to let double-click fit smoothly
-    zoomBehavior.on('dblclick.zoom', null);
-
     svgElement.call(zoomBehavior);
+    // Disable default d3 double-click zoom on the SVG element so onDoubleClick controls fit smoothly
+    svgElement.on('dblclick.zoom', null);
     zoomBehaviorRef.current = zoomBehavior;
 
     // Initial center transform only on first mount
