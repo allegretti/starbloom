@@ -4,7 +4,9 @@ import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSideb
 import { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
+import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { useTranslation } from '@/i18n/I18nContext';
+import { useSettings } from '@/context/SettingsContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 
 interface PageProps {
@@ -17,6 +19,7 @@ interface PageProps {
  */
 export default function Page() {
   const { t } = useTranslation();
+  const { settings } = useSettings();
   const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
 
   useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
@@ -43,6 +46,7 @@ export default function Page() {
 
   return (
     <div>
+      {settings.viewMode === '2d' && <HomeD3Tree />}
       <Instructions>
         {t('pages.home.introBefore')}{' '}
         <a href='https://www.github.com/allegretti' target='_blank' rel='noreferrer'>

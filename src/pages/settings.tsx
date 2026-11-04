@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import HomeTree from '@/components/canvas/HomeTree';
+import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import {
   useSettings,
   DEFAULT_SETTINGS,
@@ -11,6 +12,7 @@ import {
   LabelMode,
   BadgeMode,
   ViewMode,
+  D3NodeStyle,
   TimeFormat,
   SETTINGS_PRESETS,
   PresetKey,
@@ -529,87 +531,109 @@ export default function SettingsPage() {
     );
 
   return (
-    <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-between px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
-      {/* Left Interactive 3D Preview Floating Badge */}
-      <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
-        <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
-          <span className='h-2 w-2 rounded-full bg-grove-accent shadow-[0_0_8px_var(--grove-accent)]' />
-          <span>{t('settings.livePreview')}</span>
-          <span className='text-[0.7rem] text-white/45'>{t('settings.resizeHint')}</span>
+    <>
+      {settings.viewMode === '2d' && <HomeD3Tree />}
+      <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-between px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
+        {/* Left Interactive 3D Preview Floating Badge */}
+        <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
+          <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
+            <span className='h-2 w-2 rounded-full bg-grove-accent shadow-[0_0_8px_var(--grove-accent)]' />
+            <span>{t('settings.livePreview')}</span>
+            <span className='text-[0.7rem] text-white/45'>{t('settings.resizeHint')}</span>
+          </div>
         </div>
-      </div>
 
-      {/* Right Frosted Glass Grove Studio Drawer */}
-      <aside
-        ref={drawerRef}
-        data-settings-panel='true'
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: `${panelWidth}px`,
-          transition: isDragging ? 'none' : 'width 0.16s ease',
-        }}
-        className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'>
-        {/* Drag Handle on Left Edge */}
-        <div
-          onPointerDown={handlePointerDown}
-          onDoubleClick={handleDoubleClickResizer}
-          title={t('settings.resizeTitle')}
-          aria-label={t('settings.resizeAria')}
-          className={cn(
-            'group absolute bottom-0 left-0 top-0 z-20 flex w-2.5 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-grove-accent/20 max-md:hidden',
-            isDragging ? 'bg-grove-accent/35' : 'bg-transparent',
-          )}>
+        {/* Right Frosted Glass Grove Studio Drawer */}
+        <aside
+          ref={drawerRef}
+          data-settings-panel='true'
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            width: `${panelWidth}px`,
+            transition: isDragging ? 'none' : 'width 0.16s ease',
+          }}
+          className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'>
+          {/* Drag Handle on Left Edge */}
           <div
+            onPointerDown={handlePointerDown}
+            onDoubleClick={handleDoubleClickResizer}
+            title={t('settings.resizeTitle')}
+            aria-label={t('settings.resizeAria')}
             className={cn(
-              'h-9 w-[3px] rounded-sm transition-colors duration-150 group-hover:bg-grove-accent',
-              isDragging ? 'bg-grove-accent' : 'bg-white/20',
-            )}
-          />
-        </div>
+              'group absolute bottom-0 left-0 top-0 z-20 flex w-2.5 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-grove-accent/20 max-md:hidden',
+              isDragging ? 'bg-grove-accent/35' : 'bg-transparent',
+            )}>
+            <div
+              className={cn(
+                'h-9 w-[3px] rounded-sm transition-colors duration-150 group-hover:bg-grove-accent',
+                isDragging ? 'bg-grove-accent' : 'bg-white/20',
+              )}
+            />
+          </div>
 
-        {/* 1. Studio Top Header */}
-        <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-4 py-3'>
-          <div className='flex min-w-0 items-center gap-3'>
-            <div className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-500/[0.18] text-purple-400'>
-              <SettingsIcon size={18} />
-            </div>
-            <div className='min-w-0'>
-              <h1 className='m-0 truncate text-base font-bold tracking-tight text-white'>{t('settings.title')}</h1>
-              <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-white/55'>
-                <span className='inline-flex items-center gap-1.5 font-medium text-emerald-300/90'>
-                  <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]' />
-                  {t('settings.synced')}
-                </span>
-                <span aria-hidden='true' className='text-white/20'>
-                  •
-                </span>
-                <span className='font-mono text-[11px] text-white/45'>{t('settings.studio.shortcutHint')}</span>
+          {/* 1. Studio Top Header */}
+          <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-4 py-3'>
+            <div className='flex min-w-0 items-center gap-3'>
+              <div className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-500/[0.18] text-purple-400'>
+                <SettingsIcon size={18} />
               </div>
+              <div className='min-w-0'>
+                <h1 className='m-0 truncate text-base font-bold tracking-tight text-white'>{t('settings.title')}</h1>
+                <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-white/55'>
+                  <span className='inline-flex items-center gap-1.5 font-medium text-emerald-300/90'>
+                    <span className='h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]' />
+                    {t('settings.synced')}
+                  </span>
+                  <span aria-hidden='true' className='text-white/20'>
+                    •
+                  </span>
+                  <span className='font-mono text-[11px] text-white/45'>{t('settings.studio.shortcutHint')}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <ActionButton
+                variant='danger'
+                onClick={() => {
+                  resetDefaults();
+                  pulsePhysics(0.5);
+                }}>
+                {t('settings.resetDefaults')}
+                {modifiedCount > 0 && (
+                  <span className='rounded-full bg-red-500/25 px-1.5 py-0 font-mono text-[10px] text-red-200'>
+                    {modifiedCount}
+                  </span>
+                )}
+              </ActionButton>
+              <button
+                type='button'
+                onClick={handleClose}
+                aria-label={t('common.close')}
+                title={t('common.close')}
+                data-testid='settings-close-button'
+                className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'>
+                <svg
+                  width='13'
+                  height='13'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2.2'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'>
+                  <line x1='18' y1='6' x2='6' y2='18' />
+                  <line x1='6' y1='6' x2='18' y2='18' />
+                </svg>
+              </button>
             </div>
           </div>
 
-          <div className='flex items-center gap-2'>
-            <ActionButton
-              variant='danger'
-              onClick={() => {
-                resetDefaults();
-                pulsePhysics(0.5);
-              }}>
-              {t('settings.resetDefaults')}
-              {modifiedCount > 0 && (
-                <span className='rounded-full bg-red-500/25 px-1.5 py-0 font-mono text-[10px] text-red-200'>
-                  {modifiedCount}
-                </span>
-              )}
-            </ActionButton>
-            <button
-              type='button'
-              onClick={handleClose}
-              aria-label={t('common.close')}
-              title={t('common.close')}
-              data-testid='settings-close-button'
-              className='group flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-400 transition-all duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400'>
+          {/* 2. Quick Profiles Bar + Instant Filter */}
+          <div className='flex flex-shrink-0 flex-col gap-2 border-b border-white/[0.07] bg-black/20 px-4 py-2.5'>
+            {/* Search input */}
+            <div className='relative flex items-center'>
               <svg
                 width='13'
                 height='13'
@@ -618,1037 +642,1077 @@ export default function SettingsPage() {
                 stroke='currentColor'
                 strokeWidth='2.2'
                 strokeLinecap='round'
-                strokeLinejoin='round'>
-                <line x1='18' y1='6' x2='6' y2='18' />
-                <line x1='6' y1='6' x2='18' y2='18' />
+                strokeLinejoin='round'
+                aria-hidden='true'
+                className='pointer-events-none absolute left-2.5 text-white/40'>
+                <circle cx='11' cy='11' r='8' />
+                <line x1='21' y1='21' x2='16.65' y2='16.65' />
               </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* 2. Quick Profiles Bar + Instant Filter */}
-        <div className='flex flex-shrink-0 flex-col gap-2 border-b border-white/[0.07] bg-black/20 px-4 py-2.5'>
-          {/* Search input */}
-          <div className='relative flex items-center'>
-            <svg
-              width='13'
-              height='13'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2.2'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              aria-hidden='true'
-              className='pointer-events-none absolute left-2.5 text-white/40'>
-              <circle cx='11' cy='11' r='8' />
-              <line x1='21' y1='21' x2='16.65' y2='16.65' />
-            </svg>
-            <input
-              type='search'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('settings.studio.searchPlaceholder')}
-              aria-label={t('settings.studio.searchPlaceholder')}
-              className='w-full rounded-lg border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-7 text-[0.78rem] text-white placeholder:text-white/35 outline-none transition-colors focus:border-grove-accent/55 focus:bg-white/[0.07]'
-            />
-            {isSearching && (
-              <button
-                type='button'
-                onClick={() => setSearchQuery('')}
-                aria-label={t('settings.studio.searchClear')}
-                className='absolute right-2 cursor-pointer rounded px-1 text-xs text-white/50 hover:text-white'>
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* 1-Click Quick Presets Strip */}
-          <div className='flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-            <span className='flex-shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-white/40'>
-              {t('settings.studio.profilesLabel')}:
-            </span>
-            {PRESET_KEYS.map((pKey) => {
-              const isCurrent = activePreset === pKey;
-              return (
+              <input
+                type='search'
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('settings.studio.searchPlaceholder')}
+                aria-label={t('settings.studio.searchPlaceholder')}
+                className='w-full rounded-lg border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-7 text-[0.78rem] text-white placeholder:text-white/35 outline-none transition-colors focus:border-grove-accent/55 focus:bg-white/[0.07]'
+              />
+              {isSearching && (
                 <button
-                  key={pKey}
                   type='button'
-                  onClick={() => {
-                    applyPreset(pKey);
-                    pulsePhysics(0.6);
-                  }}
-                  title={t(`settings.preset.${pKey}.desc` as MessageKey)}
-                  aria-pressed={isCurrent}
-                  className={cn(
-                    'flex-shrink-0 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
-                    isCurrent
-                      ? 'border-grove-accent/60 bg-grove-accent/20 text-grove-accent shadow-[0_0_10px_rgb(var(--grove-accent-rgb)/0.18)]'
-                      : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/20 hover:bg-white/[0.08] hover:text-white',
-                  )}>
-                  {t(`settings.preset.${pKey}.name` as MessageKey)}
+                  onClick={() => setSearchQuery('')}
+                  aria-label={t('settings.studio.searchClear')}
+                  className='absolute right-2 cursor-pointer rounded px-1 text-xs text-white/50 hover:text-white'>
+                  ✕
                 </button>
-              );
-            })}
-            {activePreset === 'custom' && (
-              <span className='flex-shrink-0 rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-200'>
-                {t('settings.studio.customProfile')} • {t('settings.studio.modifiedCount', { count: modifiedCount })}
+              )}
+            </div>
+
+            {/* 1-Click Quick Presets Strip */}
+            <div className='flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+              <span className='flex-shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-white/40'>
+                {t('settings.studio.profilesLabel')}:
               </span>
-            )}
+              {PRESET_KEYS.map((pKey) => {
+                const isCurrent = activePreset === pKey;
+                return (
+                  <button
+                    key={pKey}
+                    type='button'
+                    onClick={() => {
+                      applyPreset(pKey);
+                      pulsePhysics(0.6);
+                    }}
+                    title={t(`settings.preset.${pKey}.desc` as MessageKey)}
+                    aria-pressed={isCurrent}
+                    className={cn(
+                      'flex-shrink-0 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                      isCurrent
+                        ? 'border-grove-accent/60 bg-grove-accent/20 text-grove-accent shadow-[0_0_10px_rgb(var(--grove-accent-rgb)/0.18)]'
+                        : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/20 hover:bg-white/[0.08] hover:text-white',
+                    )}>
+                    {t(`settings.preset.${pKey}.name` as MessageKey)}
+                  </button>
+                );
+              })}
+              {activePreset === 'custom' && (
+                <span className='flex-shrink-0 rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-200'>
+                  {t('settings.studio.customProfile')} • {t('settings.studio.modifiedCount', { count: modifiedCount })}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* 3. 5-Domain Navigation Tabs (hidden while filtering across all domains) */}
-        {!isSearching && (
-          <div
-            role='tablist'
-            aria-label={t('settings.title')}
-            className='grid flex-shrink-0 grid-cols-5 gap-1 border-b border-white/[0.08] bg-black/25 p-1.5 max-[480px]:grid-cols-3'>
-            {TABS.map((tab) => {
-              const selected = activeTab === tab.key;
-              const label = t(tab.labelKey);
-              return (
-                <button
-                  key={tab.key}
-                  type='button'
-                  role='tab'
-                  aria-selected={selected}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={cn(
-                    'flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
-                    selected
-                      ? 'border-grove-accent/45 bg-grove-accent/15 text-grove-accent shadow-[0_2px_10px_rgb(var(--grove-accent-rgb)/0.14)]'
-                      : 'border-transparent bg-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/90',
-                  )}>
-                  <span aria-hidden='true' className='text-[13px] leading-none'>
-                    {tab.icon}
-                  </span>
-                  <span className='line-clamp-2 w-full break-words text-center text-[10px] font-semibold leading-tight'>
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* 4. Scrollable Domain Content */}
-        <div role='tabpanel' className='grove-scroll flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4'>
-          {!hasAnySearchMatch && (
-            <div className='flex flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] py-10 text-center text-xs text-white/50'>
-              <span>{t('settings.studio.noResults')}</span>
+          {/* 3. 5-Domain Navigation Tabs (hidden while filtering across all domains) */}
+          {!isSearching && (
+            <div
+              role='tablist'
+              aria-label={t('settings.title')}
+              className='grid flex-shrink-0 grid-cols-5 gap-1 border-b border-white/[0.08] bg-black/25 p-1.5 max-[480px]:grid-cols-3'>
+              {TABS.map((tab) => {
+                const selected = activeTab === tab.key;
+                const label = t(tab.labelKey);
+                return (
+                  <button
+                    key={tab.key}
+                    type='button'
+                    role='tab'
+                    aria-selected={selected}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={cn(
+                      'flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                      selected
+                        ? 'border-grove-accent/45 bg-grove-accent/15 text-grove-accent shadow-[0_2px_10px_rgb(var(--grove-accent-rgb)/0.14)]'
+                        : 'border-transparent bg-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/90',
+                    )}>
+                    <span aria-hidden='true' className='text-[13px] leading-none'>
+                      {tab.icon}
+                    </span>
+                    <span className='line-clamp-2 w-full break-words text-center text-[10px] font-semibold leading-tight'>
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
-          {/* =================================================================
+          {/* 4. Scrollable Domain Content */}
+          <div role='tabpanel' className='grove-scroll flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4'>
+            {!hasAnySearchMatch && (
+              <div className='flex flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] py-10 text-center text-xs text-white/50'>
+                <span>{t('settings.studio.noResults')}</span>
+              </div>
+            )}
+
+            {/* =================================================================
               DOMAIN 1: APPEARANCE, GLASS & COSMOS (6 settings)
              ================================================================= */}
-          {showSection('appearance', [
-            t('settings.themePreset'),
-            t('settings.accentColor'),
-            t('settings.harmonicPalette'),
-            t('settings.glassBlur'),
-            t('settings.starDensity'),
-            t('settings.starSpeed'),
-            t('settings.timeFormat'),
-            'theme',
-            'blur',
-            'star',
-            'color',
-            'glass',
-            'time',
-            '12h',
-            '24h',
-          ]) && (
-            <section className='flex flex-col gap-3'>
-              <div className='border-b border-white/[0.07] pb-2'>
-                <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.appearance.title')}</h2>
-                <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
-                  {t('settings.studio.appearance.desc')}
-                </p>
-              </div>
+            {showSection('appearance', [
+              t('settings.themePreset'),
+              t('settings.accentColor'),
+              t('settings.harmonicPalette'),
+              t('settings.glassBlur'),
+              t('settings.starDensity'),
+              t('settings.starSpeed'),
+              t('settings.timeFormat'),
+              'theme',
+              'blur',
+              'star',
+              'color',
+              'glass',
+              'time',
+              '12h',
+              '24h',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.appearance.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.appearance.desc')}
+                  </p>
+                </div>
 
-              {matchesSearch(t('settings.themePreset'), t('settings.themePresetDesc'), 'theme', 'graphite') && (
-                <SettingRow
-                  label={t('settings.themePreset')}
-                  description={t('settings.themePresetDesc')}
-                  isModified={isSettingModified(settings, 'themePreset')}
-                  onReset={() => resetSingle('themePreset')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <ThemePresetCards
-                    options={themeOptions}
-                    value={settings.themePreset}
-                    onChange={(val) => updateSetting('themePreset', val)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.accentColor'), t('settings.accentColorDesc'), 'accent', 'color') && (
-                <SettingRow
-                  label={t('settings.accentColor')}
-                  description={t('settings.accentColorDesc')}
-                  isModified={isSettingModified(settings, 'accentColor')}
-                  onReset={() => resetSingle('accentColor')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <ColorSwatches value={settings.accentColor} onChange={(hex) => updateSetting('accentColor', hex)} />
-                </SettingRow>
-              )}
-
-              {matchesSearch(
-                t('settings.harmonicPalette'),
-                t('settings.harmonicPaletteDesc'),
-                'harmonic',
-                'palette',
-              ) && (
-                <SettingRow
-                  label={t('settings.harmonicPalette')}
-                  description={t('settings.harmonicPaletteDesc')}
-                  isModified={isSettingModified(settings, 'harmonicPalette')}
-                  onReset={() => resetSingle('harmonicPalette')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.harmonicPalette}
-                      ariaLabel={t('settings.aria.harmonicPalette')}
-                      onChange={(checked) => updateSetting('harmonicPalette', checked)}
+                {matchesSearch(t('settings.themePreset'), t('settings.themePresetDesc'), 'theme', 'graphite') && (
+                  <SettingRow
+                    label={t('settings.themePreset')}
+                    description={t('settings.themePresetDesc')}
+                    isModified={isSettingModified(settings, 'themePreset')}
+                    onReset={() => resetSingle('themePreset')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <ThemePresetCards
+                      options={themeOptions}
+                      value={settings.themePreset}
+                      onChange={(val) => updateSetting('themePreset', val)}
                     />
-                  }
-                />
-              )}
+                  </SettingRow>
+                )}
 
-              {matchesSearch(t('settings.glassBlur'), t('settings.glassBlurDesc'), 'blur', 'glass') && (
-                <SettingRow
-                  label={t('settings.glassBlur')}
-                  description={t('settings.glassBlurDesc')}
-                  isModified={isSettingModified(settings, 'uiGlassBlur')}
-                  onReset={() => resetSingle('uiGlassBlur')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={4}
-                    max={28}
-                    step={2}
-                    unit='px'
-                    defaultValue={DEFAULT_SETTINGS.uiGlassBlur}
-                    minLabel={t('settings.studio.scale.crystal')}
-                    maxLabel={t('settings.studio.scale.frosted')}
-                    value={settings.uiGlassBlur}
-                    ariaLabel={t('settings.aria.glassBlur')}
-                    onChange={(val) => updateSetting('uiGlassBlur', val)}
+                {matchesSearch(t('settings.accentColor'), t('settings.accentColorDesc'), 'accent', 'color') && (
+                  <SettingRow
+                    label={t('settings.accentColor')}
+                    description={t('settings.accentColorDesc')}
+                    isModified={isSettingModified(settings, 'accentColor')}
+                    onReset={() => resetSingle('accentColor')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <ColorSwatches value={settings.accentColor} onChange={(hex) => updateSetting('accentColor', hex)} />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.harmonicPalette'),
+                  t('settings.harmonicPaletteDesc'),
+                  'harmonic',
+                  'palette',
+                ) && (
+                  <SettingRow
+                    label={t('settings.harmonicPalette')}
+                    description={t('settings.harmonicPaletteDesc')}
+                    isModified={isSettingModified(settings, 'harmonicPalette')}
+                    onReset={() => resetSingle('harmonicPalette')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.harmonicPalette}
+                        ariaLabel={t('settings.aria.harmonicPalette')}
+                        onChange={(checked) => updateSetting('harmonicPalette', checked)}
+                      />
+                    }
                   />
-                </SettingRow>
-              )}
+                )}
 
-              {matchesSearch(t('settings.starDensity'), t('settings.starDensityDesc'), 'star', 'cosmos') && (
-                <SettingRow
-                  label={t('settings.starDensity')}
-                  description={t('settings.starDensityDesc')}
-                  isModified={isSettingModified(settings, 'starCount')}
-                  onReset={() => resetSingle('starCount')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0}
-                    max={3000}
-                    step={100}
-                    unit='★'
-                    defaultValue={DEFAULT_SETTINGS.starCount}
-                    minLabel={t('settings.studio.scale.cleanSky')}
-                    maxLabel={t('settings.studio.scale.nebula')}
-                    value={settings.starCount}
-                    ariaLabel={t('settings.aria.starCount')}
-                    onChange={(val) => updateSetting('starCount', val)}
-                  />
-                </SettingRow>
-              )}
+                {matchesSearch(t('settings.glassBlur'), t('settings.glassBlurDesc'), 'blur', 'glass') && (
+                  <SettingRow
+                    label={t('settings.glassBlur')}
+                    description={t('settings.glassBlurDesc')}
+                    isModified={isSettingModified(settings, 'uiGlassBlur')}
+                    onReset={() => resetSingle('uiGlassBlur')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={4}
+                      max={28}
+                      step={2}
+                      unit='px'
+                      defaultValue={DEFAULT_SETTINGS.uiGlassBlur}
+                      minLabel={t('settings.studio.scale.crystal')}
+                      maxLabel={t('settings.studio.scale.frosted')}
+                      value={settings.uiGlassBlur}
+                      ariaLabel={t('settings.aria.glassBlur')}
+                      onChange={(val) => updateSetting('uiGlassBlur', val)}
+                    />
+                  </SettingRow>
+                )}
 
-              {matchesSearch(t('settings.starSpeed'), t('settings.starSpeedDesc'), 'star', 'speed') && (
-                <SettingRow
-                  label={t('settings.starSpeed')}
-                  description={t('settings.starSpeedDesc')}
-                  isModified={isSettingModified(settings, 'starSpeed')}
-                  onReset={() => resetSingle('starSpeed')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0}
-                    max={3}
-                    step={0.1}
-                    unit='x'
-                    defaultValue={DEFAULT_SETTINGS.starSpeed}
-                    minLabel={t('settings.studio.scale.static')}
-                    maxLabel={t('settings.studio.scale.warp')}
-                    value={settings.starSpeed}
-                    ariaLabel={t('settings.aria.starSpeed')}
-                    onChange={(val) => updateSetting('starSpeed', val)}
-                  />
-                </SettingRow>
-              )}
+                {matchesSearch(t('settings.starDensity'), t('settings.starDensityDesc'), 'star', 'cosmos') && (
+                  <SettingRow
+                    label={t('settings.starDensity')}
+                    description={t('settings.starDensityDesc')}
+                    isModified={isSettingModified(settings, 'starCount')}
+                    onReset={() => resetSingle('starCount')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0}
+                      max={3000}
+                      step={100}
+                      unit='★'
+                      defaultValue={DEFAULT_SETTINGS.starCount}
+                      minLabel={t('settings.studio.scale.cleanSky')}
+                      maxLabel={t('settings.studio.scale.nebula')}
+                      value={settings.starCount}
+                      ariaLabel={t('settings.aria.starCount')}
+                      onChange={(val) => updateSetting('starCount', val)}
+                    />
+                  </SettingRow>
+                )}
 
-              {matchesSearch(t('settings.timeFormat'), t('settings.timeFormatDesc'), 'time', '12h', '24h', 'clock') && (
-                <SettingRow
-                  label={t('settings.timeFormat')}
-                  description={t('settings.timeFormatDesc')}
-                  isModified={isSettingModified(settings, 'timeFormat')}
-                  onReset={() => resetSingle('timeFormat')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<TimeFormat>
-                    value={settings.timeFormat}
-                    onChange={(val) => updateSetting('timeFormat', val)}
-                    options={[
-                      { label: t('settings.timeFormat.auto'), value: 'auto' },
-                      { label: '12h (AM/PM)', value: '12h' },
-                      { label: '24h', value: '24h' },
-                    ]}
-                  />
-                </SettingRow>
-              )}
-            </section>
-          )}
+                {matchesSearch(t('settings.starSpeed'), t('settings.starSpeedDesc'), 'star', 'speed') && (
+                  <SettingRow
+                    label={t('settings.starSpeed')}
+                    description={t('settings.starSpeedDesc')}
+                    isModified={isSettingModified(settings, 'starSpeed')}
+                    onReset={() => resetSingle('starSpeed')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0}
+                      max={3}
+                      step={0.1}
+                      unit='x'
+                      defaultValue={DEFAULT_SETTINGS.starSpeed}
+                      minLabel={t('settings.studio.scale.static')}
+                      maxLabel={t('settings.studio.scale.warp')}
+                      value={settings.starSpeed}
+                      ariaLabel={t('settings.aria.starSpeed')}
+                      onChange={(val) => updateSetting('starSpeed', val)}
+                    />
+                  </SettingRow>
+                )}
 
-          {/* =================================================================
+                {matchesSearch(
+                  t('settings.timeFormat'),
+                  t('settings.timeFormatDesc'),
+                  'time',
+                  '12h',
+                  '24h',
+                  'clock',
+                ) && (
+                  <SettingRow
+                    label={t('settings.timeFormat')}
+                    description={t('settings.timeFormatDesc')}
+                    isModified={isSettingModified(settings, 'timeFormat')}
+                    onReset={() => resetSingle('timeFormat')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<TimeFormat>
+                      value={settings.timeFormat}
+                      onChange={(val) => updateSetting('timeFormat', val)}
+                      options={[
+                        { label: t('settings.timeFormat.auto'), value: 'auto' },
+                        { label: '12h (AM/PM)', value: '12h' },
+                        { label: '24h', value: '24h' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
               DOMAIN 2: CAMERA & NAVIGATION (3 settings + Live Flight Test)
              ================================================================= */}
-          {showSection('camera', [
-            t('settings.viewMode'),
-            t('settings.fov'),
-            t('settings.cinematicFlight'),
-            'camera',
-            'fov',
-            '2d',
-            '3d',
-            'iso',
-            'flight',
-          ]) && (
-            <section className='flex flex-col gap-3'>
-              <div className='border-b border-white/[0.07] pb-2'>
-                <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.camera.title')}</h2>
-                <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.camera.desc')}</p>
-              </div>
+            {showSection('camera', [
+              t('settings.viewMode'),
+              t('settings.fov'),
+              t('settings.cinematicFlight'),
+              'camera',
+              'fov',
+              '2d',
+              '3d',
+              'iso',
+              'flight',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.camera.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.camera.desc')}</p>
+                </div>
 
-              {matchesSearch(t('settings.viewMode'), t('settings.viewModeDesc'), '2d', '3d', 'iso', 'view') && (
-                <SettingRow
-                  label={t('settings.viewMode')}
-                  description={t('settings.viewModeDesc')}
-                  isModified={isSettingModified(settings, 'viewMode')}
-                  onReset={() => resetSingle('viewMode')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<ViewMode>
-                    value={settings.viewMode}
-                    onChange={(val) => updateSetting('viewMode', val)}
-                    options={[
-                      { label: '3D', value: '3d' },
-                      { label: '2D', value: '2d' },
-                      { label: 'ISO', value: 'isometric' },
-                    ]}
-                  />
-                </SettingRow>
-              )}
+                {matchesSearch(t('settings.viewMode'), t('settings.viewModeDesc'), '2d', '3d', 'iso', 'view') && (
+                  <SettingRow
+                    label={t('settings.viewMode')}
+                    description={t('settings.viewModeDesc')}
+                    isModified={isSettingModified(settings, 'viewMode')}
+                    onReset={() => resetSingle('viewMode')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<ViewMode>
+                      value={settings.viewMode}
+                      onChange={(val) => updateSetting('viewMode', val)}
+                      options={[
+                        { label: '3D', value: '3d' },
+                        { label: '2D', value: '2d' },
+                        { label: 'ISO', value: 'isometric' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
 
-              {matchesSearch(t('settings.fov'), t('settings.fovDesc'), 'fov', 'camera') && (
-                <SettingRow
-                  label={t('settings.fov')}
-                  description={t('settings.fovDesc')}
-                  indented
-                  disabled={isOrthoView}
-                  isModified={isSettingModified(settings, 'cameraFov')}
-                  onReset={() => resetSingle('cameraFov')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  disabledHint={
-                    <>
-                      <span>{t('settings.studio.fovOrthoHint')}</span>
-                      <ActionButton variant='accent' onClick={() => updateSetting('viewMode', '3d')}>
-                        {t('settings.studio.switchTo3d')}
-                      </ActionButton>
-                    </>
-                  }>
-                  <SliderControl
-                    min={30}
-                    max={90}
-                    step={1}
-                    unit='°'
+                {matchesSearch(
+                  t('settings.d3NodeStyle'),
+                  t('settings.d3NodeStyleDesc'),
+                  '2d',
+                  'svg',
+                  'dots',
+                  'classic',
+                  'deluxe',
+                ) && (
+                  <SettingRow
+                    label={t('settings.d3NodeStyle')}
+                    description={t('settings.d3NodeStyleDesc')}
+                    indented
+                    isModified={isSettingModified(settings, 'd3NodeStyle')}
+                    onReset={() => resetSingle('d3NodeStyle')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<D3NodeStyle>
+                      value={settings.d3NodeStyle}
+                      onChange={(val) => updateSetting('d3NodeStyle', val)}
+                      options={[
+                        { label: t('settings.d3StyleDeluxe'), value: 'deluxe' },
+                        { label: t('settings.d3StyleClassic'), value: 'classic' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.fov'), t('settings.fovDesc'), 'fov', 'camera') && (
+                  <SettingRow
+                    label={t('settings.fov')}
+                    description={t('settings.fovDesc')}
+                    indented
                     disabled={isOrthoView}
-                    defaultValue={DEFAULT_SETTINGS.cameraFov}
-                    minLabel={t('settings.studio.scale.telephoto')}
-                    maxLabel={t('settings.studio.scale.wideAngle')}
-                    value={settings.cameraFov}
-                    ariaLabel={t('settings.aria.cameraFov')}
-                    onChange={(val) => updateSetting('cameraFov', val)}
-                  />
-                </SettingRow>
-              )}
+                    isModified={isSettingModified(settings, 'cameraFov')}
+                    onReset={() => resetSingle('cameraFov')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    disabledHint={
+                      <>
+                        <span>{t('settings.studio.fovOrthoHint')}</span>
+                        <ActionButton variant='accent' onClick={() => updateSetting('viewMode', '3d')}>
+                          {t('settings.studio.switchTo3d')}
+                        </ActionButton>
+                      </>
+                    }>
+                    <SliderControl
+                      min={30}
+                      max={90}
+                      step={1}
+                      unit='°'
+                      disabled={isOrthoView}
+                      defaultValue={DEFAULT_SETTINGS.cameraFov}
+                      minLabel={t('settings.studio.scale.telephoto')}
+                      maxLabel={t('settings.studio.scale.wideAngle')}
+                      value={settings.cameraFov}
+                      ariaLabel={t('settings.aria.cameraFov')}
+                      onChange={(val) => updateSetting('cameraFov', val)}
+                    />
+                  </SettingRow>
+                )}
 
-              {matchesSearch(t('settings.cinematicFlight'), t('settings.cinematicFlightDesc'), 'flight', 'camera') && (
-                <SettingRow
-                  label={t('settings.cinematicFlight')}
-                  description={t('settings.cinematicFlightDesc')}
-                  isModified={isSettingModified(settings, 'cinematicFlightDuration')}
-                  onReset={() => resetSingle('cinematicFlightDuration')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  action={
-                    <ActionButton variant='accent' onClick={handleTestFlight}>
-                      {t('settings.studio.testFlight')}
-                    </ActionButton>
-                  }>
-                  <SliderControl
-                    min={0.5}
-                    max={4.5}
-                    step={0.1}
-                    unit='s'
-                    defaultValue={DEFAULT_SETTINGS.cinematicFlightDuration}
-                    minLabel={t('settings.studio.scale.snappy')}
-                    maxLabel={t('settings.studio.scale.cinematic')}
-                    value={settings.cinematicFlightDuration}
-                    ariaLabel={t('settings.aria.cinematicFlight')}
-                    onChange={(val) => updateSetting('cinematicFlightDuration', val)}
-                  />
-                </SettingRow>
-              )}
-            </section>
-          )}
+                {matchesSearch(
+                  t('settings.cinematicFlight'),
+                  t('settings.cinematicFlightDesc'),
+                  'flight',
+                  'camera',
+                ) && (
+                  <SettingRow
+                    label={t('settings.cinematicFlight')}
+                    description={t('settings.cinematicFlightDesc')}
+                    isModified={isSettingModified(settings, 'cinematicFlightDuration')}
+                    onReset={() => resetSingle('cinematicFlightDuration')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    action={
+                      <ActionButton variant='accent' onClick={handleTestFlight}>
+                        {t('settings.studio.testFlight')}
+                      </ActionButton>
+                    }>
+                    <SliderControl
+                      min={0.5}
+                      max={4.5}
+                      step={0.1}
+                      unit='s'
+                      defaultValue={DEFAULT_SETTINGS.cinematicFlightDuration}
+                      minLabel={t('settings.studio.scale.snappy')}
+                      maxLabel={t('settings.studio.scale.cinematic')}
+                      value={settings.cinematicFlightDuration}
+                      ariaLabel={t('settings.aria.cinematicFlight')}
+                      onChange={(val) => updateSetting('cinematicFlightDuration', val)}
+                    />
+                  </SettingRow>
+                )}
+              </section>
+            )}
 
-          {/* =================================================================
+            {/* =================================================================
               DOMAIN 3: ATOMS, 3D ICONS & LABELS (7 settings + Auto Node Zoom)
              ================================================================= */}
-          {showSection('atoms', [
-            t('settings.iconStyle'),
-            t('settings.iconScale'),
-            t('settings.hqMaterials'),
-            t('settings.rotateOrbitals'),
-            t('settings.iconInheritance'),
-            t('settings.labelVisibility'),
-            t('settings.badgeMode'),
-            'icon',
-            'atom',
-            'label',
-            'badge',
-            'pbr',
-            'orbital',
-          ]) && (
-            <section className='flex flex-col gap-3'>
-              <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
-                <div className='min-w-[200px] flex-1'>
-                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.atoms.title')}</h2>
-                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.atoms.desc')}</p>
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <ActionButton
-                    variant={isNodeZoomActive ? 'accent' : 'ghost'}
-                    onClick={handleToggleNodeZoom}
-                    aria-pressed={isNodeZoomActive}>
-                    🔍 {isNodeZoomActive ? t('settings.studio.nodeZoomActive') : t('settings.studio.nodeZoom')}
-                  </ActionButton>
-                  {isNodeZoomActive && exemplarNodeIds.length > 1 && (
-                    <ActionButton variant='ghost' onClick={handleCycleExemplarNode}>
-                      {t('settings.studio.nextNode')}
-                    </ActionButton>
-                  )}
-                </div>
-              </div>
-
-              <SubgroupHeader title={t('settings.studio.group.geometry')} />
-
-              {matchesSearch(t('settings.iconStyle'), t('settings.iconStyleDesc'), 'icon', 'wireframe', 'extrude') && (
-                <SettingRow
-                  label={t('settings.iconStyle')}
-                  description={t('settings.iconStyleDesc')}
-                  isModified={isSettingModified(settings, 'iconStyle')}
-                  onReset={() => resetSingle('iconStyle')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<IconStyle>
-                    value={settings.iconStyle}
-                    onChange={(val) => updateSetting('iconStyle', val)}
-                    options={[
-                      { label: t('settings.iconStyle.sandwich'), value: 'sandwich' },
-                      { label: t('settings.iconStyle.extrude'), value: 'extrude' },
-                      { label: t('settings.iconStyle.flat'), value: 'flat' },
-                      { label: t('settings.iconStyle.wireframe'), value: 'wireframe' },
-                    ]}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.iconScale'), t('settings.iconScaleDesc'), 'scale', 'icon') && (
-                <SettingRow
-                  label={t('settings.iconScale')}
-                  description={t('settings.iconScaleDesc')}
-                  isModified={isSettingModified(settings, 'iconScale')}
-                  onReset={() => resetSingle('iconScale')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0.4}
-                    max={1.6}
-                    step={0.05}
-                    unit='x'
-                    defaultValue={DEFAULT_SETTINGS.iconScale}
-                    minLabel='0.4x'
-                    maxLabel='1.6x'
-                    value={settings.iconScale}
-                    ariaLabel={t('settings.aria.iconScale')}
-                    onChange={(val) => updateSetting('iconScale', val)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.hqMaterials'), t('settings.hqMaterialsDesc'), 'pbr', 'material') && (
-                <SettingRow
-                  label={t('settings.hqMaterials')}
-                  description={t('settings.hqMaterialsDesc')}
-                  isModified={isSettingModified(settings, 'highQualityMaterials')}
-                  onReset={() => resetSingle('highQualityMaterials')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.highQualityMaterials}
-                      ariaLabel={t('settings.aria.hqMaterials')}
-                      onChange={(checked) => updateSetting('highQualityMaterials', checked)}
-                    />
-                  }
-                />
-              )}
-
-              {matchesSearch(t('settings.rotateOrbitals'), t('settings.rotateOrbitalsDesc'), 'orbital', 'spin') && (
-                <SettingRow
-                  label={t('settings.rotateOrbitals')}
-                  description={t('settings.rotateOrbitalsDesc')}
-                  isModified={isSettingModified(settings, 'rotateOrbitals')}
-                  onReset={() => resetSingle('rotateOrbitals')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.rotateOrbitals}
-                      ariaLabel={t('settings.aria.rotateOrbitals')}
-                      onChange={(checked) => updateSetting('rotateOrbitals', checked)}
-                    />
-                  }
-                />
-              )}
-
-              {matchesSearch(t('settings.iconInheritance'), t('settings.iconInheritanceDesc'), 'inherit', 'icon') && (
-                <SettingRow
-                  label={t('settings.iconInheritance')}
-                  description={t('settings.iconInheritanceDesc')}
-                  isModified={isSettingModified(settings, 'iconInheritance')}
-                  onReset={() => resetSingle('iconInheritance')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.iconInheritance}
-                      ariaLabel={t('settings.aria.iconInheritance')}
-                      onChange={(checked) => updateSetting('iconInheritance', checked)}
-                    />
-                  }
-                />
-              )}
-
-              <SubgroupHeader title={t('settings.studio.group.plates')} />
-
-              {matchesSearch(t('settings.labelVisibility'), t('settings.labelVisibilityDesc'), 'label', 'text') && (
-                <SettingRow
-                  label={t('settings.labelVisibility')}
-                  description={t('settings.labelVisibilityDesc')}
-                  isModified={isSettingModified(settings, 'labelMode')}
-                  onReset={() => resetSingle('labelMode')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<LabelMode>
-                    value={settings.labelMode}
-                    onChange={(val) => updateSetting('labelMode', val)}
-                    options={[
-                      { label: t('settings.labelMode.always'), value: 'always' },
-                      { label: t('settings.labelMode.hover'), value: 'hover' },
-                      { label: t('settings.labelMode.hidden'), value: 'hidden' },
-                    ]}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.badgeMode'), t('settings.badgeModeDesc'), 'badge', 'dot') && (
-                <SettingRow
-                  label={t('settings.badgeMode')}
-                  description={t('settings.badgeModeDesc')}
-                  isModified={isSettingModified(settings, 'badgeMode')}
-                  onReset={() => resetSingle('badgeMode')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<BadgeMode>
-                    value={settings.badgeMode}
-                    onChange={(val) => updateSetting('badgeMode', val)}
-                    options={[
-                      { label: t('settings.badgeMode.full'), value: 'full' },
-                      { label: t('settings.badgeMode.simple'), value: 'simple' },
-                      { label: t('settings.badgeMode.hidden'), value: 'hidden' },
-                    ]}
-                  />
-                </SettingRow>
-              )}
-            </section>
-          )}
-
-          {/* =================================================================
-              DOMAIN 4: NETWORK STRUCTURE & FORCE PHYSICS (10 settings)
-             ================================================================= */}
-          {showSection('physics', [
-            t('settings.connectionLines'),
-            t('settings.architectureMesh'),
-            t('settings.meshIntensity'),
-            t('settings.repulsion'),
-            t('settings.springRest'),
-            t('settings.springStrength'),
-            t('settings.centerForce'),
-            t('settings.damping'),
-            t('settings.sprout'),
-            t('settings.autoFreeze'),
-            'physics',
-            'spring',
-            'mesh',
-            'lines',
-            'bloom',
-          ]) && (
-            <section className='flex flex-col gap-3'>
-              <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
-                <div className='min-w-[200px] flex-1'>
-                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.physics.title')}</h2>
-                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
-                    {t('settings.studio.physics.desc')}
-                  </p>
-                </div>
-
-                <div className='flex items-center gap-2'>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold',
-                      isPhysicsFrozen
-                        ? 'border-white/15 bg-white/[0.05] text-white/60'
-                        : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
-                    )}>
-                    <span
-                      className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        isPhysicsFrozen ? 'bg-slate-400' : 'animate-pulse bg-emerald-400',
-                      )}
-                    />
-                    {isPhysicsFrozen ? t('settings.studio.physicsSettled') : t('settings.studio.physicsSimulating')}
-                  </span>
-
-                  <ActionButton variant='accent' onClick={() => pulsePhysics(0.95)}>
-                    {t('settings.wakePhysics')}
-                  </ActionButton>
-                </div>
-              </div>
-
-              <SubgroupHeader title={t('settings.studio.group.connections')} />
-
-              {matchesSearch(t('settings.connectionLines'), t('settings.connectionLinesDesc'), 'lines', 'links') && (
-                <SettingRow
-                  label={t('settings.connectionLines')}
-                  description={t('settings.connectionLinesDesc')}
-                  isModified={isSettingModified(settings, 'showLines')}
-                  onReset={() => resetSingle('showLines')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.showLines}
-                      ariaLabel={t('settings.aria.connectionLines')}
-                      onChange={(checked) => updateSetting('showLines', checked)}
-                    />
-                  }
-                />
-              )}
-
-              {matchesSearch(t('settings.architectureMesh'), t('settings.architectureMeshDesc'), 'mesh', 'imports') && (
-                <SettingRow
-                  label={t('settings.architectureMesh')}
-                  description={t('settings.architectureMeshDesc')}
-                  isModified={isSettingModified(settings, 'showArchitectureMesh')}
-                  onReset={() => resetSingle('showArchitectureMesh')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.showArchitectureMesh}
-                      ariaLabel={t('settings.aria.architectureMesh')}
-                      onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
-                    />
-                  }
-                />
-              )}
-
-              {matchesSearch(t('settings.meshIntensity'), t('settings.meshIntensityDesc'), 'mesh', 'glow') && (
-                <SettingRow
-                  label={t('settings.meshIntensity')}
-                  description={t('settings.meshIntensityDesc')}
-                  indented
-                  disabled={!settings.showArchitectureMesh}
-                  disabledHint={<span>{t('settings.studio.meshDisabledHint')}</span>}
-                  isModified={isSettingModified(settings, 'architectureMeshIntensity')}
-                  onReset={() => resetSingle('architectureMeshIntensity')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0.05}
-                    max={0.8}
-                    step={0.05}
-                    disabled={!settings.showArchitectureMesh}
-                    defaultValue={DEFAULT_SETTINGS.architectureMeshIntensity}
-                    minLabel={t('settings.studio.scale.subtle')}
-                    maxLabel={t('settings.studio.scale.intense')}
-                    value={settings.architectureMeshIntensity}
-                    ariaLabel={t('settings.aria.meshIntensity')}
-                    onChange={(val) => updateSetting('architectureMeshIntensity', val)}
-                  />
-                </SettingRow>
-              )}
-
-              <SubgroupHeader title={t('settings.studio.group.forces')} />
-
-              {matchesSearch(t('settings.repulsion'), t('settings.repulsionDesc'), 'repulsion', 'spread') && (
-                <SettingRow
-                  label={t('settings.repulsion')}
-                  description={t('settings.repulsionDesc')}
-                  isModified={isSettingModified(settings, 'repulsionStrength')}
-                  onReset={() => resetSingle('repulsionStrength', true)}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={5}
-                    max={150}
-                    step={5}
-                    defaultValue={DEFAULT_SETTINGS.repulsionStrength}
-                    minLabel={t('settings.studio.scale.compact')}
-                    maxLabel={t('settings.studio.scale.spacious')}
-                    value={settings.repulsionStrength}
-                    ariaLabel={t('settings.aria.repulsion')}
-                    onChange={(val) => handlePhysicsChange('repulsionStrength', val, 0.25)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.springRest'), t('settings.springRestDesc'), 'spring', 'length') && (
-                <SettingRow
-                  label={t('settings.springRest')}
-                  description={t('settings.springRestDesc')}
-                  isModified={isSettingModified(settings, 'springRestLength')}
-                  onReset={() => resetSingle('springRestLength', true)}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={1}
-                    max={25}
-                    step={0.5}
-                    defaultValue={DEFAULT_SETTINGS.springRestLength}
-                    minLabel={t('settings.studio.scale.short')}
-                    maxLabel={t('settings.studio.scale.long')}
-                    value={settings.springRestLength}
-                    ariaLabel={t('settings.aria.springRest')}
-                    onChange={(val) => handlePhysicsChange('springRestLength', val, 0.25)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.springStrength'), t('settings.springStrengthDesc'), 'spring', 'stiff') && (
-                <SettingRow
-                  label={t('settings.springStrength')}
-                  description={t('settings.springStrengthDesc')}
-                  isModified={isSettingModified(settings, 'springStrength')}
-                  onReset={() => resetSingle('springStrength', true)}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0.05}
-                    max={2.0}
-                    step={0.05}
-                    defaultValue={DEFAULT_SETTINGS.springStrength}
-                    minLabel={t('settings.studio.scale.loose')}
-                    maxLabel={t('settings.studio.scale.rigid')}
-                    value={settings.springStrength}
-                    ariaLabel={t('settings.aria.springStrength')}
-                    onChange={(val) => handlePhysicsChange('springStrength', val, 0.4)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.centerForce'), t('settings.centerForceDesc'), 'center', 'gravity') && (
-                <SettingRow
-                  label={t('settings.centerForce')}
-                  description={t('settings.centerForceDesc')}
-                  isModified={isSettingModified(settings, 'centerForce')}
-                  onReset={() => resetSingle('centerForce', true)}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0.0}
-                    max={0.2}
-                    step={0.005}
-                    defaultValue={DEFAULT_SETTINGS.centerForce}
-                    minLabel={t('settings.studio.scale.free')}
-                    maxLabel={t('settings.studio.scale.anchored')}
-                    value={settings.centerForce}
-                    ariaLabel={t('settings.aria.centerForce')}
-                    onChange={(val) => handlePhysicsChange('centerForce', val, 0.25)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.damping'), t('settings.dampingDesc'), 'damping', 'friction') && (
-                <SettingRow
-                  label={t('settings.damping')}
-                  description={t('settings.dampingDesc')}
-                  isModified={isSettingModified(settings, 'damping')}
-                  onReset={() => resetSingle('damping', true)}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0.7}
-                    max={0.99}
-                    step={0.01}
-                    defaultValue={DEFAULT_SETTINGS.damping}
-                    minLabel={t('settings.studio.scale.viscous')}
-                    maxLabel={t('settings.studio.scale.lively')}
-                    value={settings.damping}
-                    ariaLabel={t('settings.aria.damping')}
-                    onChange={(val) => handlePhysicsChange('damping', val, 0.55)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.sprout'), t('settings.sproutDesc'), 'sprout', 'bloom') && (
-                <SettingRow
-                  label={t('settings.sprout')}
-                  description={t('settings.sproutDesc')}
-                  isModified={isSettingModified(settings, 'sproutStrength')}
-                  onReset={() => resetSingle('sproutStrength')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  action={
-                    <ActionButton variant='accent' onClick={() => replaySprout()}>
-                      {t('settings.studio.testBloom')}
-                    </ActionButton>
-                  }>
-                  <SliderControl
-                    min={0.0}
-                    max={4.0}
-                    step={0.1}
-                    defaultValue={DEFAULT_SETTINGS.sproutStrength}
-                    minLabel={t('settings.studio.scale.subtle')}
-                    maxLabel={t('settings.studio.scale.intense')}
-                    value={settings.sproutStrength}
-                    ariaLabel={t('settings.aria.sprout')}
-                    onChange={(val) => updateSetting('sproutStrength', val)}
-                    onRelease={() => replaySprout()}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.autoFreeze'), t('settings.autoFreezeDesc'), 'freeze', 'settle') && (
-                <SettingRow
-                  label={t('settings.autoFreeze')}
-                  description={t('settings.autoFreezeDesc')}
-                  isModified={isSettingModified(settings, 'autoFreeze')}
-                  onReset={() => resetSingle('autoFreeze')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.autoFreeze}
-                      ariaLabel={t('settings.aria.autoFreeze')}
-                      onChange={(checked) => handlePhysicsChange('autoFreeze', checked, checked ? 0 : 0.4)}
-                    />
-                  }
-                />
-              )}
-            </section>
-          )}
-
-          {/* =================================================================
-              DOMAIN 5: DIFF CHOREOGRAPHY, PARTICLES & BACKUP (4 settings + JSON)
-             ================================================================= */}
-          {showSection('choreography', [
-            t('settings.diffHalos'),
-            t('settings.sparkles'),
-            t('settings.diffTransition'),
-            t('settings.diffStagger'),
-            t('settings.exportConfig'),
-            t('settings.importConfig'),
-            'diff',
-            'sparkle',
-            'stagger',
-            'preset',
-            'json',
-            'backup',
-          ]) && (
-            <section className='flex flex-col gap-3'>
-              <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
-                <div className='min-w-[200px] flex-1'>
-                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.choreography.title')}</h2>
-                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
-                    {t('settings.studio.choreography.desc')}
-                  </p>
-                </div>
-
-                <ActionButton variant={isSimulatingDiff ? 'primary' : 'accent'} onClick={handleSimulateDiff}>
-                  {isSimulatingDiff ? t('settings.studio.simulatingDiff') : t('settings.studio.simulateDiff')}
-                </ActionButton>
-              </div>
-
-              <SubgroupHeader title={t('settings.studio.group.diffFx')} />
-
-              {matchesSearch(t('settings.diffHalos'), t('settings.diffHalosDesc'), 'diff', 'halo') && (
-                <SettingRow
-                  label={t('settings.diffHalos')}
-                  description={t('settings.diffHalosDesc')}
-                  isModified={isSettingModified(settings, 'showDiffHalos')}
-                  onReset={() => resetSingle('showDiffHalos')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.showDiffHalos}
-                      ariaLabel={t('settings.aria.diffHalos')}
-                      onChange={(checked) => updateSetting('showDiffHalos', checked)}
-                    />
-                  }
-                />
-              )}
-
-              {matchesSearch(t('settings.sparkles'), t('settings.sparklesDesc'), 'sparkle', 'particle') && (
-                <SettingRow
-                  label={t('settings.sparkles')}
-                  description={t('settings.sparklesDesc')}
-                  isModified={isSettingModified(settings, 'showSparkles')}
-                  onReset={() => resetSingle('showSparkles')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  inlineControl={
-                    <ToggleSwitch
-                      checked={settings.showSparkles}
-                      ariaLabel={t('settings.aria.sparkles')}
-                      onChange={(checked) => updateSetting('showSparkles', checked)}
-                    />
-                  }
-                />
-              )}
-
-              {matchesSearch(t('settings.diffTransition'), t('settings.diffTransitionDesc'), 'diff', 'transition') && (
-                <SettingRow
-                  label={t('settings.diffTransition')}
-                  description={t('settings.diffTransitionDesc')}
-                  isModified={isSettingModified(settings, 'diffTransitionDuration')}
-                  onReset={() => resetSingle('diffTransitionDuration')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0.15}
-                    max={2.0}
-                    step={0.05}
-                    unit='s'
-                    defaultValue={DEFAULT_SETTINGS.diffTransitionDuration}
-                    minLabel={t('settings.studio.scale.snappy')}
-                    maxLabel={t('settings.studio.scale.cinematic')}
-                    value={settings.diffTransitionDuration}
-                    ariaLabel={t('settings.aria.diffTransition')}
-                    onChange={(val) => updateSetting('diffTransitionDuration', val)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.diffStagger'), t('settings.diffStaggerDesc'), 'diff', 'stagger') && (
-                <SettingRow
-                  label={t('settings.diffStagger')}
-                  description={t('settings.diffStaggerDesc')}
-                  isModified={isSettingModified(settings, 'diffStaggerMs')}
-                  onReset={() => resetSingle('diffStaggerMs')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SliderControl
-                    min={0}
-                    max={1000}
-                    step={25}
-                    unit='ms'
-                    defaultValue={DEFAULT_SETTINGS.diffStaggerMs}
-                    minLabel='0ms'
-                    maxLabel='1000ms'
-                    value={settings.diffStaggerMs}
-                    ariaLabel={t('settings.aria.diffStagger')}
-                    onChange={(val) => updateSetting('diffStaggerMs', val)}
-                  />
-                </SettingRow>
-              )}
-
-              <SubgroupHeader title={t('settings.studio.group.backup')} />
-
-              {/* Full Descriptive Preset Cards */}
-              {matchesSearch('preset', 'gource', 'performance', 'ultra', 'minimal') && (
-                <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
-                  {(Object.keys(SETTINGS_PRESETS) as PresetKey[]).map((key) => {
-                    const isActive = activePreset === key;
-                    return (
-                      <div
-                        key={key}
-                        className={cn(
-                          'flex flex-col justify-between gap-2.5 rounded-xl border p-3 transition-all duration-150',
-                          isActive
-                            ? 'border-grove-accent/55 bg-grove-accent/10'
-                            : 'border-white/[0.08] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]',
-                        )}>
-                        <div>
-                          <h3 className='m-0 text-[0.82rem] font-semibold text-white'>
-                            {t(`settings.preset.${key}.name` as MessageKey)}
-                          </h3>
-                          <p className='mb-0 mt-1 text-[0.72rem] leading-[1.35] text-white/55'>
-                            {t(`settings.preset.${key}.desc` as MessageKey)}
-                          </p>
-                        </div>
-                        <ActionButton
-                          variant={isActive ? 'accent' : 'ghost'}
-                          onClick={() => {
-                            applyPreset(key);
-                            pulsePhysics(0.6);
-                          }}>
-                          {t('settings.applyProfile')}
-                        </ActionButton>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {matchesSearch(t('settings.exportConfig'), 'export', 'json', 'backup') && (
-                <SettingRow label={t('settings.exportConfig')} description={t('settings.exportConfigDesc')}>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <ActionButton variant='accent' onClick={handleCopyJson}>
-                      {copied ? t('settings.copiedClipboard') : t('settings.copyJson')}
-                    </ActionButton>
-                    <ActionButton variant='ghost' onClick={handleDownloadJson}>
-                      {t('settings.studio.downloadJson')}
-                    </ActionButton>
+            {showSection('atoms', [
+              t('settings.iconStyle'),
+              t('settings.iconScale'),
+              t('settings.hqMaterials'),
+              t('settings.rotateOrbitals'),
+              t('settings.iconInheritance'),
+              t('settings.labelVisibility'),
+              t('settings.badgeMode'),
+              'icon',
+              'atom',
+              'label',
+              'badge',
+              'pbr',
+              'orbital',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
+                  <div className='min-w-[200px] flex-1'>
+                    <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.atoms.title')}</h2>
+                    <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                      {t('settings.studio.atoms.desc')}
+                    </p>
                   </div>
-                </SettingRow>
-              )}
-
-              {matchesSearch(t('settings.importConfig'), 'import', 'json', 'backup') && (
-                <SettingRow label={t('settings.importConfig')} description={t('settings.importConfigDesc')}>
-                  <textarea
-                    rows={3}
-                    placeholder='{"themePreset": "obsidian", "starCount": 500}'
-                    value={jsonInput}
-                    onChange={(e) => setJsonInput(e.target.value)}
-                    className='w-full resize-y rounded-lg border border-white/12 bg-black/45 p-2.5 font-mono text-[0.74rem] text-slate-200 outline-none focus:border-grove-accent'
-                  />
-                  <div className='flex flex-wrap items-center justify-between gap-2'>
-                    <div className='flex flex-wrap items-center gap-2'>
-                      <ActionButton variant='primary' onClick={handleImportJson}>
-                        {t('settings.applyImported')}
+                  <div className='flex items-center gap-1.5'>
+                    <ActionButton
+                      variant={isNodeZoomActive ? 'accent' : 'ghost'}
+                      onClick={handleToggleNodeZoom}
+                      aria-pressed={isNodeZoomActive}>
+                      🔍 {isNodeZoomActive ? t('settings.studio.nodeZoomActive') : t('settings.studio.nodeZoom')}
+                    </ActionButton>
+                    {isNodeZoomActive && exemplarNodeIds.length > 1 && (
+                      <ActionButton variant='ghost' onClick={handleCycleExemplarNode}>
+                        {t('settings.studio.nextNode')}
                       </ActionButton>
-                      <ActionButton variant='ghost' onClick={() => fileInputRef.current?.click()}>
-                        {t('settings.studio.uploadJson')}
-                      </ActionButton>
-                      <input
-                        ref={fileInputRef}
-                        type='file'
-                        accept='.json,application/json'
-                        onChange={handleUploadFile}
-                        className='hidden'
-                      />
-                    </div>
-                    {importStatus && (
-                      <span
-                        className={cn('text-xs font-medium', importStatus.ok ? 'text-emerald-400' : 'text-red-400')}>
-                        {importStatus.text}
-                      </span>
                     )}
                   </div>
-                </SettingRow>
-              )}
-            </section>
-          )}
-        </div>
-      </aside>
-    </div>
+                </div>
+
+                <SubgroupHeader title={t('settings.studio.group.geometry')} />
+
+                {matchesSearch(
+                  t('settings.iconStyle'),
+                  t('settings.iconStyleDesc'),
+                  'icon',
+                  'wireframe',
+                  'extrude',
+                ) && (
+                  <SettingRow
+                    label={t('settings.iconStyle')}
+                    description={t('settings.iconStyleDesc')}
+                    isModified={isSettingModified(settings, 'iconStyle')}
+                    onReset={() => resetSingle('iconStyle')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<IconStyle>
+                      value={settings.iconStyle}
+                      onChange={(val) => updateSetting('iconStyle', val)}
+                      options={[
+                        { label: t('settings.iconStyle.sandwich'), value: 'sandwich' },
+                        { label: t('settings.iconStyle.extrude'), value: 'extrude' },
+                        { label: t('settings.iconStyle.flat'), value: 'flat' },
+                        { label: t('settings.iconStyle.wireframe'), value: 'wireframe' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.iconScale'), t('settings.iconScaleDesc'), 'scale', 'icon') && (
+                  <SettingRow
+                    label={t('settings.iconScale')}
+                    description={t('settings.iconScaleDesc')}
+                    isModified={isSettingModified(settings, 'iconScale')}
+                    onReset={() => resetSingle('iconScale')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.4}
+                      max={1.6}
+                      step={0.05}
+                      unit='x'
+                      defaultValue={DEFAULT_SETTINGS.iconScale}
+                      minLabel='0.4x'
+                      maxLabel='1.6x'
+                      value={settings.iconScale}
+                      ariaLabel={t('settings.aria.iconScale')}
+                      onChange={(val) => updateSetting('iconScale', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.hqMaterials'), t('settings.hqMaterialsDesc'), 'pbr', 'material') && (
+                  <SettingRow
+                    label={t('settings.hqMaterials')}
+                    description={t('settings.hqMaterialsDesc')}
+                    isModified={isSettingModified(settings, 'highQualityMaterials')}
+                    onReset={() => resetSingle('highQualityMaterials')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.highQualityMaterials}
+                        ariaLabel={t('settings.aria.hqMaterials')}
+                        onChange={(checked) => updateSetting('highQualityMaterials', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(t('settings.rotateOrbitals'), t('settings.rotateOrbitalsDesc'), 'orbital', 'spin') && (
+                  <SettingRow
+                    label={t('settings.rotateOrbitals')}
+                    description={t('settings.rotateOrbitalsDesc')}
+                    isModified={isSettingModified(settings, 'rotateOrbitals')}
+                    onReset={() => resetSingle('rotateOrbitals')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.rotateOrbitals}
+                        ariaLabel={t('settings.aria.rotateOrbitals')}
+                        onChange={(checked) => updateSetting('rotateOrbitals', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(t('settings.iconInheritance'), t('settings.iconInheritanceDesc'), 'inherit', 'icon') && (
+                  <SettingRow
+                    label={t('settings.iconInheritance')}
+                    description={t('settings.iconInheritanceDesc')}
+                    isModified={isSettingModified(settings, 'iconInheritance')}
+                    onReset={() => resetSingle('iconInheritance')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.iconInheritance}
+                        ariaLabel={t('settings.aria.iconInheritance')}
+                        onChange={(checked) => updateSetting('iconInheritance', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                <SubgroupHeader title={t('settings.studio.group.plates')} />
+
+                {matchesSearch(t('settings.labelVisibility'), t('settings.labelVisibilityDesc'), 'label', 'text') && (
+                  <SettingRow
+                    label={t('settings.labelVisibility')}
+                    description={t('settings.labelVisibilityDesc')}
+                    isModified={isSettingModified(settings, 'labelMode')}
+                    onReset={() => resetSingle('labelMode')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<LabelMode>
+                      value={settings.labelMode}
+                      onChange={(val) => updateSetting('labelMode', val)}
+                      options={[
+                        { label: t('settings.labelMode.always'), value: 'always' },
+                        { label: t('settings.labelMode.hover'), value: 'hover' },
+                        { label: t('settings.labelMode.hidden'), value: 'hidden' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.badgeMode'), t('settings.badgeModeDesc'), 'badge', 'dot') && (
+                  <SettingRow
+                    label={t('settings.badgeMode')}
+                    description={t('settings.badgeModeDesc')}
+                    isModified={isSettingModified(settings, 'badgeMode')}
+                    onReset={() => resetSingle('badgeMode')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<BadgeMode>
+                      value={settings.badgeMode}
+                      onChange={(val) => updateSetting('badgeMode', val)}
+                      options={[
+                        { label: t('settings.badgeMode.full'), value: 'full' },
+                        { label: t('settings.badgeMode.simple'), value: 'simple' },
+                        { label: t('settings.badgeMode.hidden'), value: 'hidden' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 4: NETWORK STRUCTURE & FORCE PHYSICS (10 settings)
+             ================================================================= */}
+            {showSection('physics', [
+              t('settings.connectionLines'),
+              t('settings.architectureMesh'),
+              t('settings.meshIntensity'),
+              t('settings.repulsion'),
+              t('settings.springRest'),
+              t('settings.springStrength'),
+              t('settings.centerForce'),
+              t('settings.damping'),
+              t('settings.sprout'),
+              t('settings.autoFreeze'),
+              'physics',
+              'spring',
+              'mesh',
+              'lines',
+              'bloom',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
+                  <div className='min-w-[200px] flex-1'>
+                    <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.physics.title')}</h2>
+                    <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                      {t('settings.studio.physics.desc')}
+                    </p>
+                  </div>
+
+                  <div className='flex items-center gap-2'>
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+                        isPhysicsFrozen
+                          ? 'border-white/15 bg-white/[0.05] text-white/60'
+                          : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
+                      )}>
+                      <span
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          isPhysicsFrozen ? 'bg-slate-400' : 'animate-pulse bg-emerald-400',
+                        )}
+                      />
+                      {isPhysicsFrozen ? t('settings.studio.physicsSettled') : t('settings.studio.physicsSimulating')}
+                    </span>
+
+                    <ActionButton variant='accent' onClick={() => pulsePhysics(0.95)}>
+                      {t('settings.wakePhysics')}
+                    </ActionButton>
+                  </div>
+                </div>
+
+                <SubgroupHeader title={t('settings.studio.group.connections')} />
+
+                {matchesSearch(t('settings.connectionLines'), t('settings.connectionLinesDesc'), 'lines', 'links') && (
+                  <SettingRow
+                    label={t('settings.connectionLines')}
+                    description={t('settings.connectionLinesDesc')}
+                    isModified={isSettingModified(settings, 'showLines')}
+                    onReset={() => resetSingle('showLines')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.showLines}
+                        ariaLabel={t('settings.aria.connectionLines')}
+                        onChange={(checked) => updateSetting('showLines', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.architectureMesh'),
+                  t('settings.architectureMeshDesc'),
+                  'mesh',
+                  'imports',
+                ) && (
+                  <SettingRow
+                    label={t('settings.architectureMesh')}
+                    description={t('settings.architectureMeshDesc')}
+                    isModified={isSettingModified(settings, 'showArchitectureMesh')}
+                    onReset={() => resetSingle('showArchitectureMesh')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.showArchitectureMesh}
+                        ariaLabel={t('settings.aria.architectureMesh')}
+                        onChange={(checked) => updateSetting('showArchitectureMesh', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(t('settings.meshIntensity'), t('settings.meshIntensityDesc'), 'mesh', 'glow') && (
+                  <SettingRow
+                    label={t('settings.meshIntensity')}
+                    description={t('settings.meshIntensityDesc')}
+                    indented
+                    disabled={!settings.showArchitectureMesh}
+                    disabledHint={<span>{t('settings.studio.meshDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'architectureMeshIntensity')}
+                    onReset={() => resetSingle('architectureMeshIntensity')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.05}
+                      max={0.8}
+                      step={0.05}
+                      disabled={!settings.showArchitectureMesh}
+                      defaultValue={DEFAULT_SETTINGS.architectureMeshIntensity}
+                      minLabel={t('settings.studio.scale.subtle')}
+                      maxLabel={t('settings.studio.scale.intense')}
+                      value={settings.architectureMeshIntensity}
+                      ariaLabel={t('settings.aria.meshIntensity')}
+                      onChange={(val) => updateSetting('architectureMeshIntensity', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                <SubgroupHeader title={t('settings.studio.group.forces')} />
+
+                {matchesSearch(t('settings.repulsion'), t('settings.repulsionDesc'), 'repulsion', 'spread') && (
+                  <SettingRow
+                    label={t('settings.repulsion')}
+                    description={t('settings.repulsionDesc')}
+                    isModified={isSettingModified(settings, 'repulsionStrength')}
+                    onReset={() => resetSingle('repulsionStrength', true)}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={5}
+                      max={150}
+                      step={5}
+                      defaultValue={DEFAULT_SETTINGS.repulsionStrength}
+                      minLabel={t('settings.studio.scale.compact')}
+                      maxLabel={t('settings.studio.scale.spacious')}
+                      value={settings.repulsionStrength}
+                      ariaLabel={t('settings.aria.repulsion')}
+                      onChange={(val) => handlePhysicsChange('repulsionStrength', val, 0.25)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.springRest'), t('settings.springRestDesc'), 'spring', 'length') && (
+                  <SettingRow
+                    label={t('settings.springRest')}
+                    description={t('settings.springRestDesc')}
+                    isModified={isSettingModified(settings, 'springRestLength')}
+                    onReset={() => resetSingle('springRestLength', true)}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={1}
+                      max={25}
+                      step={0.5}
+                      defaultValue={DEFAULT_SETTINGS.springRestLength}
+                      minLabel={t('settings.studio.scale.short')}
+                      maxLabel={t('settings.studio.scale.long')}
+                      value={settings.springRestLength}
+                      ariaLabel={t('settings.aria.springRest')}
+                      onChange={(val) => handlePhysicsChange('springRestLength', val, 0.25)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.springStrength'), t('settings.springStrengthDesc'), 'spring', 'stiff') && (
+                  <SettingRow
+                    label={t('settings.springStrength')}
+                    description={t('settings.springStrengthDesc')}
+                    isModified={isSettingModified(settings, 'springStrength')}
+                    onReset={() => resetSingle('springStrength', true)}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.05}
+                      max={2.0}
+                      step={0.05}
+                      defaultValue={DEFAULT_SETTINGS.springStrength}
+                      minLabel={t('settings.studio.scale.loose')}
+                      maxLabel={t('settings.studio.scale.rigid')}
+                      value={settings.springStrength}
+                      ariaLabel={t('settings.aria.springStrength')}
+                      onChange={(val) => handlePhysicsChange('springStrength', val, 0.4)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.centerForce'), t('settings.centerForceDesc'), 'center', 'gravity') && (
+                  <SettingRow
+                    label={t('settings.centerForce')}
+                    description={t('settings.centerForceDesc')}
+                    isModified={isSettingModified(settings, 'centerForce')}
+                    onReset={() => resetSingle('centerForce', true)}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.0}
+                      max={0.2}
+                      step={0.005}
+                      defaultValue={DEFAULT_SETTINGS.centerForce}
+                      minLabel={t('settings.studio.scale.free')}
+                      maxLabel={t('settings.studio.scale.anchored')}
+                      value={settings.centerForce}
+                      ariaLabel={t('settings.aria.centerForce')}
+                      onChange={(val) => handlePhysicsChange('centerForce', val, 0.25)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.damping'), t('settings.dampingDesc'), 'damping', 'friction') && (
+                  <SettingRow
+                    label={t('settings.damping')}
+                    description={t('settings.dampingDesc')}
+                    isModified={isSettingModified(settings, 'damping')}
+                    onReset={() => resetSingle('damping', true)}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.7}
+                      max={0.99}
+                      step={0.01}
+                      defaultValue={DEFAULT_SETTINGS.damping}
+                      minLabel={t('settings.studio.scale.viscous')}
+                      maxLabel={t('settings.studio.scale.lively')}
+                      value={settings.damping}
+                      ariaLabel={t('settings.aria.damping')}
+                      onChange={(val) => handlePhysicsChange('damping', val, 0.55)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.sprout'), t('settings.sproutDesc'), 'sprout', 'bloom') && (
+                  <SettingRow
+                    label={t('settings.sprout')}
+                    description={t('settings.sproutDesc')}
+                    isModified={isSettingModified(settings, 'sproutStrength')}
+                    onReset={() => resetSingle('sproutStrength')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    action={
+                      <ActionButton variant='accent' onClick={() => replaySprout()}>
+                        {t('settings.studio.testBloom')}
+                      </ActionButton>
+                    }>
+                    <SliderControl
+                      min={0.0}
+                      max={4.0}
+                      step={0.1}
+                      defaultValue={DEFAULT_SETTINGS.sproutStrength}
+                      minLabel={t('settings.studio.scale.subtle')}
+                      maxLabel={t('settings.studio.scale.intense')}
+                      value={settings.sproutStrength}
+                      ariaLabel={t('settings.aria.sprout')}
+                      onChange={(val) => updateSetting('sproutStrength', val)}
+                      onRelease={() => replaySprout()}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.autoFreeze'), t('settings.autoFreezeDesc'), 'freeze', 'settle') && (
+                  <SettingRow
+                    label={t('settings.autoFreeze')}
+                    description={t('settings.autoFreezeDesc')}
+                    isModified={isSettingModified(settings, 'autoFreeze')}
+                    onReset={() => resetSingle('autoFreeze')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.autoFreeze}
+                        ariaLabel={t('settings.aria.autoFreeze')}
+                        onChange={(checked) => handlePhysicsChange('autoFreeze', checked, checked ? 0 : 0.4)}
+                      />
+                    }
+                  />
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 5: DIFF CHOREOGRAPHY, PARTICLES & BACKUP (4 settings + JSON)
+             ================================================================= */}
+            {showSection('choreography', [
+              t('settings.diffHalos'),
+              t('settings.sparkles'),
+              t('settings.diffTransition'),
+              t('settings.diffStagger'),
+              t('settings.exportConfig'),
+              t('settings.importConfig'),
+              'diff',
+              'sparkle',
+              'stagger',
+              'preset',
+              'json',
+              'backup',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
+                  <div className='min-w-[200px] flex-1'>
+                    <h2 className='m-0 text-[0.95rem] font-bold text-white'>
+                      {t('settings.studio.choreography.title')}
+                    </h2>
+                    <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                      {t('settings.studio.choreography.desc')}
+                    </p>
+                  </div>
+
+                  <ActionButton variant={isSimulatingDiff ? 'primary' : 'accent'} onClick={handleSimulateDiff}>
+                    {isSimulatingDiff ? t('settings.studio.simulatingDiff') : t('settings.studio.simulateDiff')}
+                  </ActionButton>
+                </div>
+
+                <SubgroupHeader title={t('settings.studio.group.diffFx')} />
+
+                {matchesSearch(t('settings.diffHalos'), t('settings.diffHalosDesc'), 'diff', 'halo') && (
+                  <SettingRow
+                    label={t('settings.diffHalos')}
+                    description={t('settings.diffHalosDesc')}
+                    isModified={isSettingModified(settings, 'showDiffHalos')}
+                    onReset={() => resetSingle('showDiffHalos')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.showDiffHalos}
+                        ariaLabel={t('settings.aria.diffHalos')}
+                        onChange={(checked) => updateSetting('showDiffHalos', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(t('settings.sparkles'), t('settings.sparklesDesc'), 'sparkle', 'particle') && (
+                  <SettingRow
+                    label={t('settings.sparkles')}
+                    description={t('settings.sparklesDesc')}
+                    isModified={isSettingModified(settings, 'showSparkles')}
+                    onReset={() => resetSingle('showSparkles')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.showSparkles}
+                        ariaLabel={t('settings.aria.sparkles')}
+                        onChange={(checked) => updateSetting('showSparkles', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.diffTransition'),
+                  t('settings.diffTransitionDesc'),
+                  'diff',
+                  'transition',
+                ) && (
+                  <SettingRow
+                    label={t('settings.diffTransition')}
+                    description={t('settings.diffTransitionDesc')}
+                    isModified={isSettingModified(settings, 'diffTransitionDuration')}
+                    onReset={() => resetSingle('diffTransitionDuration')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.15}
+                      max={2.0}
+                      step={0.05}
+                      unit='s'
+                      defaultValue={DEFAULT_SETTINGS.diffTransitionDuration}
+                      minLabel={t('settings.studio.scale.snappy')}
+                      maxLabel={t('settings.studio.scale.cinematic')}
+                      value={settings.diffTransitionDuration}
+                      ariaLabel={t('settings.aria.diffTransition')}
+                      onChange={(val) => updateSetting('diffTransitionDuration', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.diffStagger'), t('settings.diffStaggerDesc'), 'diff', 'stagger') && (
+                  <SettingRow
+                    label={t('settings.diffStagger')}
+                    description={t('settings.diffStaggerDesc')}
+                    isModified={isSettingModified(settings, 'diffStaggerMs')}
+                    onReset={() => resetSingle('diffStaggerMs')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0}
+                      max={1000}
+                      step={25}
+                      unit='ms'
+                      defaultValue={DEFAULT_SETTINGS.diffStaggerMs}
+                      minLabel='0ms'
+                      maxLabel='1000ms'
+                      value={settings.diffStaggerMs}
+                      ariaLabel={t('settings.aria.diffStagger')}
+                      onChange={(val) => updateSetting('diffStaggerMs', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                <SubgroupHeader title={t('settings.studio.group.backup')} />
+
+                {/* Full Descriptive Preset Cards */}
+                {matchesSearch('preset', 'gource', 'performance', 'ultra', 'minimal') && (
+                  <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
+                    {(Object.keys(SETTINGS_PRESETS) as PresetKey[]).map((key) => {
+                      const isActive = activePreset === key;
+                      return (
+                        <div
+                          key={key}
+                          className={cn(
+                            'flex flex-col justify-between gap-2.5 rounded-xl border p-3 transition-all duration-150',
+                            isActive
+                              ? 'border-grove-accent/55 bg-grove-accent/10'
+                              : 'border-white/[0.08] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]',
+                          )}>
+                          <div>
+                            <h3 className='m-0 text-[0.82rem] font-semibold text-white'>
+                              {t(`settings.preset.${key}.name` as MessageKey)}
+                            </h3>
+                            <p className='mb-0 mt-1 text-[0.72rem] leading-[1.35] text-white/55'>
+                              {t(`settings.preset.${key}.desc` as MessageKey)}
+                            </p>
+                          </div>
+                          <ActionButton
+                            variant={isActive ? 'accent' : 'ghost'}
+                            onClick={() => {
+                              applyPreset(key);
+                              pulsePhysics(0.6);
+                            }}>
+                            {t('settings.applyProfile')}
+                          </ActionButton>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {matchesSearch(t('settings.exportConfig'), 'export', 'json', 'backup') && (
+                  <SettingRow label={t('settings.exportConfig')} description={t('settings.exportConfigDesc')}>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <ActionButton variant='accent' onClick={handleCopyJson}>
+                        {copied ? t('settings.copiedClipboard') : t('settings.copyJson')}
+                      </ActionButton>
+                      <ActionButton variant='ghost' onClick={handleDownloadJson}>
+                        {t('settings.studio.downloadJson')}
+                      </ActionButton>
+                    </div>
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.importConfig'), 'import', 'json', 'backup') && (
+                  <SettingRow label={t('settings.importConfig')} description={t('settings.importConfigDesc')}>
+                    <textarea
+                      rows={3}
+                      placeholder='{"themePreset": "obsidian", "starCount": 500}'
+                      value={jsonInput}
+                      onChange={(e) => setJsonInput(e.target.value)}
+                      className='w-full resize-y rounded-lg border border-white/12 bg-black/45 p-2.5 font-mono text-[0.74rem] text-slate-200 outline-none focus:border-grove-accent'
+                    />
+                    <div className='flex flex-wrap items-center justify-between gap-2'>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <ActionButton variant='primary' onClick={handleImportJson}>
+                          {t('settings.applyImported')}
+                        </ActionButton>
+                        <ActionButton variant='ghost' onClick={() => fileInputRef.current?.click()}>
+                          {t('settings.studio.uploadJson')}
+                        </ActionButton>
+                        <input
+                          ref={fileInputRef}
+                          type='file'
+                          accept='.json,application/json'
+                          onChange={handleUploadFile}
+                          className='hidden'
+                        />
+                      </div>
+                      {importStatus && (
+                        <span
+                          className={cn('text-xs font-medium', importStatus.ok ? 'text-emerald-400' : 'text-red-400')}>
+                          {importStatus.text}
+                        </span>
+                      )}
+                    </div>
+                  </SettingRow>
+                )}
+              </section>
+            )}
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }
 

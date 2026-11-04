@@ -1,0 +1,107 @@
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { D3Tree } from '@/components/d3/D3Tree';
+import { SettingsProvider } from '@/context/SettingsContext';
+import { I18nProvider } from '@/i18n/I18nContext';
+import type { TechConfig } from '@/config/techIcons';
+
+const mockData: Record<string, TechConfig> = {
+  root: { label: 'my-project', kind: 'folder', color: '#38bdf8', icon: 'folder' },
+  'package.json': { label: 'package.json', kind: 'file', color: '#cbd5e1', icon: 'package.json' },
+  deps: { label: 'Dependencies', kind: 'group', color: '#10b981', icon: 'deps' },
+  react: { label: 'react', kind: 'dep', color: '#61dafb', icon: 'react' },
+};
+
+function renderWithProviders(ui: React.ReactElement) {
+  return render(
+    <I18nProvider>
+      <SettingsProvider>{ui}</SettingsProvider>
+    </I18nProvider>,
+  );
+}
+
+describe('D3Tree', () => {
+  it('renders SVG elements, nodes and connection lines', () => {
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+
+    // SVG root
+    const svg = container.querySelector('svg');
+    expect(svg).toBeDefined();
+
+    // Node groups
+    const nodes = container.querySelectorAll('.grove-d3-node');
+    expect(nodes.length).toBe(4);
+
+    // Labels rendered in deluxe mode
+    expect(screen.getByText('my-project')).toBeDefined();
+    expect(screen.getByText('react')).toBeDefined();
+  });
+
+  it('triggers onNodeClick and emits selection events when clicking a node', () => {
+    const handleClick = vi.fn();
+    const selectEvents: string[] = [];
+    const handleSelect = (e: Event) => {
+      const detail = (e as CustomEvent<{ nodeId?: string }>).detail;
+      if (detail?.nodeId) selectEvents.push(detail.nodeId);
+    };
+    window.addEventListener('grove:selectnode', handleSelect);
+
+    const { container } = renderWithProviders(<D3Tree data={mockData} onNodeClick={handleClick} />);
+
+    const reactNode = container.querySelector('[aria-label="Node: react"]');
+    expect(reactNode).toBeDefined();
+
+    if (reactNode) {
+      act(() => {
+        fireEvent.click(reactNode);
+      });
+      expect(handleClick).toHaveBeenCalledWith('react');
+      expect(selectEvents).toContain('react');
+    }
+
+    window.removeEventListener('grove:selectnode', handleSelect);
+  });
+
+  it('handles fitcamera event without crashing', () => {
+    renderWithProviders(<D3Tree data={mockData} />);
+
+    expect(() => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      });
+    }).not.toThrow();
+  });
+
+  it('handles selectnode event without crashing', () => {
+    renderWithProviders(<D3Tree data={mockData} />);
+
+    expect(() => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: 'react' } }));
+        window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: null } }));
+      });
+    }).not.toThrow();
+  });
+
+  it('renders diff highlights for added, removed, and modified nodes', () => {
+    const baseData: Record<string, TechConfig> = {
+      root: { label: 'my-project', kind: 'folder', color: '#38bdf8', icon: 'folder' },
+      'package.json': { label: 'package.json', kind: 'file', color: '#cbd5e1', icon: 'package.json' },
+      deps: { label: 'Dependencies', kind: 'group', color: '#10b981', icon: 'deps' },
+      lodash: { label: 'lodash', kind: 'dep', color: '#ef4444', icon: null },
+    };
+
+    const diff = { baseRef: 'v1.0.0', base: baseData };
+
+    const { container } = renderWithProviders(<D3Tree data={mockData} diff={diff} />);
+
+    // Total nodes include current scan (4) + removed ghost node lodash (1) = 5
+    const nodes = container.querySelectorAll('.grove-d3-node');
+    expect(nodes.length).toBe(5);
+
+    // Added node (react) and removed node (lodash) are present
+    expect(screen.getByText('react')).toBeDefined();
+    expect(screen.getByText('lodash (removed)')).toBeDefined();
+  });
+});

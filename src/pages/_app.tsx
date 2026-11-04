@@ -15,7 +15,37 @@ import { I18nProvider } from '@/i18n/I18nContext';
 import { recordNavigation } from '@/lib/navigationHistory';
 import '@/styles/index.css';
 
+import { useSettings } from '@/context/SettingsContext';
+
 const Scene = dynamic(() => import('@/components/canvas/Scene'), { ssr: true });
+
+function AppShell({
+  Comp,
+  pageProps,
+  layoutRef,
+}: {
+  Comp: React.ComponentType<PageProps> & { canvas?: (props: PageProps) => React.ReactElement };
+  pageProps: PageProps;
+  layoutRef: React.MutableRefObject<HTMLDivElement | undefined>;
+}) {
+  const { settings } = useSettings();
+  const is2D = settings.viewMode === '2d';
+
+  return (
+    // @ts-ignore
+    <Layout ref={layoutRef}>
+      {/* @ts-ignore */}
+      <Comp {...pageProps} />
+      {/* Zero WebGL in 2D mode: Scene is strictly unmounted when in 2D, saving 100% GPU */}
+      {Comp.canvas && !is2D && (
+        // @ts-ignore
+        <Scene className='pointer-events-none' eventSource={layoutRef} eventPrefix='client'>
+          {Comp.canvas(pageProps)}
+        </Scene>
+      )}
+    </Layout>
+  );
+}
 
 /**
  * Page props interface for static generation.
@@ -92,22 +122,7 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
       <Header title={pageProps.title} />
       <SettingsProvider>
         <InteractionProvider>
-          {/* @ts-ignore */}
-          <Layout ref={ref}>
-            {/* @ts-ignore */}
-            <Comp {...pageProps} />
-            {/* The canvas can either be in front of the dom or behind. If it is in front it can overlay contents.
-             * Setting the event source to a shared parent allows both the dom and the canvas to receive events.
-             * Since the event source is now shared, the canvas would block events, we prevent that with pointerEvents: none. */}
-            {Comp.canvas && (
-              <>
-                {/* @ts-ignore */}
-                <Scene className='pointer-events-none' eventSource={ref} eventPrefix='client'>
-                  {Comp.canvas(pageProps)}
-                </Scene>
-              </>
-            )}
-          </Layout>
+          <AppShell Comp={Comp} pageProps={pageProps} layoutRef={ref} />
           <AppHeader />
           <StatusBar />
           <Minimap />

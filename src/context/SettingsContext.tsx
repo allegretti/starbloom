@@ -6,6 +6,7 @@ export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
 export type LabelMode = 'always' | 'hover' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
 export type ViewMode = '3d' | '2d' | 'isometric';
+export type D3NodeStyle = 'deluxe' | 'classic';
 export type TimeFormat = 'auto' | '12h' | '24h';
 
 export interface GroveSettings {
@@ -20,6 +21,9 @@ export interface GroveSettings {
   iconStyle: IconStyle;
   iconScale: number;
   iconInheritance: boolean;
+
+  // 2D View & D3 Settings
+  d3NodeStyle: D3NodeStyle;
 
   // Physics Engine
   repulsionStrength: number;
@@ -68,6 +72,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   iconStyle: 'sandwich',
   iconScale: 1.0,
   iconInheritance: true,
+
+  d3NodeStyle: 'deluxe',
 
   repulsionStrength: 40,
   springStrength: 0.5,

@@ -1,0 +1,455 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { select } from 'd3-selection';
+import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom';
+import { drag, type D3DragEvent } from 'd3-drag';
+import type { TechConfig } from '@/config/techIcons';
+import type { TreeDiff } from '@/components/canvas/Tree';
+import { useSettings, ThemePreset } from '@/context/SettingsContext';
+import { THEME_CONFIGS } from '@/components/canvas/Scene';
+import { useD3ForceTree, type D3NodeDatum, type D3NodeStyle } from './useD3ForceTree';
+import { D3NodeIcon } from './D3NodeIcon';
+import { emit, useGroveEvent } from '@/lib/groveEvents';
+import type { SidebarFile } from '@/components/dom/FileSidebar';
+
+export interface D3TreeProps {
+  data: Record<string, TechConfig>;
+  diff?: TreeDiff | null;
+  onNodeClick?: (id: string) => void;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProps) {
+  const { settings } = useSettings();
+  const [mounted, setMounted] = useState(false);
+  const [dimensions, setDimensions] = useState({ width: 1200, height: 800 });
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+
+  const [transform, setTransform] = useState<{ x: number; y: number; k: number }>({
+    x: 600,
+    y: 400,
+    k: 1,
+  });
+
+  const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'deluxe';
+
+  const { nodes, links, isSettled, simulation, getNodeById } = useD3ForceTree({
+    data,
+    diff,
+    nodeStyle,
+    width: dimensions.width,
+    height: dimensions.height,
+  });
+
+  // Hydration safety: ensure client-only SVG rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Window resize observer
+  useEffect(() => {
+    if (!mounted || !containerRef.current) return;
+
+    const updateSize = () => {
+      if (containerRef.current) {
+        const { clientWidth, clientHeight } = containerRef.current;
+        if (clientWidth > 0 && clientHeight > 0) {
+          setDimensions({ width: clientWidth, height: clientHeight });
+        }
+      }
+    };
+
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, [mounted]);
+
+  // Setup D3 Zoom on the SVG
+  useEffect(() => {
+    if (!svgRef.current) return;
+
+    const svgElement = select(svgRef.current);
+
+    const zoomBehavior = zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.15, 4])
+      .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
+        setTransform({
+          x: event.transform.x,
+          y: event.transform.y,
+          k: event.transform.k,
+        });
+      });
+
+    svgElement.call(zoomBehavior);
+    zoomBehaviorRef.current = zoomBehavior;
+
+    // Initial center transform
+    const initialX = dimensions.width / 2;
+    const initialY = dimensions.height / 2;
+    svgElement.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
+
+    return () => {
+      svgElement.on('.zoom', null);
+    };
+  }, [dimensions.width, dimensions.height]);
+
+  // Setup D3 Drag on node groups
+  useEffect(() => {
+    if (!svgRef.current || !simulation) return;
+
+    const svgElement = select(svgRef.current);
+    const nodeGroups = svgElement.selectAll<SVGGElement, D3NodeDatum>('.grove-d3-node');
+
+    const dragBehavior = drag<SVGGElement, D3NodeDatum>()
+      .on('start', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
+        if (!event.active) simulation.alphaTarget(0.3).restart();
+        d.fx = d.x;
+        d.fy = d.y;
+      })
+      .on('drag', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
+        d.fx = event.x;
+        d.fy = event.y;
+      })
+      .on('end', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
+        if (!event.active) simulation.alphaTarget(0);
+        d.fx = null;
+        d.fy = null;
+      });
+
+    nodeGroups.call(dragBehavior);
+  }, [nodes, simulation]);
+
+  // Broadcast graph metrics to StatusBar
+  useEffect(() => {
+    emit('grove:graphmetrics', {
+      nodesCount: nodes.length,
+      linksCount: links.length,
+      isPhysicsFrozen: isSettled,
+      fitDistance: 100,
+    });
+  }, [nodes.length, links.length, isSettled]);
+
+  // Fit camera callback: calculates bounding box and animates transform
+  const handleFit = useCallback(() => {
+    if (!svgRef.current || !zoomBehaviorRef.current || nodes.length === 0) return;
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (const node of nodes) {
+      if (node.x !== undefined && node.y !== undefined) {
+        minX = Math.min(minX, node.x - node.radius);
+        maxX = Math.max(maxX, node.x + node.radius);
+        minY = Math.min(minY, node.y - node.radius);
+        maxY = Math.max(maxY, node.y + node.radius);
+      }
+    }
+
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX)) return;
+
+    const padding = 80;
+    const graphWidth = maxX - minX + padding * 2;
+    const graphHeight = maxY - minY + padding * 2;
+
+    const scale = Math.max(
+      0.2,
+      Math.min(2.5, Math.min(dimensions.width / graphWidth, dimensions.height / graphHeight)),
+    );
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+
+    const targetX = dimensions.width / 2 - centerX * scale;
+    const targetY = dimensions.height / 2 - centerY * scale;
+
+    const svgElement = select(svgRef.current);
+    svgElement.call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(scale));
+  }, [nodes, dimensions]);
+
+  // Listen to grove:fitcamera
+  useGroveEvent('grove:fitcamera', () => {
+    handleFit();
+  });
+
+  // Listen to grove:selectnode (Spotlight ⌘K search or external focus)
+  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
+    if (!detail?.nodeId) {
+      setSelectedNodeId(null);
+      return;
+    }
+
+    setSelectedNodeId(detail.nodeId);
+    const targetNode = getNodeById(detail.nodeId);
+    if (!targetNode || targetNode.x === undefined || targetNode.y === undefined) return;
+
+    if (svgRef.current && zoomBehaviorRef.current) {
+      const scale = 1.4;
+      const targetX = dimensions.width / 2 - targetNode.x * scale;
+      const targetY = dimensions.height / 2 - targetNode.y * scale;
+
+      select(svgRef.current).call(
+        zoomBehaviorRef.current.transform,
+        zoomIdentity.translate(targetX, targetY).scale(scale),
+      );
+    }
+  });
+
+  const handleNodeClick = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setSelectedNodeId(id);
+    emit('grove:selectnode', { nodeId: id });
+    emit('grove:nodeselect', { nodeId: id });
+
+    if (onNodeClick) {
+      onNodeClick(id);
+      return;
+    }
+
+    // Default inspection fallback
+    const config = data[id];
+    if (!config) return;
+
+    if (config.kind === 'file' || config.kind === 'config') {
+      emit('grove:inspect', { type: 'file', path: id, ref: 'WORKTREE' });
+      emit<SidebarFile>('grove:fileopen', { path: id, ref: 'WORKTREE' });
+    } else if (id.startsWith('script:')) {
+      emit('grove:inspect', {
+        type: 'script',
+        name: id.slice('script:'.length),
+        command: config.command,
+      });
+    } else if (config.kind === 'dep' || config.kind === 'devDep') {
+      emit('grove:inspect', {
+        type: 'package',
+        name: id,
+        kind: config.kind,
+        version: config.version,
+        label: config.label,
+      });
+    } else if (config.kind === 'folder' || config.kind === 'group') {
+      emit('grove:inspect', {
+        type: 'aggregator',
+        id,
+        label: config.label || id,
+        kind: config.kind,
+        ref: 'WORKTREE',
+      });
+    }
+  };
+
+  const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
+
+  if (!mounted) {
+    return <div className='h-full w-full' />;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
+        backgroundColor: currentTheme.bg,
+        ...style,
+      }}
+      className={className}>
+      <svg
+        ref={svgRef}
+        width='100%'
+        height='100%'
+        className='cursor-grab active:cursor-grabbing select-none outline-none'
+        onDoubleClick={handleFit}>
+        {/* Background Radial Ambiance */}
+        <defs>
+          <radialGradient id='grove-d3-glow' cx='50%' cy='50%' r='50%'>
+            <stop offset='0%' stopColor={currentTheme.point1} stopOpacity='0.12' />
+            <stop offset='100%' stopColor={currentTheme.bg} stopOpacity='0' />
+          </radialGradient>
+          <filter id='node-glow' x='-30%' y='-30%' width='160%' height='160%'>
+            <feGaussianBlur stdDeviation='3' result='blur' />
+            <feComposite in='SourceGraphic' in2='blur' operator='over' />
+          </filter>
+        </defs>
+
+        <rect width='100%' height='100%' fill={`url(#grove-d3-glow)`} />
+
+        {/* Viewport Transform Group (Controlled by d3-zoom) */}
+        <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.k})`}>
+          {/* Layer 1: Links */}
+          <g className='grove-d3-links' stroke='rgba(255, 255, 255, 0.16)' strokeWidth='1.5'>
+            {links.map((link) => {
+              const src = typeof link.source === 'object' ? link.source : getNodeById(link.source);
+              const tgt = typeof link.target === 'object' ? link.target : getNodeById(link.target);
+              if (
+                !src ||
+                !tgt ||
+                src.x === undefined ||
+                src.y === undefined ||
+                tgt.x === undefined ||
+                tgt.y === undefined
+              ) {
+                return null;
+              }
+
+              const isGhost = src.diffState === 'removed' || tgt.diffState === 'removed';
+              const isAdded = src.diffState === 'added' || tgt.diffState === 'added';
+
+              return (
+                <line
+                  key={link.id}
+                  x1={src.x}
+                  y1={src.y}
+                  x2={tgt.x}
+                  y2={tgt.y}
+                  stroke={isAdded ? '#10b981' : isGhost ? '#ef4444' : 'rgba(255, 255, 255, 0.18)'}
+                  strokeOpacity={isGhost ? 0.35 : 0.6}
+                  strokeDasharray={isGhost ? '4 3' : undefined}
+                />
+              );
+            })}
+          </g>
+
+          {/* Layer 2: Nodes */}
+          <g className='grove-d3-nodes'>
+            {nodes.map((node) => {
+              if (node.x === undefined || node.y === undefined) return null;
+
+              const isSelected = selectedNodeId === node.id;
+              const isDiffAdded = node.diffState === 'added';
+              const isDiffRemoved = node.diffState === 'removed';
+              const isDiffModified = node.diffState === 'modified';
+
+              const diffColor = isDiffAdded
+                ? '#10b981'
+                : isDiffRemoved
+                  ? '#ef4444'
+                  : isDiffModified
+                    ? '#f59e0b'
+                    : isSelected
+                      ? '#38bdf8'
+                      : null;
+
+              return (
+                <g
+                  key={node.id}
+                  className='grove-d3-node cursor-pointer'
+                  transform={`translate(${node.x}, ${node.y})`}
+                  onClick={(e) => handleNodeClick(node.id, e)}
+                  role='button'
+                  aria-label={`Node: ${node.config.label}`}>
+                  {/* Diff / Focus Halo */}
+                  {diffColor && (
+                    <circle
+                      r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
+                      fill='none'
+                      stroke={diffColor}
+                      strokeWidth='2'
+                      strokeOpacity='0.85'
+                      strokeDasharray={isDiffRemoved ? '3 3' : undefined}
+                      filter='url(#node-glow)'
+                    />
+                  )}
+
+                  {nodeStyle === 'classic' ? (
+                    /* Mode B: Classic Iconic D3 Circle Dot */
+                    <g className='node-classic-group'>
+                      <circle
+                        r={node.radius}
+                        fill={node.config.color || '#38bdf8'}
+                        stroke='#ffffff'
+                        strokeWidth='1.5'
+                        strokeOpacity='0.4'
+                      />
+                      <text
+                        x={node.radius + 6}
+                        y={4}
+                        fill='#e2e8f0'
+                        fontSize='11'
+                        fontFamily='system-ui, -apple-system, sans-serif'
+                        fontWeight='500'
+                        className='pointer-events-none drop-shadow-sm'>
+                        {node.config.label}
+                      </text>
+                    </g>
+                  ) : (
+                    /* Mode A: Deluxe SVG Tech Icon + Plate */
+                    <g className='node-deluxe-group'>
+                      {(() => {
+                        const labelText = node.config.label;
+                        const plateWidth = Math.max(68, labelText.length * 7.5 + 44);
+                        const plateHeight = 36;
+                        const halfW = plateWidth / 2;
+                        const halfH = plateHeight / 2;
+
+                        return (
+                          <>
+                            {/* Glassmorphism Plate Background */}
+                            <rect
+                              x={-halfW}
+                              y={-halfH}
+                              width={plateWidth}
+                              height={plateHeight}
+                              rx={10}
+                              fill='rgba(15, 23, 42, 0.88)'
+                              stroke={isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.14)'}
+                              strokeWidth={isSelected ? '2' : '1'}
+                              className='transition-colors'
+                            />
+
+                            {/* Node Accent Border Glow */}
+                            <line
+                              x1={-halfW + 10}
+                              y1={halfH}
+                              x2={halfW - 10}
+                              y2={halfH}
+                              stroke={node.config.color || '#38bdf8'}
+                              strokeWidth='2'
+                              strokeOpacity='0.7'
+                              strokeLinecap='round'
+                            />
+
+                            {/* Tech Icon */}
+                            <D3NodeIcon
+                              icon={node.effectiveIcon}
+                              config={node.config}
+                              size={22}
+                              x={-halfW + 8}
+                              y={-11}
+                            />
+
+                            {/* Typography Label */}
+                            <text
+                              x={-halfW + 36}
+                              y={4}
+                              fill='#f8fafc'
+                              fontSize='11.5'
+                              fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
+                              fontWeight='600'
+                              className='pointer-events-none'>
+                              {labelText}
+                            </text>
+                          </>
+                        );
+                      })()}
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+export default D3Tree;

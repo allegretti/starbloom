@@ -77,6 +77,11 @@ src/
 │   │       │                    #   useProgressiveCount, updateMaterialsOnHover
 │   │       ├── icons/           # registry + one file per icon + materials/
 │   │       └── index.ts         # barrel
+│   ├── d3/
+│   │   ├── D3Tree.tsx           # Native 2D SVG tree (Zero Three.js/WebGL): zoom, pan, diff halos
+│   │   ├── HomeD3Tree.tsx       # Live project adapter for 2D mode (useTreeData)
+│   │   ├── D3NodeIcon.tsx       # Crisp vector SVG tech icon renderer
+│   │   └── useD3ForceTree.ts    # Gource-inspired radial physics & force simulation
 │   └── dom/
 │       ├── Layout.tsx           # forwardRef → Canvas eventSource
 │       ├── AppHeader.tsx        # persistent chrome: brand, navigation, remote chip
@@ -118,6 +123,11 @@ src/
 ├── context/
 │   ├── InteractionContext.tsx
 │   └── SettingsContext.tsx
+├── hooks/
+│   ├── useTreeData.ts           # Shared scan, diff, and time machine controller
+│   ├── useLiveScan.ts           # Live project watcher WebSocket receiver
+│   ├── useTimeline.ts           # Git history log stream and replay
+│   └── useVideoRecorder.ts      # WebM frame stream capture & HUD
 ├── i18n/                        # client-side i18n (no route-based locales)
 │   ├── index.ts                 # LOCALES, translate, detectLocale, storage
 │   ├── I18nContext.tsx          # <I18nProvider> + useTranslation (English fallback)
