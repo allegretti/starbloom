@@ -45,7 +45,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [x] **5. StatusBar Reorganizada e Contextual por Rota**:
   - Zoom à direita no footer, alternador 3D/2D à esquerda.
   - Itens centrais contextuais por página:
-    - **Project (`/`)**: Mesh (<kbd>A</kbd>), Radar (<kbd>M</kbd>), History (<kbd>T</kbd>), Auto-Tour (<kbd>P</kbd>), Audit (<kbd>U</kbd>), Physics Active/Settled.
+    - **Project (`/`)**: Mesh (<kbd>A</kbd>), Radar (<kbd>M</kbd>), Auto-Tour (<kbd>P</kbd>), Audit (<kbd>U</kbd>), Physics Active/Settled.
     - **Timeline (`/timeline`)**: Screenshot (<kbd>S</kbd>) e Gravação de Vídeo (<kbd>V</kbd>).
     - **Settings (`/settings`)**: Indicador "Synced with 3D Canvas".
 - [x] **6. Radar Minimap Fechado por Padrão**:

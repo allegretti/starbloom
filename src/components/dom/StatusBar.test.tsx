@@ -478,27 +478,25 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:presentationtoggle', toggleSpy);
   });
 
-  it('toggles time machine when TimeMachineButton is clicked or T key is pressed', async () => {
+  it('toggles time machine when T key is pressed', async () => {
     const toggleSpy = vi.fn();
     window.addEventListener('grove:timemachinetoggle', toggleSpy);
 
     await renderStatusBar();
 
-    const tmBtn = screen.getByTestId('time-machine-button');
-    expect(tmBtn).toBeDefined();
-    expect(tmBtn.textContent).toContain('Timeline');
-
-    // Click button
-    act(() => {
-      fireEvent.click(tmBtn);
-    });
-    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    // Verify time machine button is removed from status bar
+    expect(screen.queryByTestId('time-machine-button')).toBeNull();
 
     // Press T key
     act(() => {
       fireEvent.keyDown(window, { key: 't' });
     });
-    expect(toggleSpy).toHaveBeenCalledTimes(2);
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    expect(toggleSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        detail: { active: true },
+      }),
+    );
 
     // Simulate active state
     act(() => {
@@ -509,7 +507,16 @@ describe('StatusBar', () => {
       );
     });
 
-    expect(screen.getByTestId('time-machine-button').textContent).toContain('Historical');
+    // Press T key again to exit
+    act(() => {
+      fireEvent.keyDown(window, { key: 't' });
+    });
+    expect(toggleSpy).toHaveBeenCalledTimes(3); // 1 initial + 1 dispatched above + 1 key down
+    expect(toggleSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        detail: { active: false },
+      }),
+    );
 
     window.removeEventListener('grove:timemachinetoggle', toggleSpy);
   });
@@ -550,7 +557,7 @@ describe('StatusBar', () => {
     const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
     expect(screen.getByTestId('architecture-mesh-button')).toBeDefined();
     expect(screen.getByTestId('radar-minimap-button')).toBeDefined();
-    expect(screen.getByTestId('time-machine-button')).toBeDefined();
+    expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     unmountProject();

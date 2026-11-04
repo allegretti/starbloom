@@ -1,13 +1,11 @@
-import { useState } from 'react';
 import { ShortcutKbd } from './ShortcutKbd';
 import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
 import type { AuditReport } from '@/lib/auditTypes';
 
 interface ProjectToolsProps {
-  isTimeMachineActive: boolean;
   isPresentationActive: boolean;
   isPhysicsFrozen: boolean;
   auditReport?: AuditReport | null;
@@ -16,22 +14,10 @@ interface ProjectToolsProps {
   onTogglePhysics: () => void;
 }
 
-/** Architecture mesh, radar, time machine, presentation and physics. */
-export function ProjectTools({
-  isTimeMachineActive,
-  isPresentationActive,
-  isPhysicsFrozen,
-  onTogglePhysics,
-}: ProjectToolsProps) {
+/** Architecture mesh, radar, presentation and physics. */
+export function ProjectTools({ isPresentationActive, isPhysicsFrozen, onTogglePhysics }: ProjectToolsProps) {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
-  const [isGit, setIsGit] = useState<boolean | null>(null);
-
-  useGroveEvent<{ isGit?: boolean }>('grove:gitstatus', (detail) => {
-    if (detail && typeof detail.isGit === 'boolean') {
-      setIsGit(detail.isGit);
-    }
-  });
 
   return (
     <>
@@ -98,48 +84,6 @@ export function ProjectTools({
           </svg>
           <span>{t('status.radar')}</span>
           <ShortcutKbd>M</ShortcutKbd>
-        </button>
-
-        <button
-          type='button'
-          disabled={isGit === false}
-          onClick={() => {
-            if (isGit === false) return;
-            emit('grove:timemachinetoggle', { active: !isTimeMachineActive });
-          }}
-          title={
-            isGit === false
-              ? t('status.timeMachineRequiresGit')
-              : isTimeMachineActive
-                ? t('status.timeMachineExitTitle')
-                : t('status.timeMachineOpenTitle')
-          }
-          aria-label={isTimeMachineActive ? t('status.timeMachineExit') : t('status.timeMachine')}
-          data-testid='time-machine-button'
-          className={cn(
-            'group inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-1',
-            isGit === false
-              ? 'cursor-not-allowed opacity-35 border-white/[0.05] bg-white/[0.02] text-slate-500'
-              : 'cursor-pointer active:scale-95 ' +
-                  (isTimeMachineActive
-                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.45)]'
-                    : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'),
-          )}>
-          <svg
-            width='13'
-            height='13'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            strokeWidth='2'
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            aria-hidden='true'>
-            <circle cx='12' cy='12' r='10' />
-            <polyline points='12 6 12 12 16 14' />
-          </svg>
-          <span>{isTimeMachineActive ? t('status.historical') : t('status.timeline')}</span>
-          <ShortcutKbd>T</ShortcutKbd>
         </button>
 
         <button

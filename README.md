@@ -88,7 +88,7 @@ console.log(grove.url); // http://127.0.0.1:3042
 - **Curated Tech Catalog**: 107+ curated icons and branding colors for popular developer technologies (React, Next.js, TypeScript, Tailwind, ESLint, Vitest, Jest, etc.).
 - **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
 - **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
-- **Timeline Replay & Commit History**: Interactive time slider (<kbd>T</kbd>) and `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams.
+- **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams (plus <kbd>T</kbd> shortcut on Project view for historical commit dock).
 - **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
 - **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>).

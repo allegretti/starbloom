@@ -316,7 +316,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
         {isProject && (
           <ProjectTools
-            isTimeMachineActive={isTimeMachineActive}
             isPresentationActive={isPresentationActive}
             isPhysicsFrozen={metrics.isPhysicsFrozen}
             auditReport={auditReport}
