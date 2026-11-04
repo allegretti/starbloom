@@ -84,6 +84,41 @@ describe('D3Tree', () => {
     }).not.toThrow();
   });
 
+  it('handles camerazoom events for step, preset, scrub, and fit', () => {
+    renderWithProviders(<D3Tree data={mockData} />);
+
+    expect(() => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'step', value: 1 } }));
+        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'step', value: -1 } }));
+        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'preset', value: 150 } }));
+        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'scrub', value: 10 } }));
+        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'fit' } }));
+      });
+    }).not.toThrow();
+  });
+
+  it('node click emits selectnode with source: tree', () => {
+    const selectNodeSpy = vi.fn();
+    window.addEventListener('grove:selectnode', selectNodeSpy);
+
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+    const reactNode = container.querySelector('[data-node-id="react"]');
+    expect(reactNode).toBeDefined();
+
+    act(() => {
+      reactNode?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(selectNodeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({ nodeId: 'react', source: 'tree' }),
+      }),
+    );
+
+    window.removeEventListener('grove:selectnode', selectNodeSpy);
+  });
+
   it('binds simulation data to node elements for d3-drag interactions', () => {
     const { container } = renderWithProviders(<D3Tree data={mockData} />);
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom';
 import { drag, type D3DragEvent } from 'd3-drag';
+import 'd3-transition';
 import type { TechConfig } from '@/config/techIcons';
 import type { TreeDiff } from '@/components/canvas/Tree';
 import { useSettings, ThemePreset } from '@/context/SettingsContext';
@@ -10,6 +11,7 @@ import { useD3ForceTree, type D3NodeDatum, type D3NodeStyle } from './useD3Force
 import { D3NodeIcon } from './D3NodeIcon';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
+import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 
 export interface D3TreeProps {
   data: Record<string, TechConfig>;
@@ -28,6 +30,9 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const fitScaleRef = useRef<number>(1);
+  const isInitialMountRef = useRef<boolean>(true);
+  const hasAutoFittedRef = useRef<boolean>(false);
 
   const [transform, setTransform] = useState<{ x: number; y: number; k: number }>({
     x: 600,
@@ -75,22 +80,33 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     const svgElement = select(svgRef.current);
 
     const zoomBehavior = zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.15, 4])
+      .scaleExtent([0.05, 12])
       .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
         setTransform({
           x: event.transform.x,
           y: event.transform.y,
           k: event.transform.k,
         });
+
+        // Broadcast camera distance so StatusBar percentage and scrubber stay in 1:1 sync
+        const fitK = fitScaleRef.current > 0 ? fitScaleRef.current : 1;
+        const virtualDist = (100 * fitK) / (event.transform.k > 0 ? event.transform.k : 1);
+        emit('grove:cameradistance', { distance: virtualDist });
       });
+
+    // Disable default d3 double-click zoom to let double-click fit smoothly
+    zoomBehavior.on('dblclick.zoom', null);
 
     svgElement.call(zoomBehavior);
     zoomBehaviorRef.current = zoomBehavior;
 
-    // Initial center transform
-    const initialX = dimensions.width / 2;
-    const initialY = dimensions.height / 2;
-    svgElement.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
+    // Initial center transform only on first mount
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      const initialX = dimensions.width / 2;
+      const initialY = dimensions.height / 2;
+      svgElement.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
+    }
 
     return () => {
       svgElement.on('.zoom', null);
@@ -156,68 +172,126 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
   }, [nodes.length, links.length, isSettled]);
 
   // Fit camera callback: calculates bounding box and animates transform
-  const handleFit = useCallback(() => {
-    if (!svgRef.current || !zoomBehaviorRef.current || nodes.length === 0) return;
+  const handleFit = useCallback(
+    (animate = true) => {
+      if (!svgRef.current || !zoomBehaviorRef.current || nodes.length === 0) return;
 
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
 
-    for (const node of nodes) {
-      if (node.x !== undefined && node.y !== undefined) {
-        minX = Math.min(minX, node.x - node.radius);
-        maxX = Math.max(maxX, node.x + node.radius);
-        minY = Math.min(minY, node.y - node.radius);
-        maxY = Math.max(maxY, node.y + node.radius);
+      for (const node of nodes) {
+        if (node.x !== undefined && node.y !== undefined) {
+          minX = Math.min(minX, node.x - node.radius);
+          maxX = Math.max(maxX, node.x + node.radius);
+          minY = Math.min(minY, node.y - node.radius);
+          maxY = Math.max(maxY, node.y + node.radius);
+        }
       }
+
+      if (!Number.isFinite(minX) || !Number.isFinite(maxX)) return;
+
+      const padding = 100;
+      const graphWidth = maxX - minX + padding * 2;
+      const graphHeight = maxY - minY + padding * 2;
+
+      const scale = Math.max(
+        0.08,
+        Math.min(2.5, Math.min(dimensions.width / graphWidth, dimensions.height / graphHeight)),
+      );
+      fitScaleRef.current = scale;
+
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+
+      const targetX = dimensions.width / 2 - centerX * scale;
+      const targetY = dimensions.height / 2 - centerY * scale;
+
+      const targetTransform = zoomIdentity.translate(targetX, targetY).scale(scale);
+      const svgElement = select(svgRef.current);
+
+      if (animate) {
+        svgElement.transition().duration(600).call(zoomBehaviorRef.current.transform, targetTransform);
+      } else {
+        svgElement.call(zoomBehaviorRef.current.transform, targetTransform);
+      }
+    },
+    [nodes, dimensions],
+  );
+
+  // Auto-fit on initial settle
+  useEffect(() => {
+    if (isSettled && !hasAutoFittedRef.current && nodes.length > 0) {
+      hasAutoFittedRef.current = true;
+      handleFit(true);
+    }
+  }, [isSettled, nodes.length, handleFit]);
+
+  // Listen to grove:fitcamera (from StatusBar Fit button or shortcut F)
+  useGroveEvent('grove:fitcamera', () => {
+    handleFit(true);
+  });
+
+  // Listen to grove:camerazoom from StatusBar controls & keyboard shortcuts (+, -, scrub, presets, fit)
+  useGroveEvent<CameraZoomDetail>('grove:camerazoom', (detail) => {
+    if (!svgRef.current || !zoomBehaviorRef.current || !detail) return;
+    const svgElement = select(svgRef.current);
+    const zoomBehavior = zoomBehaviorRef.current;
+
+    if (detail.type === 'fit') {
+      handleFit(true);
+      return;
     }
 
-    if (!Number.isFinite(minX) || !Number.isFinite(maxX)) return;
+    if (detail.type === 'step') {
+      const step = detail.value ?? 0;
+      const factor = step > 0 ? 1.25 : 0.8;
+      svgElement.transition().duration(250).call(zoomBehavior.scaleBy, factor);
+      return;
+    }
 
-    const padding = 80;
-    const graphWidth = maxX - minX + padding * 2;
-    const graphHeight = maxY - minY + padding * 2;
+    if (detail.type === 'scrub') {
+      const dx = detail.value ?? 0;
+      const factor = 1 + dx * 0.008;
+      svgElement.call(zoomBehavior.scaleBy, factor);
+      return;
+    }
 
-    const scale = Math.max(
-      0.2,
-      Math.min(2.5, Math.min(dimensions.width / graphWidth, dimensions.height / graphHeight)),
-    );
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
-
-    const targetX = dimensions.width / 2 - centerX * scale;
-    const targetY = dimensions.height / 2 - centerY * scale;
-
-    const svgElement = select(svgRef.current);
-    svgElement.call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(scale));
-  }, [nodes, dimensions]);
-
-  // Listen to grove:fitcamera
-  useGroveEvent('grove:fitcamera', () => {
-    handleFit();
+    if (detail.type === 'preset' && detail.value) {
+      const targetPercent = detail.value;
+      const fitK = fitScaleRef.current > 0 ? fitScaleRef.current : 1;
+      const targetScale = fitK * (targetPercent / 100);
+      svgElement.transition().duration(300).call(zoomBehavior.scaleTo, targetScale);
+      return;
+    }
   });
 
   // Listen to grove:selectnode (Spotlight ⌘K search or external focus)
-  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
+  useGroveEvent<{ nodeId: string | null; source?: string }>('grove:selectnode', (detail) => {
     if (!detail?.nodeId) {
       setSelectedNodeId(null);
       return;
     }
 
     setSelectedNodeId(detail.nodeId);
+
+    // Only cinematic flight if selected externally (Spotlight ⌘K or Audit modal)
+    // Direct tree clicks should not hijack the user's zoom level
+    if (detail.source === 'tree') return;
+
     const targetNode = getNodeById(detail.nodeId);
     if (!targetNode || targetNode.x === undefined || targetNode.y === undefined) return;
 
     if (svgRef.current && zoomBehaviorRef.current) {
-      const scale = 1.4;
-      const targetX = dimensions.width / 2 - targetNode.x * scale;
-      const targetY = dimensions.height / 2 - targetNode.y * scale;
+      const targetScale = Math.max(1.2, fitScaleRef.current * 1.5);
+      const targetX = dimensions.width / 2 - targetNode.x * targetScale;
+      const targetY = dimensions.height / 2 - targetNode.y * targetScale;
 
-      select(svgRef.current).call(
-        zoomBehaviorRef.current.transform,
-        zoomIdentity.translate(targetX, targetY).scale(scale),
-      );
+      select(svgRef.current)
+        .transition()
+        .duration(600)
+        .call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(targetScale));
     }
   });
 
@@ -225,7 +299,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     if (e?.defaultPrevented) return;
     e?.stopPropagation();
     setSelectedNodeId(id);
-    emit('grove:selectnode', { nodeId: id });
+    emit('grove:selectnode', { nodeId: id, source: 'tree' });
     emit('grove:nodeselect', { nodeId: id });
 
     if (onNodeClick) {
@@ -290,7 +364,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
         width='100%'
         height='100%'
         className='cursor-grab active:cursor-grabbing select-none outline-none'
-        onDoubleClick={handleFit}>
+        onDoubleClick={() => handleFit(true)}>
         {/* Background Radial Ambiance */}
         <defs>
           <radialGradient id='grove-d3-glow' cx='50%' cy='50%' r='50%'>
