@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // node-grove — visualize any Node.js project as a 3D atomic grove.
-// Usage: node-grove [dir] [--port 3042] [--no-open] [--json]
+// Usage: node-grove [dir|repo-url] [--port 3042] [--no-open] [--json]
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as readline from 'node:readline';
 import { Command } from 'commander';
 import open from 'open';
 import { startGrove } from '../server/index.mjs';
+import { isGitUrl, cloneRemoteRepo } from '../server/remoteRepo.mjs';
 
 function askQuestion(query) {
   const rl = readline.createInterface({
@@ -22,20 +23,24 @@ function askQuestion(query) {
   });
 }
 
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const program = new Command();
 
 program
   .name('node-grove')
   .alias('ngrove')
   .description('Interactive 3D visualization of a Node.js project structure')
-  .version('0.3.6')
-  .argument('[dir]', 'project directory to visualize', '.')
+  .version(pkg.version || '0.3.8')
+  .argument('[target]', 'project directory or git repository URL to visualize', '.')
   .option('-p, --port <port>', 'port to listen on (default: first free from 3042)')
+  .option('-b, --branch <branch>', 'git branch to checkout when cloning a remote repository')
+  .option('--depth <depth>', 'commit history depth for remote clone (e.g. 50)')
+  .option('--keep-temp', 'keep the temporary cloned repository folder on exit')
   .option('--no-open', 'do not open the browser automatically')
   .option('--json', 'print the scan result as JSON and exit (no server)')
   .option('--check-ffmpeg', 'check FFmpeg installation status for video export')
   .option('--setup-ffmpeg', 'interactive helper to install or configure FFmpeg for native MP4 video export')
-  .action(async (dir, opts) => {
+  .action(async (target, opts) => {
     const { getFfmpegPath, getFfmpegInstallInfo, installFfmpeg } = await import('../server/ffmpegWrapper.mjs');
 
     if (opts.checkFfmpeg) {
@@ -94,16 +99,72 @@ program
       return;
     }
 
-    const projectPath = resolve(process.cwd(), dir);
+    let projectPath = resolve(process.cwd(), target);
+    let cleanupRepo = null;
+    let isRemote = false;
+
+    if (isGitUrl(target)) {
+      isRemote = true;
+      console.log(`\x1b[36m•\x1b[0m Cloning remote repository: \x1b[1m${target}\x1b[0m...`);
+      try {
+        const cloned = await cloneRemoteRepo(target, {
+          branch: opts.branch,
+          depth: opts.depth,
+        });
+        projectPath = cloned.projectPath;
+        cleanupRepo = cloned.cleanup;
+        console.log(`\x1b[32m✓\x1b[0m Repository ready: \x1b[2m${projectPath}\x1b[0m\n`);
+      } catch (err) {
+        console.error(`\x1b[31merror:\x1b[0m failed to clone repository: ${err instanceof Error ? err.message : err}`);
+        process.exit(1);
+      }
+    }
+
+    let isCleanedUp = false;
+    const cleanup = () => {
+      if (isCleanedUp) return;
+      isCleanedUp = true;
+      if (cleanupRepo) {
+        if (opts.keepTemp) {
+          console.log(`\x1b[36mℹ\x1b[0m Temporary repository preserved at: ${projectPath}`);
+        } else {
+          cleanupRepo();
+        }
+      }
+    };
+
+    process.on('SIGINT', () => {
+      cleanup();
+      process.exit(0);
+    });
+
+    process.on('SIGTERM', () => {
+      cleanup();
+      process.exit(0);
+    });
+
+    process.on('exit', () => {
+      cleanup();
+    });
 
     if (!existsSync(join(projectPath, 'package.json'))) {
-      console.error(`error: no package.json found in ${projectPath}`);
+      if (isRemote) {
+        console.error(`\x1b[31merror:\x1b[0m no package.json found in repository (${target}).`);
+        console.error('       Node Grove requires a Node.js project containing a root package.json.');
+      } else {
+        console.error(`error: no package.json found in ${projectPath}`);
+      }
+      cleanup();
       process.exit(1);
     }
 
     if (opts.json) {
       const { scanProject } = await import('../scripts/scanProject.mjs');
-      console.log(JSON.stringify(await scanProject(projectPath), null, 2));
+      try {
+        console.log(JSON.stringify(await scanProject(projectPath), null, 2));
+      } finally {
+        cleanup();
+      }
       return;
     }
 
@@ -143,6 +204,7 @@ program
         open(grove.url);
       }
     } catch (err) {
+      cleanup();
       if (err && err.code === 'ERR_UI_MISSING') {
         console.error(`error: ${err.message}`);
       } else {
