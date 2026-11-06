@@ -115,7 +115,7 @@ When open-sourcing, encourage contributions by establishing clear development tr
 
 | Milestone                                                   |   Status   | Notes                                                 |
 | :---------------------------------------------------------- | :--------: | :---------------------------------------------------- |
-| Core 3D engine & unit test suite (430 tests passing)        |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
+| Core 3D engine & unit test suite                            |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
 | Dead code cleanup & CLI naming standardization              |  ✅ Done   | Package `node-grove`, executable `bin/node-grove.mjs` |
 | 3D performance optimization (shared materials & no shadows) |  ✅ Done   | Module caches & zero-shadow map overhead              |
 | Update `LICENSE` copyright attribution                      |  ✅ Done   | Daniel Allegretti and contributors                    |
