@@ -1,6 +1,15 @@
 # node-grove
 
+[![CI](https://github.com/allegretti/node-grove/actions/workflows/ci.yml/badge.svg)](https://github.com/allegretti/node-grove/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Your Node.js project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body with orbital rings and camera-facing billboard labels, turning your software architecture and team development history into an interactive cosmos.
+
+**Then press record.** Node Grove exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo and title card, export in 1080p or 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
+
+<!-- TODO: add demo GIF/video here before launch (docs/assets/demo.gif) -->
+
+Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
 
@@ -37,6 +46,17 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Shift + Drag**: Pan camera in 3D.
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
 - **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>T</kbd> (Time Machine), <kbd>M</kbd> (Radar Minimap), <kbd>S</kbd> (4K Screenshot), <kbd>V</kbd> (Video Export).
+
+---
+
+## Make a video of your project
+
+1. Run `node-grove` inside your project and open **Video** in the header.
+2. Pick a title, subtitle, and optional logo (upload a file or paste a URL), then choose resolution (1080p or 4K) and frame rate (30 or 60 fps).
+3. Toggle the date and commit overlay and the top contributors board on or off.
+4. Record. The adaptive engine keeps the recording smooth by lightening heavy effects when your machine falls behind.
+
+MP4 export needs [ffmpeg](https://ffmpeg.org). Run `node-grove --setup-ffmpeg` for a guided install; without it the export falls back to WebM, which some apps (LinkedIn, PowerPoint) may not accept.
 
 ---
 
@@ -94,7 +114,8 @@ console.log(grove.url); // http://127.0.0.1:3042
 - **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams (plus <kbd>T</kbd> shortcut on Project view for historical commit dock).
 - **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
-- **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>).
+- **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>). Requires Yarn; projects using other package managers are not audited yet.
+- **Outdated Dependencies**: SemVer-aware halos (major, minor, patch) from `npm outdated`, with a dedicated tab in `/diagnostics`.
 - **Video Studio (`/video`)**: Export videos of your project being built over time, with a title card, your own logo, date and commit overlay, top contributors, 1080p or 4K, 30 or 60 fps, and no watermark. An adaptive engine keeps recording smooth at 60 fps. MP4 needs [ffmpeg](https://ffmpeg.org) (run `node-grove --setup-ffmpeg` for guided install); without it the export falls back to WebM, which some apps such as LinkedIn and PowerPoint may not accept.
 - **Screenshots**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>).
 
@@ -115,10 +136,11 @@ console.log(grove.url); // http://127.0.0.1:3042
 ## Tech Stack
 
 - **UI**: Next.js 13 (Pages Router) + React 18 + TypeScript (strict)
+- **2D Graphics**: D3.js (force-directed SVG tree)
 - **3D Graphics**: Three.js (`three@0.149.0`), React Three Fiber (`@react-three/fiber@8.10.1`), Drei (`@react-three/drei@9.56.5`)
 - **Styling**: Tailwind CSS v3, Radix UI primitives, clsx, tailwind-merge (zero CSS-in-JS runtime overhead)
 - **Server & CLI**: Express 5, Commander, open, simple-git, ws
-- **Testing**: Vitest, React Testing Library, `@react-three/test-renderer` (430 tests)
+- **Testing**: Vitest, React Testing Library, `@react-three/test-renderer`
 
 ---
 
@@ -127,7 +149,7 @@ console.log(grove.url); // http://127.0.0.1:3042
 ```bash
 yarn install        # install dependencies (Yarn Berry 4.x)
 yarn dev            # start dev server on http://localhost:3000
-yarn test           # run test suite (430 tests passing)
+yarn test           # run test suite
 yarn tsc --noEmit   # type-checking
 yarn lint           # prettier + eslint
 yarn build          # production build
