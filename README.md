@@ -8,6 +8,8 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 
 ## Quickstart
 
+Requires Node.js 18 or newer.
+
 Run directly against your project without installing:
 
 ```bash
@@ -49,6 +51,7 @@ Arguments:
 Options:
   -p, --port <port>     port to listen on (default: first free from 3042)
   --no-open             do not open the browser automatically
+  --setup-ffmpeg        guide the ffmpeg installation (needed for MP4 video export)
   --json                print the raw scan as JSON and exit (no server)
   -V, --version         output the version number
   -h, --help            display help for command
@@ -83,7 +86,7 @@ console.log(grove.url); // http://127.0.0.1:3042
 
 ## Key Features
 
-- **3D Orbit & 2D Planar Modes**: Toggle seamlessly between dynamic 3D perspective and top-down 2D orthographic planar navigation (<kbd>2</kbd> / <kbd>3</kbd>).
+- **3D Orbit & 2D Modes**: Toggle between the 3D universe and a native 2D force-directed tree (SVG, no WebGL needed) with its own architecture mesh (<kbd>2</kbd> / <kbd>3</kbd>).
 - **Atomic Project Hierarchy**: Dependencies, devDependencies, configs, scripts, and directory structures rendered as atomic nuclei with electron-like orbitals and billboard labels.
 - **Curated Tech Catalog**: 107+ curated icons and branding colors for popular developer technologies (React, Next.js, TypeScript, Tailwind, ESLint, Vitest, Jest, etc.).
 - **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
@@ -92,7 +95,8 @@ console.log(grove.url); // http://127.0.0.1:3042
 - **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
 - **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>).
-- **High-Resolution Export**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>) and record 60fps MP4/WebM videos (<kbd>V</kbd>).
+- **Video Studio (`/video`)**: Export videos of your project being built over time, with a title card, your own logo, date and commit overlay, top contributors, 1080p or 4K, 30 or 60 fps, and no watermark. An adaptive engine keeps recording smooth at 60 fps. MP4 needs [ffmpeg](https://ffmpeg.org) (run `node-grove --setup-ffmpeg` for guided install); without it the export falls back to WebM, which some apps such as LinkedIn and PowerPoint may not accept.
+- **Screenshots**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>).
 
 ---
 
@@ -103,7 +107,8 @@ console.log(grove.url); // http://127.0.0.1:3042
 | `error: no package.json found` | Run the CLI from a Node.js project directory (or pass the path: `node-grove ./path/to/project`). |
 | `ERR_UI_MISSING` | The pre-built UI bundle is missing. Run `yarn export` in the source repository to build `out/`. |
 | Port already in use | The CLI automatically picks the next free port starting from `3042`. You can also pin one with `--port <port>`. |
-| Blank canvas / WebGL error | Ensure hardware acceleration is enabled in your browser. Modern WebGL2 support is required. |
+| Blank canvas / WebGL error | Ensure hardware acceleration is enabled in your browser (WebGL2 is required for the 3D view). The 2D view (<kbd>2</kbd>) does not need WebGL. |
+| Video exports as `.webm` | `ffmpeg` was not found. Run `node-grove --setup-ffmpeg` to install it and export MP4. |
 
 ---
 

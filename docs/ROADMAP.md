@@ -131,11 +131,12 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Fallback suave para WebM quando FFmpeg não estiver presente, com aviso explicativo sobre compatibilidade no LinkedIn/PowerPoint.
 - [x] Opções de resolução (1080p, 4K), framerate (30fps, 60fps) e bitrate calibrados.
 
-### [ ] `v0.3.8` — Performance Adaptativa (60 FPS Contínuos)
+### [x] `v0.3.8` — Performance Adaptativa (60 FPS Contínuos) (Concluído)
 
-- [ ] Sistema adaptativo de ajuste automático de performance:
-  - Monitoramento contínuo de framerate e tempo de quadro.
-  - Ativação ou desativação inteligente de recursos pesados (densidade de estrelas, subdivisões da Architecture Mesh, rotação contínua de orbitais) para assegurar fluidez e 60 FPS contínuos em qualquer máquina.
+- [x] Sistema adaptativo de ajuste automático de performance (`src/lib/adaptivePerformance.ts`):
+  - Monitoramento contínuo de framerate e tempo de quadro, com janela móvel e histerese entre 3 níveis.
+  - Ajuste automático de recursos pesados (densidade de estrelas, partículas e órbitas dos autores) durante a gravação, ligado por padrão no Video Studio.
+- [x] Visualização 2D nativa em D3.js (force-directed, inspirada no Gource) com Architecture Mesh 2D.
 
 ### [ ] `v0.4.5` — Assets de Lançamento & Demonstração [Frente C]
 
