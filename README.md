@@ -19,10 +19,20 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 
 Requires Node.js 18 or newer.
 
-Run directly against your project without installing:
+Run directly against your local project:
 
 ```bash
 npx node-grove
+```
+
+Or visualize any remote Git repository directly without having it on your machine:
+
+```bash
+# via HTTPS
+npx node-grove https://github.com/openclaw/openclaw.git
+
+# or via SSH
+npx node-grove git@github.com:openclaw/openclaw.git
 ```
 
 Or install globally:
@@ -63,18 +73,21 @@ MP4 export needs [ffmpeg](https://ffmpeg.org). Run `node-grove --setup-ffmpeg` f
 ## CLI
 
 ```
-Usage: node-grove [dir] [options]
+Usage: node-grove [target] [options]
 
 Arguments:
-  dir                   project directory to visualize (default: current directory)
+  target                 project directory or git repository URL to visualize (default: current directory)
 
 Options:
-  -p, --port <port>     port to listen on (default: first free from 3042)
-  --no-open             do not open the browser automatically
-  --setup-ffmpeg        guide the ffmpeg installation (needed for MP4 video export)
-  --json                print the raw scan as JSON and exit (no server)
-  -V, --version         output the version number
-  -h, --help            display help for command
+  -p, --port <port>      port to listen on (default: first free from 3042)
+  -b, --branch <branch>  git branch to checkout when cloning a remote repository
+  --depth <depth>        commit history depth for remote clone (e.g. 50)
+  --keep-temp            keep the temporary cloned repository folder on exit
+  --no-open              do not open the browser automatically
+  --setup-ffmpeg         guide the ffmpeg installation (needed for MP4 video export)
+  --json                 print the raw scan as JSON and exit (no server)
+  -V, --version          output the version number
+  -h, --help             display help for command
 
 Aliases: ngrove, nodegrove (same binary).
 ```
@@ -82,10 +95,13 @@ Aliases: ngrove, nodegrove (same binary).
 ### Examples
 
 ```bash
-node-grove ./                   # visualize the current directory
-node-grove ./some-other-app     # visualize another project
-node-grove --port 4000          # pin specific port
-node-grove --json > scan.json   # dump raw graph data to JSON and exit
+node-grove ./                                             # visualize the current directory
+node-grove ./some-other-app                               # visualize another local project
+node-grove https://github.com/openclaw/openclaw.git       # visualize a remote git repository directly
+node-grove git@github.com:openclaw/openclaw.git           # clone via SSH credentials
+node-grove https://github.com/openclaw/openclaw.git -b dev --depth 50 # specific branch & shallow history
+node-grove --port 4000                                    # pin specific port
+node-grove --json > scan.json                             # dump raw graph data to JSON and exit
 ```
 
 ---
