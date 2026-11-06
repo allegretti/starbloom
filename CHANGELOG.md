@@ -2,6 +2,18 @@
 
 All notable changes and architectural milestones for Node Grove.
 
+## [v0.3.8] — Adaptive 60 FPS, 2D Force-Directed Tree & Node >=18
+
+- **Motor de Performance Adaptativa (60 FPS)** (`src/lib/adaptivePerformance.ts`):
+  - Monitora o tempo de quadro numa janela móvel e alterna entre 3 níveis (0, 1 e 2) com histerese, para evitar oscilações.
+  - Nos níveis mais altos reduz a densidade de estrelas e os efeitos das partículas de autores, mantendo a gravação fluida em máquinas mais modestas.
+  - Ligado por padrão no Video Studio (`/video`), com interruptor próprio; o HUD de gravação mostra o FPS e o nível ativo.
+- **Visualização 2D nativa em D3.js**:
+  - Árvore force-directed em SVG (sem WebGL), inspirada no Gource, com zoom, auto-fit, arraste e seleção não intrusiva sincronizados com a barra de status.
+  - Architecture Mesh em 2D com arcos curvos e setas direcionais, alternável pela tecla <kbd>A</kbd>.
+- **Compatibilidade com Node >=18**: `engines` passa a `>=18.0.0` (`commander` 13, `open` 10, `jsdom` 26), com CI em Node 18, 20, 22 e 24 no Ubuntu e Node 24 em macOS e Windows.
+- **Ajustes de interface**: botão redundante de timeline removido do rodapé do projeto (a Time Machine continua na tecla <kbd>T</kbd>) e duplo clique deixa de aplicar zoom na árvore 2D.
+
 ## [v0.3.6] — Video Studio Suite & Outdated Dependency Insights
 
 - **Video Studio Hero Feature (`/video`)**:
