@@ -120,4 +120,62 @@ describe('useForceLayout blooming & sprouting', () => {
     // At x=8, with base restLength=8, previously force was 0! Now effective restLen=4 pulls child inward (< 8).
     expect(shortResult.current.positions.get('child')!.x).toBeLessThan(8);
   });
+
+  it('does not clamp positions to box bounds when boxContained is false (default)', () => {
+    const nodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root', fixed: true }],
+      ['node-out', { id: 'node-out', label: 'node-out' }],
+    ]);
+    const links: ForceLink[] = [];
+
+    const { result } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        repulsionStrength: 0,
+        centerForce: 0,
+        yCenterForce: 0,
+        boxContained: false,
+      }),
+    );
+
+    // Place a node far outside standard bounds (e.g. x = 250)
+    result.current.positions.get('node-out')!.set(250, 50, 200);
+
+    act(() => {
+      result.current.update(0.016);
+    });
+
+    // Node is free to remain in expansive space and is not clamped
+    expect(result.current.positions.get('node-out')!.x).toBeGreaterThanOrEqual(240);
+    expect(result.current.positions.get('node-out')!.z).toBeGreaterThanOrEqual(190);
+  });
+
+  it('confines positions to boxSize bounds when boxContained is true', () => {
+    const nodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root', fixed: true }],
+      ['node-clamped', { id: 'node-clamped', label: 'node-clamped' }],
+    ]);
+    const links: ForceLink[] = [];
+
+    const { result } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        repulsionStrength: 0,
+        centerForce: 0,
+        yCenterForce: 0,
+        boxContained: true,
+        boxSize: 80,
+      }),
+    );
+
+    // Try placing a node beyond the box boundary of 80
+    result.current.positions.get('node-clamped')!.set(150, 100, 150);
+
+    act(() => {
+      result.current.update(0.016);
+    });
+
+    // Node must be clamped within boxSize
+    expect(result.current.positions.get('node-clamped')!.x).toBeLessThanOrEqual(80);
+    expect(result.current.positions.get('node-clamped')!.z).toBeLessThanOrEqual(80);
+    expect(result.current.positions.get('node-clamped')!.y).toBeLessThanOrEqual(80 * 0.75);
+  });
 });

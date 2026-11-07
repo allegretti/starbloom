@@ -27,6 +27,8 @@ interface ForceLayoutConfig {
   yCenterForce?: number;
   sproutStrength?: number;
   activeIds?: Set<string> | null;
+  boxContained?: boolean;
+  boxSize?: number;
 }
 
 export interface ForceLayoutResult {
@@ -43,8 +45,6 @@ export interface ForceLayoutResult {
 
 const DT = 0.5;
 const MAX_SPEED = 0.4;
-const MAX_XZ = 22;
-const MAX_Y = 18;
 const MIN_DIST = 3;
 
 export function useForceLayout(
@@ -61,6 +61,8 @@ export function useForceLayout(
     yCenterForce = 0.15,
     sproutStrength = 1.6,
     activeIds: activeIdsProp = null,
+    boxContained = false,
+    boxSize = 150,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -75,15 +77,15 @@ export function useForceLayout(
   const nodesKey = useMemo(() => Array.from(nodes.keys()).sort().join(','), [nodes]);
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
 
-  // Dynamic layout scaling: expand physical bounding box and forces as the node count grows
+  // Dynamic layout scaling: expand physical space and forces as the node count grows
   const nodeCount = Math.max(1, nodesArray.length);
   const scaleFactor = Math.max(1, Math.sqrt(nodeCount / 18));
-  const maxXZ = MAX_XZ * scaleFactor;
-  const maxY = MAX_Y * scaleFactor;
-  const effectiveMinDist = Math.max(MIN_DIST, 3.2 * Math.pow(scaleFactor, 0.25));
-  const effectiveRepulsion = repulsionStrength * Math.max(1, Math.pow(scaleFactor, 0.75));
-  const effectiveCenterForce = centerForce / Math.max(1, scaleFactor * 0.7);
-  const effectiveYCenterForce = yCenterForce / Math.max(1, scaleFactor * 0.7);
+  const currentBoxXZ = boxSize;
+  const currentBoxY = boxSize * 0.75;
+  const effectiveMinDist = Math.max(MIN_DIST, 3.2 * Math.pow(scaleFactor, 0.2));
+  const effectiveRepulsion = repulsionStrength * Math.max(1, Math.pow(scaleFactor, 0.35));
+  const effectiveCenterForce = centerForce / Math.max(1, Math.pow(scaleFactor, 0.3));
+  const effectiveYCenterForce = yCenterForce / Math.max(1, Math.pow(scaleFactor, 0.3));
 
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
@@ -236,7 +238,7 @@ export function useForceLayout(
       fT.sub(force);
     }
 
-    // 3. Center + Y target
+    // 3. Center + Y target + Box containment force
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       if (activeIds && !activeIds.has(node.id)) continue;
@@ -248,11 +250,29 @@ export function useForceLayout(
       f.z -= effectiveCenterForce * pos.z;
 
       // Y target: per-node yTarget or kind-based fallback, scaled with scaleFactor
-      const yTarget = (node.yTarget ?? (node.kind === 'devDep' ? -8 : 8)) * Math.pow(scaleFactor, 0.6);
+      const yTarget = (node.yTarget ?? (node.kind === 'devDep' ? -8 : 8)) * Math.pow(scaleFactor, 0.5);
       f.y -= effectiveYCenterForce * (pos.y - yTarget);
+
+      // Soft elastic cushion when box containment is active to prevent wall tremors
+      if (boxContained) {
+        const marginXZ = currentBoxXZ * 0.15;
+        const innerXZ = currentBoxXZ - marginXZ;
+        const marginY = currentBoxY * 0.15;
+        const innerY = currentBoxY - marginY;
+
+        if (Math.abs(pos.x) > innerXZ) {
+          f.x -= Math.sign(pos.x) * (Math.abs(pos.x) - innerXZ) * 0.5;
+        }
+        if (Math.abs(pos.z) > innerXZ) {
+          f.z -= Math.sign(pos.z) * (Math.abs(pos.z) - innerXZ) * 0.5;
+        }
+        if (Math.abs(pos.y) > innerY) {
+          f.y -= Math.sign(pos.y) * (Math.abs(pos.y) - innerY) * 0.5;
+        }
+      }
     }
 
-    // 4. Integrate + clamp
+    // 4. Integrate + optional box clamp
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       if (activeIds && !activeIds.has(node.id)) continue;
@@ -270,13 +290,21 @@ export function useForceLayout(
 
       pos.addScaledVector(vel, DT);
 
-      pos.x = THREE.MathUtils.clamp(pos.x, -maxXZ, maxXZ);
-      pos.z = THREE.MathUtils.clamp(pos.z, -maxXZ, maxXZ);
-      pos.y = THREE.MathUtils.clamp(pos.y, -maxY, maxY);
+      if (boxContained) {
+        pos.x = THREE.MathUtils.clamp(pos.x, -currentBoxXZ, currentBoxXZ);
+        pos.z = THREE.MathUtils.clamp(pos.z, -currentBoxXZ, currentBoxXZ);
+        pos.y = THREE.MathUtils.clamp(pos.y, -currentBoxY, currentBoxY);
 
-      if (Math.abs(pos.x) >= maxXZ) vel.x = 0;
-      if (Math.abs(pos.z) >= maxXZ) vel.z = 0;
-      if (Math.abs(pos.y) >= maxY) vel.y = 0;
+        if (Math.abs(pos.x) >= currentBoxXZ) vel.x = 0;
+        if (Math.abs(pos.z) >= currentBoxXZ) vel.z = 0;
+        if (Math.abs(pos.y) >= currentBoxY) vel.y = 0;
+      }
+
+      // Safeguard against non-finite values
+      if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) {
+        pos.set(0, 0, 0);
+        vel.set(0, 0, 0);
+      }
 
       if (node.fixed) vel.set(0, 0, 0);
     }

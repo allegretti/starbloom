@@ -679,12 +679,26 @@ export default function Tree({
       centerForce: settings.centerForce,
       sproutStrength: settings.sproutStrength,
       activeIds,
+      boxContained: settings.boxContained,
+      boxSize: settings.boxSize,
     },
   );
 
   // Register unfreeze, pulse and sprout triggers so Scene / Settings can drive live physics feedback
   useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
   useEffect(() => registerPulse(pulse), [pulse]);
+
+  // Wake layout whenever box containment or box size settings change
+  const prevBoxContainedRef = useRef(settings.boxContained);
+  const prevBoxSizeRef = useRef(settings.boxSize);
+  useEffect(() => {
+    if (prevBoxContainedRef.current !== settings.boxContained || prevBoxSizeRef.current !== settings.boxSize) {
+      prevBoxContainedRef.current = settings.boxContained;
+      prevBoxSizeRef.current = settings.boxSize;
+      unfreeze();
+      pulse(0.25);
+    }
+  }, [settings.boxContained, settings.boxSize, unfreeze, pulse]);
 
   // Wake layout whenever a new progressive batch of child nodes sprouts
   useEffect(() => {
@@ -1293,7 +1307,7 @@ export default function Tree({
     // or map virtual distance for StatusBar in 2D
     const desiredDistance = orthoCam
       ? VIRTUAL_ORTHO_CONSTANT / desiredZoom
-      : Math.min(280, Math.max(25, maxDistNeeded * 1.3));
+      : Math.min(1200, Math.max(25, maxDistNeeded * 1.3));
 
     // 1. Cinematic flight directly to selected node (or smoothly follow moving node)
     if (focusPhaseRef.current === 'flying-to-node' && selectedId) {
