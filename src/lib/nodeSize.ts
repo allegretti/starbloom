@@ -100,3 +100,4 @@ export function calculateNodeScale(
 
   return Number((baseScale * scaleMultiplier).toFixed(3));
 }
+

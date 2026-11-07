@@ -63,3 +63,4 @@ export function MinimalNodeIcon({
 }
 
 export default MinimalNodeIcon;
+
