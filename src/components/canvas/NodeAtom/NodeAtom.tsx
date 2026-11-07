@@ -135,9 +135,17 @@ export default function NodeAtom({
   // Use the new icon materials hook
   const materials = useIconMaterials(mergedTheme);
 
+  const isDiff = diffState === 'added' || diffState === 'removed' || diffState === 'modified';
+
   // Plate opacities are exposed as refs and read inside <Plate>.useFrame.
   // Passing them as props would require a React re-render every frame.
-  const { frontOpacityRef, backOpacityRef } = usePlateVisibility({ groupRef });
+  const { frontOpacityRef, backOpacityRef } = usePlateVisibility({
+    groupRef,
+    labelMode: settings?.labelMode ?? 'proximity',
+    selected,
+    hovered,
+    isDiff,
+  });
 
   // Each node owns its plate materials. They are mutated per frame (opacity)
   // and on hover (color); the theme-cached factory material is shared across
@@ -314,8 +322,7 @@ export default function NodeAtom({
       </group>
     ) : undefined;
 
-  const isLabelVisible =
-    settings?.labelMode === 'always' ? true : settings?.labelMode === 'hover' ? hovered || selected : false;
+  const isLabelVisible = settings?.labelMode === 'hidden' ? selected : true;
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>

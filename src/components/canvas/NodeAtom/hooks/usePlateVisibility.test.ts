@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANE_MARGIN, selectCloserPlate } from './usePlateVisibility';
+import { PLANE_MARGIN, computeLabelLod, selectCloserPlate } from './usePlateVisibility';
 
 describe('selectCloserPlate', () => {
   it('stays on front inside the margin', () => {
@@ -22,5 +22,45 @@ describe('selectCloserPlate', () => {
 
   it('honours a custom margin', () => {
     expect(selectCloserPlate('front', -1, 2)).toBe('front');
+  });
+});
+
+describe('computeLabelLod', () => {
+  it('returns 1 for distance below or equal to nearDistance in proximity mode', () => {
+    expect(computeLabelLod({ distance: 30 })).toBe(1);
+    expect(computeLabelLod({ distance: 42 })).toBe(1);
+  });
+
+  it('returns 0 for distance greater than or equal to farDistance in proximity mode', () => {
+    expect(computeLabelLod({ distance: 58 })).toBe(0);
+    expect(computeLabelLod({ distance: 100 })).toBe(0);
+  });
+
+  it('smoothly interpolates between near and far distance', () => {
+    // midpoint between 42 and 58 is 50 => 0.5
+    expect(computeLabelLod({ distance: 50 })).toBeCloseTo(0.5);
+  });
+
+  it('always returns 1 when node is selected, regardless of distance or hidden mode', () => {
+    expect(computeLabelLod({ distance: 200, selected: true, labelMode: 'hidden' })).toBe(1);
+    expect(computeLabelLod({ distance: 150, selected: true, labelMode: 'proximity' })).toBe(1);
+  });
+
+  it('returns 0 in hidden mode if node is not selected', () => {
+    expect(computeLabelLod({ distance: 10, selected: false, labelMode: 'hidden' })).toBe(0);
+  });
+
+  it('returns 1 when node is diffing (added/modified/removed) unless hidden mode is active', () => {
+    expect(computeLabelLod({ distance: 100, isDiff: true, labelMode: 'proximity' })).toBe(1);
+    expect(computeLabelLod({ distance: 100, isDiff: true, labelMode: 'always' })).toBe(1);
+    expect(computeLabelLod({ distance: 100, isDiff: true, labelMode: 'hidden' })).toBe(0);
+  });
+
+  it('returns 1 when hovered in proximity mode even if distant', () => {
+    expect(computeLabelLod({ distance: 120, hovered: true, labelMode: 'proximity' })).toBe(1);
+  });
+
+  it('returns 1 in always mode regardless of distance', () => {
+    expect(computeLabelLod({ distance: 300, labelMode: 'always' })).toBe(1);
   });
 });
