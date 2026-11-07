@@ -415,6 +415,20 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@qdrant/js-client-rest')?.key).toBe('chroma');
     });
 
+    it('detects Observability, APM, and Modern Logging (Sentry, OpenTelemetry, Prometheus, Pino)', () => {
+      expect(findTechForFile('sentry.client.config.ts')?.key).toBe('sentry');
+      expect(findTechForFile('sentry.properties')?.key).toBe('sentry');
+
+      expect(findTechForPackage('@opentelemetry/api')?.key).toBe('opentelemetry');
+      expect(findTechForFile('otel-collector-config.yaml')?.key).toBe('opentelemetry');
+
+      expect(findTechForPackage('prom-client')?.key).toBe('prometheus');
+      expect(findTechForFile('prometheus.yml')?.key).toBe('prometheus');
+
+      expect(findTechForPackage('pino')?.key).toBe('pino');
+      expect(findTechForPackage('winston')?.key).toBe('pino');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

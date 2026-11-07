@@ -1269,6 +1269,15 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichRounded',
     scale: 0.8,
     packages: ['@sentry/nextjs', '@sentry/node', '@sentry/react', '@sentry/browser'],
+    fileNames: [
+      'sentry.client.config.ts',
+      'sentry.client.config.js',
+      'sentry.server.config.ts',
+      'sentry.server.config.js',
+      'sentry.edge.config.ts',
+      'sentry.edge.config.js',
+      'sentry.properties',
+    ],
   },
   posthog: {
     key: 'posthog',
@@ -1289,6 +1298,43 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichRounded',
     scale: 0.8,
     packages: ['dd-trace'],
+  },
+  opentelemetry: {
+    key: 'opentelemetry',
+    label: 'OpenTelemetry',
+    color: '#425CC7',
+    textBgColor: '#2B3E8C',
+    svgPath: '/logos/opentelemetry.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: [
+      '@opentelemetry/api',
+      '@opentelemetry/sdk-node',
+      '@opentelemetry/resources',
+      '@opentelemetry/sdk-trace-base',
+    ],
+    fileNames: ['otel-collector-config.yaml', 'otel-collector.yaml', 'otel.config.ts'],
+  },
+  prometheus: {
+    key: 'prometheus',
+    label: 'Prometheus',
+    color: '#E6522C',
+    textBgColor: '#BF360C',
+    svgPath: '/logos/prometheus.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['prom-client'],
+    fileNames: ['prometheus.yml', 'prometheus.yaml'],
+  },
+  pino: {
+    key: 'pino',
+    label: 'Pino Logger',
+    color: '#688241',
+    textBgColor: '#4D632B',
+    svgPath: '/logos/pino.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['pino', 'pino-pretty', 'pino-http', 'winston'],
   },
   nginx: {
     key: 'nginx',
@@ -2393,6 +2439,27 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   {
     techKey: 'meilisearch',
     fileNames: ['meilisearch.toml'],
+  },
+  // 35. Observability, APM & Modern Logging (Tier 11)
+  {
+    techKey: 'sentry',
+    fileNames: [
+      'sentry.client.config.ts',
+      'sentry.client.config.js',
+      'sentry.server.config.ts',
+      'sentry.server.config.js',
+      'sentry.edge.config.ts',
+      'sentry.edge.config.js',
+      'sentry.properties',
+    ],
+  },
+  {
+    techKey: 'opentelemetry',
+    fileNames: ['otel-collector-config.yaml', 'otel-collector.yaml', 'otel.config.ts'],
+  },
+  {
+    techKey: 'prometheus',
+    fileNames: ['prometheus.yml', 'prometheus.yaml'],
   },
 ];
 

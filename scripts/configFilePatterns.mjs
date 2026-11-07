@@ -183,6 +183,20 @@ export const CONFIG_FILE_PATTERNS = [
   'elasticsearch.yml',
   'opensearch.yml',
   'meilisearch.toml',
+
+  // Observability & APM configs
+  'sentry.client.config.ts',
+  'sentry.client.config.js',
+  'sentry.server.config.ts',
+  'sentry.server.config.js',
+  'sentry.edge.config.ts',
+  'sentry.edge.config.js',
+  'sentry.properties',
+  'otel-collector-config.yaml',
+  'otel-collector.yaml',
+  'otel.config.ts',
+  'prometheus.yml',
+  'prometheus.yaml',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
