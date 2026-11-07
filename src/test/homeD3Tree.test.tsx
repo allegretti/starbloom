@@ -44,8 +44,8 @@ describe('HomeD3Tree', () => {
     );
 
     await waitFor(() => {
-      expect(document.querySelector('[data-node-id="root"]')).toBeDefined();
-      expect(document.querySelector('[data-node-id="react"]')).toBeDefined();
+      expect(document.querySelector('[data-node-id="root"]')).toBeTruthy();
+      expect(document.querySelector('[data-node-id="react"]')).toBeTruthy();
     });
 
     const rootNode = document.querySelector('[aria-label="Node: my-project"]');

@@ -153,7 +153,13 @@ export default function SettingsPage() {
   useEffect(() => {
     const el = drawerRef.current;
     if (!el) return;
-    const stopBubble = (e: Event) => e.stopPropagation();
+    const stopBubble = (e: Event) => {
+      // Allow pointer events on the resize handle to propagate so drag logic can handle them
+      if ((e.target as HTMLElement | null)?.closest?.('[data-settings-resizer="true"]')) {
+        return;
+      }
+      e.stopPropagation();
+    };
     el.addEventListener('wheel', stopBubble, { passive: true });
     el.addEventListener('pointerdown', stopBubble);
     el.addEventListener('mousedown', stopBubble);
@@ -318,10 +324,16 @@ export default function SettingsPage() {
     });
   };
 
+  const panelWidthRef = useRef(panelWidth);
+  useEffect(() => {
+    panelWidthRef.current = panelWidth;
+  }, [panelWidth]);
+
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsDragging(true);
-    dragStartRef.current = { startX: e.clientX, startWidth: panelWidth };
+    dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
   };
 
   useEffect(() => {
@@ -329,7 +341,9 @@ export default function SettingsPage() {
 
     const handlePointerMove = (e: PointerEvent) => {
       const delta = dragStartRef.current.startX - e.clientX;
-      const nextWidth = Math.max(360, Math.min(window.innerWidth - 300, dragStartRef.current.startWidth + delta));
+      const minW = 360;
+      const maxW = Math.max(minW, window.innerWidth - 80);
+      const nextWidth = Math.max(minW, Math.min(maxW, dragStartRef.current.startWidth + delta));
       setPanelWidth(nextWidth);
       syncLayoutWidth(nextWidth);
     };
@@ -337,7 +351,7 @@ export default function SettingsPage() {
     const handlePointerUp = () => {
       setIsDragging(false);
       try {
-        localStorage.setItem('grove:settings:panel-width', String(panelWidth));
+        localStorage.setItem('grove:settings:panel-width', String(panelWidthRef.current));
       } catch {
         // Ignore quota errors
       }
@@ -349,7 +363,7 @@ export default function SettingsPage() {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [isDragging, panelWidth, syncLayoutWidth]);
+  }, [isDragging, syncLayoutWidth]);
 
   const handleDoubleClickResizer = () => {
     setPanelWidth(DEFAULT_WIDTH);
@@ -556,12 +570,13 @@ export default function SettingsPage() {
           className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'>
           {/* Drag Handle on Left Edge */}
           <div
+            data-settings-resizer='true'
             onPointerDown={handlePointerDown}
             onDoubleClick={handleDoubleClickResizer}
             title={t('settings.resizeTitle')}
             aria-label={t('settings.resizeAria')}
             className={cn(
-              'group absolute bottom-0 left-0 top-0 z-20 flex w-2.5 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-grove-accent/20 max-md:hidden',
+              'group absolute bottom-0 left-0 top-0 z-20 flex w-3 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-grove-accent/20 max-md:hidden',
               isDragging ? 'bg-grove-accent/35' : 'bg-transparent',
             )}>
             <div

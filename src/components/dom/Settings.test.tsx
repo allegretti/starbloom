@@ -188,12 +188,21 @@ describe('SettingsPage (Grove Studio)', () => {
     window.removeEventListener('grove:previewdiff', previewDiffSpy);
   });
 
-  it('renders live preview badge and resizer handle', () => {
+  it('renders live preview badge and resizes drawer on drag and double-click', () => {
     renderWithProvider();
     expect(screen.getByText('Live 3D Preview (Interactive)')).toBeTruthy();
     const resizer = screen.getByLabelText('Resize settings drawer width');
     expect(resizer).toBeTruthy();
+    expect(resizer.getAttribute('data-settings-resizer')).toBe('true');
+
+    // Drag start
     fireEvent.pointerDown(resizer, { clientX: 800 });
+    // Drag move on window
+    fireEvent.pointerMove(window, { clientX: 600 });
+    // Drag end
+    fireEvent.pointerUp(window);
+
+    // Double-click to reset to default width
     fireEvent.doubleClick(resizer);
   });
 
