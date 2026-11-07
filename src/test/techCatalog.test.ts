@@ -624,6 +624,33 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('flowchart.mermaid')?.key).toBe('mermaid');
     });
 
+    it('detects Tier 19 Shells, Automation, and Scripting', () => {
+      // PowerShell
+      expect(findTechForFile('setup.ps1')?.key).toBe('powershell');
+      expect(findTechForFile('module.psm1')?.key).toBe('powershell');
+
+      // AppleScript
+      expect(findTechForFile('automator.applescript')?.key).toBe('applescript');
+      expect(findTechForFile('dialog.scpt')?.key).toBe('applescript');
+
+      // AutoHotkey
+      expect(findTechForFile('hotkeys.ahk')?.key).toBe('autohotkey');
+
+      // Fish Shell
+      expect(findTechForFile('config.fish')?.key).toBe('fish');
+
+      // Batch / CMD
+      expect(findTechForFile('build.bat')?.key).toBe('batch');
+      expect(findTechForFile('run.cmd')?.key).toBe('batch');
+
+      // AWK
+      expect(findTechForFile('process.awk')?.key).toBe('awk');
+
+      // jq
+      expect(findTechForPackage('node-jq')?.key).toBe('jq');
+      expect(findTechForFile('filter.jq')?.key).toBe('jq');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
