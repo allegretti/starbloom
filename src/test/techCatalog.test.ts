@@ -429,6 +429,20 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('winston')?.key).toBe('pino');
     });
 
+    it('detects Modern Serverless, Edge, and App IaC (SST, Serverless Framework, AWS CDK, Cloudflare Wrangler)', () => {
+      expect(findTechForFile('wrangler.jsonc')?.key).toBe('cloudflare');
+
+      expect(findTechForPackage('sst')?.key).toBe('sst');
+      expect(findTechForFile('sst.config.ts')?.key).toBe('sst');
+
+      expect(findTechForPackage('serverless')?.key).toBe('serverless');
+      expect(findTechForFile('serverless.yml')?.key).toBe('serverless');
+      expect(findTechForFile('serverless.ts')?.key).toBe('serverless');
+
+      expect(findTechForPackage('aws-cdk-lib')?.key).toBe('awscdk');
+      expect(findTechForFile('cdk.json')?.key).toBe('awscdk');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

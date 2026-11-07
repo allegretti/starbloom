@@ -1226,7 +1226,7 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     svgPath: '/logos/cloudflare.svg',
     variant: 'sandwichRounded',
     scale: 0.8,
-    fileNames: ['wrangler.toml', 'wrangler.json'],
+    fileNames: ['wrangler.toml', 'wrangler.json', 'wrangler.jsonc'],
     packages: ['wrangler'],
   },
   kubernetes: {
@@ -1335,6 +1335,39 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichRounded',
     scale: 0.8,
     packages: ['pino', 'pino-pretty', 'pino-http', 'winston'],
+  },
+  sst: {
+    key: 'sst',
+    label: 'SST / Ion',
+    color: '#E27152',
+    textBgColor: '#C04E30',
+    svgPath: '/logos/sst.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['sst'],
+    fileNames: ['sst.config.ts', 'sst.config.js'],
+  },
+  serverless: {
+    key: 'serverless',
+    label: 'Serverless Framework',
+    color: '#FD5750',
+    textBgColor: '#D8322B',
+    svgPath: '/logos/serverless.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['serverless'],
+    fileNames: ['serverless.yml', 'serverless.yaml', 'serverless.ts', 'serverless.js'],
+  },
+  awscdk: {
+    key: 'awscdk',
+    label: 'AWS CDK',
+    color: '#CC2264',
+    textBgColor: '#991448',
+    svgPath: '/logos/awscdk.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['aws-cdk-lib', 'aws-cdk'],
+    fileNames: ['cdk.json', 'cdk.context.json'],
   },
   nginx: {
     key: 'nginx',
@@ -2460,6 +2493,19 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   {
     techKey: 'prometheus',
     fileNames: ['prometheus.yml', 'prometheus.yaml'],
+  },
+  // 36. Modern Serverless & App IaC (Tier 12)
+  {
+    techKey: 'sst',
+    fileNames: ['sst.config.ts', 'sst.config.js'],
+  },
+  {
+    techKey: 'serverless',
+    fileNames: ['serverless.yml', 'serverless.yaml', 'serverless.ts', 'serverless.js'],
+  },
+  {
+    techKey: 'awscdk',
+    fileNames: ['cdk.json', 'cdk.context.json'],
   },
 ];
 

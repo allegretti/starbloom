@@ -197,6 +197,17 @@ export const CONFIG_FILE_PATTERNS = [
   'otel.config.ts',
   'prometheus.yml',
   'prometheus.yaml',
+
+  // Modern Serverless & App IaC configs
+  'wrangler.jsonc',
+  'sst.config.ts',
+  'sst.config.js',
+  'serverless.yml',
+  'serverless.yaml',
+  'serverless.ts',
+  'serverless.js',
+  'cdk.json',
+  'cdk.context.json',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
