@@ -1369,6 +1369,61 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     packages: ['aws-cdk-lib', 'aws-cdk'],
     fileNames: ['cdk.json', 'cdk.context.json'],
   },
+
+  // Background Queues, Durable Execution & Payments (Tier 13)
+  bullmq: {
+    key: 'bullmq',
+    label: 'BullMQ',
+    color: '#9B2C2C',
+    textBgColor: '#742A2A',
+    svgPath: '/logos/bullmq.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['bullmq', 'bull', '@nestjs/bullmq', '@nestjs/bull'],
+  },
+  temporal: {
+    key: 'temporal',
+    label: 'Temporal Workflows',
+    color: '#111827',
+    textBgColor: '#000000',
+    svgPath: '/logos/temporal.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['@temporalio/workflow', '@temporalio/activity', '@temporalio/client', '@temporalio/worker'],
+    fileNames: ['temporal.yaml', 'temporal.yml'],
+  },
+  inngest: {
+    key: 'inngest',
+    label: 'Inngest',
+    color: '#2563EB',
+    textBgColor: '#1E40AF',
+    svgPath: '/logos/inngest.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['inngest', '@inngest/middleware-encryption'],
+    fileNames: ['inngest.config.ts', 'inngest.config.js'],
+  },
+  triggerdev: {
+    key: 'triggerdev',
+    label: 'Trigger.dev',
+    color: '#A855F7',
+    textBgColor: '#7E22CE',
+    svgPath: '/logos/triggerdev.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@trigger.dev/sdk', '@trigger.dev/core'],
+    fileNames: ['trigger.config.ts', 'trigger.config.js'],
+  },
+  stripe: {
+    key: 'stripe',
+    label: 'Stripe',
+    color: '#635BFF',
+    textBgColor: '#4F46E5',
+    svgPath: '/logos/stripe.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['stripe', '@stripe/stripe-js', '@stripe/react-stripe-js'],
+  },
   nginx: {
     key: 'nginx',
     label: 'NGINX',
@@ -2506,6 +2561,26 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   {
     techKey: 'awscdk',
     fileNames: ['cdk.json', 'cdk.context.json'],
+  },
+  // 37. Background Queues, Durable Execution & Payments (Tier 13)
+  {
+    techKey: 'bullmq',
+    requiredDeps: ['bullmq', 'bull', '@nestjs/bullmq', '@nestjs/bull'],
+    fileSuffixes: ['.worker.ts', '.worker.js', '.queue.ts', '.queue.js', '.job.ts', '.job.js'],
+  },
+  {
+    techKey: 'temporal',
+    fileNames: ['temporal.yaml', 'temporal.yml'],
+    fileSuffixes: ['.workflow.ts', '.workflow.js', '.activity.ts', '.activity.js'],
+  },
+  {
+    techKey: 'inngest',
+    fileNames: ['inngest.config.ts', 'inngest.config.js'],
+    fileSuffixes: ['.inngest.ts', '.inngest.js'],
+  },
+  {
+    techKey: 'triggerdev',
+    fileNames: ['trigger.config.ts', 'trigger.config.js'],
   },
 ];
 

@@ -443,6 +443,26 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('cdk.json')?.key).toBe('awscdk');
     });
 
+    it('detects Background Queues, Durable Execution & Payments (BullMQ, Temporal, Inngest, Trigger.dev, Stripe)', () => {
+      expect(findTechForPackage('bullmq')?.key).toBe('bullmq');
+      expect(findTechForFile('email.worker.ts', { dependencies: new Set(['bullmq']) })?.key).toBe('bullmq');
+      expect(findTechForFile('email.worker.ts')?.key).toBe('typescript');
+
+      expect(findTechForPackage('@temporalio/workflow')?.key).toBe('temporal');
+      expect(findTechForFile('temporal.yaml')?.key).toBe('temporal');
+      expect(findTechForFile('order.workflow.ts')?.key).toBe('temporal');
+
+      expect(findTechForPackage('inngest')?.key).toBe('inngest');
+      expect(findTechForFile('inngest.config.ts')?.key).toBe('inngest');
+      expect(findTechForFile('sync.inngest.ts')?.key).toBe('inngest');
+
+      expect(findTechForPackage('@trigger.dev/sdk')?.key).toBe('triggerdev');
+      expect(findTechForFile('trigger.config.ts')?.key).toBe('triggerdev');
+
+      expect(findTechForPackage('stripe')?.key).toBe('stripe');
+      expect(findTechForPackage('@stripe/stripe-js')?.key).toBe('stripe');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

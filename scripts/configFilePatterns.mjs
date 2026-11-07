@@ -208,6 +208,14 @@ export const CONFIG_FILE_PATTERNS = [
   'serverless.js',
   'cdk.json',
   'cdk.context.json',
+
+  // Background Job & Durable Workflow configs
+  'temporal.yaml',
+  'temporal.yml',
+  'inngest.config.ts',
+  'inngest.config.js',
+  'trigger.config.ts',
+  'trigger.config.js',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
