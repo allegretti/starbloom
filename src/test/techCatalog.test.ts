@@ -553,6 +553,47 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('script.gvy')?.key).toBe('groovy');
     });
 
+    it('detects Tier 17 Template Engines and Web DSLs', () => {
+      // Handlebars
+      expect(findTechForPackage('handlebars')?.key).toBe('handlebars');
+      expect(findTechForFile('template.hbs')?.key).toBe('handlebars');
+      expect(findTechForFile('card.handlebars')?.key).toBe('handlebars');
+
+      // EJS
+      expect(findTechForPackage('ejs')?.key).toBe('ejs');
+      expect(findTechForFile('index.ejs')?.key).toBe('ejs');
+
+      // Pug
+      expect(findTechForPackage('pug')?.key).toBe('pug');
+      expect(findTechForFile('layout.pug')?.key).toBe('pug');
+      expect(findTechForFile('index.jade')?.key).toBe('pug');
+
+      // Liquid
+      expect(findTechForPackage('liquidjs')?.key).toBe('liquid');
+      expect(findTechForFile('product.liquid')?.key).toBe('liquid');
+
+      // Jinja
+      expect(findTechForPackage('jinja2')?.key).toBe('jinja');
+      expect(findTechForFile('template.jinja')?.key).toBe('jinja');
+      expect(findTechForFile('base.j2')?.key).toBe('jinja');
+
+      // Mustache
+      expect(findTechForPackage('mustache')?.key).toBe('mustache');
+      expect(findTechForFile('view.mustache')?.key).toBe('mustache');
+
+      // Nunjucks
+      expect(findTechForPackage('nunjucks')?.key).toBe('nunjucks');
+      expect(findTechForFile('page.njk')?.key).toBe('nunjucks');
+
+      // Blade
+      expect(findTechForPackage('blade')?.key).toBe('blade');
+      expect(findTechForFile('component.blade')?.key).toBe('blade');
+
+      // Twig
+      expect(findTechForPackage('twig')?.key).toBe('twig');
+      expect(findTechForFile('email.twig')?.key).toBe('twig');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
