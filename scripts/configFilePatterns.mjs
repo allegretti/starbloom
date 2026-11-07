@@ -90,10 +90,25 @@ export const CONFIG_FILE_PATTERNS = [
   'Dockerfile',
   'docker-compose.yml',
   'docker-compose.yaml',
+  'compose.yaml',
+  'compose.yml',
+  '.dockerignore',
   'vercel.json',
   'netlify.toml',
   'schema.prisma',
   'drizzle.config.ts',
+
+  // Kubernetes, Helm & IaC configs
+  'Chart.yaml',
+  'Chart.lock',
+  'values.yaml',
+  'kustomization.yaml',
+  'kustomization.yml',
+  'terraform.tfvars',
+
+  // CI/CD configs
+  '.gitlab-ci.yml',
+  'Jenkinsfile',
 
   // Mobile & Polyglot Framework configs
   'metro.config.js',

@@ -684,7 +684,14 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     svgPath: '/logos/docker.svg',
     variant: 'sandwichRounded',
     scale: 0.8,
-    fileNames: ['Dockerfile', 'docker-compose.yml', 'docker-compose.yaml', '.dockerignore'],
+    fileNames: [
+      'Dockerfile',
+      'docker-compose.yml',
+      'docker-compose.yaml',
+      'compose.yaml',
+      'compose.yml',
+      '.dockerignore',
+    ],
   },
   github: {
     key: 'github',
@@ -696,6 +703,27 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     scale: 0.8,
     folderNames: ['.github'],
     fileNames: ['.gitignore', '.gitattributes'],
+  },
+  gitlab: {
+    key: 'gitlab',
+    label: 'GitLab',
+    color: '#FC6D26',
+    textBgColor: '#E24329',
+    svgPath: '/logos/gitlab.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['.gitlab-ci.yml'],
+    folderNames: ['.gitlab'],
+  },
+  jenkins: {
+    key: 'jenkins',
+    label: 'Jenkins',
+    color: '#D24939',
+    textBgColor: '#A42A1D',
+    svgPath: '/logos/jenkins.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['Jenkinsfile', 'jenkinsfile'],
   },
   vercel: {
     key: 'vercel',
@@ -946,7 +974,16 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     svgPath: '/logos/kubernetes.svg',
     variant: 'sandwichHex',
     scale: 0.8,
-    fileNames: ['k8s.yaml', 'k8s.yml'],
+    fileNames: [
+      'k8s.yaml',
+      'k8s.yml',
+      'Chart.yaml',
+      'Chart.lock',
+      'values.yaml',
+      'kustomization.yaml',
+      'kustomization.yml',
+    ],
+    folderNames: ['k8s', 'kubernetes', 'helm'],
   },
   terraform: {
     key: 'terraform',
@@ -957,6 +994,8 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichHex',
     scale: 0.8,
     fileExtensions: ['tf', 'tfvars'],
+    fileNames: ['terraform.tfstate', 'terraform.tfstate.backup', '.terraform.lock.hcl'],
+    folderNames: ['terraform', 'iac'],
   },
   sentry: {
     key: 'sentry',
@@ -1912,6 +1951,48 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
     fileNames: ['androidmanifest.xml', 'build.gradle.kts', 'settings.gradle.kts'],
     fileSuffixes: ['activity.kt', 'fragment.kt', 'viewmodel.kt', 'adapter.kt'],
   },
+  // 24. Docker & Compose Variants
+  {
+    techKey: 'docker',
+    fileNames: [
+      'dockerfile',
+      'compose.yaml',
+      'compose.yml',
+      'docker-compose.yml',
+      'docker-compose.yaml',
+      '.dockerignore',
+    ],
+    fileSuffixes: ['.dockerfile', 'dockerfile'],
+  },
+  // 25. Kubernetes & Helm
+  {
+    techKey: 'kubernetes',
+    fileNames: [
+      'chart.yaml',
+      'chart.lock',
+      'values.yaml',
+      'kustomization.yaml',
+      'kustomization.yml',
+      'k8s.yaml',
+      'k8s.yml',
+    ],
+    fileSuffixes: ['.k8s.yaml', '.k8s.yml', '.k8s.json'],
+  },
+  // 26. Terraform & OpenTofu
+  {
+    techKey: 'terraform',
+    fileNames: ['.terraform.lock.hcl', 'terraform.tfstate', 'terraform.tfstate.backup'],
+    fileSuffixes: ['.tf', '.tfvars'],
+  },
+  // 27. CI/CD (GitHub Actions, GitLab CI, Jenkins)
+  {
+    techKey: 'gitlab',
+    fileNames: ['.gitlab-ci.yml'],
+  },
+  {
+    techKey: 'jenkins',
+    fileNames: ['jenkinsfile'],
+  },
 ];
 
 /**
@@ -1927,6 +2008,20 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
   // 1. Exact filename match (e.g. 'vite.config.ts', 'dockerfile')
   const direct = FILE_MAP.get(lower) ?? FILE_MAP.get(lowerClean);
   if (direct) return direct;
+
+  // Dockerfile variants (Dockerfile.dev, Dockerfile.prod) and docker-compose overrides
+  if (
+    lowerClean.startsWith('dockerfile.') ||
+    lowerClean.startsWith('dockerfile-') ||
+    lowerClean.startsWith('docker-compose.')
+  ) {
+    return TECH_CATALOG['docker'];
+  }
+
+  // GitHub Actions workflow files inside .github/workflows
+  if (context?.filePath && context.filePath.includes('/.github/workflows/')) {
+    return TECH_CATALOG['github'];
+  }
 
   const parts = lower.split('.');
   const ext = parts.length > 1 ? (parts.pop() ?? '') : '';

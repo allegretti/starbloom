@@ -291,6 +291,26 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('UserViewModel.kt')?.key).toBe('kotlin');
     });
 
+    it('detects Docker, Kubernetes, Terraform, and CI/CD conventions', () => {
+      expect(findTechForFile('Dockerfile.dev')?.key).toBe('docker');
+      expect(findTechForFile('Dockerfile.production')?.key).toBe('docker');
+      expect(findTechForFile('docker-compose.prod.yml')?.key).toBe('docker');
+      expect(findTechForFile('compose.yaml')?.key).toBe('docker');
+
+      expect(findTechForFile('deployment.k8s.yaml')?.key).toBe('kubernetes');
+      expect(findTechForFile('Chart.yaml')?.key).toBe('kubernetes');
+      expect(findTechForFile('values.yaml')?.key).toBe('kubernetes');
+      expect(findTechForFile('kustomization.yaml')?.key).toBe('kubernetes');
+
+      expect(findTechForFile('main.tf')?.key).toBe('terraform');
+      expect(findTechForFile('terraform.tfvars')?.key).toBe('terraform');
+      expect(findTechForFile('.terraform.lock.hcl')?.key).toBe('terraform');
+
+      expect(findTechForFile('ci.yml', { filePath: '/my-project/.github/workflows/ci.yml' })?.key).toBe('github');
+      expect(findTechForFile('.gitlab-ci.yml')?.key).toBe('gitlab');
+      expect(findTechForFile('Jenkinsfile')?.key).toBe('jenkins');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
