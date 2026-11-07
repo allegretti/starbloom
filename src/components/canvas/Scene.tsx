@@ -225,6 +225,11 @@ export default function Scene({ children, ...props }: SceneProps) {
   const hasPrevRef = useRef(false);
   const lastFitDistRef = useRef(25);
   const { markInteraction } = useInteractions();
+  const [isPanelResizing, setIsPanelResizing] = useState(false);
+
+  useGroveEvent<{ resizing: boolean }>('grove:panelresizing', (detail) => {
+    setIsPanelResizing(Boolean(detail?.resizing));
+  });
 
   // Snapshot initial camera state once controls mount (child effects run first)
   useEffect(() => {
@@ -363,12 +368,14 @@ export default function Scene({ children, ...props }: SceneProps) {
   });
 
   const handleOrbitStart = () => {
+    if (isPanelResizing) return;
     if (!isProgrammaticCameraActive()) {
       emit('grove:usercamerainteraction');
     }
   };
 
   const handleOrbitChange = () => {
+    if (isPanelResizing) return;
     const controls = controlsRef.current;
     if (!controls) return;
 
@@ -492,6 +499,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       <OrbitControls
         makeDefault
         ref={controlsRef}
+        enabled={!isPanelResizing}
         enableRotate={is3D}
         screenSpacePanning
         mouseButtons={{

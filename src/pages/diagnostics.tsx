@@ -181,10 +181,36 @@ export default function DiagnosticsPage() {
   }, [handleClose]);
 
   // Drag resizing logic
+  const resizerRef = useRef<HTMLDivElement>(null);
+  const panelWidthRef = useRef(panelWidth);
+  useEffect(() => {
+    panelWidthRef.current = panelWidth;
+  }, [panelWidth]);
+
+  useEffect(() => {
+    const el = resizerRef.current;
+    if (!el) return;
+
+    const handleNativePointerDown = (e: PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      emit('grove:panelresizing', { resizing: true });
+      setIsDragging(true);
+      dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
+    };
+
+    el.addEventListener('pointerdown', handleNativePointerDown);
+    return () => {
+      el.removeEventListener('pointerdown', handleNativePointerDown);
+    };
+  }, []);
+
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    emit('grove:panelresizing', { resizing: true });
     setIsDragging(true);
-    dragStartRef.current = { startX: e.clientX, startWidth: panelWidth };
+    dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
   };
 
   useEffect(() => {
@@ -200,8 +226,9 @@ export default function DiagnosticsPage() {
 
     const handlePointerUp = () => {
       setIsDragging(false);
+      emit('grove:panelresizing', { resizing: false });
       try {
-        localStorage.setItem('grove:diagnostics:panel-width', String(panelWidth));
+        localStorage.setItem('grove:diagnostics:panel-width', String(panelWidthRef.current));
       } catch {
         // Ignore storage errors
       }
@@ -212,8 +239,9 @@ export default function DiagnosticsPage() {
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      emit('grove:panelresizing', { resizing: false });
     };
-  }, [isDragging, panelWidth]);
+  }, [isDragging]);
 
   const handleDoubleClickResizer = () => {
     const default70 = Math.round(window.innerWidth * 0.7);
@@ -338,6 +366,7 @@ export default function DiagnosticsPage() {
         className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px] max-md:!w-full max-md:max-w-full'>
         {/* Left Drag Handle */}
         <div
+          ref={resizerRef}
           onPointerDown={handlePointerDown}
           onDoubleClick={handleDoubleClickResizer}
           title={t('settings.resizeTitle')}

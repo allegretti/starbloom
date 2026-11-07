@@ -324,14 +324,34 @@ export default function SettingsPage() {
     });
   };
 
+  const resizerRef = useRef<HTMLDivElement>(null);
   const panelWidthRef = useRef(panelWidth);
   useEffect(() => {
     panelWidthRef.current = panelWidth;
   }, [panelWidth]);
 
+  useEffect(() => {
+    const el = resizerRef.current;
+    if (!el) return;
+
+    const handleNativePointerDown = (e: PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      emit('grove:panelresizing', { resizing: true });
+      setIsDragging(true);
+      dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
+    };
+
+    el.addEventListener('pointerdown', handleNativePointerDown);
+    return () => {
+      el.removeEventListener('pointerdown', handleNativePointerDown);
+    };
+  }, []);
+
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    emit('grove:panelresizing', { resizing: true });
     setIsDragging(true);
     dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
   };
@@ -350,6 +370,7 @@ export default function SettingsPage() {
 
     const handlePointerUp = () => {
       setIsDragging(false);
+      emit('grove:panelresizing', { resizing: false });
       try {
         localStorage.setItem('grove:settings:panel-width', String(panelWidthRef.current));
       } catch {
@@ -362,6 +383,7 @@ export default function SettingsPage() {
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      emit('grove:panelresizing', { resizing: false });
     };
   }, [isDragging, syncLayoutWidth]);
 
@@ -570,6 +592,7 @@ export default function SettingsPage() {
           className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'>
           {/* Drag Handle on Left Edge */}
           <div
+            ref={resizerRef}
             data-settings-resizer='true'
             onPointerDown={handlePointerDown}
             onDoubleClick={handleDoubleClickResizer}

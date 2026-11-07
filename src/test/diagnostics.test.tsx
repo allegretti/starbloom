@@ -229,4 +229,42 @@ describe('DiagnosticsPage', () => {
     expect(screen.getByText('react')).toBeDefined();
     expect(screen.queryByText('zustand')).toBeNull();
   });
+
+  it('emits grove:panelresizing event during resizer drag', async () => {
+    const resizingSpy = vi.fn();
+    window.addEventListener('grove:panelresizing', resizingSpy);
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    const resizer = screen.getByTitle(/drag to resize/i);
+    expect(resizer).toBeTruthy();
+
+    act(() => {
+      resizer.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+    });
+
+    expect(resizingSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { resizing: true },
+      }),
+    );
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup'));
+    });
+
+    expect(resizingSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { resizing: false },
+      }),
+    );
+
+    window.removeEventListener('grove:panelresizing', resizingSpy);
+  });
 });

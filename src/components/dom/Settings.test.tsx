@@ -294,4 +294,36 @@ describe('SettingsPage (Grove Studio)', () => {
     // Box size slider should now be enabled
     expect(boxSizeSlider.disabled).toBe(false);
   });
+
+  it('emits grove:panelresizing on resizer pointerdown and pointerup', () => {
+    const resizingSpy = vi.fn();
+    window.addEventListener('grove:panelresizing', resizingSpy);
+
+    renderWithProvider();
+
+    const resizer = screen.getByTitle(/drag to resize/i);
+    expect(resizer).toBeTruthy();
+
+    act(() => {
+      resizer.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+    });
+
+    expect(resizingSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { resizing: true },
+      }),
+    );
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup'));
+    });
+
+    expect(resizingSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: { resizing: false },
+      }),
+    );
+
+    window.removeEventListener('grove:panelresizing', resizingSpy);
+  });
 });
