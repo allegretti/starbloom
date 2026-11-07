@@ -402,6 +402,8 @@ export const es: Messages = {
   'settings.iconStyle.extrude': 'Extrusión',
   'settings.iconStyle.flat': 'Plano 2D',
   'settings.iconStyle.wireframe': 'Wireframe',
+  'settings.iconStyle.tetrahedron': 'Tetraedro',
+  'settings.iconStyle.cube': 'Cubo',
   'settings.iconScale': 'Escala global de los iconos',
   'settings.iconScaleDesc': 'Multiplicador de escala relativa para todos los iconos centrales de los átomos 3D',
   'settings.iconInheritance': 'Cadena de herencia de iconos',

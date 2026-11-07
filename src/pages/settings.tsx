@@ -1151,6 +1151,8 @@ export default function SettingsPage() {
                         { label: t('settings.iconStyle.extrude'), value: 'extrude' },
                         { label: t('settings.iconStyle.flat'), value: 'flat' },
                         { label: t('settings.iconStyle.wireframe'), value: 'wireframe' },
+                        { label: t('settings.iconStyle.tetrahedron'), value: 'tetrahedron' },
+                        { label: t('settings.iconStyle.cube'), value: 'cube' },
                       ]}
                     />
                   </SettingRow>

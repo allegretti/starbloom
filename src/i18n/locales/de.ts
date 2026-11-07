@@ -395,6 +395,8 @@ export const de: Messages = {
   'settings.iconStyle.extrude': 'Extrudieren',
   'settings.iconStyle.flat': 'Flach 2D',
   'settings.iconStyle.wireframe': 'Drahtgitter',
+  'settings.iconStyle.tetrahedron': 'Tetraeder',
+  'settings.iconStyle.cube': 'Würfel',
   'settings.iconScale': 'Globale Symbolskalierung',
   'settings.iconScaleDesc': 'Relativer Skalierungsmultiplikator für alle zentralen 3D-Atom-Symbole',
   'settings.iconInheritance': 'Symbol-Vererbungskette',

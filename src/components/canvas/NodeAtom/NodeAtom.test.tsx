@@ -153,4 +153,20 @@ describe('NodeAtom', () => {
 
     await renderer.unmount();
   });
+
+  it('renders ultra-light MinimalNodeIcon with tetrahedron geometry when iconStyle is tetrahedron', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='lightweight-pkg' onClickHandler={() => undefined} iconStyle='tetrahedron' />,
+    );
+    await renderer.advanceFrames(2, 0.016);
+
+    const meshes: any[] = [];
+    renderer.scene.instance.traverse((obj: any) => {
+      if (obj.isMesh) meshes.push(obj);
+    });
+    const tetrahedronMesh = meshes.find((m) => m.geometry?.type === 'TetrahedronGeometry');
+    expect(tetrahedronMesh).toBeDefined();
+
+    await renderer.unmount();
+  });
 });

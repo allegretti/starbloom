@@ -427,6 +427,8 @@ export const en = {
   'settings.iconStyle.extrude': 'Extrude',
   'settings.iconStyle.flat': 'Flat 2D',
   'settings.iconStyle.wireframe': 'Wireframe',
+  'settings.iconStyle.tetrahedron': 'Tetrahedron',
+  'settings.iconStyle.cube': 'Cube',
   'settings.iconScale': 'Global Icon Scale',
   'settings.iconScaleDesc': 'Relative scale multiplier for all 3D central atom icons',
   'settings.iconInheritance': 'Icon Inheritance Chain',

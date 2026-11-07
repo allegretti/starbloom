@@ -20,7 +20,7 @@ function cacheKey(theme: ColorTheme): string {
   return `${theme.primary}-${theme.textBackground}-${theme.hoverPrimary ?? theme.primary}`;
 }
 
-function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
+export function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
   const key = cacheKey(theme);
   let cached = materialCache.get(key);
 

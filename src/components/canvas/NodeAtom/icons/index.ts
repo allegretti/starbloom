@@ -17,6 +17,7 @@ import StyledIcon from './StyledIcon';
 import GearIcon from './GearIcon';
 import RootIcon from './RootIcon';
 import FolderIcon from './FolderIcon';
+import MinimalNodeIcon from './MinimalNodeIcon';
 import { createSvgIcon } from './SvgIcon';
 import { TECH_CATALOG } from '@/config/techCatalog';
 
@@ -38,6 +39,7 @@ export {
   GearIcon,
   RootIcon,
   FolderIcon,
+  MinimalNodeIcon,
   createSvgIcon,
 };
 export { default as IconBase } from './IconBase';

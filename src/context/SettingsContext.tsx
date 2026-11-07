@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode 
 import { emit } from '@/lib/groveEvents';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
-export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
+export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
 export type LabelMode = 'proximity' | 'always' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
 export type ViewMode = '3d' | '2d' | 'isometric';

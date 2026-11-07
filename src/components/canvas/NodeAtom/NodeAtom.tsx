@@ -4,7 +4,7 @@ import { Sparkles, Text, Box } from '@react-three/drei';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
 
 import { Plate } from './parts';
-import { DefaultIcon } from './icons';
+import { DefaultIcon, MinimalNodeIcon } from './icons';
 import { usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -366,7 +366,13 @@ export default function NodeAtom({
         </>
       )}
 
-      {Icon ? <Icon {...iconProps} /> : <DefaultIcon {...iconProps} />}
+      {effectiveIconStyle === 'tetrahedron' || effectiveIconStyle === 'cube' ? (
+        <MinimalNodeIcon {...iconProps} iconStyle={effectiveIconStyle} />
+      ) : Icon ? (
+        <Icon {...iconProps} />
+      ) : (
+        <DefaultIcon {...iconProps} />
+      )}
 
       {settings?.showSparkles !== false && burst && diffState === 'added' && (
         // @ts-ignore
