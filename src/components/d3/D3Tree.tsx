@@ -42,6 +42,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     y: 400,
     k: 1,
   });
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
 
   const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'deluxe';
 
@@ -533,6 +534,16 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
               const isDiffAdded = node.diffState === 'added';
               const isDiffRemoved = node.diffState === 'removed';
               const isDiffModified = node.diffState === 'modified';
+              const isDiff = isDiffAdded || isDiffRemoved || isDiffModified;
+
+              const shouldShowLabel = (() => {
+                if (isSelected) return true;
+                if (settings.labelMode === 'hidden') return false;
+                if (isDiff) return true;
+                if (settings.labelMode === 'always') return true;
+                // 'proximity': show on hover or when zoomed in (k >= 0.8)
+                return hoveredNodeId === node.id || transform.k >= 0.8;
+              })();
 
               const diffColor = isDiffAdded
                 ? '#10b981'
@@ -551,6 +562,8 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                   className='grove-d3-node cursor-pointer'
                   transform={`translate(${node.x}, ${node.y})`}
                   onClick={(e) => handleNodeClick(node.id, e)}
+                  onPointerEnter={() => setHoveredNodeId(node.id)}
+                  onPointerLeave={() => setHoveredNodeId((curr) => (curr === node.id ? null : curr))}
                   role='button'
                   aria-label={`Node: ${node.config.label}`}>
                   {/* Diff / Focus Halo */}
@@ -576,23 +589,25 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                         strokeWidth='1.5'
                         strokeOpacity='0.4'
                       />
-                      <text
-                        x={node.radius + 6}
-                        y={4}
-                        fill='#e2e8f0'
-                        fontSize='11'
-                        fontFamily='system-ui, -apple-system, sans-serif'
-                        fontWeight='500'
-                        className='pointer-events-none drop-shadow-sm'>
-                        {node.config.label}
-                      </text>
+                      {shouldShowLabel && (
+                        <text
+                          x={node.radius + 6}
+                          y={4}
+                          fill='#e2e8f0'
+                          fontSize='11'
+                          fontFamily='system-ui, -apple-system, sans-serif'
+                          fontWeight='500'
+                          className='pointer-events-none drop-shadow-sm'>
+                          {node.config.label}
+                        </text>
+                      )}
                     </g>
                   ) : (
                     /* Mode A: Deluxe SVG Tech Icon + Plate */
                     <g className='node-deluxe-group'>
                       {(() => {
                         const labelText = node.config.label;
-                        const plateWidth = Math.max(68, labelText.length * 7.5 + 44);
+                        const plateWidth = shouldShowLabel ? Math.max(68, labelText.length * 7.5 + 44) : 36;
                         const plateHeight = 36;
                         const halfW = plateWidth / 2;
                         const halfH = plateHeight / 2;
@@ -609,7 +624,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                               fill='rgba(15, 23, 42, 0.88)'
                               stroke={isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.14)'}
                               strokeWidth={isSelected ? '2' : '1'}
-                              className='transition-colors'
+                              className='transition-all duration-200'
                             />
 
                             {/* Node Accent Border Glow */}
@@ -622,6 +637,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                               strokeWidth='2'
                               strokeOpacity='0.7'
                               strokeLinecap='round'
+                              className='transition-all duration-200'
                             />
 
                             {/* Tech Icon */}
@@ -629,21 +645,23 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                               icon={node.effectiveIcon}
                               config={node.config}
                               size={22}
-                              x={-halfW + 8}
+                              x={shouldShowLabel ? -halfW + 8 : -11}
                               y={-11}
                             />
 
                             {/* Typography Label */}
-                            <text
-                              x={-halfW + 36}
-                              y={4}
-                              fill='#f8fafc'
-                              fontSize='11.5'
-                              fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
-                              fontWeight='600'
-                              className='pointer-events-none'>
-                              {labelText}
-                            </text>
+                            {shouldShowLabel && (
+                              <text
+                                x={-halfW + 36}
+                                y={4}
+                                fill='#f8fafc'
+                                fontSize='11.5'
+                                fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
+                                fontWeight='600'
+                                className='pointer-events-none'>
+                                {labelText}
+                              </text>
+                            )}
                           </>
                         );
                       })()}
