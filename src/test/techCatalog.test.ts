@@ -84,12 +84,23 @@ describe('TECH_CATALOG', () => {
     });
 
     it('matches language extensions', () => {
+      expect(findTechForFile('main.ts')?.key).toBe('typescript');
+      expect(findTechForFile('types.d.ts')?.key).toBe('typescript');
+      expect(findTechForFile('Button.tsx')?.key).toBe('tsx');
+      expect(findTechForFile('Button.jsx')?.key).toBe('react');
+      expect(findTechForFile('utils.js')?.key).toBe('javascript');
       expect(findTechForFile('App.vue')?.key).toBe('vue');
       expect(findTechForFile('Component.svelte')?.key).toBe('svelte');
       expect(findTechForFile('main.rs')?.key).toBe('rust');
       expect(findTechForFile('server.go')?.key).toBe('go');
       expect(findTechForFile('script.py')?.key).toBe('python');
       expect(findTechForFile('README.md')?.key).toBe('markdown');
+      expect(findTechForFile('notes.txt')?.key).toBe('document');
+      expect(findTechForFile('hero.png')?.key).toBe('image');
+      expect(findTechForFile('avatar.jpg')?.key).toBe('image');
+      expect(findTechForFile('three.js')?.key).toBe('three');
+      expect(findTechForFile('three-utils.ts')?.key).toBe('three');
+      expect(findTechForFile('tailwind.css')?.key).toBe('tailwind');
       expect(findTechForFile('index.html')?.key).toBe('html');
       expect(findTechForFile('global.css')?.key).toBe('css');
       expect(findTechForFile('style.scss')?.key).toBe('sass');

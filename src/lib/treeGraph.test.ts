@@ -156,8 +156,13 @@ describe('resolveEffectiveIcons', () => {
   });
 
   it('never gives a file an inherited icon', () => {
-    const map = { ...base, src: node('folder', 'folder'), 'src/a.ts': node('file', 'ts') };
+    const map = { ...base, src: node('folder', 'folder'), 'src/a.ts': node('file') };
     expect(icons(map).get('src/a.ts')).toBeNull();
+  });
+
+  it('preserves own icon on a file node', () => {
+    const map = { ...base, src: node('folder', 'folder'), 'src/a.ts': node('file', 'typescript') };
+    expect(icons(map).get('src/a.ts')).toBe('typescript');
   });
 
   it('never gives a lockfile an inherited icon even though its parent is package.json', () => {

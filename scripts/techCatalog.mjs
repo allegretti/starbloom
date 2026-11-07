@@ -11,7 +11,7 @@ export const TECH_CATALOG = {
     variant: 'default',
     scale: 1,
     packages: ['react', 'react-dom', 'react-is'],
-    fileExtensions: ['jsx', 'tsx'],
+    fileExtensions: ['jsx'],
     folderNames: ['components'],
   },
   next: {
@@ -216,9 +216,19 @@ export const TECH_CATALOG = {
     variant: 'sandwichSquare',
     scale: 0.8,
     packages: ['typescript'],
-    fileExtensions: ['ts', 'tsx', 'd.ts'],
+    fileExtensions: ['ts', 'd.ts'],
     fileNames: ['tsconfig.json', 'tsconfig.base.json', 'tsconfig.node.json', 'jsconfig.json'],
     folderNames: ['types', 'typings'],
+  },
+  tsx: {
+    key: 'tsx',
+    label: 'TypeScript JSX',
+    color: '#3178C6',
+    textBgColor: '#245A94',
+    svgPath: '/logos/tsx.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileExtensions: ['tsx'],
   },
   javascript: {
     key: 'javascript',
@@ -228,7 +238,7 @@ export const TECH_CATALOG = {
     svgPath: '/logos/javascript.svg',
     variant: 'sandwichSquare',
     scale: 0.6,
-    fileExtensions: ['js', 'mjs', 'cjs', 'jsx'],
+    fileExtensions: ['js', 'mjs', 'cjs'],
   },
   nodejs: {
     key: 'nodejs',
@@ -708,12 +718,22 @@ export const TECH_CATALOG = {
   markdown: {
     key: 'markdown',
     label: 'Markdown',
-    color: '#083FA1',
-    textBgColor: '#1E40AF',
-    svgPath: '/logos/markdown.svg',
-    variant: 'sandwichSquare',
+    color: '#4B5563',
+    textBgColor: '#374151',
+    svgPath: '/logos/document.svg',
+    variant: 'sandwichRounded',
     scale: 0.8,
-    fileExtensions: ['md', 'mdx'],
+    fileExtensions: ['md', 'mdx', 'markdown'],
+  },
+  document: {
+    key: 'document',
+    label: 'Document',
+    color: '#4B5563',
+    textBgColor: '#374151',
+    svgPath: '/logos/document.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['txt', 'rtf', 'pdf', 'doc', 'docx'],
   },
   html: {
     key: 'html',
@@ -1198,6 +1218,17 @@ export const TECH_CATALOG = {
     fileExtensions: ['ttf', 'woff', 'woff2', 'otf', 'eot'],
     folderNames: ['fonts'],
   },
+  image: {
+    key: 'image',
+    label: 'Image',
+    color: '#10B981',
+    textBgColor: '#059669',
+    svgPath: '/logos/image.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'avif', 'bmp'],
+    folderNames: ['images', 'imgs', 'pictures'],
+  },
 };
 
 // Index maps for high-performance O(1) matching
@@ -1247,6 +1278,78 @@ export function findTechForPackage(packageName) {
   return undefined;
 }
 
+const GENERIC_EXTENSIONS = new Set([
+  'js',
+  'mjs',
+  'cjs',
+  'ts',
+  'tsx',
+  'jsx',
+  'css',
+  'scss',
+  'sass',
+  'html',
+  'htm',
+  'json',
+  'yaml',
+  'yml',
+  'md',
+  'mdx',
+  'markdown',
+  'txt',
+  'svg',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'ico',
+  'avif',
+  'bmp',
+  'sh',
+  'bash',
+  'zsh',
+  'sql',
+  'py',
+  'go',
+  'rs',
+  'c',
+  'h',
+  'cpp',
+  'cs',
+  'java',
+  'kt',
+  'swift',
+  'php',
+  'rb',
+  'lua',
+  'dart',
+  'font',
+  'index',
+  'main',
+  'app',
+  'server',
+  'client',
+  'config',
+  'utils',
+  'helper',
+  'helpers',
+  'lib',
+  'test',
+  'spec',
+  'types',
+  'style',
+  'styles',
+  'theme',
+  'themes',
+  'icon',
+  'icons',
+  'view',
+  'views',
+  'component',
+  'components',
+]);
+
 export function findTechForFile(filename) {
   const clean = filename.startsWith('.') ? filename.slice(1) : filename;
   const lower = filename.toLowerCase();
@@ -1256,9 +1359,14 @@ export function findTechForFile(filename) {
   if (direct) return direct;
 
   const tokens = lowerClean.split(/[-_.]/);
-  const firstToken = tokens[0] ?? '';
-  if (firstToken && TECH_CATALOG[firstToken]) {
-    return TECH_CATALOG[firstToken];
+  for (const token of tokens) {
+    if (token && TECH_CATALOG[token] && !GENERIC_EXTENSIONS.has(token)) {
+      return TECH_CATALOG[token];
+    }
+  }
+
+  if (lower.endsWith('.d.ts')) {
+    return TECH_CATALOG['typescript'];
   }
 
   const ext = lower.split('.').pop();

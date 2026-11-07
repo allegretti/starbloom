@@ -555,7 +555,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               hash: fileHash,
               size: fileSize,
             };
-          } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file) || findTechForFile(file)) {
+          } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file) || file.includes('.config.')) {
             const catalogTech = findTechForFile(file);
             const tech = matchKnownTech(file);
             const techIcon = CONFIG_TECH_ICONS[file] ?? catalogTech?.key ?? tech?.icon ?? null;

@@ -13,6 +13,7 @@ import {
   isConfigFile,
   detectFolderTech,
 } from './configFilePatterns.mjs';
+import { findTechForFile } from './techCatalog.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 export const ROOT_GROUP = {
@@ -99,8 +100,12 @@ export function scanRootTree(rootDir) {
         } catch {}
         folderTotalBytes += fileSize;
 
+        const fileTech = findTechForFile(entry.name);
         nodes.set(relPath, {
           ...FILE,
+          icon: fileTech?.key ?? null,
+          color: fileTech ? fileTech.color : FILE.color,
+          textBgColor: fileTech ? fileTech.textBgColor : FILE.textBgColor,
           label: entry.name,
           kind: 'file',
           scale: 0.45,
@@ -158,7 +163,17 @@ export function scanRootTree(rootDir) {
       // Rule: Unrecognized dotfiles (.something) are hidden!
       continue;
     } else {
-      nodes.set(name, { ...FILE, label: name, kind: 'file', scale: 0.5, size: fileSize });
+      const fileTech = findTechForFile(name);
+      nodes.set(name, {
+        ...FILE,
+        icon: fileTech?.key ?? null,
+        color: fileTech ? fileTech.color : FILE.color,
+        textBgColor: fileTech ? fileTech.textBgColor : FILE.textBgColor,
+        label: name,
+        kind: 'file',
+        scale: 0.5,
+        size: fileSize,
+      });
     }
   }
 

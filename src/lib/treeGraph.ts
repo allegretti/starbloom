@@ -181,10 +181,10 @@ export function resolveEffectiveIcons(
     let result: { icon: string | null; depth: number };
     const own = techMap[nodeId]?.icon ?? null;
 
-    if (techMap[nodeId]?.kind === 'file') {
-      result = { icon: null, depth: 0 };
-    } else if (own) {
+    if (own) {
       result = { icon: own, depth: 0 };
+    } else if (techMap[nodeId]?.kind === 'file') {
+      result = { icon: null, depth: 0 };
     } else {
       const parentId = parentOf.get(nodeId);
       if (!parentId || INHERITANCE_BREAKERS.has(parentId)) {
