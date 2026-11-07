@@ -264,8 +264,16 @@ export async function scanProject(rootDir, ref) {
       };
     }
 
+    const projectDeps = new Set();
+    if (pkg.dependencies) {
+      for (const dep of Object.keys(pkg.dependencies)) projectDeps.add(dep.toLowerCase());
+    }
+    if (pkg.devDependencies) {
+      for (const dep of Object.keys(pkg.devDependencies)) projectDeps.add(dep.toLowerCase());
+    }
+
     // Build root tree data from git-tracked files
-    const rootData = buildRootTreeFromGitFiles(trackedFiles, fileSizes);
+    const rootData = buildRootTreeFromGitFiles(trackedFiles, fileSizes, projectDeps);
     Object.assign(data, rootData);
 
     // Add config nodes as individual entries in data (for Tree compatibility)
@@ -367,7 +375,7 @@ if (isMainModule) {
  * Takes the flat list of file paths from git ls-tree and builds a hierarchical
  * structure matching what scanRootTree produces (folders with children + loose files).
  */
-export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map()) {
+export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map(), projectDeps = new Set()) {
   const FILE = {
     icon: null,
     color: '#9AA7B8',
@@ -394,7 +402,7 @@ export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map()) {
       // Root-level loose file
       if (isConfigFile(fileName) || LOCKFILE_PATTERNS.includes(fileName)) continue;
       if (!nodes.has(fileName)) {
-        const fileTech = findTechForFile(fileName);
+        const fileTech = findTechForFile(fileName, { dependencies: projectDeps, filePath: relPath });
         nodes.set(fileName, {
           ...FILE,
           icon: fileTech?.key ?? null,
@@ -419,7 +427,7 @@ export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map()) {
 
       // Add the file leaf node
       if (!nodes.has(relPath)) {
-        const fileTech = findTechForFile(fileName);
+        const fileTech = findTechForFile(fileName, { dependencies: projectDeps, filePath: relPath });
         nodes.set(relPath, {
           ...FILE,
           icon: fileTech?.key ?? null,

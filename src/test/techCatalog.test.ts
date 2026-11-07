@@ -115,6 +115,41 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('infra.tf')?.key).toBe('terraform');
     });
 
+    it('detects Next.js route and convention files only when Next.js is a dependency', () => {
+      const nextContext = { dependencies: new Set(['next', 'react']) };
+      expect(findTechForFile('page.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('layout.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('loading.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('error.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('not-found.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('global-error.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('template.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('_app.tsx', nextContext)?.key).toBe('next');
+      expect(findTechForFile('_document.tsx', nextContext)?.key).toBe('next');
+
+      const nonNextContext = { dependencies: new Set(['express']) };
+      expect(findTechForFile('page.tsx', nonNextContext)?.key).toBe('tsx');
+      expect(findTechForFile('layout.tsx', nonNextContext)?.key).toBe('tsx');
+    });
+
+    it('detects React hooks and components when React is a dependency', () => {
+      const reactContext = { dependencies: new Set(['react', 'react-dom']) };
+      expect(findTechForFile('useTimeline.ts', reactContext)?.key).toBe('react');
+      expect(findTechForFile('useTreeData.ts', reactContext)?.key).toBe('react');
+      expect(findTechForFile('Button.tsx', reactContext)?.key).toBe('react');
+      expect(findTechForFile('treeGraph.ts', reactContext)?.key).toBe('typescript');
+
+      const nonReactContext = { dependencies: new Set(['express']) };
+      expect(findTechForFile('useTimeline.ts', nonReactContext)?.key).toBe('typescript');
+      expect(findTechForFile('Button.tsx', nonReactContext)?.key).toBe('tsx');
+    });
+
+    it('detects Vue components in .tsx when Vue is a dependency and React is not', () => {
+      const vueContext = { dependencies: new Set(['vue']) };
+      expect(findTechForFile('Button.tsx', vueContext)?.key).toBe('vue');
+      expect(findTechForFile('App.vue', vueContext)?.key).toBe('vue');
+    });
+
     it('returns undefined for generic unmatched files', () => {
       expect(findTechForFile('random-notes.xyz')).toBeUndefined();
     });

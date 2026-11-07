@@ -59,6 +59,20 @@ export function scanRootTree(rootDir) {
 
   const nodes = new Map();
 
+  const projectDeps = new Set();
+  try {
+    const pkgPath = join(rootDir, 'package.json');
+    if (existsSync(pkgPath)) {
+      const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+      if (pkg.dependencies) {
+        for (const dep of Object.keys(pkg.dependencies)) projectDeps.add(dep.toLowerCase());
+      }
+      if (pkg.devDependencies) {
+        for (const dep of Object.keys(pkg.devDependencies)) projectDeps.add(dep.toLowerCase());
+      }
+    }
+  } catch {}
+
   const folders = entries.filter(
     (entry) =>
       entry.isDirectory() &&
@@ -100,7 +114,7 @@ export function scanRootTree(rootDir) {
         } catch {}
         folderTotalBytes += fileSize;
 
-        const fileTech = findTechForFile(entry.name);
+        const fileTech = findTechForFile(entry.name, { dependencies: projectDeps, filePath: relPath });
         nodes.set(relPath, {
           ...FILE,
           icon: fileTech?.key ?? null,
@@ -163,7 +177,7 @@ export function scanRootTree(rootDir) {
       // Rule: Unrecognized dotfiles (.something) are hidden!
       continue;
     } else {
-      const fileTech = findTechForFile(name);
+      const fileTech = findTechForFile(name, { dependencies: projectDeps, filePath: name });
       nodes.set(name, {
         ...FILE,
         icon: fileTech?.key ?? null,

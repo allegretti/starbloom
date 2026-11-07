@@ -531,6 +531,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       const folderFilesMap = new Map<string, string[]>();
       const folderSizeMap = new Map<string, number>();
 
+      const projectDeps = new Set<string>();
+      if (pkg.dependencies) {
+        for (const dep of Object.keys(pkg.dependencies)) projectDeps.add(dep.toLowerCase());
+      }
+      if (pkg.devDependencies) {
+        for (const dep of Object.keys(pkg.devDependencies)) projectDeps.add(dep.toLowerCase());
+      }
+
       for (const file of trackedFiles) {
         const segments = file.split('/');
         // Skip hidden files/directories starting with '.'
@@ -582,7 +590,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             }
           } else {
             // Loose root orphan file (e.g. README.md, LICENSE, AGENTS.md)
-            const fileTech = findTechForFile(file);
+            const fileTech = findTechForFile(file, { dependencies: projectDeps, filePath: file });
             scan[file] = {
               icon: fileTech?.key ?? null,
               color: fileTech ? fileTech.color : '#9AA7B8',
@@ -607,7 +615,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             folderSizeMap.set(folderPath, (folderSizeMap.get(folderPath) ?? 0) + fileSize);
           }
 
-          const fileTech = findTechForFile(fileName);
+          const fileTech = findTechForFile(fileName, { dependencies: projectDeps, filePath: file });
           scan[file] = {
             icon: fileTech?.key ?? null,
             color: fileTech ? fileTech.color : '#9AA7B8',

@@ -1350,7 +1350,53 @@ const GENERIC_EXTENSIONS = new Set([
   'components',
 ]);
 
-export function findTechForFile(filename) {
+export function hasProjectDep(context, packageNameOrKey) {
+  if (!context) return false;
+  const target = packageNameOrKey.toLowerCase();
+  if (target === 'next' && context.hasNext !== undefined) return context.hasNext;
+  if (target === 'react' && context.hasReact !== undefined) return context.hasReact;
+  if (target === 'vue' && context.hasVue !== undefined) return context.hasVue;
+
+  const deps = context.dependencies;
+  if (!deps) return false;
+  if (deps instanceof Set) {
+    if (deps.has(target)) return true;
+    let found = false;
+    deps.forEach((dep) => {
+      if (found) return;
+      if (dep.startsWith(`${target}/`) || dep.startsWith(`@${target}/`) || dep.startsWith(`${target}-`)) {
+        found = true;
+      }
+    });
+    return found;
+  } else if (Array.isArray(deps)) {
+    return deps.some((dep) => {
+      const d = dep.toLowerCase();
+      return d === target || d.startsWith(`${target}/`) || d.startsWith(`@${target}/`) || d.startsWith(`${target}-`);
+    });
+  }
+  return false;
+}
+
+export const NEXTJS_SPECIAL_FILES = new Set([
+  'page',
+  'layout',
+  'template',
+  'loading',
+  'error',
+  'global-error',
+  'not-found',
+  'default',
+  'route',
+  'middleware',
+  '_app',
+  '_document',
+  '_error',
+  '404',
+  '500',
+]);
+
+export function findTechForFile(filename, context) {
   const clean = filename.startsWith('.') ? filename.slice(1) : filename;
   const lower = filename.toLowerCase();
   const lowerClean = clean.toLowerCase();
@@ -1358,6 +1404,52 @@ export function findTechForFile(filename) {
   const direct = FILE_MAP.get(lower) ?? FILE_MAP.get(lowerClean);
   if (direct) return direct;
 
+  const parts = lower.split('.');
+  const ext = parts.length > 1 ? (parts.pop() ?? '') : '';
+  const baseName = parts.join('.');
+  const baseNameClean = (filename.startsWith('.') ? filename.slice(1) : filename).replace(/\.[^/.]+$/, '');
+
+  // 2. Next.js special route & state convention files (requires Next.js as project dependency)
+  if (
+    hasProjectDep(context, 'next') &&
+    NEXTJS_SPECIAL_FILES.has(baseName.toLowerCase()) &&
+    ['js', 'jsx', 'ts', 'tsx', 'mjs'].includes(ext)
+  ) {
+    return TECH_CATALOG['next'];
+  }
+
+  // 3. React Hooks: use[A-Z]... (requires React or Next.js dependency)
+  const isHookName = baseNameClean.startsWith('use') && /^[A-Z]/.test(baseNameClean.slice(3));
+  const isHookPath = context?.filePath ? context.filePath.includes('/hooks/') : false;
+  if (
+    (isHookName || isHookPath) &&
+    (hasProjectDep(context, 'react') || hasProjectDep(context, 'next')) &&
+    ['ts', 'tsx', 'js', 'jsx'].includes(ext)
+  ) {
+    return TECH_CATALOG['react'];
+  }
+
+  // 4. Vue TSX / JSX components (requires Vue dependency and no React dependency)
+  if (
+    (ext === 'tsx' || ext === 'jsx') &&
+    hasProjectDep(context, 'vue') &&
+    !hasProjectDep(context, 'react') &&
+    !hasProjectDep(context, 'next')
+  ) {
+    return TECH_CATALOG['vue'];
+  }
+
+  // 5. React Components: PascalCase .tsx or any .jsx (requires React or Next.js dependency)
+  const isPascalCase = /^[A-Z][a-zA-Z0-9]*$/.test(baseNameClean);
+  const isComponentPath = context?.filePath ? context.filePath.includes('/components/') : false;
+  if (
+    (ext === 'jsx' || (ext === 'tsx' && (isPascalCase || isComponentPath))) &&
+    (hasProjectDep(context, 'react') || hasProjectDep(context, 'next'))
+  ) {
+    return TECH_CATALOG['react'];
+  }
+
+  // 6. Specific technology keyword matching in filename tokens (e.g. 'three.js', 'tailwind.css', 'docker-compose.yml')
   const tokens = lowerClean.split(/[-_.]/);
   for (const token of tokens) {
     if (token && TECH_CATALOG[token] && !GENERIC_EXTENSIONS.has(token)) {
@@ -1365,11 +1457,12 @@ export function findTechForFile(filename) {
     }
   }
 
+  // 7. Compound and specific extensions (e.g. '.d.ts')
   if (lower.endsWith('.d.ts')) {
     return TECH_CATALOG['typescript'];
   }
 
-  const ext = lower.split('.').pop();
+  // 8. Extension matching (e.g. '.jsx' -> react, '.tsx' -> tsx, '.ts' -> typescript, '.js' -> javascript, '.png' -> image)
   if (ext && EXTENSION_MAP.has(ext)) {
     return EXTENSION_MAP.get(ext);
   }
