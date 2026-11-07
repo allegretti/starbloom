@@ -555,9 +555,15 @@ describe('StatusBar', () => {
   it('renders contextual items depending on the route', async () => {
     // Project page (/)
     const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
-    expect(screen.getByTestId('architecture-mesh-button')).toBeDefined();
-    expect(screen.getByTestId('radar-minimap-button')).toBeDefined();
-    expect(screen.getByTestId('proportional-sizing-button')).toBeDefined();
+    const meshBtn = screen.getByTestId('architecture-mesh-button');
+    const weightBtn = screen.getByTestId('proportional-sizing-button');
+    const radarBtn = screen.getByTestId('radar-minimap-button');
+    expect(meshBtn).toBeDefined();
+    expect(weightBtn).toBeDefined();
+    expect(radarBtn).toBeDefined();
+    // Verify Weight is placed between Mesh and Radar
+    expect(meshBtn.compareDocumentPosition(weightBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(weightBtn.compareDocumentPosition(radarBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
