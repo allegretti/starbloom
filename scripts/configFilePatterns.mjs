@@ -151,6 +151,7 @@ export const CONFIG_FILE_PATTERNS = [
   'dune',
   'dune-project',
   'cpanfile',
+  'project.godot',
 
   // AI & Model configs
   'Modelfile',

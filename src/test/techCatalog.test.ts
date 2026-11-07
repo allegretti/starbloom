@@ -740,6 +740,34 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('sicp.scm')?.key).toBe('racket');
     });
 
+    it('detects Tier 23 Hardware Description Languages and Game Dev formats', () => {
+      // Verilog
+      expect(findTechForFile('alu.v')?.key).toBe('verilog');
+      expect(findTechForFile('header.vh')?.key).toBe('verilog');
+
+      // SystemVerilog
+      expect(findTechForFile('testbench.sv')?.key).toBe('systemverilog');
+      expect(findTechForFile('defs.svh')?.key).toBe('systemverilog');
+
+      // VHDL
+      expect(findTechForFile('cpu.vhd')?.key).toBe('vhdl');
+      expect(findTechForFile('core.vhdl')?.key).toBe('vhdl');
+
+      // GDScript
+      expect(findTechForFile('player.gd')?.key).toBe('gdscript');
+      expect(findTechForFile('project.godot')?.key).toBe('gdscript');
+
+      // UnrealScript
+      expect(findTechForFile('Weapon.uc')?.key).toBe('unrealscript');
+
+      // Ren'Py
+      expect(findTechForFile('script.rpy')?.key).toBe('renpy');
+      expect(findTechForFile('options.rpyc')?.key).toBe('renpy');
+
+      // ActionScript
+      expect(findTechForFile('Main.as')?.key).toBe('actionscript');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
