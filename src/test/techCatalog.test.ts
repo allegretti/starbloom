@@ -463,6 +463,32 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@stripe/stripe-js')?.key).toBe('stripe');
     });
 
+    it('detects Core JavaScript Utilities & CLI Engines (Lodash, Dotenv, Chalk, Commander, Moment, UUID, SemVer, Cheerio, Chokidar, Ajv)', () => {
+      expect(findTechForPackage('lodash')?.key).toBe('lodash');
+      expect(findTechForPackage('underscore')?.key).toBe('lodash');
+
+      expect(findTechForPackage('dotenv')?.key).toBe('dotenv');
+      expect(findTechForFile('.env')?.key).toBe('dotenv');
+      expect(findTechForFile('.env.production')?.key).toBe('dotenv');
+
+      expect(findTechForPackage('chalk')?.key).toBe('chalk');
+      expect(findTechForPackage('picocolors')?.key).toBe('chalk');
+
+      expect(findTechForPackage('commander')?.key).toBe('commander');
+      expect(findTechForPackage('yargs')?.key).toBe('commander');
+
+      expect(findTechForPackage('moment')?.key).toBe('moment');
+      expect(findTechForPackage('date-fns')?.key).toBe('moment');
+
+      expect(findTechForPackage('uuid')?.key).toBe('uuid');
+      expect(findTechForPackage('nanoid')?.key).toBe('uuid');
+
+      expect(findTechForPackage('semver')?.key).toBe('semver');
+      expect(findTechForPackage('cheerio')?.key).toBe('cheerio');
+      expect(findTechForPackage('chokidar')?.key).toBe('chokidar');
+      expect(findTechForPackage('ajv')?.key).toBe('ajv');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
