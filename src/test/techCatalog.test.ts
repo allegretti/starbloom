@@ -311,6 +311,17 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('Jenkinsfile')?.key).toBe('jenkins');
     });
 
+    it('detects AI, LLM and agentic files (LangChain, Ollama, Jupyter)', () => {
+      expect(findTechForPackage('langchain')?.key).toBe('langchain');
+      expect(findTechForPackage('llamaindex')?.key).toBe('langchain');
+      expect(findTechForFile('qa.chain.ts', { dependencies: new Set(['langchain']) })?.key).toBe('langchain');
+      expect(findTechForFile('researcher.agent.ts', { dependencies: new Set(['@langchain/core']) })?.key).toBe(
+        'langchain',
+      );
+      expect(findTechForFile('Modelfile')?.key).toBe('ollama');
+      expect(findTechForFile('model.ipynb')?.key).toBe('jupyter');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

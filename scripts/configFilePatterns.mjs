@@ -133,6 +133,9 @@ export const CONFIG_FILE_PATTERNS = [
   'Cargo.lock',
   'Package.swift',
   'Podfile',
+
+  // AI & Model configs
+  'Modelfile',
 ];
 
 // Curated keywords for technologies that can appear in root config files.

@@ -1171,6 +1171,36 @@ export const TECH_CATALOG = {
     scale: 0.8,
     packages: ['@huggingface/inference'],
   },
+  langchain: {
+    key: 'langchain',
+    label: 'LangChain',
+    color: '#1C3C3C',
+    textBgColor: '#00A67E',
+    svgPath: '/logos/langchain.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['langchain', '@langchain/core', '@langchain/community', '@langchain/openai', 'llamaindex'],
+  },
+  ollama: {
+    key: 'ollama',
+    label: 'Ollama',
+    color: '#1E293B',
+    textBgColor: '#0F172A',
+    svgPath: '/logos/ollama.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['Modelfile'],
+  },
+  jupyter: {
+    key: 'jupyter',
+    label: 'Jupyter',
+    color: '#F37626',
+    textBgColor: '#C45209',
+    svgPath: '/logos/jupyter.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['ipynb'],
+  },
 
   // Additional Languages & Assets
   c: {
@@ -1952,6 +1982,20 @@ export const TECH_DETECTION_RULES = [
   {
     techKey: 'jenkins',
     fileNames: ['jenkinsfile'],
+  },
+  // 28. AI, LLM & Agentic Conventions
+  {
+    techKey: 'langchain',
+    requiredDeps: ['langchain', '@langchain/core', 'llamaindex'],
+    fileSuffixes: ['.chain.ts', '.chain.js', '.agent.ts', '.agent.js', '.tool.ts', '.tool.js'],
+  },
+  {
+    techKey: 'ollama',
+    fileNames: ['modelfile'],
+  },
+  {
+    techKey: 'jupyter',
+    fileSuffixes: ['.ipynb'],
   },
 ];
 
