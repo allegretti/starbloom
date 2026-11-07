@@ -148,6 +148,19 @@ export const CONFIG_FILE_PATTERNS = [
   'swagger.json',
   'buf.yaml',
   'buf.gen.yaml',
+
+  // Streaming, Messaging & ORM configs
+  'kafka.properties',
+  'rabbitmq.conf',
+  'kysely.config.ts',
+  'kysely.config.js',
+  'ormconfig.json',
+  'ormconfig.ts',
+  'ormconfig.js',
+  'mikro-orm.config.ts',
+  'mikro-orm.config.js',
+  'knexfile.js',
+  'knexfile.ts',
 ];
 
 // Curated keywords for technologies that can appear in root config files.

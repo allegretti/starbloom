@@ -341,6 +341,25 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('buf.yaml')?.key).toBe('protobuf');
     });
 
+    it('detects streaming, messaging, and modern ORMs (Kafka, RabbitMQ, Kysely, TypeORM, Knex)', () => {
+      expect(findTechForPackage('kafkajs')?.key).toBe('kafka');
+      expect(findTechForFile('kafka.properties')?.key).toBe('kafka');
+      expect(findTechForFile('topic.kafka')?.key).toBe('kafka');
+
+      expect(findTechForPackage('amqplib')?.key).toBe('rabbitmq');
+      expect(findTechForFile('rabbitmq.conf')?.key).toBe('rabbitmq');
+
+      expect(findTechForPackage('kysely')?.key).toBe('kysely');
+      expect(findTechForFile('kysely.config.ts')?.key).toBe('kysely');
+
+      expect(findTechForPackage('typeorm')?.key).toBe('typeorm');
+      expect(findTechForFile('ormconfig.json')?.key).toBe('typeorm');
+      expect(findTechForFile('user.entity.ts', { dependencies: new Set(['typeorm']) })?.key).toBe('typeorm');
+
+      expect(findTechForPackage('knex')?.key).toBe('knex');
+      expect(findTechForFile('knexfile.js')?.key).toBe('knex');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
