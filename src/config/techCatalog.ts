@@ -1527,6 +1527,38 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     scale: 0.8,
     packages: ['ajv', 'ajv-formats', 'ajv-keywords'],
   },
+  terser: {
+    key: 'terser',
+    label: 'Terser Minifier',
+    color: '#F28330',
+    textBgColor: '#B85712',
+    svgPath: '/logos/terser.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['terser', 'terser-webpack-plugin', 'uglify-js'],
+    fileNames: ['terser.config.js', 'terser.config.json', '.terserrc'],
+  },
+  acorn: {
+    key: 'acorn',
+    label: 'Acorn Parser',
+    color: '#9B59B6',
+    textBgColor: '#6C3483',
+    svgPath: '/logos/acorn.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['acorn', 'acorn-walk', 'acorn-jsx'],
+  },
+  json5: {
+    key: 'json5',
+    label: 'JSON5',
+    color: '#323330',
+    textBgColor: '#1F201E',
+    svgPath: '/logos/json5.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['json5'],
+    fileExtensions: ['json5'],
+  },
   nginx: {
     key: 'nginx',
     label: 'NGINX',
@@ -2689,6 +2721,15 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   {
     techKey: 'dotenv',
     fileNames: ['.env', '.env.example', '.env.local', '.env.development', '.env.production'],
+  },
+  // 39. Parsers & Compilers (Terser, Acorn, JSON5)
+  {
+    techKey: 'terser',
+    fileNames: ['terser.config.js', 'terser.config.json', '.terserrc'],
+  },
+  {
+    techKey: 'json5',
+    fileSuffixes: ['.json5'],
   },
 ];
 

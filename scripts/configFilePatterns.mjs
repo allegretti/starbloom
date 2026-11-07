@@ -216,6 +216,11 @@ export const CONFIG_FILE_PATTERNS = [
   'inngest.config.js',
   'trigger.config.ts',
   'trigger.config.js',
+
+  // Parser & Minifier configs
+  'terser.config.js',
+  'terser.config.json',
+  '.terserrc',
 ];
 
 // Curated keywords for technologies that can appear in root config files.

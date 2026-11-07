@@ -489,6 +489,18 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('ajv')?.key).toBe('ajv');
     });
 
+    it('detects Parsers and Compilers (Terser, Acorn, JSON5)', () => {
+      expect(findTechForPackage('terser')?.key).toBe('terser');
+      expect(findTechForPackage('terser-webpack-plugin')?.key).toBe('terser');
+      expect(findTechForFile('terser.config.js')?.key).toBe('terser');
+
+      expect(findTechForPackage('acorn')?.key).toBe('acorn');
+      expect(findTechForPackage('acorn-walk')?.key).toBe('acorn');
+
+      expect(findTechForPackage('json5')?.key).toBe('json5');
+      expect(findTechForFile('tsconfig.json5')?.key).toBe('json5');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
