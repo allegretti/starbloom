@@ -794,6 +794,34 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('Nargo.toml')?.key).toBe('noir');
     });
 
+    it('detects Tier 25 Policy as Code and Modern Analytics Query DSLs', () => {
+      // Rego (OPA)
+      expect(findTechForPackage('@open-policy-agent/opa')?.key).toBe('rego');
+      expect(findTechForFile('authz.rego')?.key).toBe('rego');
+
+      // Cedar Policy
+      expect(findTechForFile('policies.cedar')?.key).toBe('cedar');
+
+      // PRQL
+      expect(findTechForPackage('prql-js')?.key).toBe('prql');
+      expect(findTechForFile('query.prql')?.key).toBe('prql');
+
+      // Malloy
+      expect(findTechForPackage('@malloydata/malloy')?.key).toBe('malloy');
+      expect(findTechForFile('models.malloy')?.key).toBe('malloy');
+      expect(findTechForFile('analysis.malloynb')?.key).toBe('malloy');
+
+      // KQL (Kusto)
+      expect(findTechForFile('metrics.kql')?.key).toBe('kql');
+      expect(findTechForFile('logs.csl')?.key).toBe('kql');
+
+      // EdgeQL / Gel
+      expect(findTechForPackage('edgedb')?.key).toBe('edgeql');
+      expect(findTechForPackage('gel')?.key).toBe('edgeql');
+      expect(findTechForFile('schema.esdl')?.key).toBe('edgeql');
+      expect(findTechForFile('query.edgeql')?.key).toBe('edgeql');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
