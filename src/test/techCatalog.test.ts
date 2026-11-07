@@ -680,6 +680,34 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('output.ll')?.key).toBe('llvm');
     });
 
+    it('detects Tier 21 Data Science, Math, and Statistics formats', () => {
+      // MATLAB
+      expect(findTechForFile('simulation.m')?.key).toBe('matlab');
+      expect(findTechForFile('dataset.mat')?.key).toBe('matlab');
+      expect(findTechForFile('plot.fig')?.key).toBe('matlab');
+
+      // GNU Octave
+      expect(findTechForFile('analysis.octave')?.key).toBe('octave');
+
+      // Mathematica
+      expect(findTechForFile('notebook.nb')?.key).toBe('mathematica');
+      expect(findTechForFile('script.wl')?.key).toBe('mathematica');
+      expect(findTechForFile('run.wls')?.key).toBe('mathematica');
+
+      // SAS
+      expect(findTechForFile('model.sas')?.key).toBe('sas');
+      expect(findTechForFile('survey.sas7bdat')?.key).toBe('sas');
+
+      // Stata
+      expect(findTechForFile('script.do')?.key).toBe('stata');
+      expect(findTechForFile('helper.ado')?.key).toBe('stata');
+      expect(findTechForFile('data.dta')?.key).toBe('stata');
+
+      // SPSS
+      expect(findTechForFile('syntax.sps')?.key).toBe('spss');
+      expect(findTechForFile('sample.sav')?.key).toBe('spss');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
