@@ -440,8 +440,8 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                   y1={src.y}
                   x2={tgt.x}
                   y2={tgt.y}
-                  stroke={isAdded ? '#10b981' : isGhost ? '#ef4444' : 'rgba(255, 255, 255, 0.18)'}
-                  strokeOpacity={isGhost ? 0.35 : 0.6}
+                  stroke={isAdded ? '#10b981' : isGhost ? '#ef4444' : settings.connectionLineColor || '#ffffff'}
+                  strokeOpacity={isGhost ? 0.35 : (settings.connectionLineIntensity ?? 0.35)}
                   strokeDasharray={isGhost ? '4 3' : undefined}
                 />
               );
@@ -481,7 +481,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                     ? '#c084fc'
                     : '#2dd4bf';
 
-                const intensity = settings.architectureMeshIntensity ?? 0.25;
+                const intensity = settings.architectureMeshIntensity ?? 0.1;
                 const opacity = selectedNodeId
                   ? isHighlighted
                     ? 0.95

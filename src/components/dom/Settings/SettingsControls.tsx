@@ -176,19 +176,30 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const SWATCH_PRESETS = ['#38bdf8', '#34d399', '#a855f7', '#fbbf24', '#f43f5e', '#94a3b8', '#e2e8f0'];
+const SWATCH_PRESETS = ['#ffffff', '#38bdf8', '#34d399', '#a855f7', '#fbbf24', '#f43f5e', '#94a3b8'];
 
-export function ColorSwatches({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+export function ColorSwatches({
+  value,
+  onChange,
+  disabled = false,
+  swatches = SWATCH_PRESETS,
+}: {
+  value: string;
+  onChange: (hex: string) => void;
+  disabled?: boolean;
+  swatches?: string[];
+}) {
   const { t } = useTranslation();
 
   return (
-    <div className='flex w-full flex-wrap items-center gap-2'>
-      {SWATCH_PRESETS.map((hex) => {
+    <div className={cn('flex w-full flex-wrap items-center gap-2', disabled && 'pointer-events-none opacity-40')}>
+      {swatches.map((hex) => {
         const isSwatchActive = value.toLowerCase() === hex.toLowerCase();
         return (
           <button
             key={hex}
             type='button'
+            disabled={disabled}
             aria-label={`Color ${hex}`}
             onClick={() => onChange(hex)}
             style={{
@@ -198,6 +209,7 @@ export function ColorSwatches({ value, onChange }: { value: string; onChange: (h
             className={cn(
               'h-5 w-5 cursor-pointer rounded-full border-2 transition-transform duration-150 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2',
               isSwatchActive ? 'scale-110 border-white' : 'border-transparent',
+              disabled && 'cursor-not-allowed',
             )}
           />
         );
@@ -205,6 +217,7 @@ export function ColorSwatches({ value, onChange }: { value: string; onChange: (h
       <input
         type='text'
         maxLength={7}
+        disabled={disabled}
         value={value}
         aria-label={t('settings.aria.customColor')}
         onChange={(e) => {
@@ -215,7 +228,10 @@ export function ColorSwatches({ value, onChange }: { value: string; onChange: (h
             onChange(`#${val}`);
           }
         }}
-        className='w-20 rounded-md border border-white/12 bg-black/40 px-1.5 py-[3px] text-center font-mono text-[0.75rem] text-white outline-none focus:border-transparent focus:outline-2 focus:outline-grove-accent'
+        className={cn(
+          'w-20 rounded-md border border-white/12 bg-black/40 px-1.5 py-[3px] text-center font-mono text-[0.75rem] text-white outline-none focus:border-transparent focus:outline-2 focus:outline-grove-accent',
+          disabled && 'cursor-not-allowed opacity-50',
+        )}
       />
     </div>
   );

@@ -261,6 +261,18 @@ export default function Tree({
   const { camera, size } = useThree();
   const controls = useThree((state) => (state as { controls?: any }).controls);
   const { settings, updateSetting } = useSettings();
+
+  useEffect(() => {
+    const color = settings.connectionLineColor || '#ffffff';
+    const intensity = settings.connectionLineIntensity ?? 0.35;
+    defaultLinkMaterial.color.set(color);
+    defaultLinkMaterial.opacity = intensity;
+    defaultLinkMaterial.needsUpdate = true;
+
+    dimmedLinkMaterial.color.set(color);
+    dimmedLinkMaterial.opacity = Math.max(0.02, intensity * 0.28);
+    dimmedLinkMaterial.needsUpdate = true;
+  }, [settings.connectionLineColor, settings.connectionLineIntensity]);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
   const selectedIdRef = useRef<string | null>(selectedId);

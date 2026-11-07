@@ -1348,6 +1348,61 @@ export default function SettingsPage() {
                 )}
 
                 {matchesSearch(
+                  t('settings.connectionLineIntensity'),
+                  t('settings.connectionLineIntensityDesc'),
+                  'lines',
+                  'opacity',
+                  'intensity',
+                ) && (
+                  <SettingRow
+                    label={t('settings.connectionLineIntensity')}
+                    description={t('settings.connectionLineIntensityDesc')}
+                    indented
+                    disabled={!settings.showLines}
+                    disabledHint={<span>{t('settings.studio.connectionsDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'connectionLineIntensity')}
+                    onReset={() => resetSingle('connectionLineIntensity')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.05}
+                      max={1.0}
+                      step={0.05}
+                      disabled={!settings.showLines}
+                      defaultValue={DEFAULT_SETTINGS.connectionLineIntensity}
+                      minLabel={t('settings.studio.scale.subtle')}
+                      maxLabel={t('settings.studio.scale.intense')}
+                      value={settings.connectionLineIntensity}
+                      ariaLabel={t('settings.aria.connectionLineIntensity')}
+                      onChange={(val) => updateSetting('connectionLineIntensity', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.connectionLineColor'),
+                  t('settings.connectionLineColorDesc'),
+                  'lines',
+                  'color',
+                  'tint',
+                ) && (
+                  <SettingRow
+                    label={t('settings.connectionLineColor')}
+                    description={t('settings.connectionLineColorDesc')}
+                    indented
+                    disabled={!settings.showLines}
+                    disabledHint={<span>{t('settings.studio.connectionsDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'connectionLineColor')}
+                    onReset={() => resetSingle('connectionLineColor')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <ColorSwatches
+                      disabled={!settings.showLines}
+                      value={settings.connectionLineColor}
+                      onChange={(hex) => updateSetting('connectionLineColor', hex)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
                   t('settings.architectureMesh'),
                   t('settings.architectureMeshDesc'),
                   'mesh',
@@ -1380,9 +1435,9 @@ export default function SettingsPage() {
                     onReset={() => resetSingle('architectureMeshIntensity')}
                     resetTitle={t('settings.studio.resetItem')}>
                     <SliderControl
-                      min={0.05}
+                      min={0.01}
                       max={0.8}
-                      step={0.05}
+                      step={0.01}
                       disabled={!settings.showArchitectureMesh}
                       defaultValue={DEFAULT_SETTINGS.architectureMeshIntensity}
                       minLabel={t('settings.studio.scale.subtle')}

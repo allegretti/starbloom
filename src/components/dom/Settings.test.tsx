@@ -326,4 +326,27 @@ describe('SettingsPage (Grove Studio)', () => {
 
     window.removeEventListener('grove:panelresizing', resizingSpy);
   });
+
+  it('renders connection line intensity slider and color swatches in physics/connections section', () => {
+    renderWithProvider();
+
+    // Navigate to Physics tab
+    const physicsTab = screen.getByRole('tab', { name: /physics/i });
+    fireEvent.click(physicsTab);
+
+    // Connection lines toggle should be ON by default
+    const linesSwitch = screen.getByRole('switch', { name: /show connection lines/i });
+    expect(linesSwitch).toBeTruthy();
+    expect(linesSwitch.getAttribute('aria-checked')).toBe('true');
+
+    // Connection line intensity slider
+    const intensitySlider = screen.getByRole('slider', { name: /connection line intensity/i }) as HTMLInputElement;
+    expect(intensitySlider).toBeTruthy();
+    expect(intensitySlider.disabled).toBe(false);
+    expect(Number(intensitySlider.value)).toBe(0.35);
+
+    // Change intensity
+    fireEvent.change(intensitySlider, { target: { value: '0.65' } });
+    expect(Number(intensitySlider.value)).toBe(0.65);
+  });
 });

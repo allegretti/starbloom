@@ -26,6 +26,9 @@ describe('SettingsContext', () => {
     expect(result.current.settings.repulsionStrength).toBe(40);
     expect(result.current.settings.boxContained).toBe(false);
     expect(result.current.settings.boxSize).toBe(150);
+    expect(result.current.settings.architectureMeshIntensity).toBe(0.1);
+    expect(result.current.settings.connectionLineIntensity).toBe(0.35);
+    expect(result.current.settings.connectionLineColor).toBe('#ffffff');
   });
 
   it('updates a single setting and dispatches event', () => {

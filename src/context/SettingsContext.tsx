@@ -46,6 +46,8 @@ export interface GroveSettings {
   // Visualization & Render Quality
   labelMode: LabelMode;
   showLines: boolean;
+  connectionLineIntensity: number;
+  connectionLineColor: string;
   showArchitectureMesh: boolean;
   architectureMeshIntensity: number;
   badgeMode: BadgeMode;
@@ -95,8 +97,10 @@ export const DEFAULT_SETTINGS: GroveSettings = {
 
   labelMode: 'proximity',
   showLines: true,
+  connectionLineIntensity: 0.35,
+  connectionLineColor: '#ffffff',
   showArchitectureMesh: false,
-  architectureMeshIntensity: 0.25,
+  architectureMeshIntensity: 0.1,
   badgeMode: 'full',
   highQualityMaterials: true,
   rotateOrbitals: true,
