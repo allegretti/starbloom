@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANE_MARGIN, computeLabelLod, selectCloserPlate } from './usePlateVisibility';
+import { PLANE_MARGIN, computeLabelLod, selectCloserPlate, computeAddedLabelOpacity } from './usePlateVisibility';
 
 describe('selectCloserPlate', () => {
   it('stays on front inside the margin', () => {
@@ -28,17 +28,17 @@ describe('selectCloserPlate', () => {
 describe('computeLabelLod', () => {
   it('returns 1 for distance below or equal to nearDistance in proximity mode', () => {
     expect(computeLabelLod({ distance: 10 })).toBe(1);
-    expect(computeLabelLod({ distance: 15 })).toBe(1);
+    expect(computeLabelLod({ distance: 30 })).toBe(1);
   });
 
   it('returns 0 for distance greater than or equal to farDistance in proximity mode', () => {
-    expect(computeLabelLod({ distance: 25 })).toBe(0);
+    expect(computeLabelLod({ distance: 50 })).toBe(0);
     expect(computeLabelLod({ distance: 100 })).toBe(0);
   });
 
   it('smoothly interpolates between near and far distance', () => {
-    // midpoint between 15 and 25 is 20 => 0.5
-    expect(computeLabelLod({ distance: 20 })).toBeCloseTo(0.5);
+    // midpoint between 30 and 50 is 40 => 0.5
+    expect(computeLabelLod({ distance: 40 })).toBeCloseTo(0.5);
   });
 
   it('always returns 1 when node is selected, regardless of distance or hidden mode', () => {
@@ -62,5 +62,30 @@ describe('computeLabelLod', () => {
 
   it('returns 1 in always mode regardless of distance', () => {
     expect(computeLabelLod({ distance: 300, labelMode: 'always' })).toBe(1);
+  });
+});
+
+describe('computeAddedLabelOpacity', () => {
+  it('computes 250ms fade-in, 1000ms hold, and 1000ms fade-out', () => {
+    // 0s => 0
+    expect(computeAddedLabelOpacity(0, 0.25, 1.0, 1.0)).toBe(0);
+    // 125ms => 0.5
+    expect(computeAddedLabelOpacity(0.125, 0.25, 1.0, 1.0)).toBeCloseTo(0.5);
+    // 250ms => 1.0 (end of fade in)
+    expect(computeAddedLabelOpacity(0.25, 0.25, 1.0, 1.0)).toBe(1);
+    // 750ms => 1.0 (mid-hold)
+    expect(computeAddedLabelOpacity(0.75, 0.25, 1.0, 1.0)).toBe(1);
+    // 1.25s => 1.0 (end of hold)
+    expect(computeAddedLabelOpacity(1.25, 0.25, 1.0, 1.0)).toBe(1);
+    // 1.75s => 0.5 (mid-fade out)
+    expect(computeAddedLabelOpacity(1.75, 0.25, 1.0, 1.0)).toBeCloseTo(0.5);
+    // 2.25s => 0 (end of fade out)
+    expect(computeAddedLabelOpacity(2.25, 0.25, 1.0, 1.0)).toBe(0);
+    // > 2.25s => 0
+    expect(computeAddedLabelOpacity(3.0, 0.25, 1.0, 1.0)).toBe(0);
+  });
+
+  it('returns 0 for negative elapsed time', () => {
+    expect(computeAddedLabelOpacity(-1)).toBe(0);
   });
 });

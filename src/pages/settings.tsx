@@ -544,6 +544,10 @@ export default function SettingsPage() {
       t('settings.rotateOrbitals'),
       t('settings.iconInheritance'),
       t('settings.labelVisibility'),
+      t('settings.labelDistance'),
+      t('settings.addedLabelFadeIn'),
+      t('settings.addedLabelHold'),
+      t('settings.addedLabelFadeOut'),
       t('settings.badgeMode'),
       t('settings.connectionLines'),
       t('settings.architectureMesh'),
@@ -1103,6 +1107,10 @@ export default function SettingsPage() {
               t('settings.rotateOrbitals'),
               t('settings.iconInheritance'),
               t('settings.labelVisibility'),
+              t('settings.labelDistance'),
+              t('settings.addedLabelFadeIn'),
+              t('settings.addedLabelHold'),
+              t('settings.addedLabelFadeOut'),
               t('settings.badgeMode'),
               'icon',
               'atom',
@@ -1329,6 +1337,125 @@ export default function SettingsPage() {
                         { label: t('settings.labelMode.always'), value: 'always' },
                         { label: t('settings.labelMode.hidden'), value: 'hidden' },
                       ]}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.labelDistance'),
+                  t('settings.labelDistanceDesc'),
+                  'label',
+                  'distance',
+                  'zoom',
+                ) && (
+                  <SettingRow
+                    label={t('settings.labelDistance')}
+                    description={t('settings.labelDistanceDesc')}
+                    indented
+                    disabled={settings.labelMode !== 'proximity'}
+                    disabledHint={<span>{t('settings.labelDistanceDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'labelDistance')}
+                    onReset={() => resetSingle('labelDistance')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={15}
+                      max={150}
+                      step={5}
+                      unit=''
+                      defaultValue={DEFAULT_SETTINGS.labelDistance}
+                      minLabel='15'
+                      maxLabel='150'
+                      value={settings.labelDistance}
+                      ariaLabel={t('settings.aria.labelDistance')}
+                      disabled={settings.labelMode !== 'proximity'}
+                      onChange={(val) => updateSetting('labelDistance', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.addedLabelFadeIn'),
+                  t('settings.addedLabelFadeInDesc'),
+                  'label',
+                  'fade',
+                  'added',
+                  'sprout',
+                ) && (
+                  <SettingRow
+                    label={t('settings.addedLabelFadeIn')}
+                    description={t('settings.addedLabelFadeInDesc')}
+                    isModified={isSettingModified(settings, 'addedLabelFadeIn')}
+                    onReset={() => resetSingle('addedLabelFadeIn')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={50}
+                      max={1000}
+                      step={25}
+                      unit='ms'
+                      defaultValue={DEFAULT_SETTINGS.addedLabelFadeIn}
+                      minLabel='50ms'
+                      maxLabel='1000ms'
+                      value={settings.addedLabelFadeIn}
+                      ariaLabel={t('settings.aria.addedLabelFadeIn')}
+                      onChange={(val) => updateSetting('addedLabelFadeIn', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.addedLabelHold'),
+                  t('settings.addedLabelHoldDesc'),
+                  'label',
+                  'hold',
+                  'duration',
+                  'added',
+                ) && (
+                  <SettingRow
+                    label={t('settings.addedLabelHold')}
+                    description={t('settings.addedLabelHoldDesc')}
+                    isModified={isSettingModified(settings, 'addedLabelHold')}
+                    onReset={() => resetSingle('addedLabelHold')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={200}
+                      max={4000}
+                      step={100}
+                      unit='ms'
+                      defaultValue={DEFAULT_SETTINGS.addedLabelHold}
+                      minLabel='200ms'
+                      maxLabel='4000ms'
+                      value={settings.addedLabelHold}
+                      ariaLabel={t('settings.aria.addedLabelHold')}
+                      onChange={(val) => updateSetting('addedLabelHold', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.addedLabelFadeOut'),
+                  t('settings.addedLabelFadeOutDesc'),
+                  'label',
+                  'fade',
+                  'out',
+                  'added',
+                ) && (
+                  <SettingRow
+                    label={t('settings.addedLabelFadeOut')}
+                    description={t('settings.addedLabelFadeOutDesc')}
+                    isModified={isSettingModified(settings, 'addedLabelFadeOut')}
+                    onReset={() => resetSingle('addedLabelFadeOut')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={200}
+                      max={4000}
+                      step={100}
+                      unit='ms'
+                      defaultValue={DEFAULT_SETTINGS.addedLabelFadeOut}
+                      minLabel='200ms'
+                      maxLabel='4000ms'
+                      value={settings.addedLabelFadeOut}
+                      ariaLabel={t('settings.aria.addedLabelFadeOut')}
+                      onChange={(val) => updateSetting('addedLabelFadeOut', val)}
                     />
                   </SettingRow>
                 )}

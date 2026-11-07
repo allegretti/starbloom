@@ -380,4 +380,34 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(minScaleSlider.disabled).toBe(true);
     expect(maxScaleSlider.disabled).toBe(true);
   });
+
+  it('renders label distance and added node label timing sliders in atoms/plates section', () => {
+    renderWithProvider();
+
+    // Navigate to Atoms tab
+    const atomsTab = screen.getByRole('tab', { name: /atoms/i });
+    fireEvent.click(atomsTab);
+
+    // Label distance slider should be enabled by default (in proximity mode)
+    const distSlider = screen.getByRole('slider', { name: /label visibility distance/i }) as HTMLInputElement;
+    expect(distSlider).toBeTruthy();
+    expect(distSlider.disabled).toBe(false);
+    expect(Number(distSlider.value)).toBe(50);
+
+    // Added node label timing sliders
+    const fadeInSlider = screen.getByRole('slider', { name: /added node label fade-in/i }) as HTMLInputElement;
+    const holdSlider = screen.getByRole('slider', { name: /added node label hold/i }) as HTMLInputElement;
+    const fadeOutSlider = screen.getByRole('slider', { name: /added node label fade-out/i }) as HTMLInputElement;
+    expect(fadeInSlider).toBeTruthy();
+    expect(holdSlider).toBeTruthy();
+    expect(fadeOutSlider).toBeTruthy();
+    expect(Number(fadeInSlider.value)).toBe(250);
+    expect(Number(holdSlider.value)).toBe(1000);
+    expect(Number(fadeOutSlider.value)).toBe(1000);
+
+    // Switch labelMode to 'always' => labelDistance slider should become disabled
+    const alwaysBtn = screen.getByRole('button', { name: /show all/i });
+    fireEvent.click(alwaysBtn);
+    expect(distSlider.disabled).toBe(true);
+  });
 });

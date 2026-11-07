@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { VIRTUAL_ORTHO_CONSTANT } from '@/components/canvas/Scene';
 import type { LabelMode } from '@/context/SettingsContext';
@@ -17,19 +17,45 @@ export interface UsePlateVisibilityOptions {
   selected?: boolean;
   hovered?: boolean;
   isDiff?: boolean;
+  isAdded?: boolean;
   nearDistance?: number;
   farDistance?: number;
+  addedFadeIn?: number;
+  addedHold?: number;
+  addedFadeOut?: number;
 }
 
 /**
  * 3D Global Camera Distance Thresholds (in Three.js world units):
- * In tree framing, overview camera distance is typically >= 25.
- * - Distance <= 15: Label is 100% visible (full opacity when zoomed in)
- * - Distance >= 25: Label is hidden (0% opacity in overview / distant view)
- * - Between 15 and 25: Smooth linear fade
+ * In tree framing, overview camera distance is typically >= 40-50.
+ * - Distance <= 30: Label is 100% visible (full opacity when zoomed in)
+ * - Distance >= 50: Label is hidden (0% opacity in overview / distant view)
+ * - Between 30 and 50: Smooth linear fade
  */
-export const DEFAULT_3D_LOD_NEAR = 15;
-export const DEFAULT_3D_LOD_FAR = 25;
+export const DEFAULT_3D_LOD_NEAR = 30;
+export const DEFAULT_3D_LOD_FAR = 50;
+
+/**
+ * Computes temporary reveal banner opacity for newly added nodes:
+ * 1. Fade-in (e.g. 250ms)
+ * 2. Hold at full opacity (e.g. 1000ms)
+ * 3. Fade-out back to distance LOD (e.g. 1000ms)
+ */
+export function computeAddedLabelOpacity(elapsed: number, fadeIn = 0.25, hold = 1.0, fadeOut = 1.0): number {
+  if (elapsed < 0) return 0;
+  if (fadeIn > 0 && elapsed < fadeIn) {
+    return elapsed / fadeIn;
+  }
+  const holdEnd = fadeIn + hold;
+  if (elapsed < holdEnd) {
+    return 1;
+  }
+  const total = holdEnd + fadeOut;
+  if (fadeOut > 0 && elapsed < total) {
+    return 1 - (elapsed - holdEnd) / fadeOut;
+  }
+  return 0;
+}
 
 export interface ComputeLabelLodParams {
   distance: number;
@@ -107,8 +133,12 @@ export function usePlateVisibility({
   selected = false,
   hovered = false,
   isDiff = false,
+  isAdded = false,
   nearDistance = DEFAULT_3D_LOD_NEAR,
   farDistance = DEFAULT_3D_LOD_FAR,
+  addedFadeIn = 0.25,
+  addedHold = 1.0,
+  addedFadeOut = 1.0,
 }: UsePlateVisibilityOptions): PlateVisibility {
   // Current (smoothed) opacities, applied by <Plate> each frame.
   const frontOpacityRef = useRef(1);
@@ -120,6 +150,15 @@ export function usePlateVisibility({
 
   // Which plate is currently considered visible.
   const closerPlateRef = useRef<'front' | 'back'>('front');
+
+  // Track elapsed time for newly added node temporary label reveal banner
+  const addedElapsedRef = useRef<number>(isAdded ? 0 : -1);
+
+  useEffect(() => {
+    if (isAdded) {
+      addedElapsedRef.current = 0;
+    }
+  }, [isAdded]);
 
   const invMatrix = useMemo(() => new THREE.Matrix4(), []);
   const cameraLocal = useMemo(() => new THREE.Vector3(), []);
@@ -149,7 +188,15 @@ export function usePlateVisibility({
         ((camera as THREE.OrthographicCamera).zoom > 0 ? (camera as THREE.OrthographicCamera).zoom : 20)
       : scratchCamWorldPos.distanceTo(scratchWorldPos);
 
-    const lod = computeLabelLod({
+    if (addedElapsedRef.current >= 0) {
+      addedElapsedRef.current += delta;
+      const totalLifecycle = addedFadeIn + addedHold + addedFadeOut;
+      if (addedElapsedRef.current > totalLifecycle + 1) {
+        addedElapsedRef.current = totalLifecycle + 1;
+      }
+    }
+
+    const distanceLod = computeLabelLod({
       distance: dist,
       labelMode,
       selected,
@@ -158,6 +205,15 @@ export function usePlateVisibility({
       nearDistance,
       farDistance,
     });
+
+    const addedFactor =
+      labelMode === 'hidden'
+        ? 0
+        : isAdded && addedElapsedRef.current >= 0
+          ? computeAddedLabelOpacity(addedElapsedRef.current, addedFadeIn, addedHold, addedFadeOut)
+          : 0;
+
+    const lod = labelMode === 'hidden' ? (selected ? 1 : 0) : Math.max(distanceLod, addedFactor);
 
     // 4. Map camera global position into node's local coordinate space to select front vs back plate
     invMatrix.copy(group.matrixWorld).invert();

@@ -50,6 +50,10 @@ export interface GroveSettings {
 
   // Visualization & Render Quality
   labelMode: LabelMode;
+  labelDistance: number;
+  addedLabelFadeIn: number;
+  addedLabelHold: number;
+  addedLabelFadeOut: number;
   showLines: boolean;
   connectionLineIntensity: number;
   connectionLineColor: string;
@@ -105,6 +109,10 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showDiffHalos: true,
 
   labelMode: 'proximity',
+  labelDistance: 50,
+  addedLabelFadeIn: 250,
+  addedLabelHold: 1000,
+  addedLabelFadeOut: 1000,
   showLines: true,
   connectionLineIntensity: 0.35,
   connectionLineColor: '#ffffff',

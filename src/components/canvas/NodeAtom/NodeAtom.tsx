@@ -135,7 +135,14 @@ export default function NodeAtom({
   // Use the new icon materials hook
   const materials = useIconMaterials(mergedTheme);
 
-  const isDiff = diffState === 'added' || diffState === 'removed' || diffState === 'modified';
+  const isAdded = diffState === 'added' || entering;
+
+  const labelDistance = settings?.labelDistance ?? 50;
+  const nearDistance = Math.round(labelDistance * 0.6);
+  const farDistance = labelDistance;
+  const addedLabelFadeIn = (settings?.addedLabelFadeIn ?? 250) / 1000;
+  const addedLabelHold = (settings?.addedLabelHold ?? 1000) / 1000;
+  const addedLabelFadeOut = (settings?.addedLabelFadeOut ?? 1000) / 1000;
 
   // Plate opacities are exposed as refs and read inside <Plate>.useFrame.
   // Passing them as props would require a React re-render every frame.
@@ -144,7 +151,13 @@ export default function NodeAtom({
     labelMode: settings?.labelMode ?? 'proximity',
     selected,
     hovered,
-    isDiff,
+    isDiff: false,
+    isAdded,
+    nearDistance,
+    farDistance,
+    addedFadeIn: addedLabelFadeIn,
+    addedHold: addedLabelHold,
+    addedFadeOut: addedLabelFadeOut,
   });
 
   // Each node owns its plate materials. They are mutated per frame (opacity)
