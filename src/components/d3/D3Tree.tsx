@@ -541,8 +541,10 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                 if (settings.labelMode === 'hidden') return false;
                 if (isDiff) return true;
                 if (settings.labelMode === 'always') return true;
-                // 'proximity': show on hover or when zoomed in (k >= 0.8)
-                return hoveredNodeId === node.id || transform.k >= 0.8;
+                // 'proximity': show on hover or when zoomed in beyond overview
+                const isZoomedIn =
+                  fitScaleRef.current > 0 ? transform.k >= fitScaleRef.current * 1.35 : transform.k >= 1.25;
+                return hoveredNodeId === node.id || isZoomedIn;
               })();
 
               const diffColor = isDiffAdded

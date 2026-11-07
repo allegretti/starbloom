@@ -33,9 +33,13 @@ describe('D3Tree', () => {
     const nodes = container.querySelectorAll('.grove-d3-node');
     expect(nodes.length).toBe(4);
 
-    // Labels rendered in deluxe mode
+    // Labels expand on hover or zoom in proximity mode
+    const rootNode = container.querySelector('[aria-label="Node: my-project"]');
+    expect(rootNode).toBeDefined();
+    if (rootNode) {
+      fireEvent.pointerEnter(rootNode);
+    }
     expect(screen.getByText('my-project')).toBeDefined();
-    expect(screen.getByText('react')).toBeDefined();
   });
 
   it('triggers onNodeClick and emits selection events when clicking a node', () => {

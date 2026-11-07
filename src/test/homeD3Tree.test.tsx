@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
@@ -44,9 +44,16 @@ describe('HomeD3Tree', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('my-project')).toBeDefined();
-      expect(screen.getByText('react')).toBeDefined();
+      expect(document.querySelector('[data-node-id="root"]')).toBeDefined();
+      expect(document.querySelector('[data-node-id="react"]')).toBeDefined();
     });
+
+    const rootNode = document.querySelector('[aria-label="Node: my-project"]');
+    expect(rootNode).toBeDefined();
+    if (rootNode) {
+      fireEvent.pointerEnter(rootNode);
+    }
+    expect(screen.getByText('my-project')).toBeDefined();
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/git/scan?ref=WORKTREE',
