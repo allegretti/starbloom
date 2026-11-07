@@ -708,6 +708,38 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('sample.sav')?.key).toBe('spss');
     });
 
+    it('detects Tier 22 Classical, Historical, and Enterprise Legacy languages', () => {
+      // COBOL
+      expect(findTechForFile('payroll.cbl')?.key).toBe('cobol');
+      expect(findTechForFile('record.cpy')?.key).toBe('cobol');
+
+      // Fortran
+      expect(findTechForFile('computation.f90')?.key).toBe('fortran');
+      expect(findTechForFile('matrix.f')?.key).toBe('fortran');
+
+      // Pascal
+      expect(findTechForFile('program.pas')?.key).toBe('pascal');
+
+      // Ada
+      expect(findTechForFile('package.adb')?.key).toBe('ada');
+      expect(findTechForFile('spec.ads')?.key).toBe('ada');
+
+      // Delphi
+      expect(findTechForFile('project.dpr')?.key).toBe('delphi');
+
+      // Visual Basic
+      expect(findTechForFile('module.vb')?.key).toBe('visualbasic');
+      expect(findTechForFile('script.vbs')?.key).toBe('visualbasic');
+
+      // Common Lisp
+      expect(findTechForFile('macros.lisp')?.key).toBe('commonlisp');
+      expect(findTechForFile('core.lsp')?.key).toBe('commonlisp');
+
+      // Racket / Scheme
+      expect(findTechForFile('interpreter.rkt')?.key).toBe('racket');
+      expect(findTechForFile('sicp.scm')?.key).toBe('racket');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
