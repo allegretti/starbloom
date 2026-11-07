@@ -651,6 +651,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('filter.jq')?.key).toBe('jq');
     });
 
+    it('detects Tier 20 Shaders, GPU, WebAssembly, and Low-Level formats', () => {
+      // WebAssembly / WAT
+      expect(findTechForPackage('webassembly')?.key).toBe('webassembly');
+      expect(findTechForFile('module.wasm')?.key).toBe('webassembly');
+      expect(findTechForFile('module.wat')?.key).toBe('webassembly');
+
+      // WGSL
+      expect(findTechForFile('shader.wgsl')?.key).toBe('wgsl');
+
+      // GLSL
+      expect(findTechForFile('mesh.glsl')?.key).toBe('glsl');
+      expect(findTechForFile('vertex.vert')?.key).toBe('glsl');
+      expect(findTechForFile('fragment.frag')?.key).toBe('glsl');
+
+      // HLSL
+      expect(findTechForFile('render.hlsl')?.key).toBe('hlsl');
+      expect(findTechForFile('effect.fx')?.key).toBe('hlsl');
+
+      // CUDA
+      expect(findTechForFile('kernel.cu')?.key).toBe('cuda');
+      expect(findTechForFile('kernel.cuh')?.key).toBe('cuda');
+
+      // OpenCL
+      expect(findTechForFile('compute.cl')?.key).toBe('opencl');
+
+      // LLVM IR
+      expect(findTechForFile('output.ll')?.key).toBe('llvm');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
