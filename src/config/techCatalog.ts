@@ -1410,28 +1410,241 @@ export function hasProjectDep(context: FileTechContext | undefined, packageNameO
   return false;
 }
 
-export const NEXTJS_SPECIAL_FILES = new Set([
-  'page',
-  'layout',
-  'template',
-  'loading',
-  'error',
-  'global-error',
-  'not-found',
-  'default',
-  'route',
-  'middleware',
-  '_app',
-  '_document',
-  '_error',
-  '404',
-  '500',
-]);
+export function hasAnyProjectDep(context: FileTechContext | undefined, depNames?: string[]): boolean {
+  if (!depNames || depNames.length === 0) return true;
+  for (let i = 0; i < depNames.length; i++) {
+    if (hasProjectDep(context, depNames[i]!)) return true;
+  }
+  return false;
+}
+
+export interface TechDetectionRule {
+  techKey: string;
+  requiredDeps?: string[];
+  exclusiveDeps?: string[];
+  fileSuffixes?: string[];
+  fileNames?: string[];
+}
+
+export const TECH_DETECTION_RULES: TechDetectionRule[] = [
+  // 1. Next.js Route & App Convention Files
+  {
+    techKey: 'next',
+    requiredDeps: ['next'],
+    fileNames: [
+      'page.tsx',
+      'page.jsx',
+      'page.js',
+      'page.ts',
+      'layout.tsx',
+      'layout.jsx',
+      'layout.js',
+      'layout.ts',
+      'template.tsx',
+      'template.jsx',
+      'template.js',
+      'template.ts',
+      'loading.tsx',
+      'loading.jsx',
+      'loading.js',
+      'loading.ts',
+      'error.tsx',
+      'error.jsx',
+      'error.js',
+      'error.ts',
+      'global-error.tsx',
+      'global-error.jsx',
+      'global-error.js',
+      'global-error.ts',
+      'not-found.tsx',
+      'not-found.jsx',
+      'not-found.js',
+      'not-found.ts',
+      'default.tsx',
+      'default.jsx',
+      'default.js',
+      'default.ts',
+      'route.ts',
+      'route.js',
+      'middleware.ts',
+      'middleware.js',
+      '_app.tsx',
+      '_app.jsx',
+      '_app.js',
+      '_document.tsx',
+      '_document.jsx',
+      '_document.js',
+      '_error.tsx',
+      '_error.jsx',
+      '_error.js',
+      '404.tsx',
+      '404.jsx',
+      '404.js',
+      '500.tsx',
+      '500.jsx',
+      '500.js',
+    ],
+  },
+  // 2. Storybook Stories
+  {
+    techKey: 'storybook',
+    fileSuffixes: ['.stories.tsx', '.stories.ts', '.stories.jsx', '.stories.js', '.stories.mdx'],
+  },
+  // 3. Angular Components, Services, Modules, Pipes & Directives
+  {
+    techKey: 'angular',
+    requiredDeps: ['@angular/core', '@angular/common', '@angular/cli'],
+    fileSuffixes: [
+      '.component.ts',
+      '.component.html',
+      '.component.css',
+      '.component.scss',
+      '.component.spec.ts',
+      '.service.ts',
+      '.service.spec.ts',
+      '.module.ts',
+      '.directive.ts',
+      '.pipe.ts',
+      '.guard.ts',
+    ],
+    fileNames: ['angular.json'],
+  },
+  // 4. NestJS Controllers, Services, Modules, Guards & Interceptors
+  {
+    techKey: 'nestjs',
+    requiredDeps: ['@nestjs/core', '@nestjs/common'],
+    fileSuffixes: [
+      '.controller.ts',
+      '.controller.js',
+      '.service.ts',
+      '.service.js',
+      '.module.ts',
+      '.module.js',
+      '.guard.ts',
+      '.interceptor.ts',
+      '.filter.ts',
+      '.pipe.ts',
+      '.gateway.ts',
+      '.middleware.ts',
+    ],
+    fileNames: ['nest-cli.json'],
+  },
+  // 5. tRPC Routers & Config
+  {
+    techKey: 'trpc',
+    requiredDeps: ['@trpc/server', '@trpc/client', '@trpc/react-query'],
+    fileSuffixes: ['.router.ts', '.router.js'],
+    fileNames: ['trpc.ts', 'trpc.config.ts'],
+  },
+  // 6. GraphQL Resolvers & Schemas
+  {
+    techKey: 'graphql',
+    fileSuffixes: ['.graphql', '.gql', '.resolver.ts', '.resolver.js', '.schema.graphql', '.schema.gql'],
+    fileNames: ['codegen.yml', 'codegen.yaml', 'codegen.ts'],
+  },
+  // 7. Testing Frameworks (Playwright, Cypress, Vitest, Jest)
+  {
+    techKey: 'playwright',
+    requiredDeps: ['@playwright/test', 'playwright'],
+    fileSuffixes: ['.e2e.ts', '.e2e.tsx', '.e2e.js', '.e2e-spec.ts'],
+    fileNames: ['playwright.config.ts', 'playwright.config.js'],
+  },
+  {
+    techKey: 'cypress',
+    requiredDeps: ['cypress'],
+    fileSuffixes: ['.cy.ts', '.cy.js', '.cy.jsx', '.cy.tsx'],
+    fileNames: ['cypress.config.ts', 'cypress.config.js'],
+  },
+  {
+    techKey: 'vitest',
+    requiredDeps: ['vitest'],
+    fileSuffixes: ['.test.ts', '.test.tsx', '.test.js', '.test.jsx', '.spec.ts', '.spec.tsx', '.spec.js', '.spec.jsx'],
+    fileNames: ['vitest.config.ts', 'vitest.config.js', 'vitest.config.mjs'],
+  },
+  {
+    techKey: 'jest',
+    requiredDeps: ['jest', 'ts-jest', '@types/jest'],
+    exclusiveDeps: ['vitest'],
+    fileSuffixes: ['.test.ts', '.test.tsx', '.test.js', '.test.jsx', '.spec.ts', '.spec.tsx', '.spec.js', '.spec.jsx'],
+    fileNames: ['jest.config.js', 'jest.config.ts', 'jest.config.mjs', 'jest.setup.ts', 'jest.setup.js'],
+  },
+  // 8. State Management & Schemas (Redux, Pinia, Zod)
+  {
+    techKey: 'redux',
+    requiredDeps: ['@reduxjs/toolkit', 'redux', 'react-redux'],
+    fileSuffixes: ['.slice.ts', '.slice.js', '.actions.ts', '.reducer.ts'],
+  },
+  {
+    techKey: 'pinia',
+    requiredDeps: ['pinia'],
+    fileSuffixes: ['.store.ts', '.store.js'],
+  },
+  {
+    techKey: 'zod',
+    requiredDeps: ['zod'],
+    fileSuffixes: ['.schema.ts', '.schema.js', '.zod.ts'],
+  },
+  // 9. SvelteKit Route Conventions
+  {
+    techKey: 'svelte',
+    requiredDeps: ['@sveltejs/kit', 'svelte'],
+    fileNames: [
+      '+page.svelte',
+      '+page.ts',
+      '+page.server.ts',
+      '+layout.svelte',
+      '+layout.ts',
+      '+layout.server.ts',
+      '+error.svelte',
+      '+server.ts',
+    ],
+  },
+  // 10. Nuxt Route & App Conventions
+  {
+    techKey: 'nuxt',
+    requiredDeps: ['nuxt', 'nuxt3', '@nuxt/kit'],
+    fileNames: ['app.vue', 'error.vue', 'nuxt.config.js', 'nuxt.config.ts'],
+  },
+  // 11. Astro Conventions
+  {
+    techKey: 'astro',
+    fileNames: ['astro.config.mjs', 'astro.config.ts', 'astro.config.js'],
+  },
+  // 12. Mobile & Desktop (Expo, Tauri, Electron)
+  {
+    techKey: 'expo',
+    requiredDeps: ['expo', 'react-native'],
+    fileSuffixes: ['.native.tsx', '.native.ts', '.ios.tsx', '.android.tsx'],
+    fileNames: ['app.json', 'app.config.js', 'app.config.ts'],
+  },
+  {
+    techKey: 'tauri',
+    requiredDeps: ['@tauri-apps/api', '@tauri-apps/cli'],
+    fileNames: ['tauri.conf.json', 'tauri.config.json'],
+  },
+  {
+    techKey: 'electron',
+    requiredDeps: ['electron'],
+    fileNames: ['electron-builder.json', 'electron-builder.yml'],
+  },
+  // 13. Drizzle & Prisma ORMs
+  {
+    techKey: 'drizzle',
+    requiredDeps: ['drizzle-orm', 'drizzle-kit'],
+    fileNames: ['drizzle.config.ts', 'drizzle.config.js'],
+    fileSuffixes: ['.drizzle.ts'],
+  },
+  {
+    techKey: 'prisma',
+    requiredDeps: ['prisma', '@prisma/client'],
+    fileNames: ['schema.prisma', 'seed.ts', 'prisma.ts'],
+  },
+];
 
 /**
  * Match a technology for a filename (config file, source file, etc.).
  * Takes project dependencies into account to accurately identify Next.js route conventions,
- * React hooks, and React/Vue components in .tsx/.jsx files.
+ * Angular components/services, NestJS controllers/services, React hooks, and React/Vue/Solid components in .tsx/.jsx files.
  */
 export function findTechForFile(filename: string, context?: FileTechContext): TechDefinition | undefined {
   const clean = filename.startsWith('.') ? filename.slice(1) : filename;
@@ -1444,16 +1657,25 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
 
   const parts = lower.split('.');
   const ext = parts.length > 1 ? (parts.pop() ?? '') : '';
-  const baseName = parts.join('.');
   const baseNameClean = (filename.startsWith('.') ? filename.slice(1) : filename).replace(/\.[^/.]+$/, '');
 
-  // 2. Next.js special route & state convention files (requires Next.js as project dependency)
-  if (
-    hasProjectDep(context, 'next') &&
-    NEXTJS_SPECIAL_FILES.has(baseName.toLowerCase()) &&
-    ['js', 'jsx', 'ts', 'tsx', 'mjs'].includes(ext)
-  ) {
-    return TECH_CATALOG['next'];
+  // 2. Evaluate declarative technology detection rules (Angular, NestJS, Storybook, Redux, Vitest, Jest, etc.)
+  for (let i = 0; i < TECH_DETECTION_RULES.length; i++) {
+    const rule = TECH_DETECTION_RULES[i]!;
+    if (rule.requiredDeps && !hasAnyProjectDep(context, rule.requiredDeps)) continue;
+    if (rule.exclusiveDeps && hasAnyProjectDep(context, rule.exclusiveDeps)) continue;
+
+    if (rule.fileNames && rule.fileNames.includes(lowerClean)) {
+      return TECH_CATALOG[rule.techKey];
+    }
+
+    if (rule.fileSuffixes) {
+      for (let s = 0; s < rule.fileSuffixes.length; s++) {
+        if (lowerClean.endsWith(rule.fileSuffixes[s]!)) {
+          return TECH_CATALOG[rule.techKey];
+        }
+      }
+    }
   }
 
   // 3. React Hooks: use[A-Z]... (requires React or Next.js dependency)
@@ -1477,7 +1699,17 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
     return TECH_CATALOG['vue'];
   }
 
-  // 5. React Components: PascalCase .tsx or any .jsx (requires React or Next.js dependency)
+  // 5. SolidJS TSX / JSX components (requires Solid dependency and no React dependency)
+  if (
+    (ext === 'tsx' || ext === 'jsx') &&
+    hasProjectDep(context, 'solid-js') &&
+    !hasProjectDep(context, 'react') &&
+    !hasProjectDep(context, 'next')
+  ) {
+    return TECH_CATALOG['solid'];
+  }
+
+  // 6. React Components: PascalCase .tsx or any .jsx (requires React or Next.js dependency)
   const isPascalCase = /^[A-Z][a-zA-Z0-9]*$/.test(baseNameClean);
   const isComponentPath = context?.filePath ? context.filePath.includes('/components/') : false;
   if (
@@ -1487,20 +1719,21 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
     return TECH_CATALOG['react'];
   }
 
-  // 6. Specific technology keyword matching in filename tokens (e.g. 'three.js', 'tailwind.css', 'docker-compose.yml')
+  // 7. Specific technology keyword matching in filename tokens (e.g. 'three.js', 'tailwind.css', 'docker-compose.yml')
   const tokens = lowerClean.split(/[-_.]/);
-  for (const token of tokens) {
+  for (let t = 0; t < tokens.length; t++) {
+    const token = tokens[t];
     if (token && TECH_CATALOG[token] && !GENERIC_EXTENSIONS.has(token)) {
       return TECH_CATALOG[token];
     }
   }
 
-  // 7. Compound and specific extensions (e.g. '.d.ts')
+  // 8. Compound and specific extensions (e.g. '.d.ts')
   if (lower.endsWith('.d.ts')) {
     return TECH_CATALOG['typescript'];
   }
 
-  // 8. Extension matching (e.g. '.jsx' -> react, '.tsx' -> tsx, '.ts' -> typescript, '.js' -> javascript, '.png' -> image)
+  // 9. Extension matching (e.g. '.jsx' -> react, '.tsx' -> tsx, '.ts' -> typescript, '.js' -> javascript, '.png' -> image)
   if (ext && EXTENSION_MAP.has(ext)) {
     return EXTENSION_MAP.get(ext);
   }

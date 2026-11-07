@@ -150,6 +150,68 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('App.vue', vueContext)?.key).toBe('vue');
     });
 
+    it('detects Angular components, services, and modules when Angular is a dependency', () => {
+      const angularContext = { dependencies: new Set(['@angular/core', '@angular/common']) };
+      expect(findTechForFile('hero.component.ts', angularContext)?.key).toBe('angular');
+      expect(findTechForFile('hero.component.html', angularContext)?.key).toBe('angular');
+      expect(findTechForFile('auth.service.ts', angularContext)?.key).toBe('angular');
+      expect(findTechForFile('app.module.ts', angularContext)?.key).toBe('angular');
+      expect(findTechForFile('auth.guard.ts', angularContext)?.key).toBe('angular');
+
+      const nonAngularContext = { dependencies: new Set(['express']) };
+      expect(findTechForFile('hero.component.ts', nonAngularContext)?.key).toBe('typescript');
+    });
+
+    it('detects NestJS controllers, services, modules and guards when NestJS is a dependency', () => {
+      const nestContext = { dependencies: new Set(['@nestjs/core', '@nestjs/common']) };
+      expect(findTechForFile('users.controller.ts', nestContext)?.key).toBe('nestjs');
+      expect(findTechForFile('users.service.ts', nestContext)?.key).toBe('nestjs');
+      expect(findTechForFile('users.module.ts', nestContext)?.key).toBe('nestjs');
+      expect(findTechForFile('jwt-auth.guard.ts', nestContext)?.key).toBe('nestjs');
+
+      const nonNestContext = { dependencies: new Set(['express']) };
+      expect(findTechForFile('users.controller.ts', nonNestContext)?.key).toBe('typescript');
+    });
+
+    it('detects Storybook stories, tRPC routers, and GraphQL resolvers', () => {
+      expect(findTechForFile('Button.stories.tsx')?.key).toBe('storybook');
+      expect(findTechForFile('user.resolver.ts')?.key).toBe('graphql');
+      expect(findTechForFile('appRouter.router.ts', { dependencies: new Set(['@trpc/server']) })?.key).toBe('trpc');
+    });
+
+    it('detects Vitest vs Jest test files based on project dependencies', () => {
+      const vitestContext = { dependencies: new Set(['vitest']) };
+      expect(findTechForFile('math.test.ts', vitestContext)?.key).toBe('vitest');
+      expect(findTechForFile('math.spec.ts', vitestContext)?.key).toBe('vitest');
+
+      const jestContext = { dependencies: new Set(['jest']) };
+      expect(findTechForFile('math.test.ts', jestContext)?.key).toBe('jest');
+      expect(findTechForFile('math.spec.ts', jestContext)?.key).toBe('jest');
+    });
+
+    it('detects Playwright and Cypress test files based on project dependencies', () => {
+      const playwrightContext = { dependencies: new Set(['@playwright/test']) };
+      expect(findTechForFile('login.e2e.ts', playwrightContext)?.key).toBe('playwright');
+
+      const cypressContext = { dependencies: new Set(['cypress']) };
+      expect(findTechForFile('login.cy.ts', cypressContext)?.key).toBe('cypress');
+    });
+
+    it('detects Redux slices, Pinia stores, and Zod schemas', () => {
+      expect(findTechForFile('auth.slice.ts', { dependencies: new Set(['@reduxjs/toolkit']) })?.key).toBe('redux');
+      expect(findTechForFile('cart.store.ts', { dependencies: new Set(['pinia']) })?.key).toBe('pinia');
+      expect(findTechForFile('user.schema.ts', { dependencies: new Set(['zod']) })?.key).toBe('zod');
+    });
+
+    it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
+      const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
+      expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
+      expect(findTechForFile('+layout.ts', svelteContext)?.key).toBe('svelte');
+
+      const nuxtContext = { dependencies: new Set(['nuxt']) };
+      expect(findTechForFile('app.vue', nuxtContext)?.key).toBe('nuxt');
+    });
+
     it('returns undefined for generic unmatched files', () => {
       expect(findTechForFile('random-notes.xyz')).toBeUndefined();
     });
