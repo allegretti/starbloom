@@ -16,4 +16,6 @@ export interface TechConfig {
   command?: string;
   /** Resolved target node IDs imported by this file (e.g. ['src/lib/gitDiff.ts', 'react']) */
   imports?: string[];
+  /** File or aggregate folder size in bytes (used for proportional node sizing) */
+  size?: number;
 }

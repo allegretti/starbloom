@@ -23,6 +23,7 @@ import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } fro
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
+import { calculateSizeBounds, calculateNodeScale } from '@/lib/nodeSize';
 import { UserParticles, AuthorInfo, TargetAction } from './UserParticles';
 import type {
   DiffIsolateDetail,
@@ -548,6 +549,8 @@ export default function Tree({
     return resolveHarmonicColors(rawLayoutData, links);
   }, [rawLayoutData, links, settings.harmonicPalette]);
 
+  const sizeBounds = useMemo(() => calculateSizeBounds(effectiveLayoutData), [effectiveLayoutData]);
+
   const [isDiffIsolated, setIsDiffIsolated] = useState(false);
   const [diffLayer, setDiffLayer] = useState<DiffLayer>('all');
   const isDiffIsolatedRef = useRef(isDiffIsolated);
@@ -878,9 +881,20 @@ export default function Tree({
 
   const nodeScales = useMemo(() => {
     const map = new Map<string, number>();
-    for (const [id, config] of Object.entries(rawLayoutData)) map.set(id, config.scale ?? 1);
+    for (const [id, config] of Object.entries(effectiveLayoutData)) {
+      map.set(
+        id,
+        calculateNodeScale(
+          config,
+          sizeBounds,
+          settings.minNodeScale ?? 0.7,
+          settings.maxNodeScale ?? 2.2,
+          settings.proportionalSizing ?? true,
+        ),
+      );
+    }
     return map;
-  }, [rawLayoutData]);
+  }, [effectiveLayoutData, sizeBounds, settings.minNodeScale, settings.maxNodeScale, settings.proportionalSizing]);
 
   // Direct neighbors (parent and children) for 3D spotlight highlighting
   const selectedNeighborIds = useMemo(() => {
@@ -1629,6 +1643,7 @@ export default function Tree({
         const isModified = modifiedSet.has(node.id);
         const isExiting = exitingSet.has(node.id) || collapsingSet.has(node.id);
         const isSprouting = sproutedIdsRef.current.has(node.id);
+        const nodeScale = nodeScales.get(node.id) ?? 1;
 
         return (
           <PhysicsNode
@@ -1641,7 +1656,7 @@ export default function Tree({
             <NodeAtom
               kind={config.kind}
               label={config.label}
-              scale={config.scale ?? 1}
+              scale={nodeScale}
               onClickHandler={(event) => handleAtomClick(node.id, event)}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}

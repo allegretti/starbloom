@@ -537,6 +537,9 @@ export default function SettingsPage() {
       t('settings.cinematicFlight'),
       t('settings.iconStyle'),
       t('settings.iconScale'),
+      t('settings.proportionalSizing'),
+      t('settings.minNodeScale'),
+      t('settings.maxNodeScale'),
       t('settings.hqMaterials'),
       t('settings.rotateOrbitals'),
       t('settings.iconInheritance'),
@@ -1093,6 +1096,9 @@ export default function SettingsPage() {
             {showSection('atoms', [
               t('settings.iconStyle'),
               t('settings.iconScale'),
+              t('settings.proportionalSizing'),
+              t('settings.minNodeScale'),
+              t('settings.maxNodeScale'),
               t('settings.hqMaterials'),
               t('settings.rotateOrbitals'),
               t('settings.iconInheritance'),
@@ -1176,6 +1182,81 @@ export default function SettingsPage() {
                       value={settings.iconScale}
                       ariaLabel={t('settings.aria.iconScale')}
                       onChange={(val) => updateSetting('iconScale', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.proportionalSizing'),
+                  t('settings.proportionalSizingDesc'),
+                  'size',
+                  'weight',
+                  'proportional',
+                ) && (
+                  <SettingRow
+                    label={t('settings.proportionalSizing')}
+                    description={t('settings.proportionalSizingDesc')}
+                    isModified={isSettingModified(settings, 'proportionalSizing')}
+                    onReset={() => resetSingle('proportionalSizing')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.proportionalSizing}
+                        ariaLabel={t('settings.aria.proportionalSizing')}
+                        onChange={(checked) => updateSetting('proportionalSizing', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(t('settings.minNodeScale'), t('settings.minNodeScaleDesc'), 'min', 'scale', 'size') && (
+                  <SettingRow
+                    label={t('settings.minNodeScale')}
+                    description={t('settings.minNodeScaleDesc')}
+                    indented
+                    disabled={!settings.proportionalSizing}
+                    disabledHint={<span>{t('settings.proportionalDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'minNodeScale')}
+                    onReset={() => resetSingle('minNodeScale')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.3}
+                      max={1.2}
+                      step={0.05}
+                      unit='x'
+                      defaultValue={DEFAULT_SETTINGS.minNodeScale}
+                      minLabel='0.3x'
+                      maxLabel='1.2x'
+                      value={settings.minNodeScale}
+                      ariaLabel={t('settings.aria.minNodeScale')}
+                      disabled={!settings.proportionalSizing}
+                      onChange={(val) => updateSetting('minNodeScale', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.maxNodeScale'), t('settings.maxNodeScaleDesc'), 'max', 'scale', 'size') && (
+                  <SettingRow
+                    label={t('settings.maxNodeScale')}
+                    description={t('settings.maxNodeScaleDesc')}
+                    indented
+                    disabled={!settings.proportionalSizing}
+                    disabledHint={<span>{t('settings.proportionalDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'maxNodeScale')}
+                    onReset={() => resetSingle('maxNodeScale')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={1.2}
+                      max={4.0}
+                      step={0.1}
+                      unit='x'
+                      defaultValue={DEFAULT_SETTINGS.maxNodeScale}
+                      minLabel='1.2x'
+                      maxLabel='4.0x'
+                      value={settings.maxNodeScale}
+                      ariaLabel={t('settings.aria.maxNodeScale')}
+                      disabled={!settings.proportionalSizing}
+                      onChange={(val) => updateSetting('maxNodeScale', val)}
                     />
                   </SettingRow>
                 )}

@@ -213,9 +213,24 @@ export async function scanProject(rootDir, ref) {
     pkg = JSON.parse(pkgContent);
 
     // Get all tracked files at this ref (respects .gitignore natively)
-    // Using git ls-tree -r --name-only which lists all tracked files
-    const trackedFilesResult = await git.raw(['ls-tree', '-r', '--name-only', ref]);
-    const trackedFiles = trackedFilesResult.split('\n').filter((f) => f.trim());
+    // Using git ls-tree -r -l which lists all tracked files and their byte sizes
+    const trackedFilesResult = await git.raw(['ls-tree', '-r', '-l', ref]);
+    const trackedFiles = [];
+    const fileSizes = new Map();
+    for (const line of trackedFilesResult.split('\n')) {
+      if (!line.trim()) continue;
+      const parts = line.split('\t');
+      if (parts.length === 2 && parts[0] && parts[1]) {
+        const meta = parts[0].trim().split(/\s+/);
+        const sizeStr = meta[3];
+        const filePath = parts[1];
+        trackedFiles.push(filePath);
+        if (sizeStr && sizeStr !== '-') {
+          const bytes = parseInt(sizeStr, 10);
+          if (Number.isFinite(bytes) && bytes > 0) fileSizes.set(filePath, bytes);
+        }
+      }
+    }
 
     // Build data map from git results
     const data = {
@@ -250,7 +265,7 @@ export async function scanProject(rootDir, ref) {
     }
 
     // Build root tree data from git-tracked files
-    const rootData = buildRootTreeFromGitFiles(trackedFiles);
+    const rootData = buildRootTreeFromGitFiles(trackedFiles, fileSizes);
     Object.assign(data, rootData);
 
     // Add config nodes as individual entries in data (for Tree compatibility)
@@ -266,6 +281,7 @@ export async function scanProject(rootDir, ref) {
           scale: 0.45,
           color,
           textBgColor,
+          size: fileSizes.get(file) ?? 1024,
         };
         if (techIcon) {
           data[file].badge = 'configs';
@@ -279,6 +295,7 @@ export async function scanProject(rootDir, ref) {
           scale: 0.6,
           color,
           textBgColor,
+          size: fileSizes.get(file) ?? 1024,
         };
       }
     }
@@ -350,7 +367,7 @@ if (isMainModule) {
  * Takes the flat list of file paths from git ls-tree and builds a hierarchical
  * structure matching what scanRootTree produces (folders with children + loose files).
  */
-export function buildRootTreeFromGitFiles(trackedFiles) {
+export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map()) {
   const FILE = {
     icon: null,
     color: '#9AA7B8',
@@ -361,6 +378,7 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
   const nodes = new Map();
   const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
   const folderFilesMap = new Map(); // folderPath -> array of files under it
+  const folderSizesMap = new Map(); // folderPath -> total byte size
 
   // 1. Group files and collect folder paths
   for (const relPath of trackedFiles) {
@@ -369,6 +387,8 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
     if (segments.some((s) => s.startsWith('.'))) continue;
     const fileName = segments[segments.length - 1];
     if (EXCLUDED_FILES.has(fileName)) continue;
+
+    const fileSize = fileSizes.get(relPath) ?? fileSizes.get(fileName) ?? 1024;
 
     if (segments.length === 1) {
       // Root-level loose file
@@ -383,6 +403,7 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
           label: fileName,
           kind: 'file',
           scale: 0.5,
+          size: fileSize,
         });
       }
     } else {
@@ -393,6 +414,7 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
           folderFilesMap.set(folderPath, []);
         }
         folderFilesMap.get(folderPath).push(fileName);
+        folderSizesMap.set(folderPath, (folderSizesMap.get(folderPath) ?? 0) + fileSize);
       }
 
       // Add the file leaf node
@@ -406,6 +428,7 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
           label: fileName,
           kind: 'file',
           scale: 0.45,
+          size: fileSize,
         });
       }
     }
@@ -426,6 +449,7 @@ export function buildRootTreeFromGitFiles(trackedFiles) {
       kind: 'folder',
       scale,
       yTarget: 0,
+      size: folderSizesMap.get(folderPath) ?? 25000,
     });
   }
 

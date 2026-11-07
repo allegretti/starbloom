@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitOrNull, isSafeRef, runGit, readBlobsBatch, isGitRepo } from '../../../../server/git.mjs';
 import { parseGitignore, isIgnoredPath } from '../../../../scripts/gitignore.mjs';
@@ -450,6 +450,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     // Add root files, lockfiles, and config files
     try {
       const fileHashMap = new Map<string, string>();
+      const fileSizeMap = new Map<string, number>();
       let trackedFiles: string[] = [];
 
       if (effectiveRef === 'WORKTREE') {
@@ -497,23 +498,38 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         } else {
           trackedFiles = collectLocalFiles(projectPath);
         }
+
+        for (const file of trackedFiles) {
+          try {
+            const st = statSync(join(projectPath, file));
+            fileSizeMap.set(file, st.size);
+          } catch {
+            // Ignore inaccessible or deleted file
+          }
+        }
       } else {
-        // Git commit ref: read files and blob hashes from git ls-tree
-        const lsTreeResult = await runGit(projectPath, ['ls-tree', '-r', effectiveRef, '--']).catch(() => '');
+        // Git commit ref: read files, blob hashes, and byte sizes from git ls-tree -l
+        const lsTreeResult = await runGit(projectPath, ['ls-tree', '-r', '-l', effectiveRef, '--']).catch(() => '');
         for (const line of lsTreeResult.split('\n')) {
           if (!line.trim()) continue;
           const parts = line.split('\t');
           if (parts.length === 2 && parts[0] && parts[1]) {
-            const meta = parts[0].split(' ');
+            const meta = parts[0].trim().split(/\s+/);
             const sha = meta[2];
+            const sizeStr = meta[3];
             const filePath = parts[1];
             trackedFiles.push(filePath);
             if (sha) fileHashMap.set(filePath, sha);
+            if (sizeStr && sizeStr !== '-') {
+              const bytes = parseInt(sizeStr, 10);
+              if (Number.isFinite(bytes) && bytes > 0) fileSizeMap.set(filePath, bytes);
+            }
           }
         }
       }
 
       const folderFilesMap = new Map<string, string[]>();
+      const folderSizeMap = new Map<string, number>();
 
       for (const file of trackedFiles) {
         const segments = file.split('/');
@@ -523,6 +539,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (EXCLUDED_FILES.has(fileName)) continue;
 
         const fileHash = fileHashMap.get(file);
+        const fileSize = fileSizeMap.get(file) ?? 1024;
 
         if (segments.length === 1) {
           // Feature 2.1: Process root-level files
@@ -536,6 +553,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               kind: 'file',
               scale: 0.6,
               hash: fileHash,
+              size: fileSize,
             };
           } else if (CONFIG_FILE_PATTERNS.has(file) || matchKnownTech(file) || findTechForFile(file)) {
             const catalogTech = findTechForFile(file);
@@ -557,6 +575,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               kind: 'config',
               scale: 0.45,
               hash: fileHash,
+              size: fileSize,
             };
             if (techIcon) {
               scan[file].badge = 'configs';
@@ -572,6 +591,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
               kind: 'file',
               scale: 0.5,
               hash: fileHash,
+              size: fileSize,
             };
           }
         } else {
@@ -584,6 +604,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             } else {
               folderFilesMap.set(folderPath, [fileName]);
             }
+            folderSizeMap.set(folderPath, (folderSizeMap.get(folderPath) ?? 0) + fileSize);
           }
 
           const fileTech = findTechForFile(fileName);
@@ -595,6 +616,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             kind: 'file',
             scale: 0.45,
             hash: fileHash,
+            size: fileSize,
           };
         }
       }
@@ -616,6 +638,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           label: folderName,
           kind: 'folder',
           scale,
+          size: folderSizeMap.get(folderPath) ?? 25000,
         };
       });
 

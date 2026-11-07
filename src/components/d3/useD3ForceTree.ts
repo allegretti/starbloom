@@ -13,6 +13,7 @@ import type { TechConfig } from '@/config/techIcons';
 import type { TreeDiff } from '@/components/canvas/Tree';
 import { buildLinks, buildParentMap, resolveEffectiveIcons } from '@/lib/treeGraph';
 import { diffScans } from '@/lib/gitDiff';
+import { calculateSizeBounds, calculateNodeScale } from '@/lib/nodeSize';
 
 export interface D3NodeDatum extends SimulationNodeDatum {
   id: string;
@@ -43,6 +44,9 @@ export interface UseD3ForceTreeOptions {
   width?: number;
   height?: number;
   autoFreeze?: boolean;
+  proportionalSizing?: boolean;
+  minNodeScale?: number;
+  maxNodeScale?: number;
 }
 
 export interface UseD3ForceTreeResult {
@@ -63,23 +67,31 @@ export function computeNodeRadius(
   kind: TechConfig['kind'],
   childrenCount: number,
   style: D3NodeStyle,
+  scaleMultiplier = 1.0,
+  proportionalSizing = true,
 ): number {
+  if (!proportionalSizing) {
+    return style === 'classic' ? 7 : 16;
+  }
+
   if (style === 'classic') {
-    if (nodeId === 'root') return 16;
+    if (nodeId === 'root') return Math.max(12, Math.min(32, Math.round(16 * scaleMultiplier)));
     if (kind === 'folder' || kind === 'group') {
-      return Math.min(24, Math.max(10, 8 + Math.sqrt(childrenCount) * 2.2));
+      const base = Math.min(24, Math.max(10, 8 + Math.sqrt(childrenCount) * 2.2));
+      return Math.max(6, Math.min(36, Math.round(base * scaleMultiplier)));
     }
-    if (kind === 'dep' || kind === 'devDep') return 8;
-    return 5;
+    const base = kind === 'dep' || kind === 'devDep' ? 8 : 5;
+    return Math.max(4, Math.min(28, Math.round(base * scaleMultiplier)));
   }
 
   // Deluxe style (with plates and SVG tech icons)
-  if (nodeId === 'root') return 32;
+  if (nodeId === 'root') return Math.max(22, Math.min(48, Math.round(32 * scaleMultiplier)));
   if (kind === 'folder' || kind === 'group') {
-    return Math.min(38, Math.max(24, 20 + Math.sqrt(childrenCount) * 3.5));
+    const base = Math.min(38, Math.max(24, 20 + Math.sqrt(childrenCount) * 3.5));
+    return Math.max(14, Math.min(52, Math.round(base * scaleMultiplier)));
   }
-  if (kind === 'dep' || kind === 'devDep') return 20;
-  return 14;
+  const base = kind === 'dep' || kind === 'devDep' ? 20 : 14;
+  return Math.max(10, Math.min(40, Math.round(base * scaleMultiplier)));
 }
 
 /**
@@ -141,6 +153,9 @@ export function useD3ForceTree({
   width = 1000,
   height = 800,
   autoFreeze = true,
+  proportionalSizing = true,
+  minNodeScale = 0.7,
+  maxNodeScale = 2.2,
 }: UseD3ForceTreeOptions): UseD3ForceTreeResult {
   const simulationRef = useRef<Simulation<D3NodeDatum, D3LinkDatum> | null>(null);
   const [nodes, setNodes] = useState<D3NodeDatum[]>([]);
@@ -213,12 +228,15 @@ export function useD3ForceTree({
       return d;
     };
 
+    const sizeBounds = calculateSizeBounds(mergedMap);
+
     // Prepare node objects
     const newNodes: D3NodeDatum[] = Object.entries(mergedMap).map(([id, config]) => {
       const parentId = parentMap.get(id);
       const childrenCount = childCounts.get(id) ?? 0;
       const depth = getDepth(id);
-      const radius = computeNodeRadius(id, config.kind, childrenCount, nodeStyle);
+      const scaleMultiplier = calculateNodeScale(config, sizeBounds, minNodeScale, maxNodeScale, proportionalSizing);
+      const radius = computeNodeRadius(id, config.kind, childrenCount, nodeStyle, scaleMultiplier, proportionalSizing);
       const diffState = diffStateMap.get(id) ?? 'normal';
       const effectiveIcon = effectiveIcons.get(id) ?? config.icon;
 
@@ -346,7 +364,18 @@ export function useD3ForceTree({
     return () => {
       simulationRef.current?.stop();
     };
-  }, [data, mergedMap, diffStateMap, nodeStyle, width, height, autoFreeze]);
+  }, [
+    data,
+    mergedMap,
+    diffStateMap,
+    nodeStyle,
+    width,
+    height,
+    autoFreeze,
+    proportionalSizing,
+    minNodeScale,
+    maxNodeScale,
+  ]);
 
   const reheat = () => {
     if (simulationRef.current) {

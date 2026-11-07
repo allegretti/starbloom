@@ -349,4 +349,35 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.change(intensitySlider, { target: { value: '0.65' } });
     expect(Number(intensitySlider.value)).toBe(0.65);
   });
+
+  it('renders proportional node sizing toggle and min/max scale sliders in atoms section', () => {
+    renderWithProvider();
+
+    // Navigate to Atoms tab
+    const atomsTab = screen.getByRole('tab', { name: /atoms/i });
+    fireEvent.click(atomsTab);
+
+    // Proportional sizing switch should be ON by default
+    const propSwitch = screen.getByRole('switch', { name: /proportional node sizing/i });
+    expect(propSwitch).toBeTruthy();
+    expect(propSwitch.getAttribute('aria-checked')).toBe('true');
+
+    // Min and max scale sliders should be enabled
+    const minScaleSlider = screen.getByRole('slider', { name: /minimum node scale/i }) as HTMLInputElement;
+    const maxScaleSlider = screen.getByRole('slider', { name: /maximum node scale/i }) as HTMLInputElement;
+    expect(minScaleSlider).toBeTruthy();
+    expect(maxScaleSlider).toBeTruthy();
+    expect(minScaleSlider.disabled).toBe(false);
+    expect(maxScaleSlider.disabled).toBe(false);
+    expect(Number(minScaleSlider.value)).toBe(0.7);
+    expect(Number(maxScaleSlider.value)).toBe(2.2);
+
+    // Toggle proportional sizing to OFF
+    fireEvent.click(propSwitch);
+    expect(propSwitch.getAttribute('aria-checked')).toBe('false');
+
+    // Min and max scale sliders should now be disabled
+    expect(minScaleSlider.disabled).toBe(true);
+    expect(maxScaleSlider.disabled).toBe(true);
+  });
 });

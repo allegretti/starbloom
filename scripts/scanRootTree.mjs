@@ -4,7 +4,7 @@
 // Files that belong to package.json or the Configs group are excluded.
 // Imported as a library (returns data for runtime injection into the Tree component).
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CONFIG_FILE_PATTERNS,
@@ -82,14 +82,7 @@ export function scanRootTree(rootDir) {
     const scale = depth === 0 ? 0.8 : depth === 1 ? 0.6 : 0.5;
     const folderName = relDir.split('/').pop() ?? relDir;
 
-    nodes.set(relDir, {
-      icon: tech.icon,
-      color: tech.color,
-      textBgColor: tech.textBgColor,
-      label: folderName,
-      kind: 'folder',
-      scale,
-    });
+    let folderTotalBytes = 0;
 
     for (const entry of entries) {
       const relPath = `${relDir}/${entry.name}`;
@@ -100,14 +93,31 @@ export function scanRootTree(rootDir) {
         scanDirectory(relPath, depth + 1);
       } else {
         if (EXCLUDED_FILES.has(entry.name)) continue;
+        let fileSize = 1024;
+        try {
+          fileSize = statSync(join(rootDir, relPath)).size;
+        } catch {}
+        folderTotalBytes += fileSize;
+
         nodes.set(relPath, {
           ...FILE,
           label: entry.name,
           kind: 'file',
           scale: 0.45,
+          size: fileSize,
         });
       }
     }
+
+    nodes.set(relDir, {
+      icon: tech.icon,
+      color: tech.color,
+      textBgColor: tech.textBgColor,
+      label: folderName,
+      kind: 'folder',
+      scale,
+      size: folderTotalBytes > 0 ? folderTotalBytes : 25000,
+    });
   }
 
   for (const folder of folders) {
@@ -128,6 +138,11 @@ export function scanRootTree(rootDir) {
   const LOCKFILES = new Set(LOCKFILE_PATTERNS);
 
   for (const name of looseFiles) {
+    let fileSize = 1024;
+    try {
+      fileSize = statSync(join(rootDir, name)).size;
+    } catch {}
+
     if (LOCKFILES.has(name)) {
       const { color, textBgColor } = colorsFor(name);
       nodes.set(name, {
@@ -137,12 +152,13 @@ export function scanRootTree(rootDir) {
         label: name,
         kind: 'file',
         scale: 0.6,
+        size: fileSize,
       });
     } else if (name.startsWith('.')) {
       // Rule: Unrecognized dotfiles (.something) are hidden!
       continue;
     } else {
-      nodes.set(name, { ...FILE, label: name, kind: 'file', scale: 0.5 });
+      nodes.set(name, { ...FILE, label: name, kind: 'file', scale: 0.5, size: fileSize });
     }
   }
 

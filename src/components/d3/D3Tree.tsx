@@ -52,6 +52,9 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     nodeStyle,
     width: dimensions.width,
     height: dimensions.height,
+    proportionalSizing: settings.proportionalSizing ?? true,
+    minNodeScale: settings.minNodeScale ?? 0.7,
+    maxNodeScale: settings.maxNodeScale ?? 2.2,
   });
 
   // Hydration safety: ensure client-only SVG rendering

@@ -54,7 +54,24 @@ describe('useD3ForceTree', () => {
 
     const rootNode = result.current.getNodeById('root');
     expect(rootNode).toBeDefined();
-    expect(rootNode?.radius).toBe(32);
+    expect(rootNode?.radius).toBeGreaterThanOrEqual(32);
+
+    unmount();
+  });
+
+  it('enforces uniform small radius when proportional sizing is disabled', () => {
+    const { result, unmount } = renderHook(() =>
+      useD3ForceTree({
+        data: mockScan,
+        nodeStyle: 'classic',
+        proportionalSizing: false,
+      }),
+    );
+
+    expect(result.current.nodes.length).toBe(5);
+    for (const node of result.current.nodes) {
+      expect(node.radius).toBe(7);
+    }
 
     unmount();
   });

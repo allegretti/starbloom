@@ -315,16 +315,53 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
       <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
         {isProject && (
-          <ProjectTools
-            isPresentationActive={isPresentationActive}
-            isPhysicsFrozen={metrics.isPhysicsFrozen}
-            auditReport={auditReport}
-            isAuditing={isAuditing}
-            onOpenAudit={() => {
-              if (router) void router.push('/diagnostics');
-            }}
-            onTogglePhysics={unfreezePhysics}
-          />
+          <>
+            <ProjectTools
+              isPresentationActive={isPresentationActive}
+              isPhysicsFrozen={metrics.isPhysicsFrozen}
+              auditReport={auditReport}
+              isAuditing={isAuditing}
+              onOpenAudit={() => {
+                if (router) void router.push('/diagnostics');
+              }}
+              onTogglePhysics={unfreezePhysics}
+            />
+            <button
+              type='button'
+              onClick={() => updateSetting('proportionalSizing', !settings.proportionalSizing)}
+              title={
+                settings.proportionalSizing
+                  ? t('status.proportionalSizingDisable')
+                  : t('status.proportionalSizingEnable')
+              }
+              aria-label={
+                settings.proportionalSizing
+                  ? t('status.proportionalSizingDisable')
+                  : t('status.proportionalSizingEnable')
+              }
+              data-testid='proportional-sizing-button'
+              className={cn(
+                'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-1',
+                settings.proportionalSizing
+                  ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200 shadow-[0_0_10px_rgba(6,182,212,0.45)]'
+                  : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-cyan-400/40 hover:bg-cyan-500/15 hover:text-white',
+              )}>
+              <svg
+                width='13'
+                height='13'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                aria-hidden='true'>
+                <circle cx='7' cy='12' r='3' />
+                <circle cx='16' cy='12' r='5' />
+              </svg>
+              <span>{t('status.proportionalSizing')}</span>
+            </button>
+          </>
         )}
 
         {isTimeline && (
@@ -389,6 +426,42 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 <span>{t('status.authorAvatar')}</span>
               </button>
             </div>
+
+            <button
+              type='button'
+              onClick={() => updateSetting('proportionalSizing', !settings.proportionalSizing)}
+              title={
+                settings.proportionalSizing
+                  ? t('status.proportionalSizingDisable')
+                  : t('status.proportionalSizingEnable')
+              }
+              aria-label={
+                settings.proportionalSizing
+                  ? t('status.proportionalSizingDisable')
+                  : t('status.proportionalSizingEnable')
+              }
+              data-testid='proportional-sizing-button'
+              className={cn(
+                'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-1',
+                settings.proportionalSizing
+                  ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200 shadow-[0_0_10px_rgba(6,182,212,0.45)]'
+                  : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-cyan-400/40 hover:bg-cyan-500/15 hover:text-white',
+              )}>
+              <svg
+                width='13'
+                height='13'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                aria-hidden='true'>
+                <circle cx='7' cy='12' r='3' />
+                <circle cx='16' cy='12' r='5' />
+              </svg>
+              <span>{t('status.proportionalSizing')}</span>
+            </button>
 
             <CaptureControls
               isRecording={isRecording}

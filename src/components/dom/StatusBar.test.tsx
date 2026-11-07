@@ -557,6 +557,7 @@ describe('StatusBar', () => {
     const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
     expect(screen.getByTestId('architecture-mesh-button')).toBeDefined();
     expect(screen.getByTestId('radar-minimap-button')).toBeDefined();
+    expect(screen.getByTestId('proportional-sizing-button')).toBeDefined();
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
@@ -568,6 +569,7 @@ describe('StatusBar', () => {
     expect(screen.getByLabelText('Export 4K Screenshot')).toBeDefined();
     expect(screen.getByTestId('timeline-history-toggle')).toBeDefined();
     expect(screen.getByTestId('timeline-avatar-toggle')).toBeDefined();
+    expect(screen.getByTestId('proportional-sizing-button')).toBeDefined();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
     expect(screen.queryByTestId('radar-minimap-button')).toBeNull();
     unmountTimeline();
@@ -577,5 +579,33 @@ describe('StatusBar', () => {
     expect(screen.getByText(/Engine & Workspace Settings/i)).toBeDefined();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
+    expect(screen.queryByTestId('proportional-sizing-button')).toBeNull();
+  });
+
+  it('toggles proportional sizing when clicking the proportional-sizing-button', async () => {
+    render(
+      <SettingsProvider>
+        <StatusBar pathname='/' />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    const btn = screen.getByTestId('proportional-sizing-button');
+    expect(btn).toBeDefined();
+
+    // Initially active by default (cyan styling)
+    expect(btn.className).toContain('border-cyan-400/50');
+
+    // Click to toggle off
+    act(() => {
+      fireEvent.click(btn);
+    });
+    expect(btn.className).not.toContain('border-cyan-400/50');
+
+    // Click to toggle on
+    act(() => {
+      fireEvent.click(btn);
+    });
+    expect(btn.className).toContain('border-cyan-400/50');
   });
 });

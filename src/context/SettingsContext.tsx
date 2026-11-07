@@ -22,6 +22,11 @@ export interface GroveSettings {
   iconScale: number;
   iconInheritance: boolean;
 
+  // Proportional Node Sizing (File Weight)
+  proportionalSizing: boolean;
+  minNodeScale: number;
+  maxNodeScale: number;
+
   // 2D View & D3 Settings
   d3NodeStyle: D3NodeStyle;
 
@@ -76,6 +81,10 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   iconStyle: 'sandwich',
   iconScale: 1.0,
   iconInheritance: true,
+
+  proportionalSizing: true,
+  minNodeScale: 0.7,
+  maxNodeScale: 2.2,
 
   d3NodeStyle: 'deluxe',
 
