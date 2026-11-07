@@ -835,6 +835,50 @@ export const TECH_CATALOG = {
     packages: ['contentful', 'contentful-management'],
   },
 
+  // Search Engines & Vector Databases (Tier 10)
+  elasticsearch: {
+    key: 'elasticsearch',
+    label: 'Elasticsearch',
+    color: '#005571',
+    textBgColor: '#003444',
+    svgPath: '/logos/elasticsearch.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['@elastic/elasticsearch', '@opensearch-project/opensearch'],
+    fileNames: ['elasticsearch.yml', 'opensearch.yml'],
+  },
+  meilisearch: {
+    key: 'meilisearch',
+    label: 'Meilisearch',
+    color: '#FF499E',
+    textBgColor: '#D61F74',
+    svgPath: '/logos/meilisearch.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['meilisearch', '@meilisearch/instant-meilisearch'],
+    fileNames: ['meilisearch.toml'],
+  },
+  pinecone: {
+    key: 'pinecone',
+    label: 'Pinecone Vector DB',
+    color: '#1C1917',
+    textBgColor: '#000000',
+    svgPath: '/logos/pinecone.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@pinecone-database/pinecone'],
+  },
+  chroma: {
+    key: 'chroma',
+    label: 'ChromaDB & Vector Stores',
+    color: '#FF694B',
+    textBgColor: '#D84323',
+    svgPath: '/logos/chroma.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['chromadb', '@qdrant/js-client-rest', '@qdrant/client-js', 'weaviate-ts-client'],
+  },
+
   // State Management
   redux: {
     key: 'redux',
@@ -2300,6 +2344,15 @@ export const TECH_DETECTION_RULES = [
     techKey: 'strapi',
     requiredDeps: ['@strapi/strapi', '@strapi/core'],
     fileNames: ['server.js', 'server.ts', 'admin.js', 'admin.ts'],
+  },
+  // 34. Search Engines & Vector Stores (Tier 10)
+  {
+    techKey: 'elasticsearch',
+    fileNames: ['elasticsearch.yml', 'opensearch.yml'],
+  },
+  {
+    techKey: 'meilisearch',
+    fileNames: ['meilisearch.toml'],
   },
 ];
 

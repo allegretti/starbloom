@@ -178,6 +178,11 @@ export const CONFIG_FILE_PATTERNS = [
   'sanity.cli.js',
   'payload.config.ts',
   'payload.config.js',
+
+  // Search Engine & Vector Database configs
+  'elasticsearch.yml',
+  'opensearch.yml',
+  'meilisearch.toml',
 ];
 
 // Curated keywords for technologies that can appear in root config files.

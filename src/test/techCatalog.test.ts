@@ -400,6 +400,21 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('contentful')?.key).toBe('contentful');
     });
 
+    it('detects Search Engines & Vector Databases (Elasticsearch, Meilisearch, Pinecone, ChromaDB)', () => {
+      expect(findTechForPackage('@elastic/elasticsearch')?.key).toBe('elasticsearch');
+      expect(findTechForPackage('@opensearch-project/opensearch')?.key).toBe('elasticsearch');
+      expect(findTechForFile('elasticsearch.yml')?.key).toBe('elasticsearch');
+      expect(findTechForFile('opensearch.yml')?.key).toBe('elasticsearch');
+
+      expect(findTechForPackage('meilisearch')?.key).toBe('meilisearch');
+      expect(findTechForFile('meilisearch.toml')?.key).toBe('meilisearch');
+
+      expect(findTechForPackage('@pinecone-database/pinecone')?.key).toBe('pinecone');
+
+      expect(findTechForPackage('chromadb')?.key).toBe('chroma');
+      expect(findTechForPackage('@qdrant/js-client-rest')?.key).toBe('chroma');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
