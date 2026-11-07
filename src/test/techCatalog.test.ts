@@ -768,6 +768,32 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('Main.as')?.key).toBe('actionscript');
     });
 
+    it('detects Tier 24 Web3, Smart Contracts & Zero-Knowledge DSLs', () => {
+      // Vyper
+      expect(findTechForPackage('vyper')?.key).toBe('vyper');
+      expect(findTechForFile('vault.vy')?.key).toBe('vyper');
+      expect(findTechForFile('token.vpy')?.key).toBe('vyper');
+
+      // Cairo
+      expect(findTechForPackage('starknet')?.key).toBe('cairo');
+      expect(findTechForFile('account.cairo')?.key).toBe('cairo');
+
+      // Move
+      expect(findTechForFile('coin.move')?.key).toBe('move');
+      expect(findTechForFile('Move.toml')?.key).toBe('move');
+
+      // Circom
+      expect(findTechForPackage('snarkjs')?.key).toBe('circom');
+      expect(findTechForFile('multiplier2.circom')?.key).toBe('circom');
+
+      // Yul
+      expect(findTechForFile('assembly.yul')?.key).toBe('yul');
+
+      // Noir
+      expect(findTechForFile('main.nr')?.key).toBe('noir');
+      expect(findTechForFile('Nargo.toml')?.key).toBe('noir');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
