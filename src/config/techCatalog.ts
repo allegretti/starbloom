@@ -801,6 +801,57 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     packages: ['resend', '@react-email/components'],
   },
 
+  // Headless CMS & Content Platforms
+  sanity: {
+    key: 'sanity',
+    label: 'Sanity CMS',
+    color: '#F03E2F',
+    textBgColor: '#C92A2A',
+    svgPath: '/logos/sanity.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@sanity/client', 'sanity', '@sanity/image-url', 'next-sanity'],
+    fileNames: ['sanity.config.ts', 'sanity.config.js', 'sanity.cli.ts', 'sanity.cli.js'],
+  },
+  payload: {
+    key: 'payload',
+    label: 'Payload CMS',
+    color: '#171717',
+    textBgColor: '#000000',
+    svgPath: '/logos/payload.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: [
+      'payload',
+      '@payloadcms/next',
+      '@payloadcms/richtext-lexical',
+      '@payloadcms/db-postgres',
+      '@payloadcms/db-mongodb',
+    ],
+    fileNames: ['payload.config.ts', 'payload.config.js'],
+  },
+  strapi: {
+    key: 'strapi',
+    label: 'Strapi',
+    color: '#4945FF',
+    textBgColor: '#271FE0',
+    svgPath: '/logos/strapi.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@strapi/strapi', '@strapi/core', '@strapi/plugin-users-permissions'],
+    folderNames: ['strapi'],
+  },
+  contentful: {
+    key: 'contentful',
+    label: 'Contentful',
+    color: '#2478CC',
+    textBgColor: '#155390',
+    svgPath: '/logos/contentful.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['contentful', 'contentful-management'],
+  },
+
   // State Management
   redux: {
     key: 'redux',
@@ -2274,6 +2325,21 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   {
     techKey: 'snyk',
     fileNames: ['.snyk'],
+  },
+  // 33. Headless CMS & Content Platforms (Tier 9)
+  {
+    techKey: 'sanity',
+    fileNames: ['sanity.config.ts', 'sanity.config.js', 'sanity.cli.ts', 'sanity.cli.js'],
+    fileSuffixes: ['.sanity.ts', '.sanity.js'],
+  },
+  {
+    techKey: 'payload',
+    fileNames: ['payload.config.ts', 'payload.config.js'],
+  },
+  {
+    techKey: 'strapi',
+    requiredDeps: ['@strapi/strapi', '@strapi/core'],
+    fileNames: ['server.js', 'server.ts', 'admin.js', 'admin.ts'],
   },
 ];
 

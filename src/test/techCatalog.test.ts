@@ -383,6 +383,23 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('resend')?.key).toBe('resend');
     });
 
+    it('detects Headless CMS & Content Platforms (Sanity, Payload, Strapi, Contentful)', () => {
+      expect(findTechForPackage('@sanity/client')?.key).toBe('sanity');
+      expect(findTechForPackage('sanity')?.key).toBe('sanity');
+      expect(findTechForFile('sanity.config.ts')?.key).toBe('sanity');
+      expect(findTechForFile('author.sanity.ts')?.key).toBe('sanity');
+
+      expect(findTechForPackage('payload')?.key).toBe('payload');
+      expect(findTechForPackage('@payloadcms/next')?.key).toBe('payload');
+      expect(findTechForFile('payload.config.ts')?.key).toBe('payload');
+
+      expect(findTechForPackage('@strapi/strapi')?.key).toBe('strapi');
+      expect(findTechForFile('server.ts', { dependencies: new Set(['@strapi/strapi']) })?.key).toBe('strapi');
+      expect(findTechForFile('server.ts')?.key).toBe('typescript');
+
+      expect(findTechForPackage('contentful')?.key).toBe('contentful');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

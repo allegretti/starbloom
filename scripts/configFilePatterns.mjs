@@ -170,6 +170,14 @@ export const CONFIG_FILE_PATTERNS = [
   'foundry.toml',
   'truffle-config.js',
   '.snyk',
+
+  // Headless CMS & Content Platform configs
+  'sanity.config.ts',
+  'sanity.config.js',
+  'sanity.cli.ts',
+  'sanity.cli.js',
+  'payload.config.ts',
+  'payload.config.js',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
