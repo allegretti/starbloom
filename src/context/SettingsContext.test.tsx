@@ -24,6 +24,8 @@ describe('SettingsContext', () => {
     expect(result.current.settings.accentColor).toBe('#38bdf8');
     expect(result.current.settings.starCount).toBe(1000);
     expect(result.current.settings.repulsionStrength).toBe(40);
+    expect(result.current.settings.boxContained).toBe(false);
+    expect(result.current.settings.boxSize).toBe(150);
   });
 
   it('updates a single setting and dispatches event', () => {

@@ -1204,8 +1204,8 @@ export default function SettingsPage() {
                       value={settings.labelMode}
                       onChange={(val) => updateSetting('labelMode', val)}
                       options={[
+                        { label: t('settings.labelMode.proximity'), value: 'proximity' },
                         { label: t('settings.labelMode.always'), value: 'always' },
-                        { label: t('settings.labelMode.hover'), value: 'hover' },
                         { label: t('settings.labelMode.hidden'), value: 'hidden' },
                       ]}
                     />
@@ -1247,11 +1247,16 @@ export default function SettingsPage() {
               t('settings.damping'),
               t('settings.sprout'),
               t('settings.autoFreeze'),
+              t('settings.boxContained'),
+              t('settings.boxSize'),
               'physics',
               'spring',
               'mesh',
               'lines',
               'bloom',
+              'box',
+              'bounds',
+              'contain',
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
@@ -1500,6 +1505,56 @@ export default function SettingsPage() {
                       />
                     }
                   />
+                )}
+
+                <SubgroupHeader title={t('settings.studio.group.boundary')} />
+
+                {matchesSearch(
+                  t('settings.boxContained'),
+                  t('settings.boxContainedDesc'),
+                  'box',
+                  'bounds',
+                  'contain',
+                ) && (
+                  <SettingRow
+                    label={t('settings.boxContained')}
+                    description={t('settings.boxContainedDesc')}
+                    isModified={isSettingModified(settings, 'boxContained')}
+                    onReset={() => resetSingle('boxContained')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.boxContained}
+                        ariaLabel={t('settings.aria.boxContained')}
+                        onChange={(checked) => handlePhysicsChange('boxContained', checked, 0.35)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(t('settings.boxSize'), t('settings.boxSizeDesc'), 'box', 'size', 'bounds') && (
+                  <SettingRow
+                    label={t('settings.boxSize')}
+                    description={t('settings.boxSizeDesc')}
+                    indented
+                    disabled={!settings.boxContained}
+                    disabledHint={<span>{t('settings.studio.boxDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'boxSize')}
+                    onReset={() => resetSingle('boxSize', true)}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={60}
+                      max={500}
+                      step={10}
+                      disabled={!settings.boxContained}
+                      defaultValue={DEFAULT_SETTINGS.boxSize}
+                      minLabel={t('settings.studio.scale.compact')}
+                      maxLabel={t('settings.studio.scale.spacious')}
+                      value={settings.boxSize}
+                      ariaLabel={t('settings.aria.boxSize')}
+                      onChange={(val) => handlePhysicsChange('boxSize', val, 0.25)}
+                    />
+                  </SettingRow>
                 )}
               </section>
             )}

@@ -3,7 +3,7 @@ import { emit } from '@/lib/groveEvents';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
 export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe';
-export type LabelMode = 'always' | 'hover' | 'hidden';
+export type LabelMode = 'proximity' | 'always' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
 export type ViewMode = '3d' | '2d' | 'isometric';
 export type D3NodeStyle = 'deluxe' | 'classic';
@@ -33,6 +33,8 @@ export interface GroveSettings {
   centerForce: number;
   sproutStrength: number;
   autoFreeze: boolean;
+  boxContained: boolean;
+  boxSize: number;
 
   // Visual Animation & Timing
   cinematicFlightDuration: number;
@@ -82,6 +84,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   centerForce: 0.02,
   sproutStrength: 1.6,
   autoFreeze: true,
+  boxContained: false,
+  boxSize: 150,
 
   cinematicFlightDuration: 2.0,
   diffTransitionDuration: 0.45,
@@ -89,7 +93,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showSparkles: true,
   showDiffHalos: true,
 
-  labelMode: 'always',
+  labelMode: 'proximity',
   showLines: true,
   showArchitectureMesh: false,
   architectureMeshIntensity: 0.25,
@@ -257,6 +261,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
+        if (parsed.labelMode === 'hover') {
+          parsed.labelMode = 'proximity';
+        }
         setSettings((prev) => ({ ...prev, ...parsed }));
       }
     } catch {

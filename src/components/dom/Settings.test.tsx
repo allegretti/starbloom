@@ -260,4 +260,29 @@ describe('SettingsPage (Grove Studio)', () => {
     const element = CanvasComponent();
     expect(element).toBeTruthy();
   });
+
+  it('toggles boxContained switch and enables boxSize slider in physics section', () => {
+    renderWithProvider();
+
+    // Navigate to Physics tab
+    const physicsTab = screen.getByRole('tab', { name: /physics/i });
+    fireEvent.click(physicsTab);
+
+    // Box Contained switch should be present and unchecked by default
+    const boxContainedSwitch = screen.getByRole('switch', { name: /box contained/i });
+    expect(boxContainedSwitch).toBeTruthy();
+    expect(boxContainedSwitch.getAttribute('aria-checked')).toBe('false');
+
+    // Box size slider should be initially disabled
+    const boxSizeSlider = screen.getByRole('slider', { name: /box size/i }) as HTMLInputElement;
+    expect(boxSizeSlider).toBeTruthy();
+    expect(boxSizeSlider.disabled).toBe(true);
+
+    // Toggle Box Contained switch to ON
+    fireEvent.click(boxContainedSwitch);
+    expect(boxContainedSwitch.getAttribute('aria-checked')).toBe('true');
+
+    // Box size slider should now be enabled
+    expect(boxSizeSlider.disabled).toBe(false);
+  });
 });
