@@ -384,14 +384,14 @@ export default function DiagnosticsPage() {
             </div>
           </div>
 
-          <div className='flex items-center gap-2'>
+          <div className='flex flex-shrink-0 items-center gap-2'>
             <button
               type='button'
               onClick={() => fetchReport(true)}
               disabled={loading}
               title={t('audit.rescanTitle')}
               data-testid='diagnostics-rescan-button'
-              className='flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.76rem] font-medium text-slate-200 transition-all duration-150 hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'>
+              className='flex flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.76rem] font-medium text-slate-200 transition-all duration-150 hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'>
               <svg
                 width='13'
                 height='13'
@@ -404,7 +404,7 @@ export default function DiagnosticsPage() {
                 className={cn('transition-transform duration-500', loading && 'animate-spin')}>
                 <path d='M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2' />
               </svg>
-              <span>{loading ? t('audit.scanning') : t('audit.rescan')}</span>
+              <span className='whitespace-nowrap'>{loading ? t('audit.scanning') : t('audit.rescan')}</span>
             </button>
 
             <button

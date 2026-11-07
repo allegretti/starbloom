@@ -176,7 +176,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
             </div>
           </div>
 
-          <div className='flex items-center gap-2.5'>
+          <div className='flex flex-shrink-0 items-center gap-2.5'>
             {onRescan && (
               <button
                 type='button'
@@ -184,7 +184,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                 disabled={loading}
                 title={t('audit.rescanTitle')}
                 data-testid='rescan-audit-button'
-                className='flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.78rem] font-medium text-slate-300 transition-all duration-150 hover:border-white/20 hover:bg-white/12 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'>
+                className='flex flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.78rem] font-medium text-slate-300 transition-all duration-150 hover:border-white/20 hover:bg-white/12 hover:text-white disabled:cursor-not-allowed disabled:opacity-50'>
                 <svg
                   width='12'
                   height='12'
@@ -197,7 +197,7 @@ export function AuditModal({ isOpen, onClose, auditReport, onRescan, loading = f
                   aria-hidden='true'>
                   <path d='M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2' />
                 </svg>
-                <span>{loading ? t('audit.scanning') : t('audit.rescan')}</span>
+                <span className='whitespace-nowrap'>{loading ? t('audit.scanning') : t('audit.rescan')}</span>
               </button>
             )}
 
