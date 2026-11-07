@@ -27,18 +27,18 @@ describe('selectCloserPlate', () => {
 
 describe('computeLabelLod', () => {
   it('returns 1 for distance below or equal to nearDistance in proximity mode', () => {
-    expect(computeLabelLod({ distance: 30 })).toBe(1);
-    expect(computeLabelLod({ distance: 42 })).toBe(1);
+    expect(computeLabelLod({ distance: 10 })).toBe(1);
+    expect(computeLabelLod({ distance: 15 })).toBe(1);
   });
 
   it('returns 0 for distance greater than or equal to farDistance in proximity mode', () => {
-    expect(computeLabelLod({ distance: 58 })).toBe(0);
+    expect(computeLabelLod({ distance: 25 })).toBe(0);
     expect(computeLabelLod({ distance: 100 })).toBe(0);
   });
 
   it('smoothly interpolates between near and far distance', () => {
-    // midpoint between 42 and 58 is 50 => 0.5
-    expect(computeLabelLod({ distance: 50 })).toBeCloseTo(0.5);
+    // midpoint between 15 and 25 is 20 => 0.5
+    expect(computeLabelLod({ distance: 20 })).toBeCloseTo(0.5);
   });
 
   it('always returns 1 when node is selected, regardless of distance or hidden mode', () => {

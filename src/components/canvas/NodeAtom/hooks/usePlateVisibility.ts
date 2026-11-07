@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { VIRTUAL_ORTHO_CONSTANT } from '@/components/canvas/Scene';
 import type { LabelMode } from '@/context/SettingsContext';
 
 export interface PlateVisibility {
@@ -21,13 +22,14 @@ export interface UsePlateVisibilityOptions {
 }
 
 /**
- * 3D Camera Distance Thresholds (in Three.js world units):
- * - Distance <= 42: Label is 100% visible (full opacity)
- * - Distance >= 58: Label is hidden (0% opacity)
- * - Between 42 and 58: Smooth linear fade
+ * 3D Global Camera Distance Thresholds (in Three.js world units):
+ * In tree framing, overview camera distance is typically >= 25.
+ * - Distance <= 15: Label is 100% visible (full opacity when zoomed in)
+ * - Distance >= 25: Label is hidden (0% opacity in overview / distant view)
+ * - Between 15 and 25: Smooth linear fade
  */
-export const DEFAULT_3D_LOD_NEAR = 42;
-export const DEFAULT_3D_LOD_FAR = 58;
+export const DEFAULT_3D_LOD_NEAR = 15;
+export const DEFAULT_3D_LOD_FAR = 25;
 
 export interface ComputeLabelLodParams {
   distance: number;
@@ -122,13 +124,30 @@ export function usePlateVisibility({
   const invMatrix = useMemo(() => new THREE.Matrix4(), []);
   const cameraLocal = useMemo(() => new THREE.Vector3(), []);
   const scratchWorldPos = useMemo(() => new THREE.Vector3(), []);
+  const scratchCamWorldPos = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ camera }, delta) => {
     const group = groupRef.current;
     if (!group) return;
 
-    group.getWorldPosition(scratchWorldPos);
-    const dist = camera.position.distanceTo(scratchWorldPos);
+    // 1. Force recalculation of world matrices across all ancestor groups and camera.
+    // updateParents=true guarantees that any nested translations, rotations, or scale
+    // changes from parent groups are fully propagated to matrixWorld.
+    group.updateWorldMatrix(true, false);
+    camera.updateWorldMatrix(true, false);
+
+    // 2. Read global world coordinates directly from the updated matrixWorld.
+    scratchWorldPos.setFromMatrixPosition(group.matrixWorld);
+    scratchCamWorldPos.setFromMatrixPosition(camera.matrixWorld);
+
+    // 3. True global Euclidean distance (or virtual orthographic distance if ortho camera)
+    const isOrtho =
+      'isOrthographicCamera' in camera && Boolean((camera as THREE.OrthographicCamera).isOrthographicCamera);
+
+    const dist = isOrtho
+      ? VIRTUAL_ORTHO_CONSTANT /
+        ((camera as THREE.OrthographicCamera).zoom > 0 ? (camera as THREE.OrthographicCamera).zoom : 20)
+      : scratchCamWorldPos.distanceTo(scratchWorldPos);
 
     const lod = computeLabelLod({
       distance: dist,
@@ -140,9 +159,9 @@ export function usePlateVisibility({
       farDistance,
     });
 
-    group.updateWorldMatrix(true, false);
+    // 4. Map camera global position into node's local coordinate space to select front vs back plate
     invMatrix.copy(group.matrixWorld).invert();
-    cameraLocal.copy(camera.position).applyMatrix4(invMatrix);
+    cameraLocal.copy(scratchCamWorldPos).applyMatrix4(invMatrix);
 
     closerPlateRef.current = selectCloserPlate(closerPlateRef.current, cameraLocal.z);
 
