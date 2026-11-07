@@ -594,6 +594,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('email.twig')?.key).toBe('twig');
     });
 
+    it('detects Tier 18 Modern Config Formats and Data DSLs', () => {
+      // TOML
+      expect(findTechForPackage('toml')?.key).toBe('toml');
+      expect(findTechForPackage('@iarna/toml')?.key).toBe('toml');
+      expect(findTechForFile('config.toml')?.key).toBe('toml');
+
+      // HCL
+      expect(findTechForFile('terragrunt.hcl')?.key).toBe('hcl');
+
+      // Jsonnet
+      expect(findTechForPackage('@google/jsonnet')?.key).toBe('jsonnet');
+      expect(findTechForFile('grafana.jsonnet')?.key).toBe('jsonnet');
+      expect(findTechForFile('utils.libsonnet')?.key).toBe('jsonnet');
+
+      // CUE
+      expect(findTechForFile('schema.cue')?.key).toBe('cue');
+
+      // Dhall
+      expect(findTechForFile('package.dhall')?.key).toBe('dhall');
+
+      // KDL
+      expect(findTechForPackage('kdljs')?.key).toBe('kdl');
+      expect(findTechForFile('layout.kdl')?.key).toBe('kdl');
+
+      // Mermaid
+      expect(findTechForPackage('mermaid')?.key).toBe('mermaid');
+      expect(findTechForFile('architecture.mmd')?.key).toBe('mermaid');
+      expect(findTechForFile('flowchart.mermaid')?.key).toBe('mermaid');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
