@@ -501,6 +501,58 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('tsconfig.json5')?.key).toBe('json5');
     });
 
+    it('detects Tier 16 Modern Systems and Functional Languages', () => {
+      // Scala
+      expect(findTechForFile('Main.scala')?.key).toBe('scala');
+      expect(findTechForFile('build.sbt')?.key).toBe('scala');
+
+      // Elixir
+      expect(findTechForFile('app.ex')?.key).toBe('elixir');
+      expect(findTechForFile('mix.exs')?.key).toBe('elixir');
+
+      // Haskell
+      expect(findTechForFile('Main.hs')?.key).toBe('haskell');
+      expect(findTechForFile('cabal.project')?.key).toBe('haskell');
+
+      // Clojure
+      expect(findTechForFile('core.clj')?.key).toBe('clojure');
+      expect(findTechForFile('project.clj')?.key).toBe('clojure');
+      expect(findTechForFile('deps.edn')?.key).toBe('clojure');
+
+      // Zig
+      expect(findTechForFile('main.zig')?.key).toBe('zig');
+      expect(findTechForFile('build.zig')?.key).toBe('zig');
+
+      // Julia
+      expect(findTechForFile('analysis.jl')?.key).toBe('julia');
+      expect(findTechForFile('Project.toml')?.key).toBe('julia');
+
+      // R
+      expect(findTechForFile('script.r')?.key).toBe('r');
+      expect(findTechForFile('report.Rmd')?.key).toBe('r');
+      expect(findTechForFile('DESCRIPTION')?.key).toBe('r');
+
+      // Nix
+      expect(findTechForFile('configuration.nix')?.key).toBe('nix');
+      expect(findTechForFile('flake.nix')?.key).toBe('nix');
+
+      // Erlang
+      expect(findTechForFile('server.erl')?.key).toBe('erlang');
+      expect(findTechForFile('rebar.config')?.key).toBe('erlang');
+
+      // OCaml
+      expect(findTechForFile('main.ml')?.key).toBe('ocaml');
+      expect(findTechForFile('dune-project')?.key).toBe('ocaml');
+
+      // Perl
+      expect(findTechForFile('script.pl')?.key).toBe('perl');
+      expect(findTechForFile('cpanfile')?.key).toBe('perl');
+
+      // Groovy
+      expect(findTechForFile('App.groovy')?.key).toBe('groovy');
+      expect(findTechForFile('script.gvy')?.key).toBe('groovy');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
