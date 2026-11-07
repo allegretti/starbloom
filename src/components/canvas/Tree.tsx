@@ -239,9 +239,9 @@ const REVEAL_BATCH_SIZE = 10;
 const REVEAL_DELAY_MS = 300;
 
 // Auto-freeze tuning: physics sleeps once max node velocity stays below
-// SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~1s at 60fps).
+// SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~0.75s at 60fps).
 const SETTLE_EPSILON = 0.01;
-const SETTLE_FRAMES = 60;
+const SETTLE_FRAMES = 45;
 
 export default function Tree({
   data,
@@ -699,8 +699,17 @@ export default function Tree({
     },
   );
 
+  const settleCounterRef = useRef(0);
+  const activeFramesRef = useRef(0);
+
+  const handleUnfreeze = useCallback(() => {
+    activeFramesRef.current = 0;
+    settleCounterRef.current = 0;
+    unfreeze();
+  }, [unfreeze]);
+
   // Register unfreeze, pulse and sprout triggers so Scene / Settings can drive live physics feedback
-  useEffect(() => registerUnfreeze(unfreeze), [unfreeze]);
+  useEffect(() => registerUnfreeze(handleUnfreeze), [handleUnfreeze]);
   useEffect(() => registerPulse(pulse), [pulse]);
 
   // Wake layout whenever box containment or box size settings change
@@ -710,15 +719,15 @@ export default function Tree({
     if (prevBoxContainedRef.current !== settings.boxContained || prevBoxSizeRef.current !== settings.boxSize) {
       prevBoxContainedRef.current = settings.boxContained;
       prevBoxSizeRef.current = settings.boxSize;
-      unfreeze();
+      handleUnfreeze();
       pulse(0.25);
     }
-  }, [settings.boxContained, settings.boxSize, unfreeze, pulse]);
+  }, [settings.boxContained, settings.boxSize, handleUnfreeze, pulse]);
 
   // Wake layout whenever a new progressive batch of child nodes sprouts
   useEffect(() => {
-    unfreeze();
-  }, [revealedCount, unfreeze]);
+    handleUnfreeze();
+  }, [revealedCount, handleUnfreeze]);
 
   // Wake layout immediately if user disables autoFreeze while physics was settled
   useEffect(() => {
@@ -769,21 +778,21 @@ export default function Tree({
           setSproutCount((c: number) => c + 1);
         }, diffTransitionSecRef.current * 1000);
         prevDiffRef.current = diff;
-        unfreeze();
+        handleUnfreeze();
         return () => clearTimeout(timer);
       }
       prevDiffRef.current = diff;
-      unfreeze();
+      handleUnfreeze();
     }
-  }, [diff, unfreeze]);
+  }, [diff, handleUnfreeze]);
 
   const prevCollapsedCountRef = useRef(0);
   useEffect(() => {
     if (playback.collapsed.length !== prevCollapsedCountRef.current) {
       prevCollapsedCountRef.current = playback.collapsed.length;
-      unfreeze();
+      handleUnfreeze();
     }
-  }, [playback.collapsed.length, unfreeze]);
+  }, [playback.collapsed.length, handleUnfreeze]);
 
   const playbackActiveRef = useRef(playback.active);
   playbackActiveRef.current = playback.active;
@@ -808,8 +817,7 @@ export default function Tree({
   }, []);
 
   // Auto-freeze physics once the layout settles (max velocity below epsilon
-  // for SETTLE_FRAMES consecutive frames) to stop the O(N²) simulation cost.
-  const settleCounterRef = useRef(0);
+  // or average kinetic energy drops below threshold) to stop O(N²) simulation cost.
   useFrame((_, delta) => {
     if (isFrozen()) return;
     update(delta);
@@ -818,6 +826,7 @@ export default function Tree({
     // for all nodes to sprout and find their place.
     if (playbackActiveRef.current || (revealedIds && revealedIds.size < nodesArray.length)) {
       settleCounterRef.current = 0;
+      activeFramesRef.current = 0;
       return;
     }
 
@@ -826,13 +835,28 @@ export default function Tree({
       return;
     }
 
+    activeFramesRef.current += 1;
+
     let maxSpeed = 0;
+    let totalSpeed = 0;
+    let count = 0;
     velocities.forEach((vel) => {
       const speed = vel.length();
       if (speed > maxSpeed) maxSpeed = speed;
+      totalSpeed += speed;
+      count += 1;
     });
 
-    if (maxSpeed < SETTLE_EPSILON) {
+    const avgSpeed = count > 0 ? totalSpeed / count : 0;
+
+    // Settle triggers:
+    // 1. Standard: all nodes below epsilon (0.01)
+    // 2. Low energy: average speed across the whole graph is microscopic (< 0.003)
+    // 3. Safety convergence cap: simulation ran undisturbed for > 240 frames (~4s) and avgSpeed < 0.008
+    const isQuiet = maxSpeed < SETTLE_EPSILON || avgSpeed < 0.003;
+    const isTimedSettled = activeFramesRef.current > 240 && avgSpeed < 0.008;
+
+    if (isQuiet || isTimedSettled) {
       settleCounterRef.current += 1;
       if (settleCounterRef.current >= SETTLE_FRAMES) {
         freeze();
@@ -1020,14 +1044,14 @@ export default function Tree({
   useGroveEvent<DiffIsolateDetail>('grove:diffisolate', (detail) => {
     if (detail) {
       setIsDiffIsolated(detail.isolate);
-      unfreeze();
+      handleUnfreeze();
     }
   });
 
   useGroveEvent<DiffFilterDetail>('grove:difffilter', (detail) => {
     if (detail?.layer) {
       setDiffLayer(detail.layer);
-      unfreeze();
+      handleUnfreeze();
     }
   });
 

@@ -178,4 +178,69 @@ describe('useForceLayout blooming & sprouting', () => {
     expect(result.current.positions.get('node-clamped')!.z).toBeLessThanOrEqual(80);
     expect(result.current.positions.get('node-clamped')!.y).toBeLessThanOrEqual(80 * 0.75);
   });
+
+  it('stabilizes high-degree parent nodes with virtual inertia to avoid violent twitching', () => {
+    // 1 parent connected to 8 children
+    const nodes = new Map<string, ForceNodeData>([['parent', { id: 'parent', label: 'parent' }]]);
+    const links: ForceLink[] = [];
+    for (let i = 1; i <= 8; i++) {
+      nodes.set(`child-${i}`, { id: `child-${i}`, label: `child-${i}`, parentId: 'parent' });
+      links.push({ source: 'parent', target: `child-${i}` });
+    }
+
+    const { result } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        repulsionStrength: 10,
+        springStrength: 0.5,
+        springRestLength: 5,
+      }),
+    );
+
+    // Run layout updates
+    act(() => {
+      for (let f = 0; f < 120; f++) {
+        result.current.update(0.016);
+      }
+    });
+
+    const parentVel = result.current.velocities.get('parent')!;
+    // High-degree parent with virtual mass should stay stable and not oscillate violently
+    expect(parentVel.length()).toBeLessThan(0.15);
+  });
+
+  it('locks settled velocities when children reach their equilibrium positions', () => {
+    const nodes = new Map<string, ForceNodeData>([
+      ['parent', { id: 'parent', label: 'parent' }],
+      ['child-1', { id: 'child-1', label: 'child-1', parentId: 'parent' }],
+      ['child-2', { id: 'child-2', label: 'child-2', parentId: 'parent' }],
+    ]);
+    const links: ForceLink[] = [
+      { source: 'parent', target: 'child-1' },
+      { source: 'parent', target: 'child-2' },
+    ];
+
+    const { result } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        repulsionStrength: 5,
+        springStrength: 0.3,
+        damping: 0.85,
+      }),
+    );
+
+    // Simulate 120 frames of settling
+    act(() => {
+      for (let f = 0; f < 120; f++) {
+        result.current.update(0.016);
+      }
+    });
+
+    const parentVel = result.current.velocities.get('parent')!;
+    const c1Vel = result.current.velocities.get('child-1')!;
+    const c2Vel = result.current.velocities.get('child-2')!;
+
+    // Once children and parent settle, velocities lock to 0
+    expect(parentVel.length()).toBeLessThan(0.02);
+    expect(c1Vel.length()).toBeLessThan(0.02);
+    expect(c2Vel.length()).toBeLessThan(0.02);
+  });
 });

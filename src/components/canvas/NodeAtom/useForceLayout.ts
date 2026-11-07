@@ -77,6 +77,35 @@ export function useForceLayout(
   const nodesKey = useMemo(() => Array.from(nodes.keys()).sort().join(','), [nodes]);
   const nodesArray = useMemo(() => Array.from(nodes.values()), [nodes]);
 
+  // Compute node degrees (connectivity count) to calculate virtual mass for parent/hub nodes
+  const nodeDegrees = useMemo(() => {
+    const degrees = new Map<string, number>();
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i]!;
+      degrees.set(link.source, (degrees.get(link.source) ?? 0) + 1);
+      degrees.set(link.target, (degrees.get(link.target) ?? 0) + 1);
+    }
+    return degrees;
+  }, [links]);
+
+  // Map parent nodes to direct child node IDs for subtree settling inspection
+  const parentToChildren = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (let i = 0; i < links.length; i++) {
+      const link = links[i]!;
+      const list = map.get(link.source);
+      if (list) {
+        list.push(link.target);
+      } else {
+        map.set(link.source, [link.target]);
+      }
+    }
+    return map;
+  }, [links]);
+
+  const settledFramesRef = useRef<Map<string, number>>(new Map());
+  const prevVelocitiesRef = useRef<Map<string, THREE.Vector3>>(new Map());
+
   // Dynamic layout scaling: expand physical space and forces as the node count grows
   const nodeCount = Math.max(1, nodesArray.length);
   const scaleFactor = Math.max(1, Math.sqrt(nodeCount / 18));
@@ -133,6 +162,8 @@ export function useForceLayout(
     // New node set ⇒ new forces ⇒ wake the simulation; Tree's auto-freeze
     // logic settles it again.
     isFrozenRef.current = false;
+    settledFramesRef.current.clear();
+    prevVelocitiesRef.current.clear();
   }
 
   const dir = new THREE.Vector3();
@@ -234,6 +265,17 @@ export function useForceLayout(
       const stiff = link.stiffness !== undefined ? link.stiffness * stiffScale : springStrength;
       force.copy(dir).multiplyScalar(stiff * (dist - restLen));
 
+      // Dashpot damping along the link axis to dissipate reciprocal spring oscillation
+      const velS = velocitiesRef.current.get(link.source);
+      const velT = velocitiesRef.current.get(link.target);
+      if (velS && velT) {
+        const relSpeed = (velT.x - velS.x) * dir.x + (velT.y - velS.y) * dir.y + (velT.z - velS.z) * dir.z;
+        const dampForce = 0.25 * stiff * relSpeed;
+        force.x += dir.x * dampForce;
+        force.y += dir.y * dampForce;
+        force.z += dir.z * dampForce;
+      }
+
       fS.add(force);
       fT.sub(force);
     }
@@ -272,7 +314,7 @@ export function useForceLayout(
       }
     }
 
-    // 4. Integrate + optional box clamp
+    // 4. Integrate + subtree settling + optional box clamp
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       if (activeIds && !activeIds.has(node.id)) continue;
@@ -281,12 +323,71 @@ export function useForceLayout(
       const pos = positionsRef.current.get(node.id);
       if (!vel || !f || !pos) continue;
 
-      vel.addScaledVector(f, DT);
+      if (node.fixed) {
+        vel.set(0, 0, 0);
+        continue;
+      }
+
+      // Check if all direct children of this node have reached their settled place
+      const children = parentToChildren.get(node.id);
+      const hasChildren = Boolean(children && children.length > 0);
+      const allChildrenSettled =
+        hasChildren &&
+        children!.every((childId) => {
+          if (activeIds && !activeIds.has(childId)) return true;
+          return (settledFramesRef.current.get(childId) ?? 0) >= 20;
+        });
+
+      const currentSettleFrames = settledFramesRef.current.get(node.id) ?? 0;
+      const isSelfSettled = currentSettleFrames >= 20;
+
+      // When a node and all its children have settled, freeze velocity if forces are near equilibrium
+      if (isSelfSettled && (!hasChildren || allChildrenSettled)) {
+        if (f.lengthSq() < 0.25) {
+          vel.set(0, 0, 0);
+          f.set(0, 0, 0);
+          continue;
+        } else {
+          // Strong external force: wake up node and children
+          settledFramesRef.current.set(node.id, 0);
+          if (hasChildren) {
+            children!.forEach((cId) => settledFramesRef.current.set(cId, 0));
+          }
+        }
+      }
+
+      // Hub/parent nodes have virtual inertia proportional to connected links to prevent child spring twitching
+      const degree = nodeDegrees.get(node.id) ?? 1;
+      const mass = 1.0 + 0.35 * Math.max(0, degree - 1);
+
+      vel.addScaledVector(f, DT / mass);
       vel.multiplyScalar(damping);
+
+      // Anti-wobble: quench velocity when direction reverses across an equilibrium point
+      const prevVel = prevVelocitiesRef.current.get(node.id);
+      if (prevVel) {
+        const dot = vel.x * prevVel.x + vel.y * prevVel.y + vel.z * prevVel.z;
+        if (dot < 0) {
+          vel.multiplyScalar(0.7);
+        }
+        prevVel.copy(vel);
+      } else {
+        prevVelocitiesRef.current.set(node.id, vel.clone());
+      }
 
       const effectiveMaxSpeed = Math.max(MAX_SPEED, sproutStrength);
       const speed = vel.length();
       if (speed > effectiveMaxSpeed) vel.multiplyScalar(effectiveMaxSpeed / speed);
+
+      // Progressive settle tracking
+      if (speed < 0.008) {
+        settledFramesRef.current.set(node.id, currentSettleFrames + 1);
+        if (allChildrenSettled || (!hasChildren && currentSettleFrames > 10)) {
+          vel.multiplyScalar(0.65);
+        }
+      } else {
+        settledFramesRef.current.set(node.id, 0);
+      }
 
       pos.addScaledVector(vel, DT);
 
@@ -305,12 +406,12 @@ export function useForceLayout(
         pos.set(0, 0, 0);
         vel.set(0, 0, 0);
       }
-
-      if (node.fixed) vel.set(0, 0, 0);
     }
   };
 
   const reset = () => {
+    settledFramesRef.current.clear();
+    prevVelocitiesRef.current.clear();
     for (let idx = 0; idx < nodesArray.length; idx++) {
       velocitiesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
     }
@@ -322,6 +423,8 @@ export function useForceLayout(
 
   const unfreeze = useCallback(() => {
     isFrozenRef.current = false;
+    settledFramesRef.current.clear();
+    prevVelocitiesRef.current.clear();
   }, []);
 
   const nodesArrayRef = useRef(nodesArray);
@@ -331,6 +434,8 @@ export function useForceLayout(
 
   const pulse = useCallback((intensity = 0.85) => {
     isFrozenRef.current = false;
+    settledFramesRef.current.clear();
+    prevVelocitiesRef.current.clear();
     const list = nodesArrayRef.current;
     const count = Math.max(list.length, 1);
     for (let idx = 0; idx < list.length; idx++) {
@@ -352,6 +457,8 @@ export function useForceLayout(
 
   const triggerSprout = useCallback(() => {
     isFrozenRef.current = false;
+    settledFramesRef.current.clear();
+    prevVelocitiesRef.current.clear();
     const list = nodesArrayRef.current;
     const count = Math.max(list.length, 1);
     const strength = sproutStrengthRef.current;
