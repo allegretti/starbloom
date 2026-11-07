@@ -102,6 +102,12 @@ export const CONFIG_FILE_PATTERNS = [
   'pubspec.yaml',
   'routes.rb',
   'database.yml',
+
+  // Enterprise Backend & .NET / Java configs
+  'global.json',
+  'appsettings.json',
+  'application.properties',
+  'application.yml',
 ];
 
 // Curated keywords for technologies that can appear in root config files.

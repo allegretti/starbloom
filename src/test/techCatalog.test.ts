@@ -229,6 +229,25 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('calculator.rb')?.key).toBe('ruby');
     });
 
+    it('detects Spring Boot conventions and differentiates from generic Java', () => {
+      expect(findTechForFile('application.properties')?.key).toBe('spring');
+      expect(findTechForFile('application.yml')?.key).toBe('spring');
+      expect(findTechForFile('UserController.java')?.key).toBe('spring');
+      expect(findTechForFile('OrderService.java')?.key).toBe('spring');
+      expect(findTechForFile('CustomerRepository.java')?.key).toBe('spring');
+      expect(findTechForFile('DemoApplication.java')?.key).toBe('spring');
+      expect(findTechForFile('MathUtils.java')?.key).toBe('java');
+    });
+
+    it('detects .NET conventions and differentiates from generic C#', () => {
+      expect(findTechForFile('appsettings.json')?.key).toBe('dotnet');
+      expect(findTechForFile('MyApi.csproj')?.key).toBe('dotnet');
+      expect(findTechForFile('Solution.sln')?.key).toBe('dotnet');
+      expect(findTechForFile('WeatherForecastController.cs')?.key).toBe('dotnet');
+      expect(findTechForFile('AppDbContext.cs')?.key).toBe('dotnet');
+      expect(findTechForFile('StringUtils.cs')?.key).toBe('csharp');
+    });
+
     it('detects Flutter conventions and differentiates from generic Dart', () => {
       expect(findTechForFile('pubspec.yaml')?.key).toBe('flutter');
       expect(findTechForFile('home_screen.dart')?.key).toBe('flutter');
