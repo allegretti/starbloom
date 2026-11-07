@@ -255,6 +255,42 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('math_helper.dart')?.key).toBe('dart');
     });
 
+    it('detects Django and FastAPI conventions', () => {
+      expect(findTechForFile('manage.py')?.key).toBe('django');
+      expect(findTechForFile('settings.py')?.key).toBe('django');
+      expect(findTechForFile('urls.py')?.key).toBe('django');
+      expect(findTechForFile('views.py')?.key).toBe('django');
+      expect(findTechForFile('models.py')?.key).toBe('django');
+      expect(findTechForFile('main.py', { dependencies: new Set(['fastapi']) })?.key).toBe('fastapi');
+      expect(findTechForFile('users.router.py', { dependencies: new Set(['fastapi']) })?.key).toBe('fastapi');
+    });
+
+    it('detects Laravel conventions and blade templates', () => {
+      expect(findTechForFile('artisan')?.key).toBe('laravel');
+      expect(findTechForFile('welcome.blade.php')?.key).toBe('laravel');
+      expect(findTechForFile('UserController.php')?.key).toBe('laravel');
+      expect(findTechForFile('helper.php')?.key).toBe('php');
+    });
+
+    it('detects Go, Rust, Swift, and Kotlin conventions', () => {
+      expect(findTechForFile('go.mod')?.key).toBe('go');
+      expect(findTechForFile('server_test.go')?.key).toBe('go');
+      expect(findTechForFile('server.go')?.key).toBe('go');
+
+      expect(findTechForFile('Cargo.toml')?.key).toBe('rust');
+      expect(findTechForFile('main.rs')?.key).toBe('rust');
+      expect(findTechForFile('lib.rs')?.key).toBe('rust');
+
+      expect(findTechForFile('Package.swift')?.key).toBe('swift');
+      expect(findTechForFile('Podfile')?.key).toBe('swift');
+      expect(findTechForFile('AppDelegate.swift')?.key).toBe('swift');
+      expect(findTechForFile('Info.plist')?.key).toBe('swift');
+
+      expect(findTechForFile('AndroidManifest.xml')?.key).toBe('kotlin');
+      expect(findTechForFile('MainActivity.kt')?.key).toBe('kotlin');
+      expect(findTechForFile('UserViewModel.kt')?.key).toBe('kotlin');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

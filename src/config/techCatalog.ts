@@ -730,6 +730,26 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     fileExtensions: ['py', 'pyw', 'ipynb'],
     fileNames: ['requirements.txt', 'pyproject.toml', 'Pipfile'],
   },
+  django: {
+    key: 'django',
+    label: 'Django',
+    color: '#092E20',
+    textBgColor: '#041D14',
+    svgPath: '/logos/django.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['manage.py', 'settings.py', 'urls.py', 'wsgi.py', 'asgi.py'],
+  },
+  fastapi: {
+    key: 'fastapi',
+    label: 'FastAPI',
+    color: '#009688',
+    textBgColor: '#00695C',
+    svgPath: '/logos/fastapi.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['fastapi', '@types/fastapi'],
+  },
   rust: {
     key: 'rust',
     label: 'Rust',
@@ -1252,6 +1272,16 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     scale: 0.8,
     fileExtensions: ['php'],
     fileNames: ['composer.json', 'composer.lock'],
+  },
+  laravel: {
+    key: 'laravel',
+    label: 'Laravel',
+    color: '#FF2D20',
+    textBgColor: '#C51C12',
+    svgPath: '/logos/laravel.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['artisan', 'server.php'],
   },
   ruby: {
     key: 'ruby',
@@ -1828,6 +1858,59 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
       'startup.cs',
       'program.cs',
     ],
+  },
+  // 17. Django Conventions
+  {
+    techKey: 'django',
+    fileNames: [
+      'manage.py',
+      'settings.py',
+      'urls.py',
+      'wsgi.py',
+      'asgi.py',
+      'models.py',
+      'views.py',
+      'admin.py',
+      'forms.py',
+      'serializers.py',
+    ],
+  },
+  // 18. FastAPI Conventions
+  {
+    techKey: 'fastapi',
+    requiredDeps: ['fastapi'],
+    fileNames: ['main.py'],
+    fileSuffixes: ['.router.py', 'router.py'],
+  },
+  // 19. Laravel Conventions
+  {
+    techKey: 'laravel',
+    fileNames: ['artisan', 'server.php'],
+    fileSuffixes: ['.blade.php', 'controller.php'],
+  },
+  // 20. Go Language Conventions
+  {
+    techKey: 'go',
+    fileNames: ['go.mod', 'go.sum', 'go.work'],
+    fileSuffixes: ['_test.go'],
+  },
+  // 21. Rust Language Conventions
+  {
+    techKey: 'rust',
+    fileNames: ['cargo.toml', 'cargo.lock'],
+    fileSuffixes: ['main.rs', 'lib.rs', 'mod.rs'],
+  },
+  // 22. Swift & iOS Mobile Conventions
+  {
+    techKey: 'swift',
+    fileNames: ['package.swift', 'podfile', 'podfile.lock', 'cartfile', 'info.plist'],
+    fileSuffixes: ['appdelegate.swift', 'scenedelegate.swift', 'viewcontroller.swift'],
+  },
+  // 23. Kotlin & Android Mobile Conventions
+  {
+    techKey: 'kotlin',
+    fileNames: ['androidmanifest.xml', 'build.gradle.kts', 'settings.gradle.kts'],
+    fileSuffixes: ['activity.kt', 'fragment.kt', 'viewmodel.kt', 'adapter.kt'],
   },
 ];
 

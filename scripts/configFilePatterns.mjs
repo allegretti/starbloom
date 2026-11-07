@@ -108,6 +108,16 @@ export const CONFIG_FILE_PATTERNS = [
   'appsettings.json',
   'application.properties',
   'application.yml',
+
+  // Modern Web & Native Language configs
+  'manage.py',
+  'artisan',
+  'go.mod',
+  'go.sum',
+  'Cargo.toml',
+  'Cargo.lock',
+  'Package.swift',
+  'Podfile',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
