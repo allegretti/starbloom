@@ -45,6 +45,7 @@ export interface GroveSettings {
   cinematicFlightDuration: number;
   diffTransitionDuration: number;
   diffStaggerMs: number;
+  assemblyDelay: number;
   showSparkles: boolean;
   showDiffHalos: boolean;
 
@@ -105,6 +106,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   cinematicFlightDuration: 2.0,
   diffTransitionDuration: 0.45,
   diffStaggerMs: 300,
+  assemblyDelay: 80,
   showSparkles: true,
   showDiffHalos: true,
 

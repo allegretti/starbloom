@@ -558,6 +558,7 @@ export default function SettingsPage() {
       t('settings.centerForce'),
       t('settings.damping'),
       t('settings.sprout'),
+      t('settings.assemblyDelay'),
       t('settings.autoFreeze'),
       t('settings.diffHalos'),
       t('settings.sparkles'),
@@ -1789,6 +1790,34 @@ export default function SettingsPage() {
                       ariaLabel={t('settings.aria.sprout')}
                       onChange={(val) => updateSetting('sproutStrength', val)}
                       onRelease={() => replaySprout()}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.assemblyDelay'),
+                  t('settings.assemblyDelayDesc'),
+                  'assembly',
+                  'reveal',
+                  'delay',
+                ) && (
+                  <SettingRow
+                    label={t('settings.assemblyDelay')}
+                    description={t('settings.assemblyDelayDesc')}
+                    isModified={isSettingModified(settings, 'assemblyDelay')}
+                    onReset={() => resetSingle('assemblyDelay')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0}
+                      max={300}
+                      step={10}
+                      unit='ms'
+                      defaultValue={DEFAULT_SETTINGS.assemblyDelay}
+                      minLabel='0ms'
+                      maxLabel='300ms'
+                      value={settings.assemblyDelay}
+                      ariaLabel={t('settings.aria.assemblyDelay')}
+                      onChange={(val) => updateSetting('assemblyDelay', val)}
                     />
                   </SettingRow>
                 )}

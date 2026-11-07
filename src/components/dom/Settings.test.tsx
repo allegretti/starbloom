@@ -410,4 +410,16 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(alwaysBtn);
     expect(distSlider.disabled).toBe(true);
   });
+
+  it('renders tree assembly delay slider under physics tab', () => {
+    renderWithProvider();
+
+    // Navigate to Physics tab
+    const physicsTab = screen.getByRole('tab', { name: /physics/i });
+    fireEvent.click(physicsTab);
+
+    const assemblySlider = screen.getByRole('slider', { name: /tree assembly delay/i }) as HTMLInputElement;
+    expect(assemblySlider).toBeTruthy();
+    expect(Number(assemblySlider.value)).toBe(80);
+  });
 });

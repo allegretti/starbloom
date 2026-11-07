@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { useTimeline, useTimelinePlayback, TIMELINE_SPEEDS } from './useTimeline';
+import { useTimeline, useTimelinePlayback, TIMELINE_SPEEDS, TIMELINE_STEP_MS } from './useTimeline';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 
 const mockCommits: TimelineCommit[] = [
@@ -129,21 +129,21 @@ describe('useTimelinePlayback', () => {
 
     // Fast-forward timer past step ms
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(TIMELINE_STEP_MS);
     });
     expect(result.current.index).toBe(1);
 
     // If readyIndex does not match, it holds the frame
     rerender({ count: 3, readyIndex: 0 }); // still 0, not ready for 1
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(TIMELINE_STEP_MS);
     });
     expect(result.current.index).toBe(1); // did not advance
 
     // Ready index catches up to 1
     rerender({ count: 3, readyIndex: 1 });
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(TIMELINE_STEP_MS);
     });
     expect(result.current.index).toBe(2);
 
@@ -165,7 +165,7 @@ describe('useTimelinePlayback', () => {
 
     // Advances automatically after step ms
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(TIMELINE_STEP_MS);
     });
     expect(result.current.index).toBe(1);
   });

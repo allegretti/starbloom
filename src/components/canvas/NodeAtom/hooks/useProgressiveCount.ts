@@ -15,6 +15,11 @@ export function useProgressiveCount(total: number, initial: number, batchSize: n
   useEffect(() => {
     if (count >= total) return;
 
+    if (delayMs <= 0) {
+      setCount(total);
+      return;
+    }
+
     const timer = setTimeout(() => {
       setCount((current) => Math.min(current + batchSize, total));
     }, delayMs);

@@ -463,6 +463,8 @@ export const de: Messages = {
   'settings.centerForceDesc': 'Sanfte Gravitationsanziehung zum Ursprung, damit der Grove zusammenhält',
   'settings.sprout': 'Sprossimpuls (Blütenphysik)',
   'settings.sproutDesc': 'Anfängliche explosive Vektorgeschwindigkeit für neu sprießende Knoten (Gource-Blüteneffekt)',
+  'settings.assemblyDelay': 'Verzögerung des Baumaufbaus',
+  'settings.assemblyDelayDesc': 'Verzögerung zwischen Knotengruppen beim initialen Baumaufbau',
   'settings.autoFreeze': 'Automatisch einfrieren im Ruhezustand',
   'settings.autoFreezeDesc':
     'Physikberechnung stoppen, sobald alle Knotengeschwindigkeiten unter den Schwellenwert fallen (erhält 60 fps)',
@@ -521,6 +523,7 @@ export const de: Messages = {
   'settings.aria.damping': 'Geschwindigkeitsdämpfung',
   'settings.aria.centerForce': 'Zentrale Schwerkraft',
   'settings.aria.sprout': 'Sprossimpuls',
+  'settings.aria.assemblyDelay': 'Verzögerung des Baumaufbaus',
   'settings.aria.autoFreeze': 'Physik automatisch einfrieren',
   'settings.aria.boxContained': 'In Box begrenzen',
   'settings.aria.boxSize': 'Boxgröße',

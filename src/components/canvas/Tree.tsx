@@ -234,9 +234,9 @@ const KIND_PRIORITY: Record<string, number> = {
   config: 5,
 };
 
-const REVEAL_INITIAL = 10;
-const REVEAL_BATCH_SIZE = 10;
-const REVEAL_DELAY_MS = 300;
+const REVEAL_INITIAL = 25;
+const REVEAL_BATCH_SIZE = 20;
+const REVEAL_DELAY_MS = 80;
 
 // Auto-freeze tuning: physics sleeps once max node velocity stays below
 // SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~0.75s at 60fps).
@@ -669,7 +669,8 @@ export default function Tree({
   // Text/SVG-heavy atoms over time instead of all at once at startup. During a
   // diff the playback owns the choreography, so reveal everything.
   const revealAll = diff !== null;
-  const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, REVEAL_DELAY_MS);
+  const revealDelay = settings.assemblyDelay ?? REVEAL_DELAY_MS;
+  const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, revealDelay);
   const revealedIds = useMemo(() => {
     if (revealAll) return null;
     return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
