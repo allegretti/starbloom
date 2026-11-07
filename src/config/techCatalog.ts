@@ -644,6 +644,26 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     scale: 0.8,
     packages: ['redux', '@reduxjs/toolkit', 'react-redux'],
   },
+  mobx: {
+    key: 'mobx',
+    label: 'MobX',
+    color: '#FF9955',
+    textBgColor: '#D65500',
+    svgPath: '/logos/mobx.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['mobx', 'mobx-react', 'mobx-react-lite', 'mobx-state-tree'],
+  },
+  zustand: {
+    key: 'zustand',
+    label: 'Zustand',
+    color: '#443E38',
+    textBgColor: '#2D2824',
+    svgPath: '/logos/zustand.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['zustand'],
+  },
   tanstack: {
     key: 'tanstack',
     label: 'TanStack Query',
@@ -982,6 +1002,17 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     packages: ['expo', 'expo-status-bar'],
     fileNames: ['app.json', 'app.config.js', 'app.config.ts'],
   },
+  reactnative: {
+    key: 'reactnative',
+    label: 'React Native',
+    color: '#61DAFB',
+    textBgColor: '#087EA4',
+    svgPath: '/logos/reactnative.svg',
+    variant: 'sandwichRounded',
+    scale: 0.9,
+    packages: ['react-native', '@react-native/core', '@react-native-community/cli'],
+    fileNames: ['metro.config.js', 'metro.config.ts', 'react-native.config.js', 'react-native.config.ts'],
+  },
   flutter: {
     key: 'flutter',
     label: 'Flutter',
@@ -990,7 +1021,7 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     svgPath: '/logos/flutter.svg',
     variant: 'sandwichRounded',
     scale: 0.8,
-    fileNames: ['pubspec.yaml', 'pubspec.lock'],
+    fileNames: ['pubspec.yaml', 'pubspec.lock', 'analysis_options.yaml'],
   },
   capacitor: {
     key: 'capacitor',
@@ -1193,6 +1224,25 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     scale: 0.8,
     fileExtensions: ['rb'],
     fileNames: ['Gemfile', 'Gemfile.lock'],
+  },
+  rails: {
+    key: 'rails',
+    label: 'Ruby on Rails',
+    color: '#CC0000',
+    textBgColor: '#8B0000',
+    svgPath: '/logos/rails.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileNames: [
+      'routes.rb',
+      'database.yml',
+      'application.rb',
+      'puma.rb',
+      'seeds.rb',
+      'cable.yml',
+      'storage.yml',
+      'rakefile',
+    ],
   },
   lua: {
     key: 'lua',
@@ -1568,11 +1618,22 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
     fileSuffixes: ['.test.ts', '.test.tsx', '.test.js', '.test.jsx', '.spec.ts', '.spec.tsx', '.spec.js', '.spec.jsx'],
     fileNames: ['jest.config.js', 'jest.config.ts', 'jest.config.mjs', 'jest.setup.ts', 'jest.setup.js'],
   },
-  // 8. State Management & Schemas (Redux, Pinia, Zod)
+  // 8. State Management & Schemas (Redux, MobX, Zustand, Pinia, Zod)
   {
     techKey: 'redux',
     requiredDeps: ['@reduxjs/toolkit', 'redux', 'react-redux'],
     fileSuffixes: ['.slice.ts', '.slice.js', '.actions.ts', '.reducer.ts'],
+  },
+  {
+    techKey: 'mobx',
+    requiredDeps: ['mobx', 'mobx-react', 'mobx-react-lite', 'mobx-state-tree'],
+    fileSuffixes: ['.store.ts', '.store.js', 'store.ts', 'store.js', '.store.tsx', '.store.jsx'],
+  },
+  {
+    techKey: 'zustand',
+    requiredDeps: ['zustand'],
+    exclusiveDeps: ['mobx'],
+    fileSuffixes: ['.store.ts', '.store.js', 'store.ts', 'store.js', '.store.tsx', '.store.jsx'],
   },
   {
     techKey: 'pinia',
@@ -1610,7 +1671,34 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
     techKey: 'astro',
     fileNames: ['astro.config.mjs', 'astro.config.ts', 'astro.config.js'],
   },
-  // 12. Mobile & Desktop (Expo, Tauri, Electron)
+  // 12. Mobile & Desktop (React Native, Expo, Flutter, Tauri, Electron)
+  {
+    techKey: 'reactnative',
+    fileNames: ['metro.config.js', 'metro.config.ts', 'react-native.config.js', 'react-native.config.ts'],
+  },
+  {
+    techKey: 'reactnative',
+    requiredDeps: ['react-native', '@react-native/core', '@react-native-community/cli'],
+    fileSuffixes: [
+      '.native.tsx',
+      '.native.ts',
+      '.native.jsx',
+      '.native.js',
+      '.ios.tsx',
+      '.ios.ts',
+      '.ios.jsx',
+      '.ios.js',
+      '.android.tsx',
+      '.android.ts',
+      '.android.jsx',
+      '.android.js',
+    ],
+  },
+  {
+    techKey: 'flutter',
+    fileNames: ['pubspec.yaml', 'pubspec.lock', 'analysis_options.yaml'],
+    fileSuffixes: ['widget.dart', 'screen.dart', 'page.dart', 'state.dart'],
+  },
   {
     techKey: 'expo',
     requiredDeps: ['expo', 'react-native'],
@@ -1638,6 +1726,21 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
     techKey: 'prisma',
     requiredDeps: ['prisma', '@prisma/client'],
     fileNames: ['schema.prisma', 'seed.ts', 'prisma.ts'],
+  },
+  // 14. Ruby on Rails Conventions
+  {
+    techKey: 'rails',
+    fileNames: [
+      'routes.rb',
+      'database.yml',
+      'application.rb',
+      'puma.rb',
+      'seeds.rb',
+      'cable.yml',
+      'storage.yml',
+      'rakefile',
+    ],
+    fileSuffixes: ['_controller.rb', '_job.rb', '_mailer.rb', '_channel.rb', '.html.erb', '.jbuilder', '.builder'],
   },
 ];
 

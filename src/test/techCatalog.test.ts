@@ -203,6 +203,39 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('user.schema.ts', { dependencies: new Set(['zod']) })?.key).toBe('zod');
     });
 
+    it('detects React Native, MobX, and Zustand based on project dependencies', () => {
+      expect(findTechForPackage('react-native')?.key).toBe('reactnative');
+      expect(findTechForFile('metro.config.js')?.key).toBe('reactnative');
+      expect(findTechForFile('HomeScreen.native.tsx', { dependencies: new Set(['react-native']) })?.key).toBe(
+        'reactnative',
+      );
+      expect(findTechForFile('HomeScreen.native.tsx')?.key).toBe('tsx');
+
+      expect(findTechForPackage('mobx')?.key).toBe('mobx');
+      expect(findTechForFile('userStore.ts', { dependencies: new Set(['mobx']) })?.key).toBe('mobx');
+      expect(findTechForFile('counter.store.ts', { dependencies: new Set(['mobx-react']) })?.key).toBe('mobx');
+
+      expect(findTechForPackage('zustand')?.key).toBe('zustand');
+      expect(findTechForFile('useCartStore.ts', { dependencies: new Set(['zustand']) })?.key).toBe('zustand');
+      expect(findTechForFile('app.store.ts', { dependencies: new Set(['zustand']) })?.key).toBe('zustand');
+    });
+
+    it('detects Ruby on Rails conventions and differentiates from generic Ruby', () => {
+      expect(findTechForFile('routes.rb')?.key).toBe('rails');
+      expect(findTechForFile('database.yml')?.key).toBe('rails');
+      expect(findTechForFile('users_controller.rb')?.key).toBe('rails');
+      expect(findTechForFile('index.html.erb')?.key).toBe('rails');
+      expect(findTechForFile('send_notification_job.rb')?.key).toBe('rails');
+      expect(findTechForFile('calculator.rb')?.key).toBe('ruby');
+    });
+
+    it('detects Flutter conventions and differentiates from generic Dart', () => {
+      expect(findTechForFile('pubspec.yaml')?.key).toBe('flutter');
+      expect(findTechForFile('home_screen.dart')?.key).toBe('flutter');
+      expect(findTechForFile('user_widget.dart')?.key).toBe('flutter');
+      expect(findTechForFile('math_helper.dart')?.key).toBe('dart');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

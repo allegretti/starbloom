@@ -94,6 +94,14 @@ export const CONFIG_FILE_PATTERNS = [
   'netlify.toml',
   'schema.prisma',
   'drizzle.config.ts',
+
+  // Mobile & Polyglot Framework configs
+  'metro.config.js',
+  'metro.config.ts',
+  'react-native.config.js',
+  'pubspec.yaml',
+  'routes.rb',
+  'database.yml',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
