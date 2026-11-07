@@ -161,6 +161,15 @@ export const CONFIG_FILE_PATTERNS = [
   'mikro-orm.config.js',
   'knexfile.js',
   'knexfile.ts',
+
+  // Auth, Security & Smart Contract configs
+  'auth.config.ts',
+  'auth.config.js',
+  'hardhat.config.ts',
+  'hardhat.config.js',
+  'foundry.toml',
+  'truffle-config.js',
+  '.snyk',
 ];
 
 // Curated keywords for technologies that can appear in root config files.

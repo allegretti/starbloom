@@ -727,6 +727,63 @@ export const TECH_CATALOG = {
     folderNames: ['supabase'],
   },
 
+  // Auth, Security & Smart Contracts
+  authjs: {
+    key: 'authjs',
+    label: 'Auth.js / NextAuth',
+    color: '#000000',
+    textBgColor: '#18181B',
+    svgPath: '/logos/authjs.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['next-auth', '@auth/core', '@auth/prisma-adapter', '@auth/drizzle-adapter'],
+    fileNames: ['auth.config.ts', 'auth.config.js'],
+  },
+  clerk: {
+    key: 'clerk',
+    label: 'Clerk',
+    color: '#6C47FF',
+    textBgColor: '#4F2BE2',
+    svgPath: '/logos/clerk.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@clerk/nextjs', '@clerk/clerk-react', '@clerk/backend', '@clerk/themes'],
+  },
+  solidity: {
+    key: 'solidity',
+    label: 'Solidity & Smart Contracts',
+    color: '#363636',
+    textBgColor: '#1F1F1F',
+    svgPath: '/logos/solidity.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['hardhat', '@nomicfoundation/hardhat-toolbox', 'ethers', 'viem', 'wagmi', '@openzeppelin/contracts'],
+    fileExtensions: ['sol'],
+    fileNames: ['hardhat.config.ts', 'hardhat.config.js', 'foundry.toml', 'truffle-config.js'],
+    folderNames: ['contracts'],
+  },
+  snyk: {
+    key: 'snyk',
+    label: 'Snyk Security',
+    color: '#4C5464',
+    textBgColor: '#2C3444',
+    svgPath: '/logos/snyk.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['snyk'],
+    fileNames: ['.snyk'],
+  },
+  resend: {
+    key: 'resend',
+    label: 'Resend',
+    color: '#000000',
+    textBgColor: '#171717',
+    svgPath: '/logos/resend.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['resend', '@react-email/components'],
+  },
+
   // State Management
   redux: {
     key: 'redux',
@@ -2157,6 +2214,26 @@ export const TECH_DETECTION_RULES = [
   {
     techKey: 'knex',
     fileNames: ['knexfile.js', 'knexfile.ts', 'knexfile.cjs'],
+  },
+  // 32. Auth, Security & Smart Contracts (Tier 8)
+  {
+    techKey: 'authjs',
+    requiredDeps: ['next-auth', '@auth/core'],
+    fileNames: ['auth.ts', 'auth.js'],
+  },
+  {
+    techKey: 'authjs',
+    fileNames: ['auth.config.ts', 'auth.config.js'],
+    fileSuffixes: ['[...nextauth].ts', '[...nextauth].js', '[...nextauth].tsx', '[...nextauth].jsx'],
+  },
+  {
+    techKey: 'solidity',
+    fileNames: ['hardhat.config.ts', 'hardhat.config.js', 'foundry.toml', 'truffle-config.js'],
+    fileSuffixes: ['.sol'],
+  },
+  {
+    techKey: 'snyk',
+    fileNames: ['.snyk'],
   },
 ];
 

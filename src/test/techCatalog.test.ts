@@ -360,6 +360,29 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('knexfile.js')?.key).toBe('knex');
     });
 
+    it('detects Auth, Security, Web3, and communication tools (Auth.js, Clerk, Solidity, Snyk, Resend)', () => {
+      expect(findTechForPackage('next-auth')?.key).toBe('authjs');
+      expect(findTechForPackage('@auth/core')?.key).toBe('authjs');
+      expect(findTechForFile('auth.config.ts')?.key).toBe('authjs');
+      expect(findTechForFile('[...nextauth].ts')?.key).toBe('authjs');
+      expect(findTechForFile('auth.ts', { dependencies: new Set(['next-auth']) })?.key).toBe('authjs');
+      expect(findTechForFile('auth.ts')?.key).toBe('typescript');
+
+      expect(findTechForPackage('@clerk/nextjs')?.key).toBe('clerk');
+      expect(findTechForPackage('@clerk/clerk-react')?.key).toBe('clerk');
+
+      expect(findTechForPackage('hardhat')?.key).toBe('solidity');
+      expect(findTechForPackage('viem')?.key).toBe('solidity');
+      expect(findTechForFile('ERC20.sol')?.key).toBe('solidity');
+      expect(findTechForFile('hardhat.config.ts')?.key).toBe('solidity');
+      expect(findTechForFile('foundry.toml')?.key).toBe('solidity');
+
+      expect(findTechForPackage('snyk')?.key).toBe('snyk');
+      expect(findTechForFile('.snyk')?.key).toBe('snyk');
+
+      expect(findTechForPackage('resend')?.key).toBe('resend');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

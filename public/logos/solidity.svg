@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <!-- Top facet 1 -->
+  <polygon points="50,10 75,46 50,46" fill="#808080"/>
+  <!-- Top facet 2 -->
+  <polygon points="50,10 50,46 25,46" fill="#4B4B4B"/>
+  <!-- Top side link -->
+  <polygon points="50,10 75,46 100,10" fill="#333333"/>
+  <!-- Bottom facet 1 -->
+  <polygon points="50,90 25,54 50,54" fill="#333333"/>
+  <!-- Bottom facet 2 -->
+  <polygon points="50,90 50,54 75,54" fill="#1A1A1A"/>
+  <!-- Bottom side link -->
+  <polygon points="50,90 25,54 0,90" fill="#4B4B4B"/>
+</svg>
