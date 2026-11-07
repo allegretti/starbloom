@@ -322,6 +322,25 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('model.ipynb')?.key).toBe('jupyter');
     });
 
+    it('detects monorepos, changesets, and API contracts (Nx, Lerna, Swagger, Protobuf)', () => {
+      expect(findTechForPackage('nx')?.key).toBe('nx');
+      expect(findTechForFile('nx.json')?.key).toBe('nx');
+      expect(findTechForFile('project.json')?.key).toBe('nx');
+
+      expect(findTechForPackage('@changesets/cli')?.key).toBe('changesets');
+      expect(findTechForFile('config.json', { filePath: '/repo/.changeset/config.json' })?.key).toBe('changesets');
+      expect(findTechForFile('cool-fix.md', { filePath: '/repo/.changeset/cool-fix.md' })?.key).toBe('changesets');
+
+      expect(findTechForPackage('lerna')?.key).toBe('lerna');
+      expect(findTechForFile('lerna.json')?.key).toBe('lerna');
+
+      expect(findTechForFile('openapi.yaml')?.key).toBe('swagger');
+      expect(findTechForFile('swagger.json')?.key).toBe('swagger');
+
+      expect(findTechForFile('service.proto')?.key).toBe('protobuf');
+      expect(findTechForFile('buf.yaml')?.key).toBe('protobuf');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

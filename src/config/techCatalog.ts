@@ -313,6 +313,39 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     packages: ['turbo'],
     fileNames: ['turbo.json'],
   },
+  nx: {
+    key: 'nx',
+    label: 'Nx',
+    color: '#143055',
+    textBgColor: '#002F6C',
+    svgPath: '/logos/nx.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['nx', '@nx/workspace', '@nx/devkit', '@nrwl/workspace'],
+    fileNames: ['nx.json', 'project.json', 'workspace.json'],
+  },
+  changesets: {
+    key: 'changesets',
+    label: 'Changesets',
+    color: '#3B82F6',
+    textBgColor: '#1D4ED8',
+    svgPath: '/logos/changesets.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    packages: ['@changesets/cli'],
+    folderNames: ['.changeset'],
+  },
+  lerna: {
+    key: 'lerna',
+    label: 'Lerna',
+    color: '#9333EA',
+    textBgColor: '#7E22CE',
+    svgPath: '/logos/lerna.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    packages: ['lerna'],
+    fileNames: ['lerna.json'],
+  },
   webpack: {
     key: 'webpack',
     label: 'Webpack',
@@ -554,6 +587,28 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichRounded',
     scale: 0.8,
     packages: ['@trpc/server', '@trpc/client', '@trpc/react-query'],
+  },
+  swagger: {
+    key: 'swagger',
+    label: 'OpenAPI / Swagger',
+    color: '#85EA2D',
+    textBgColor: '#5C9E1A',
+    svgPath: '/logos/swagger.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['openapi.yaml', 'openapi.json', 'swagger.yaml', 'swagger.json'],
+  },
+  protobuf: {
+    key: 'protobuf',
+    label: 'Protobuf',
+    color: '#4285F4',
+    textBgColor: '#1D4ED8',
+    svgPath: '/logos/protobuf.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileExtensions: ['proto'],
+    fileNames: ['buf.yaml', 'buf.gen.yaml', 'buf.lock'],
+    packages: ['@grpc/grpc-js', 'google-protobuf', '@bufbuild/protobuf'],
   },
   prisma: {
     key: 'prisma',
@@ -2037,6 +2092,31 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
     techKey: 'jupyter',
     fileSuffixes: ['.ipynb'],
   },
+  // 29. Monorepos & Releases (Nx, Changesets, Lerna)
+  {
+    techKey: 'nx',
+    fileNames: ['nx.json', 'project.json', 'workspace.json'],
+  },
+  {
+    techKey: 'changesets',
+    fileNames: ['config.json'],
+    fileSuffixes: ['.changeset.md'],
+  },
+  {
+    techKey: 'lerna',
+    fileNames: ['lerna.json'],
+  },
+  // 30. API Contracts (OpenAPI / Swagger, Protobuf)
+  {
+    techKey: 'swagger',
+    fileNames: ['openapi.yaml', 'openapi.json', 'swagger.yaml', 'swagger.json'],
+    fileSuffixes: ['.openapi.yaml', '.openapi.json', '.swagger.json', '.swagger.yaml'],
+  },
+  {
+    techKey: 'protobuf',
+    fileNames: ['buf.yaml', 'buf.gen.yaml', 'buf.lock'],
+    fileSuffixes: ['.proto'],
+  },
 ];
 
 /**
@@ -2065,6 +2145,11 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
   // GitHub Actions workflow files inside .github/workflows
   if (context?.filePath && context.filePath.includes('/.github/workflows/')) {
     return TECH_CATALOG['github'];
+  }
+
+  // Changesets markdown files inside .changeset
+  if (context?.filePath && context.filePath.includes('/.changeset/')) {
+    return TECH_CATALOG['changesets'];
   }
 
   const parts = lower.split('.');

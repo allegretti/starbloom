@@ -136,6 +136,18 @@ export const CONFIG_FILE_PATTERNS = [
 
   // AI & Model configs
   'Modelfile',
+
+  // Monorepo, Release & API Spec configs
+  'nx.json',
+  'project.json',
+  'workspace.json',
+  'lerna.json',
+  'openapi.yaml',
+  'openapi.json',
+  'swagger.yaml',
+  'swagger.json',
+  'buf.yaml',
+  'buf.gen.yaml',
 ];
 
 // Curated keywords for technologies that can appear in root config files.
