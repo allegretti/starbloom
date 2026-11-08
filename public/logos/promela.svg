@@ -1,10 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <circle cx="16" cy="16" r="5" fill="#8E44AD"/>
-  <circle cx="16" cy="16" r="2.5" fill="#ffffff"/>
-  <path fill="none" stroke="#8E44AD" stroke-width="2" stroke-linecap="round" d="M16 4a12 12 0 0 1 11.6 9M28 16a12 12 0 0 1-9 11.6M16 28a12 12 0 0 1-11.6-9M4 16A12 12 0 0 1 13 4.4"/>
-  <polygon points="27.6,13 25,9 30,10" fill="#8E44AD"/>
-  <polygon points="19,27.6 23,25 22,30" fill="#8E44AD"/>
-  <polygon points="4.4,19 7,23 2,22" fill="#8E44AD"/>
-  <polygon points="13,4.4 9,7 10,2" fill="#8E44AD"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+  <path fill="#C62828" d="M171 34 Z"/>
+  <path fill="#C62828" d="M71 189 L120 237 L120 239 L101 240 L103 264 L108 284 L127 322 L156 353 L189 373 L228 384 L266 384 L303 374 L333 357 L357 335 L373 313 L384 290 L391 265 L393 229 L388 200 L373 165 L362 149 L343 129 L321 113 L298 102 L266 94 L228 94 L196 102 L169 116 L127 73 L150 58 L174 47 L204 38 L232 34 L263 34 L286 37 L318 46 L341 56 L382 84 L413 118 L435 157 L443 179 L449 205 L451 253 L443 296 L424 340 L401 372 L376 396 L350 414 L318 429 L286 438 L264 441 L215 439 L174 428 L150 417 L115 393 L84 360 L69 337 L55 306 L46 271 L44 240 L22 239 L70 190 Z"/>
 </svg>
-

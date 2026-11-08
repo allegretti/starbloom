@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Outer Lisp Parenthesis Left -->
+  <path fill="#6A1B9A" d="M 160 80 C 90 140 48 200 48 256 C 48 312 90 372 160 432 L 136 456 C 60 390 16 324 16 256 C 16 188 60 122 136 56 Z"/>
+  <!-- Outer Lisp Parenthesis Right -->
+  <path fill="#6A1B9A" d="M 352 80 C 422 140 464 200 464 256 C 464 312 422 372 352 432 L 376 456 C 452 390 496 324 496 256 C 496 188 452 122 376 56 Z"/>
+  <!-- Central Induction / Logic Shield -->
+  <polygon fill="#6A1B9A" points="256,120 360,170 360,300 256,380 152,300 152,170"/>
+  <polygon fill="#F3E5F5" points="256,144 340,184 340,288 256,352 172,288 172,184"/>
+  <!-- Verified Checkmark in Shield -->
+  <polygon fill="#6A1B9A" points="236,290 196,250 212,234 236,258 298,196 314,212"/>
+  <!-- Turnstile horizontal logic foundation -->
+  <rect fill="#6A1B9A" x="192" y="400" width="128" height="20" rx="6"/>
+</svg>

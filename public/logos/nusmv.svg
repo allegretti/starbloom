@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Root Decision Node -->
+  <circle fill="#1565C0" cx="256" cy="96" r="48"/>
+  <circle fill="#E3F2FD" cx="256" cy="96" r="36"/>
+  <circle fill="#1565C0" cx="256" cy="96" r="16"/>
+  <!-- Connecting branches to Level 1 -->
+  <polygon fill="#1565C0" points="230,132 170,220 184,228 244,140"/>
+  <polygon fill="#1565C0" points="282,132 342,220 328,228 268,140"/>
+  <!-- Level 1 Nodes -->
+  <circle fill="#1565C0" cx="160" cy="256" r="40"/>
+  <circle fill="#E3F2FD" cx="160" cy="256" r="28"/>
+  <circle fill="#1565C0" cx="352" cy="256" r="40"/>
+  <circle fill="#E3F2FD" cx="352" cy="256" r="28"/>
+  <!-- Branches to Terminals -->
+  <polygon fill="#1565C0" points="154,296 174,380 188,376 168,292"/>
+  <polygon fill="#1565C0" points="358,296 338,380 324,376 344,292"/>
+  <polygon fill="#1565C0" points="174,292 320,380 326,368 180,280"/>
+  <!-- Terminal 0 (Square) -->
+  <rect fill="#1565C0" x="150" y="384" width="60" height="60" rx="8"/>
+  <rect fill="#FFFFFF" x="162" y="396" width="36" height="36" rx="4"/>
+  <rect fill="#1565C0" x="174" y="404" width="12" height="20" rx="2"/>
+  <!-- Terminal 1 (Square) -->
+  <rect fill="#1565C0" x="302" y="384" width="60" height="60" rx="8"/>
+  <rect fill="#FFFFFF" x="314" y="396" width="36" height="36" rx="4"/>
+  <rect fill="#1565C0" x="328" y="402" width="8" height="24" rx="2"/>
+</svg>

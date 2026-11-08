@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Initial State (Double Circle) -->
+  <circle fill="#0288D1" cx="144" cy="256" r="72"/>
+  <circle fill="#FFFFFF" cx="144" cy="256" r="60"/>
+  <circle fill="#0288D1" cx="144" cy="256" r="52"/>
+  <circle fill="#E1F5FE" cx="144" cy="256" r="42"/>
+  <!-- Target State (Single Ring Circle) -->
+  <circle fill="#0288D1" cx="368" cy="256" r="64"/>
+  <circle fill="#E1F5FE" cx="368" cy="256" r="52"/>
+  <!-- Clock inside State -->
+  <circle fill="#0288D1" cx="368" cy="256" r="6"/>
+  <rect fill="#0288D1" x="366" y="226" width="4" height="30" rx="2"/>
+  <rect fill="#0288D1" x="368" y="254" width="20" height="4" rx="2"/>
+  <!-- Top Transition Arc (Left to Right) -->
+  <path fill="#0288D1" d="M 180 200 C 220 140 292 140 332 200 L 344 186 C 298 120 214 120 168 186 Z"/>
+  <polygon fill="#0288D1" points="340,195 320,175 352,175"/>
+  <!-- Bottom Transition Arc (Right to Left) -->
+  <path fill="#0288D1" d="M 332 312 C 292 372 220 372 180 312 L 168 326 C 214 392 298 392 344 326 Z"/>
+  <polygon fill="#0288D1" points="172,317 192,337 160,337"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Radiant Beacon / Prism of Light -->
+  <!-- Core Lambda Prism -->
+  <polygon fill="#F57F17" points="256,120 370,360 142,360"/>
+  <polygon fill="#FFF9C4" points="256,160 344,340 168,340"/>
+  <!-- Lambda leg cutouts inside -->
+  <polygon fill="#F57F17" points="256,190 280,240 232,240"/>
+  <polygon fill="#F57F17" points="220,260 256,330 200,330"/>
+  <polygon fill="#F57F17" points="270,260 310,330 254,330"/>
+  <!-- Light Rays / Radiance -->
+  <polygon fill="#FBC02D" points="256,40 268,96 244,96"/>
+  <polygon fill="#FBC02D" points="170,70 200,120 180,126"/>
+  <polygon fill="#FBC02D" points="342,70 332,126 312,120"/>
+  <polygon fill="#FBC02D" points="100,160 148,180 140,198"/>
+  <polygon fill="#FBC02D" points="412,160 372,198 364,180"/>
+  <!-- Base Plinth -->
+  <rect fill="#F57F17" x="110" y="380" width="292" height="28" rx="6"/>
+  <rect fill="#E65100" x="150" y="424" width="212" height="20" rx="6"/>
+</svg>

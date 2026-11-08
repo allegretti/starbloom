@@ -1296,6 +1296,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('lurk-rs')?.key).toBe('lurk');
     });
 
+    it('detects Tier 43 Formal Verification, Model Checkers & Theorem Provers', () => {
+      // Promela (verified from earlier tier)
+      expect(findTechForFile('protocol.pml')?.key).toBe('promela');
+      expect(findTechForFile('system.promela')?.key).toBe('promela');
+
+      // UPPAAL
+      expect(findTechForFile('model.uppaal')?.key).toBe('uppaal');
+      expect(findTechForFile('query.q')?.key).toBe('uppaal');
+      expect(findTechForFile('verifyta')?.key).toBe('uppaal');
+
+      // NuSMV
+      expect(findTechForFile('counter.smv')?.key).toBe('nusmv');
+      expect(findTechForFile('NuSMV.conf')?.key).toBe('nusmv');
+
+      // ACL2
+      expect(findTechForFile('theorem.acl2')?.key).toBe('acl2');
+      expect(findTechForPackage('acl2')?.key).toBe('acl2');
+
+      // PVS
+      expect(findTechForFile('analysis.pvs')?.key).toBe('pvs');
+
+      // HOL Light
+      expect(findTechForFile('proof.hl')?.key).toBe('hollight');
+
+      // Arend
+      expect(findTechForFile('Algebra.ard')?.key).toBe('arend');
+      expect(findTechForFile('arend.yaml')?.key).toBe('arend');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

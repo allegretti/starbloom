@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Sequent turnstile symbol and Proof Pyramid -->
+  <polygon fill="#00897B" points="256,60 410,340 102,340"/>
+  <polygon fill="#E0F2F1" points="256,104 380,324 132,324"/>
+  <!-- Turnstile vertical and horizontal bar inside -->
+  <rect fill="#00897B" x="220" y="160" width="20" height="140" rx="4"/>
+  <rect fill="#00897B" x="240" y="220" width="60" height="20" rx="4"/>
+  <!-- Bottom Sequent Pedestal Bar -->
+  <rect fill="#00897B" x="70" y="360" width="372" height="28" rx="6"/>
+  <rect fill="#00695C" x="110" y="404" width="292" height="20" rx="6"/>
+  <!-- Formal Verification Diamond at Apex -->
+  <polygon fill="#26A69A" points="256,20 280,52 256,84 232,52"/>
+</svg>
