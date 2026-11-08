@@ -877,6 +877,31 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('index.cfm')?.key).toBe('coldfusion');
     });
 
+    it('detects Tier 28 Logic Programming, Declarative DSLs & Telecommunications', () => {
+      // Soufflé
+      expect(findTechForFile('analysis.dl')?.key).toBe('souffle');
+
+      // Logica
+      expect(findTechForFile('query.l')?.key).toBe('logica');
+      expect(findTechForFile('rules.logica')?.key).toBe('logica');
+
+      // Flix
+      expect(findTechForFile('main.flix')?.key).toBe('flix');
+      expect(findTechForFile('flix.toml')?.key).toBe('flix');
+
+      // ASN.1
+      expect(findTechForFile('protocol.asn')?.key).toBe('asn1');
+      expect(findTechForFile('schema.asn1')?.key).toBe('asn1');
+
+      // TTCN-3
+      expect(findTechForFile('test_suite.ttcn')?.key).toBe('ttcn3');
+      expect(findTechForFile('test_suite.ttcn3')?.key).toBe('ttcn3');
+      expect(findTechForFile('preprocessed.ttcnpp')?.key).toBe('ttcn3');
+
+      // Zephir
+      expect(findTechForFile('router.zep')?.key).toBe('zephir');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
