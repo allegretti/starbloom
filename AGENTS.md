@@ -359,7 +359,7 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
 | `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (opens the audit modal overlay)                                                        |
 | `grove:complexityreport`     | `StatusBar` → `Tree` / `InspectorSidebar`    | `ComplexityReport` (updates instanced 3D complexity halos)                                  |
-| `grove:openqualitymodal`     | `StatusBar` / `InspectorSidebar` → Canvas    | none (opens the cognitive complexity modal)                                                 |
+| `grove:openqualitymodal`     | `StatusBar` / `InspectorSidebar` → Diagnostics | none (navigates to diagnostics code quality tab)                             |
 | `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD           | `{ active?: boolean }` (toggles 3D orbital tour)                                            |
 | `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail` (drives HUD step & waypoint data)                                 |
 | `grove:presentationnav`      | `PresentationHud` → `Canvas`                 | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }`                   |

@@ -23,8 +23,8 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `⌘K` / `Ctrl+K` | Open the Spotlight search (command palette)                     |
 | `P`             | Toggle the presentation tour (orbital fly-through)              |
 | `T`             | Toggle the Time Machine dock (historical commits)               |
-| `U`             | Toggle the security audit modal                                 |
-| `Q`             | Toggle the code quality & cognitive complexity modal            |
+| `U`             | Open Diagnostics (Security tab) or return to grove              |
+| `Q`             | Open Diagnostics (Code Quality tab) or return to grove          |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
 | `Esc`           | Close the active modal / overlay / dropdown                     |
 
