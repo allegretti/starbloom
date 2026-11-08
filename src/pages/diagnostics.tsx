@@ -7,6 +7,7 @@ import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
 import type { OutdatedReport, OutdatedPackageInfo, UpdateType } from '@/lib/outdatedTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 
 function getShieldClasses(severity?: string): string {
   switch (severity) {
@@ -83,20 +84,36 @@ export default function DiagnosticsPage() {
     router = null;
   }
 
-  // Resizable split panel width (defaults to 70% of screen width)
+  // Resizable split panel width (defaults to 50% of screen width)
   const [panelWidth, setPanelWidth] = useState<number>(760);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: 760 });
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  // Diagnostics Tab state (Security vs Outdated)
-  const [activeTab, setActiveTab] = useState<'security' | 'outdated'>('security');
+  // Diagnostics Tab state (Security vs Quality vs Outdated)
+  const tabQuery = router?.query?.['tab'];
+  const initialTab =
+    tabQuery === 'quality' || tabQuery === 'outdated' || tabQuery === 'security'
+      ? (tabQuery as 'security' | 'quality' | 'outdated')
+      : 'security';
+  const [activeTab, setActiveTab] = useState<'security' | 'quality' | 'outdated'>(initialTab);
+
+  useEffect(() => {
+    if (tabQuery === 'quality' || tabQuery === 'outdated' || tabQuery === 'security') {
+      setActiveTab(tabQuery);
+    }
+  }, [tabQuery]);
 
   // Audit state
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
+
+  // Quality state
+  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+  const [qualityFilter, setQualityFilter] = useState<'all' | 'threshold' | 'hotspot'>('all');
+  const [expandedFiles, setExpandedFiles] = useState<Set<string>>(new Set());
 
   // Outdated state
   const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
@@ -112,7 +129,7 @@ export default function DiagnosticsPage() {
     return () => el.removeEventListener('wheel', stopWheel);
   }, []);
 
-  // Compute 70% width default on mount
+  // Compute 50% width default on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem('grove:diagnostics:panel-width');
@@ -124,8 +141,8 @@ export default function DiagnosticsPage() {
         }
       }
       if (typeof window !== 'undefined') {
-        const initial = Math.round(window.innerWidth * 0.7);
-        setPanelWidth(Math.max(480, Math.min(window.innerWidth - 80, initial)));
+        const initial = Math.round(window.innerWidth * 0.5);
+        setPanelWidth(Math.max(480, Math.min(window.innerWidth - 60, initial)));
       }
     } catch {
       // Ignore localStorage read errors
@@ -136,9 +153,10 @@ export default function DiagnosticsPage() {
   const fetchReport = useCallback(async (fresh = false) => {
     try {
       setLoading(true);
-      const [auditRes, outdatedRes] = await Promise.all([
+      const [auditRes, outdatedRes, complexityRes] = await Promise.all([
         fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`).catch(() => null),
         fetch(`/api/package/outdated${fresh ? '?fresh=true' : ''}`).catch(() => null),
+        fetch(`/api/analysis/complexity${fresh ? '?fresh=true' : ''}`).catch(() => null),
       ]);
 
       if (auditRes && auditRes.ok) {
@@ -151,6 +169,12 @@ export default function DiagnosticsPage() {
         const outData: OutdatedReport = await outdatedRes.json();
         setOutdatedReport(outData);
         emit('grove:outdatedreport', outData);
+      }
+
+      if (complexityRes && complexityRes.ok) {
+        const compData: ComplexityReport = await complexityRes.json();
+        setComplexityReport(compData);
+        emit('grove:complexityreport', compData);
       }
     } catch {
       // Ignore network errors
@@ -248,10 +272,10 @@ export default function DiagnosticsPage() {
   }, [isDragging]);
 
   const handleDoubleClickResizer = () => {
-    const default70 = Math.round(window.innerWidth * 0.7);
-    setPanelWidth(default70);
+    const default50 = Math.round(window.innerWidth * 0.5);
+    setPanelWidth(default50);
     try {
-      localStorage.setItem('grove:diagnostics:panel-width', String(default70));
+      localStorage.setItem('grove:diagnostics:panel-width', String(default50));
     } catch {
       // Ignore storage errors
     }
@@ -333,6 +357,29 @@ export default function DiagnosticsPage() {
     });
   }, [outdatedReport, search, outdatedFilter]);
 
+  const filteredComplexityFiles = useMemo(() => {
+    if (!complexityReport || !complexityReport.files) return [];
+    let list = Object.values(complexityReport.files);
+    const q = search.trim().toLowerCase();
+    const threshold = complexityReport.threshold || 15;
+
+    if (q) {
+      list = list.filter(
+        (f) =>
+          f.filename.toLowerCase().includes(q) ||
+          f.functions.some((fn) => fn.name.toLowerCase().includes(q)),
+      );
+    }
+
+    if (qualityFilter === 'threshold') {
+      list = list.filter((f) => f.cognitiveMax >= threshold);
+    } else if (qualityFilter === 'hotspot') {
+      list = list.filter((f) => f.hotspot >= 10);
+    }
+
+    return list.sort((a, b) => b.hotspot - a.hotspot || b.cognitiveMax - a.cognitiveMax);
+  }, [complexityReport, search, qualityFilter]);
+
   const severityLabel = (severity: AuditSeverity) =>
     severity === 'critical'
       ? t('audit.critical')
@@ -412,7 +459,17 @@ export default function DiagnosticsPage() {
             <div>
               <h1 className='m-0 text-base font-bold tracking-tight text-white'>{t('nav.diagnostics')}</h1>
               <p className='m-0 text-[0.74rem] text-slate-400'>
-                {summary.total > 0 ? t('status.vulnsCount', { count: summary.total }) : t('audit.noVulnsDesc')}
+                {activeTab === 'security'
+                  ? summary.total > 0
+                    ? t('status.vulnsCount', { count: summary.total })
+                    : t('audit.noVulnsDesc')
+                  : activeTab === 'quality'
+                    ? complexityReport?.summary
+                      ? `${complexityReport.summary.overThresholdCount} over threshold (≥${complexityReport.threshold || 15}), ${complexityReport.summary.functionsCount} functions`
+                      : t('quality.subtitle')
+                    : outdatedSummary.total > 0
+                      ? `${outdatedSummary.total} packages have updates available`
+                      : t('outdated.noOutdatedDesc')}
               </p>
             </div>
           </div>
@@ -492,6 +549,32 @@ export default function DiagnosticsPage() {
           <button
             type='button'
             onClick={() => {
+              setActiveTab('quality');
+              setSearch('');
+            }}
+            data-testid='tab-quality'
+            className={cn(
+              'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold transition-all',
+              activeTab === 'quality'
+                ? 'bg-white/10 text-white shadow-sm border border-white/15'
+                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
+            )}>
+            <span>🧠</span>
+            <span>{t('quality.tabTitle')}</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
+                (complexityReport?.summary?.overThresholdCount ?? 0) > 0
+                  ? 'bg-rose-500/25 text-rose-300 font-bold'
+                  : 'bg-white/10 text-slate-400',
+              )}>
+              {complexityReport?.summary?.overThresholdCount ?? 0}
+            </span>
+          </button>
+
+          <button
+            type='button'
+            onClick={() => {
               setActiveTab('outdated');
               setSearch('');
             }}
@@ -514,7 +597,7 @@ export default function DiagnosticsPage() {
           </button>
         </div>
 
-        {activeTab === 'security' ? (
+        {activeTab === 'security' && (
           <>
             {/* 2. Metrics Overview Cards */}
             <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
@@ -743,7 +826,265 @@ export default function DiagnosticsPage() {
               )}
             </div>
           </>
-        ) : (
+        )}
+
+        {activeTab === 'quality' && (
+          <>
+            {/* 2. Complexity Metrics Overview Cards */}
+            <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
+              <button
+                type='button'
+                onClick={() => setQualityFilter((prev) => (prev === 'threshold' ? 'all' : 'threshold'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all cursor-pointer',
+                  qualityFilter === 'threshold'
+                    ? 'border-rose-500 bg-rose-500/[0.18] shadow-[0_0_12px_rgba(244,63,94,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-rose-500/40 hover:bg-rose-500/[0.08]',
+                )}>
+                <span className='font-mono text-xl font-bold text-rose-400'>
+                  {complexityReport?.summary?.overThresholdCount ?? 0}
+                </span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>
+                  {t('quality.overThreshold', { threshold: complexityReport?.threshold || 15 })}
+                </span>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => setQualityFilter((prev) => (prev === 'hotspot' ? 'all' : 'hotspot'))}
+                className={cn(
+                  'flex flex-col items-start rounded-lg border p-2.5 text-left transition-all cursor-pointer',
+                  qualityFilter === 'hotspot'
+                    ? 'border-amber-500 bg-amber-500/[0.18] shadow-[0_0_12px_rgba(245,158,11,0.25)]'
+                    : 'border-white/[0.08] bg-white/[0.03] hover:border-amber-500/40 hover:bg-amber-500/[0.08]',
+                )}>
+                <span className='font-mono text-xl font-bold text-amber-400'>
+                  {Object.values(complexityReport?.files ?? {}).filter((f) => f.hotspot >= 10).length}
+                </span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>
+                  {t('quality.highHotspots', { score: 10 })}
+                </span>
+              </button>
+
+              <div className='flex flex-col items-start rounded-lg border border-white/[0.08] bg-white/[0.03] p-2.5 text-left'>
+                <span className='font-mono text-xl font-bold text-cyan-300'>
+                  {complexityReport?.summary?.avgCognitive ?? 0}
+                </span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('quality.avgComplexity')}</span>
+              </div>
+
+              <div className='flex flex-col items-start rounded-lg border border-white/[0.08] bg-white/[0.03] p-2.5 text-left'>
+                <span className='font-mono text-xl font-bold text-purple-300'>
+                  {complexityReport?.summary?.p90Cognitive ?? 0}
+                </span>
+                <span className='text-[0.72rem] font-medium text-slate-400'>{t('quality.p90Complexity')}</span>
+              </div>
+            </div>
+
+            {/* 3. Search and Quality Filters */}
+            <div className='flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-slate-950/40 px-4 py-3'>
+              <div className='flex flex-1 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-cyan-400/50 focus-within:bg-white/[0.07]'>
+                <svg
+                  width='14'
+                  height='14'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  className='text-slate-400'>
+                  <circle cx='11' cy='11' r='8' />
+                  <line x1='21' y1='21' x2='16.65' y2='16.65' />
+                </svg>
+                <input
+                  type='text'
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t('quality.filterPlaceholder')}
+                  className='flex-1 border-none bg-transparent font-sans text-xs text-white placeholder-slate-500 outline-none'
+                />
+                {search && (
+                  <button
+                    type='button'
+                    onClick={() => setSearch('')}
+                    className='text-slate-400 hover:text-white text-xs'>
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <div className='flex items-center gap-1.5 overflow-x-auto'>
+                {(['all', 'threshold', 'hotspot'] as const).map((filter) => {
+                  const isSelected = qualityFilter === filter;
+                  return (
+                    <button
+                      key={filter}
+                      type='button'
+                      onClick={() => setQualityFilter(filter)}
+                      className={cn(
+                        'rounded-md px-2.5 py-1 text-[0.72rem] font-medium transition-all whitespace-nowrap cursor-pointer',
+                        isSelected
+                          ? 'border border-cyan-400/40 bg-cyan-500/20 text-white'
+                          : 'border border-white/[0.08] bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200',
+                      )}>
+                      {filter === 'all'
+                        ? t('quality.allFiles')
+                        : filter === 'threshold'
+                          ? t('quality.overThreshold', { threshold: complexityReport?.threshold || 15 })
+                          : t('quality.highHotspots', { score: 10 })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 4. Files List */}
+            <div className='flex-1 overflow-y-auto p-4 grove-scroll'>
+              {filteredComplexityFiles.length > 0 ? (
+                <div className='flex flex-col gap-3'>
+                  {filteredComplexityFiles.map((file) => {
+                    const isExpanded = expandedFiles.has(file.filename);
+                    const threshold = complexityReport?.threshold || 15;
+                    const isCritical = file.cognitiveMax >= threshold;
+                    const isModerate = file.cognitiveMax >= 8;
+
+                    return (
+                      <div
+                        key={file.filename}
+                        data-testid={`quality-file-${file.filename}`}
+                        className={cn(
+                          'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
+                          isCritical
+                            ? 'border-rose-500/35 hover:border-rose-500/60'
+                            : isModerate
+                              ? 'border-amber-500/35 hover:border-amber-500/60'
+                              : 'border-white/10 hover:border-cyan-500/40',
+                        )}>
+                        {/* File title row */}
+                        <div
+                          className='flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5 cursor-pointer'
+                          onClick={() => {
+                            setExpandedFiles((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(file.filename)) next.delete(file.filename);
+                              else next.add(file.filename);
+                              return next;
+                            });
+                          }}>
+                          <div className='flex items-center gap-2.5'>
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleFocusNode(file.filename);
+                              }}
+                              title={t('quality.focus3d')}
+                              className='flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-300'>
+                              <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                                <path d='M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' />
+                                <path d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' />
+                              </svg>
+                            </button>
+                            <span className='font-mono text-sm font-semibold text-white'>{file.filename}</span>
+                          </div>
+
+                          <div className='flex items-center gap-2'>
+                            <span className='text-[11px] text-white/40 font-mono'>
+                              {t('quality.sloc', { count: file.sloc })} • {t('quality.functionsCount', { count: file.functionsCount })} • {t('quality.commits', { count: file.churn })}
+                            </span>
+                            <span
+                              className={cn(
+                                'rounded px-2 py-0.5 font-mono text-[11px] font-semibold border',
+                                isCritical
+                                  ? 'border-rose-500/40 bg-rose-500/20 text-rose-300'
+                                  : isModerate
+                                    ? 'border-amber-500/40 bg-amber-500/20 text-amber-300'
+                                    : 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300',
+                              )}>
+                              Max {file.cognitiveMax}
+                            </span>
+                            <span
+                              className={cn(
+                                'rounded px-2 py-0.5 font-mono text-[11px] font-semibold border',
+                                file.hotspot >= 20
+                                  ? 'border-rose-500/40 bg-rose-500/20 text-rose-300'
+                                  : file.hotspot >= 10
+                                    ? 'border-amber-500/40 bg-amber-500/20 text-amber-300'
+                                    : 'border-white/10 bg-white/5 text-white/50',
+                              )}>
+                              Hotspot {file.hotspot}
+                            </span>
+                            <svg
+                              width='14'
+                              height='14'
+                              viewBox='0 0 24 24'
+                              fill='none'
+                              stroke='currentColor'
+                              strokeWidth='2'
+                              className={cn('text-slate-400 transition-transform duration-200', isExpanded && 'rotate-180')}>
+                              <polyline points='6 9 12 15 18 9' />
+                            </svg>
+                          </div>
+                        </div>
+
+                        {/* Functions details */}
+                        {isExpanded && (
+                          <div className='flex flex-col gap-2 pt-1'>
+                            {file.functions.length === 0 ? (
+                              <p className='text-xs italic text-slate-500'>{t('quality.noFunctions')}</p>
+                            ) : (
+                              file.functions.map((fn, idx) => (
+                                <div
+                                  key={`${fn.name}-${idx}`}
+                                  className='flex items-center justify-between rounded-lg border border-white/5 bg-black/40 px-3 py-2'>
+                                  <div className='flex items-center gap-2'>
+                                    <span className='font-mono text-xs font-semibold text-cyan-300'>{fn.name}</span>
+                                    <span className='font-mono text-[10px] text-slate-400'>
+                                      L{fn.start.line}:{fn.start.column} ({fn.sloc} lines)
+                                    </span>
+                                  </div>
+                                  <div className='flex items-center gap-2'>
+                                    <span className='font-mono text-[10px] text-slate-400'>
+                                      {t('quality.cyclomatic', { score: fn.cyclomatic })}
+                                    </span>
+                                    <span
+                                      className={cn(
+                                        'rounded px-2 py-0.5 font-mono text-[10.5px] border',
+                                        fn.cognitive >= threshold
+                                          ? 'border-rose-500/40 bg-rose-500/20 text-rose-300 font-bold'
+                                          : fn.cognitive >= 8
+                                            ? 'border-amber-500/40 bg-amber-500/20 text-amber-300'
+                                            : 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300',
+                                      )}>
+                                      {t('quality.cognitive', { score: fn.cognitive })}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className='flex flex-col items-center justify-center gap-2 py-16 text-center'>
+                  <div className='flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400'>
+                    <svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                      <path d='M22 11.08V12a10 10 0 1 1-5.93-9.14' />
+                      <polyline points='22 4 12 14.01 9 11.01' />
+                    </svg>
+                  </div>
+                  <h3 className='m-0 text-sm font-semibold text-white'>
+                    {search || qualityFilter !== 'all' ? t('quality.noMatch') : t('quality.noData')}
+                  </h3>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {activeTab === 'outdated' && (
           <>
             {/* Outdated Metrics Overview Cards */}
             <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
