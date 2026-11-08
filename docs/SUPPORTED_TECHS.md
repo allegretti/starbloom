@@ -1,6 +1,6 @@
 # Supported Technologies & Filetypes Catalog
 
-Node Grove features an integrated recognition catalog of **618 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
+Node Grove features an integrated recognition catalog of **630 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
 
 Every detected technology automatically receives:
 - **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.
@@ -11,11 +11,11 @@ Every detected technology automatically receives:
 
 | Metric | Count |
 | :--- | :--- |
-| **Total Supported Technologies** | **618** |
-| **Recognized Package Identifiers** | 957 |
-| **Recognized Configuration Files** | 748 |
+| **Total Supported Technologies** | **630** |
+| **Recognized Package Identifiers** | 993 |
+| **Recognized Configuration Files** | 799 |
 | **Recognized File Extensions** | 393 |
-| **Recognized Folder Conventions** | 207 |
+| **Recognized Folder Conventions** | 228 |
 
 ## Full Technology Index
 
@@ -89,6 +89,7 @@ Every detected technology automatically receives:
 | **Bison** | `bison` | `#8D6E63` | `.y`, `.yy` | — | `bison`, `bison-sys` |
 | **Bitcoin** | `bitcoin` | `#F7931A` | — | `bitcoin.conf` | `bitcoinjs-lib`, `bitcore-lib`, `bip39`, `bip32` *+more* |
 | **BitTorrent** | `bittorrent` | `#2E5F9E` | `.torrent` | — | `webtorrent`, `torrent-stream`, `parse-torrent` |
+| **Black** | `black` | `#000000` | — | `.black`, `.black.toml` | `black`, `blackdoc`, `black/` |
 | **Blade** | `blade` | `#F05340` | `.blade` | — | `blade` |
 | **Blender** | `blender` | `#F5792A` | `.blend`, `.blend1` | — | `bpy` |
 | **Bluesky** | `bluesky` | `#0285FF` | — | — | `@atproto/api`, `@atproto/oauth-client-node`, `@atproto/lexicon`, `@atproto/xrpc` *+more* |
@@ -115,6 +116,7 @@ Every detected technology automatically receives:
 | **Changesets** | `changesets` | `#3B82F6` | — | — | `@changesets/cli`, `.changeset/` |
 | **Chapel** | `chapel` | `#00A5DD` | `.chpl` | `Mason.toml` | — |
 | **Chart.js** | `chartjs` | `#FF6384` | — | — | `chart.js`, `react-chartjs-2`, `vue-chartjs`, `@types/chart.js` *+more* |
+| **Checkmarx** | `checkmarx` | `#5F259F` | — | `cx.config`, `checkmarx.yml`, `checkmarx.yaml` | `@checkmarx/cx-cli`, `cx-cli`, `.checkmarx/`, `checkmarx/` *+more* |
 | **Cheerio** | `cheerio` | `#E88C1F` | — | — | `cheerio` |
 | **Chicken Scheme** | `chicken` | `#E07A5F` | `.egg` | — | `chicken` |
 | **Chokidar Watcher** | `chokidar` | `#2E86AB` | — | — | `chokidar` |
@@ -138,6 +140,7 @@ Every detected technology automatically receives:
 | **ColdFusion** | `coldfusion` | `#0D3858` | `.cfc`, `.cfm` | — | — |
 | **Combine** | `combine` | `#42A5F5` | — | — | `combine` |
 | **Commander & CLI** | `commander` | `#5976BA` | — | — | `commander`, `yargs`, `yargs-parser`, `minimist` *+more* |
+| **Commitlint** | `commitlint` | `#2B3137` | — | `commitlint.config.js`, `commitlint.config.cjs`, `commitlint.config.mjs`, `commitlint.config.ts`, `.commitlintrc`, `.commitlintrc.json`, `.commitlintrc.yaml`, `.commitlintrc.yml`, `.commitlintrc.js`, `.commitlintrc.cjs`, `.commitlintrc.ts` | `@commitlint/cli`, `@commitlint/config-conventional`, `@commitlint/core`, `@commitlint/prompt-cli` *+more* |
 | **Common Lisp** | `commonlisp` | `#0F4C81` | `.lisp`, `.lsp` | — | — |
 | **Consul** | `consul` | `#F24C53` | — | `consul.hcl`, `consul.json` | `consul`, `node-consul` |
 | **containerd** | `containerd` | `#575757` | — | `containerd.toml` | — |
@@ -161,6 +164,7 @@ Every detected technology automatically receives:
 | **Decap CMS** | `decap` | `#FF0080` | — | `decap.json` | `decap-cms-app`, `netlify-cms-app`, `decap/` |
 | **Delphi** | `delphi` | `#EE1F35` | `.dpr`, `.dfm` | — | — |
 | **Deno** | `deno` | `#FFFFFF` | — | `deno.json`, `deno.jsonc`, `deno.lock` | — |
+| **Dependabot** | `dependabot` | `#025E8C` | — | `dependabot.yml`, `dependabot.yaml` | `dependabot-core`, `dependabot`, `dependabot/` |
 | **Dgraph** | `dgraph` | `#E50695` | — | `dgraph.yml`, `dgraph.yaml` | `dgraph-js`, `dgraph-js-http` |
 | **Dhall** | `dhall` | `#3B7BBF` | `.dhall` | — | — |
 | **DigitalOcean** | `digitalocean` | `#0080FF` | — | `do-app.yaml`, `digitalocean.yaml` | `digitalocean-node`, `do-wrapper` |
@@ -180,6 +184,7 @@ Every detected technology automatically receives:
 | **DVC** | `dvc` | `#13ADC7` | — | `dvc.yaml`, `dvc.lock` | `dvc`, `dvc/` |
 | **Dynatrace** | `dynatrace` | `#1496FF` | — | — | `@dynatrace/oneagent`, `dynatrace`, `dynatrace/` |
 | **EdgeQL / Gel** | `edgeql` | `#00C7B7` | `.edgeql`, `.esdl` | — | `edgedb`, `gel` |
+| **EditorConfig** | `editorconfig` | `#E0EFEA` | — | `.editorconfig` | `editorconfig`, `editorconfig-checker`, `editorconfig/` |
 | **Eff** | `eff` | `#7B1FA2` | `.eff` | — | — |
 | **Eframe** | `eframe` | `#5C6BC0` | — | — | `eframe`, `egui`, `egui_glow`, `egui-wgpu` *+more* |
 | **EJS** | `ejs` | `#B4CA65` | `.ejs` | — | `ejs` |
@@ -421,6 +426,7 @@ Every detected technology automatically receives:
 | **OpenWrt** | `openwrt` | `#0099FF` | `.uci` | `feeds.conf`, `feeds.conf.default` | — |
 | **Opsgenie** | `opsgenie` | `#0052CC` | — | — | `opsgenie-sdk`, `opsgenie/` |
 | **Ory** | `ory` | `#5528FF` | — | `ory.json`, `kratos.yml`, `hydra.yml` | `@ory/client`, `@ory/kratos-client`, `@ory/hydra-client` |
+| **OWASP** | `owasp` | `#000000` | — | `dependency-check.xml`, `owasp-suppressions.xml`, `zap.yaml`, `zap.yml`, `.zap.yaml` | `dependency-check`, `owasp-dependency-check`, `zaproxy`, `owasp/` *+more* |
 | **P4** | `p4` | `#7357A5` | `.p4` | `p4app.json` | — |
 | **p5.js** | `p5` | `#ED225D` | — | `sketch.js`, `sketch.ts` | `p5`, `@types/p5`, `react-p5`, `p5/` *+more* |
 | **Packer** | `packer` | `#02A8EF` | `.pkr.hcl` | `packer.json`, `template.pkr.hcl` | `packer` |
@@ -496,11 +502,14 @@ Every detected technology automatically receives:
 | **Remix** | `remix` | `#FFFFFF` | — | `remix.config.js` | `@remix-run/react`, `@remix-run/node`, `@remix-run/serve` |
 | **Ren'Py** | `renpy` | `#FF7F50` | `.rpy`, `.rpyc` | — | — |
 | **Render** | `render` | `#46E3B7` | — | `render.yaml`, `render.yml` | — |
+| **Renovate** | `renovate` | `#1F82C0` | — | `renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, `renovate.config.js` | `renovate`, `@renovate/core`, `@renovatebot/pep440`, `renovate/` *+more* |
 | **Resend** | `resend` | `#000000` | — | — | `resend`, `@react-email/components` |
 | **Rocket** | `rocket` | `#D32F2F` | — | `Rocket.toml`, `rocket.toml` | `rocket`, `rocket_codegen`, `rocket_contrib`, `rocket_sync` |
 | **Rollup** | `rollup` | `#EC4A3F` | — | `rollup.config.js`, `rollup.config.ts`, `rollup.config.mjs` | `rollup` |
+| **RuboCop** | `rubocop` | `#A91C1C` | — | `.rubocop.yml`, `.rubocop_todo.yml` | `rubocop`, `rubocop-rails`, `rubocop-rspec`, `rubocop-performance` *+more* |
 | **Ruby** | `ruby` | `#CC342D` | `.rb` | `Gemfile`, `Gemfile.lock` | — |
 | **Ruby on Rails** | `rails` | `#CC0000` | — | `routes.rb`, `database.yml`, `application.rb`, `puma.rb`, `seeds.rb`, `cable.yml`, `storage.yml`, `rakefile` | — |
+| **Ruff** | `ruff` | `#D7FF64` | — | `ruff.toml`, `.ruff.toml` | `ruff`, `ruff-lsp`, `ruff/`, `.ruff_cache/` |
 | **Rust** | `rust` | `#CE412B` | `.rs` | `Cargo.toml`, `Cargo.lock` | — |
 | **RxJS** | `rxjs` | `#B7178C` | — | — | `rxjs` |
 | **Sanity CMS** | `sanity` | `#F03E2F` | — | `sanity.config.ts`, `sanity.config.js`, `sanity.cli.ts`, `sanity.cli.js` | `@sanity/client`, `sanity`, `@sanity/image-url`, `next-sanity` |
@@ -526,6 +535,7 @@ Every detected technology automatically receives:
 | **Solana** | `solana` | `#14F195` | — | `solana.json` | `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-base`, `@solana/wallet-adapter-react` *+more* |
 | **Solidity** | `solidity` | `#363636` | `.sol` | `foundry.toml` | `@openzeppelin/contracts`, `solc`, `contracts/` |
 | **SolidJS** | `solid` | `#2C4F7C` | — | `solid.config.js`, `solid.config.ts` | `solid-js` |
+| **SonarQube** | `sonar` | `#4B9FD5` | — | `sonar-project.properties`, `.sonarcloud.properties` | `sonarqube-scanner`, `sonar-scanner`, `@sonar/scanner`, `.sonar/` *+more* |
 | **Soufflé** | `souffle` | `#9B111E` | `.dl` | — | — |
 | **Spectral** | `spectral` | `#1389fd` | — | `.spectral.yaml`, `.spectral.yml`, `.spectral.json`, `spectral.yaml`, `spectral.yml` | `@stoplight/spectral-core`, `@stoplight/spectral-cli`, `@stoplight/spectral-rulesets`, `spectral/` |
 | **Sphinx** | `sphinx` | `#00557F` | — | `conf.py` | `sphinx`, `sphinx-rtd-theme`, `myst-parser`, `sphinx/` |
@@ -542,6 +552,7 @@ Every detected technology automatically receives:
 | **Strapi** | `strapi` | `#4945FF` | — | — | `@strapi/strapi`, `@strapi/core`, `@strapi/plugin-users-permissions`, `strapi/` |
 | **Stripe** | `stripe` | `#635BFF` | — | — | `stripe`, `@stripe/stripe-js`, `@stripe/react-stripe-js` |
 | **Styled Components** | `styled` | `#DB7093` | — | — | `styled-components`, `@emotion/styled`, `@emotion/react` |
+| **Stylelint** | `stylelint` | `#263238` | — | `.stylelintrc`, `.stylelintrc.json`, `.stylelintrc.yaml`, `.stylelintrc.yml`, `.stylelintrc.js`, `.stylelintrc.cjs`, `.stylelintrc.mjs`, `stylelint.config.js`, `stylelint.config.cjs`, `stylelint.config.mjs`, `.stylelintignore` | `stylelint`, `stylelint-config-standard`, `stylelint-order`, `stylelint-scss` *+more* |
 | **Supabase** | `supabase` | `#3ECF8E` | — | `supabase/config.toml` | `@supabase/supabase-js`, `supabase/` |
 | **SuperCollider** | `supercollider` | `#E67E22` | `.scd` | — | — |
 | **SurrealDB** | `surrealdb` | `#FF00A0` | `.surql` | `surreal.db`, `surrealdb.db` | `surrealdb`, `surrealdb.js` |
@@ -574,6 +585,7 @@ Every detected technology automatically receives:
 | **Travis CI** | `travis` | `#3EAAAF` | — | `.travis.yml`, `travis.yml` | `travis-ci`, `travis-yaml` |
 | **Trigger.dev** | `triggerdev` | `#A855F7` | — | `trigger.config.ts`, `trigger.config.js` | `@trigger.dev/sdk`, `@trigger.dev/core` |
 | **Trino** | `trino` | `#dd00a1` | — | `trino.properties`, `trino.env` | `trino-client`, `@trinodb/trino`, `trino/` |
+| **Trivy** | `trivy` | `#1B4858` | — | `trivy.yaml`, `trivy.yml`, `trivy.json`, `.trivyignore` | `trivy`, `@aquasecurity/trivy`, `trivy/`, `.trivy/` |
 | **tRPC** | `trpc` | `#2596BE` | — | — | `@trpc/server`, `@trpc/client`, `@trpc/react-query` |
 | **Truffle** | `truffle` | `#5E464D` | — | `truffle-config.js`, `truffle.js` | `truffle`, `@truffle/contract`, `@truffle/hdwallet-provider`, `truffle/` |
 | **TruffleRuby** | `truffleruby` | `#FF1751` | — | `truffleruby` | `truffleruby` |

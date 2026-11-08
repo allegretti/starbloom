@@ -51,3 +51,4 @@ for (const [key, t] of sorted) {
 
 fs.writeFileSync('docs/SUPPORTED_TECHS.md', md);
 console.log(`Generated docs/SUPPORTED_TECHS.md for ${entries.length} technologies.`);
+

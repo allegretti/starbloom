@@ -2617,6 +2617,71 @@ describe('TECH_CATALOG', () => {
       // Better Stack
       expect(findTechForPackage('@logtail/node')?.key).toBe('betterstack');
       expect(findTechForFolder('betterstack')?.key).toBe('betterstack');
+
+      // Stylelint
+      expect(findTechForFile('.stylelintrc')?.key).toBe('stylelint');
+      expect(findTechForFile('stylelint.config.js')?.key).toBe('stylelint');
+      expect(findTechForPackage('stylelint')?.key).toBe('stylelint');
+      expect(findTechForFolder('stylelint')?.key).toBe('stylelint');
+
+      // EditorConfig
+      expect(findTechForFile('.editorconfig')?.key).toBe('editorconfig');
+      expect(findTechForPackage('editorconfig')?.key).toBe('editorconfig');
+      expect(findTechForFolder('editorconfig')?.key).toBe('editorconfig');
+
+      // Commitlint
+      expect(findTechForFile('commitlint.config.js')?.key).toBe('commitlint');
+      expect(findTechForFile('.commitlintrc.json')?.key).toBe('commitlint');
+      expect(findTechForPackage('@commitlint/cli')?.key).toBe('commitlint');
+      expect(findTechForFolder('commitlint')?.key).toBe('commitlint');
+
+      // Ruff
+      expect(findTechForFile('ruff.toml')?.key).toBe('ruff');
+      expect(findTechForFile('.ruff.toml')?.key).toBe('ruff');
+      expect(findTechForPackage('ruff')?.key).toBe('ruff');
+      expect(findTechForFolder('ruff')?.key).toBe('ruff');
+
+      // RuboCop
+      expect(findTechForFile('.rubocop.yml')?.key).toBe('rubocop');
+      expect(findTechForFile('.rubocop_todo.yml')?.key).toBe('rubocop');
+      expect(findTechForPackage('rubocop')?.key).toBe('rubocop');
+      expect(findTechForFolder('rubocop')?.key).toBe('rubocop');
+
+      // Black
+      expect(findTechForFile('.black')?.key).toBe('black');
+      expect(findTechForPackage('black')?.key).toBe('black');
+      expect(findTechForFolder('black')?.key).toBe('black');
+
+      // SonarQube
+      expect(findTechForFile('sonar-project.properties')?.key).toBe('sonar');
+      expect(findTechForPackage('sonar-scanner')?.key).toBe('sonar');
+      expect(findTechForFolder('.sonar')?.key).toBe('sonar');
+
+      // Dependabot
+      expect(findTechForFile('dependabot.yml')?.key).toBe('dependabot');
+      expect(findTechForPackage('dependabot')?.key).toBe('dependabot');
+      expect(findTechForFolder('dependabot')?.key).toBe('dependabot');
+
+      // Renovate
+      expect(findTechForFile('renovate.json')?.key).toBe('renovate');
+      expect(findTechForFile('.renovaterc')?.key).toBe('renovate');
+      expect(findTechForPackage('renovate')?.key).toBe('renovate');
+      expect(findTechForFolder('renovate')?.key).toBe('renovate');
+
+      // Trivy
+      expect(findTechForFile('trivy.yaml')?.key).toBe('trivy');
+      expect(findTechForPackage('trivy')?.key).toBe('trivy');
+      expect(findTechForFolder('trivy')?.key).toBe('trivy');
+
+      // OWASP
+      expect(findTechForFile('dependency-check.xml')?.key).toBe('owasp');
+      expect(findTechForPackage('dependency-check')?.key).toBe('owasp');
+      expect(findTechForFolder('owasp')?.key).toBe('owasp');
+
+      // Checkmarx
+      expect(findTechForFile('cx.config')?.key).toBe('checkmarx');
+      expect(findTechForPackage('@checkmarx/cx-cli')?.key).toBe('checkmarx');
+      expect(findTechForFolder('.checkmarx')?.key).toBe('checkmarx');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
