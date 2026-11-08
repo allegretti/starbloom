@@ -1909,6 +1909,33 @@ describe('TECH_CATALOG', () => {
       // Apache ECharts
       expect(findTechForPackage('echarts')?.key).toBe('echarts');
       expect(findTechForPackage('echarts-for-react')?.key).toBe('echarts');
+
+      // Fly.io
+      expect(findTechForFile('fly.toml')?.key).toBe('flyio');
+      expect(findTechForPackage('flyctl')?.key).toBe('flyio');
+
+      // Railway
+      expect(findTechForFile('railway.json')?.key).toBe('railway');
+      expect(findTechForFile('railway.toml')?.key).toBe('railway');
+      expect(findTechForPackage('@railway/cli')?.key).toBe('railway');
+
+      // Render
+      expect(findTechForFile('render.yaml')?.key).toBe('render');
+      expect(findTechForFile('render.yml')?.key).toBe('render');
+
+      // DigitalOcean
+      expect(findTechForFile('do-app.yaml')?.key).toBe('digitalocean');
+      expect(findTechForFile('digitalocean.yaml')?.key).toBe('digitalocean');
+      expect(findTechForPackage('digitalocean-node')?.key).toBe('digitalocean');
+
+      // Fastly
+      expect(findTechForFile('fastly.toml')?.key).toBe('fastly');
+      expect(findTechForPackage('@fastly/js-compute')?.key).toBe('fastly');
+
+      // Hetzner
+      expect(findTechForFile('hcloud.yaml')?.key).toBe('hetzner');
+      expect(findTechForPackage('hcloud')?.key).toBe('hetzner');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
