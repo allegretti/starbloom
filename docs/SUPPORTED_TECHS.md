@@ -1,6 +1,6 @@
 # Supported Technologies & Filetypes Catalog
 
-Node Grove features an integrated recognition catalog of **630 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
+Node Grove features an integrated recognition catalog of **642 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
 
 Every detected technology automatically receives:
 - **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.
@@ -11,11 +11,11 @@ Every detected technology automatically receives:
 
 | Metric | Count |
 | :--- | :--- |
-| **Total Supported Technologies** | **630** |
-| **Recognized Package Identifiers** | 993 |
-| **Recognized Configuration Files** | 799 |
-| **Recognized File Extensions** | 393 |
-| **Recognized Folder Conventions** | 228 |
+| **Total Supported Technologies** | **642** |
+| **Recognized Package Identifiers** | 1017 |
+| **Recognized Configuration Files** | 829 |
+| **Recognized File Extensions** | 399 |
+| **Recognized Folder Conventions** | 244 |
 
 ## Full Technology Index
 
@@ -88,15 +88,18 @@ Every detected technology automatically receives:
 | **BIRD Routing** | `bird` | `#005A9C` | — | `bird.conf`, `bird6.conf` | — |
 | **Bison** | `bison` | `#8D6E63` | `.y`, `.yy` | — | `bison`, `bison-sys` |
 | **Bitcoin** | `bitcoin` | `#F7931A` | — | `bitcoin.conf` | `bitcoinjs-lib`, `bitcore-lib`, `bip39`, `bip32` *+more* |
+| **Bitrise** | `bitrise` | `#683D87` | — | `bitrise.yml`, `bitrise.yaml` | `bitrise`, `bitrise/`, `.bitrise/` |
 | **BitTorrent** | `bittorrent` | `#2E5F9E` | `.torrent` | — | `webtorrent`, `torrent-stream`, `parse-torrent` |
 | **Black** | `black` | `#000000` | — | `.black`, `.black.toml` | `black`, `blackdoc`, `black/` |
 | **Blade** | `blade` | `#F05340` | `.blade` | — | `blade` |
 | **Blender** | `blender` | `#F5792A` | `.blend`, `.blend1` | — | `bpy` |
 | **Bluesky** | `bluesky` | `#0285FF` | — | — | `@atproto/api`, `@atproto/oauth-client-node`, `@atproto/lexicon`, `@atproto/xrpc` *+more* |
+| **Bootstrap** | `bootstrap` | `#7952B3` | — | `bootstrap.min.css`, `bootstrap.css`, `bootstrap.min.js`, `bootstrap.bundle.min.js` | `bootstrap`, `react-bootstrap`, `bootstrap-vue`, `ngx-bootstrap` *+more* |
 | **Braintree** | `braintree` | `#00CC66` | — | `braintree.json` | `braintree`, `braintree-web`, `braintree-web-drop-in`, `braintree/` |
 | **BuckleScript** | `bucklescript` | `#EA6328` | — | `bsconfig.json` | `bs-platform` |
 | **Buildkite** | `buildkite` | `#00D886` | — | `buildkite.json` | `@buildkite/agent-node`, `buildkite`, `.buildkite/` |
 | **BullMQ** | `bullmq` | `#9B2C2C` | — | — | `bullmq`, `bull`, `@nestjs/bullmq`, `@nestjs/bull` |
+| **Bulma** | `bulma` | `#00D1B2` | — | `bulma.sass`, `bulma.scss`, `bulma.css`, `bulma.min.css` | `bulma`, `buefy`, `bloomer`, `trunx` *+more* |
 | **Bun** | `bun` | `#FBF0DF` | — | `bun.lockb`, `bunfig.toml` | `bun-types` |
 | **Bytebase** | `bytebase` | `#1D4ED8` | — | `bytebase.yaml`, `bytebase.yml`, `.bytebase.yaml` | `@bytebase/sdk`, `bytebase/`, `.bytebase/` |
 | **C** | `c` | `#A8B9CC` | `.c`, `.h` | — | — |
@@ -137,6 +140,8 @@ Every detected technology automatically receives:
 | **Coarray Fortran** | `coarrayfortran` | `#734F96` | `.caf` | — | — |
 | **COBOL** | `cobol` | `#005C8A` | `.cbl`, `.cob`, `.cpy` | — | — |
 | **CockroachDB** | `cockroachdb` | `#6933FF` | — | `cockroach.yml`, `cockroach.yaml` | `cockroachdb`, `@cockroachdb/cluster-api` |
+| **CocoaPods** | `cocoapods` | `#EE3322` | `.podspec` | `Podfile`, `Podfile.lock` | `cocoapods`, `Pods/`, `cocoapods/` |
+| **Codemagic** | `codemagic` | `#F65314` | — | `codemagic.yaml`, `codemagic.yml` | `codemagic-cli`, `codemagic/` |
 | **ColdFusion** | `coldfusion` | `#0D3858` | `.cfc`, `.cfm` | — | — |
 | **Combine** | `combine` | `#42A5F5` | — | — | `combine` |
 | **Commander & CLI** | `commander` | `#5976BA` | — | — | `commander`, `yargs`, `yargs-parser`, `minimist` *+more* |
@@ -157,6 +162,7 @@ Every detected technology automatically receives:
 | **Cypress** | `cypress` | `#69D3A7` | — | `cypress.config.ts`, `cypress.config.js`, `cypress.json` | `cypress`, `cypress/` |
 | **Cython** | `cython` | `#546E7A` | `.pyx`, `.pxd`, `.pxi` | — | `cython`, `Cython` |
 | **Dagster** | `dagster` | `#4f43dd` | — | `workspace.yaml`, `dagster.yaml`, `dagster_cloud.yaml`, `dagster_project.yaml` | `@dagster-io/dagit`, `@dagster-io/dagster`, `dagster/`, `.dagster/` |
+| **daisyUI** | `daisyui` | `#1AD1A5` | — | — | `daisyui`, `daisyui/` |
 | **Daml** | `daml` | `#0047BB` | `.daml` | `daml.yaml` | `@daml/types` |
 | **Dart** | `dart` | `#0175C2` | `.dart` | — | — |
 | **Datadog** | `datadog` | `#632CA6` | — | — | `dd-trace` |
@@ -208,6 +214,7 @@ Every detected technology automatically receives:
 | **F*** | `fstar` | `#208080` | `.fst`, `.fsti` | — | — |
 | **FastAPI** | `fastapi` | `#009688` | — | — | `fastapi`, `@types/fastapi` |
 | **Fastify** | `fastify` | `#FFFFFF` | — | — | `fastify` |
+| **Fastlane** | `fastlane` | `#00F2FF` | — | `Fastfile`, `Appfile`, `Matchfile`, `Pluginfile`, `Deliverfile`, `Gymfile`, `Scanfile` | `fastlane`, `fastlane/`, `.fastlane/` |
 | **Fastly** | `fastly` | `#FF282D` | — | `fastly.toml` | `@fastly/js-compute`, `fastly` |
 | **Fauna** | `fauna` | `#3A00E5` | — | `.faurc`, `fauna.json` | `fauna`, `faunadb` |
 | **Faust DSP** | `faust` | `#006699` | `.dsp` | — | — |
@@ -244,6 +251,7 @@ Every detected technology automatically receives:
 | **Go** | `go` | `#00ADD8` | `.go` | `go.mod`, `go.sum` | — |
 | **Godot** | `godot` | `#478CBF` | `.godot`, `.tscn`, `.tres`, `.gdshader` | `project.godot`, `export_presets.cfg` | `godot` |
 | **Google Cloud** | `googlecloud` | `#4285F4` | — | — | `@google-cloud/storage`, `@google-cloud/firestore` |
+| **Gradle** | `gradle` | `#02303A` | — | `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`, `gradlew`, `gradlew.bat` | `gradle`, `gradle/`, `.gradle/` |
 | **Grafana** | `grafana` | `#F46800` | — | `grafana.ini` | `@grafana/data`, `@grafana/ui`, `@grafana/runtime` |
 | **GraphQL** | `graphql` | `#E10098` | `.graphql`, `.gql` | `codegen.yml`, `codegen.ts` | `graphql`, `@apollo/client`, `apollo-server`, `@graphql-codegen/cli` |
 | **Groovy** | `groovy` | `#4298B8` | `.groovy`, `.gvy` | — | `groovy` |
@@ -289,7 +297,7 @@ Every detected technology automatically receives:
 | **Jaeger** | `jaeger` | `#666666` | — | `jaeger.yaml`, `jaeger.yml` | `jaeger-client` |
 | **Janet** | `janet` | `#6663CE` | `.janet` | `project.janet` | `jpm` |
 | **JanusGraph** | `janusgraph` | `#6C5CE7` | — | `janusgraph.properties` | `janusgraph` |
-| **Java** | `java` | `#ED8B00` | `.java`, `.jar` | `pom.xml`, `build.gradle` | — |
+| **Java** | `java` | `#ED8B00` | `.java`, `.jar` | `pom.xml` | — |
 | **JavaScript** | `javascript` | `#F7DF1E` | `.js`, `.mjs`, `.cjs` | — | — |
 | **JavaServer Faces** | `jsf` | `#F58220` | `.faces` | `faces-config.xml` | — |
 | **JavaServer Pages** | `jsp` | `#EA2D2E` | `.jsp`, `.jspx` | — | — |
@@ -345,6 +353,7 @@ Every detected technology automatically receives:
 | **Lurk** | `lurk` | `#4A5568` | `.lurk` | — | `lurk-rs` |
 | **Lustre** | `lustre` | `#028090` | `.lus`, `.lustre` | — | — |
 | **Malloy** | `malloy` | `#3A5BA0` | `.malloy`, `.malloynb`, `.malloysql` | — | `@malloydata/malloy` |
+| **Mantine** | `mantine` | `#339AF0` | — | — | `@mantine/core`, `@mantine/hooks`, `@mantine/form`, `@mantine/notifications` *+more* |
 | **Mapbox** | `mapbox` | `#4264FB` | — | — | `mapbox-gl`, `@mapbox/mapbox-sdk`, `react-map-gl`, `@types/mapbox-gl` *+more* |
 | **MapLibre** | `maplibre` | `#002855` | — | — | `maplibre-gl`, `@maplibre/maplibre-gl-leaflet`, `maplibre/` |
 | **MariaDB** | `mariadb` | `#003545` | — | — | `mariadb` |
@@ -482,6 +491,7 @@ Every detected technology automatically receives:
 | **Qdrant** | `qdrant` | `#DC2626` | — | `qdrant.yaml`, `qdrant.yml` | `@qdrant/js-client-rest`, `@qdrant/qdrant-js` |
 | **QEMU** | `qemu` | `#FF6600` | — | `qemu.conf`, `qemu-system.conf` | — |
 | **Qt** | `qt` | `#41CD52` | `.qml`, `.ui` | `qt.conf` | `@nodegui/nodegui`, `pyside6`, `pyqt5`, `pyqt6` *+more* |
+| **Quasar** | `quasar` | `#1976D2` | — | `quasar.config.js`, `quasar.config.ts`, `quasar.conf.js` | `quasar`, `@quasar/app-vite`, `@quasar/app-webpack`, `@quasar/extras` *+more* |
 | **Qwik** | `qwik` | `#AC7EF4` | — | — | `@builder.io/qwik` |
 | **R** | `r` | `#276DC3` | `.r`, `.rmd` | `DESCRIPTION`, `NAMESPACE`, `.Rprofile` | `r` |
 | **RabbitMQ** | `rabbitmq` | `#FF6600` | — | `rabbitmq.conf` | `amqplib`, `rhea`, `@golevelup/nestjs-rabbitmq` |
@@ -620,6 +630,7 @@ Every detected technology automatically receives:
 | **VitePress** | `vitepress` | `#818CF8` | — | — | `vitepress`, `vitepress/` |
 | **Vitest** | `vitest` | `#FCC72B` | — | `vitest.config.ts`, `vitest.config.js`, `vitest.config.mjs` | `vitest` |
 | **Vue.js** | `vue` | `#4FC08D` | `.vue` | `vue.config.js`, `vue.config.ts` | `vue`, `@vue/runtime-core` |
+| **Vuetify** | `vuetify` | `#1867C0` | — | — | `vuetify`, `vite-plugin-vuetify`, `vuetify/` |
 | **VyOS** | `vyos` | `#1967D2` | — | `config.boot` | — |
 | **Vyper** | `vyper` | `#2E3B4E` | `.vy`, `.vpy` | — | `vyper` |
 | **Wagmi** | `wagmi` | `#000000` | — | `wagmi.config.ts`, `wagmi.config.js` | `wagmi`, `@wagmi/core`, `@wagmi/connectors`, `wagmi/` |
@@ -638,6 +649,7 @@ Every detected technology automatically receives:
 | **WireMock** | `wiremock` | `#0fb2ef` | — | `wiremock.json` | `wiremock`, `wiremock-rest-client`, `wiremock/`, `mappings/` *+more* |
 | **WIT** | `wit` | `#654FF0` | `.wit` | — | — |
 | **WooCommerce** | `woocommerce` | `#96588A` | — | `woocommerce.json` | `@woocommerce/woocommerce-rest-api`, `@woocommerce/components`, `woocommerce/` |
+| **Xcode** | `xcode` | `#1575F9` | `.xcodeproj`, `.xcworkspace`, `.pbxproj`, `.xcscheme`, `.xcassets` | `project.pbxproj` | `xcode/` |
 | **XMPP** | `xmpp` | `#002B5C` | — | `prosody.cfg.lua`, `ejabberd.yml` | `@xmpp/client`, `xmpp` |
 | **Xonsh** | `xonsh` | `#D84315` | `.xsh` | `.xonshrc`, `xonshrc` | — |
 | **YAML** | `yaml` | `#CB171E` | `.yaml`, `.yml` | — | — |

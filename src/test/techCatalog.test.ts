@@ -282,7 +282,7 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('lib.rs')?.key).toBe('rust');
 
       expect(findTechForFile('Package.swift')?.key).toBe('swift');
-      expect(findTechForFile('Podfile')?.key).toBe('swift');
+      expect(findTechForFile('SceneDelegate.swift')?.key).toBe('swift');
       expect(findTechForFile('AppDelegate.swift')?.key).toBe('swift');
       expect(findTechForFile('Info.plist')?.key).toBe('swift');
 
@@ -1777,7 +1777,9 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('automations.yaml')?.key).toBe('homeassistant');
       expect(findTechForFile('scenes.yaml')?.key).toBe('homeassistant');
       expect(findTechForFolder('homeassistant')?.key).toBe('homeassistant');
-      expect(findTechForFile('configuration.yaml', { filePath: '/home/user/.homeassistant/configuration.yaml' })?.key).toBe('homeassistant');
+      expect(
+        findTechForFile('configuration.yaml', { filePath: '/home/user/.homeassistant/configuration.yaml' })?.key,
+      ).toBe('homeassistant');
       expect(findTechForPackage('home-assistant-js-websocket')?.key).toBe('homeassistant');
 
       // Node-RED
@@ -2682,6 +2684,70 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('cx.config')?.key).toBe('checkmarx');
       expect(findTechForPackage('@checkmarx/cx-cli')?.key).toBe('checkmarx');
       expect(findTechForFolder('.checkmarx')?.key).toBe('checkmarx');
+
+      // Gradle
+      expect(findTechForFile('build.gradle')?.key).toBe('gradle');
+      expect(findTechForFile('build.gradle.kts')?.key).toBe('gradle');
+      expect(findTechForFile('settings.gradle')?.key).toBe('gradle');
+      expect(findTechForPackage('gradle')?.key).toBe('gradle');
+      expect(findTechForFolder('gradle')?.key).toBe('gradle');
+
+      // Xcode
+      expect(findTechForFile('project.pbxproj')?.key).toBe('xcode');
+      expect(findTechForFile('App.xcodeproj')?.key).toBe('xcode');
+      expect(findTechForFile('Workspace.xcworkspace')?.key).toBe('xcode');
+      expect(findTechForFolder('xcode')?.key).toBe('xcode');
+
+      // Fastlane
+      expect(findTechForFile('Fastfile')?.key).toBe('fastlane');
+      expect(findTechForFile('Appfile')?.key).toBe('fastlane');
+      expect(findTechForPackage('fastlane')?.key).toBe('fastlane');
+      expect(findTechForFolder('fastlane')?.key).toBe('fastlane');
+
+      // CocoaPods
+      expect(findTechForFile('Podfile')?.key).toBe('cocoapods');
+      expect(findTechForFile('MyLibrary.podspec')?.key).toBe('cocoapods');
+      expect(findTechForPackage('cocoapods')?.key).toBe('cocoapods');
+      expect(findTechForFolder('Pods')?.key).toBe('cocoapods');
+
+      // Bitrise
+      expect(findTechForFile('bitrise.yml')?.key).toBe('bitrise');
+      expect(findTechForPackage('bitrise')?.key).toBe('bitrise');
+      expect(findTechForFolder('bitrise')?.key).toBe('bitrise');
+
+      // Codemagic
+      expect(findTechForFile('codemagic.yaml')?.key).toBe('codemagic');
+      expect(findTechForPackage('codemagic-cli')?.key).toBe('codemagic');
+      expect(findTechForFolder('codemagic')?.key).toBe('codemagic');
+
+      // Bootstrap
+      expect(findTechForFile('bootstrap.min.css')?.key).toBe('bootstrap');
+      expect(findTechForPackage('bootstrap')?.key).toBe('bootstrap');
+      expect(findTechForPackage('react-bootstrap')?.key).toBe('bootstrap');
+      expect(findTechForFolder('bootstrap')?.key).toBe('bootstrap');
+
+      // Bulma
+      expect(findTechForFile('bulma.sass')?.key).toBe('bulma');
+      expect(findTechForPackage('bulma')?.key).toBe('bulma');
+      expect(findTechForFolder('bulma')?.key).toBe('bulma');
+
+      // daisyUI
+      expect(findTechForPackage('daisyui')?.key).toBe('daisyui');
+      expect(findTechForFolder('daisyui')?.key).toBe('daisyui');
+
+      // Mantine
+      expect(findTechForPackage('@mantine/core')?.key).toBe('mantine');
+      expect(findTechForPackage('@mantine/hooks')?.key).toBe('mantine');
+      expect(findTechForFolder('mantine')?.key).toBe('mantine');
+
+      // Vuetify
+      expect(findTechForPackage('vuetify')?.key).toBe('vuetify');
+      expect(findTechForFolder('vuetify')?.key).toBe('vuetify');
+
+      // Quasar
+      expect(findTechForFile('quasar.config.js')?.key).toBe('quasar');
+      expect(findTechForPackage('quasar')?.key).toBe('quasar');
+      expect(findTechForFolder('quasar')?.key).toBe('quasar');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {

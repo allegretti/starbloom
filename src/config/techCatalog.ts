@@ -1802,7 +1802,7 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichRounded',
     scale: 0.8,
     fileExtensions: ['java', 'jar'],
-    fileNames: ['pom.xml', 'build.gradle'],
+    fileNames: ['pom.xml'],
   },
   spring: {
     key: 'spring',
@@ -5980,7 +5980,14 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     scale: 0.8,
     folderNames: ['ethereum'],
     fileNames: ['ethereum.json'],
-    packages: ['@ethereumjs/vm', '@ethereumjs/common', '@ethereumjs/tx', '@ethereumjs/block', '@ethereumjs/client', 'ethereumjs-util'],
+    packages: [
+      '@ethereumjs/vm',
+      '@ethereumjs/common',
+      '@ethereumjs/tx',
+      '@ethereumjs/block',
+      '@ethereumjs/client',
+      'ethereumjs-util',
+    ],
   },
   solana: {
     key: 'solana',
@@ -7126,13 +7133,7 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     svgPath: '/logos/owasp.svg',
     variant: 'sandwichRounded',
     scale: 0.8,
-    fileNames: [
-      'dependency-check.xml',
-      'owasp-suppressions.xml',
-      'zap.yaml',
-      'zap.yml',
-      '.zap.yaml',
-    ],
+    fileNames: ['dependency-check.xml', 'owasp-suppressions.xml', 'zap.yaml', 'zap.yml', '.zap.yaml'],
     folderNames: ['owasp', 'dependency-check', 'zap'],
     packages: ['dependency-check', 'owasp-dependency-check', 'zaproxy'],
   },
@@ -7147,6 +7148,152 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     fileNames: ['cx.config', 'checkmarx.yml', 'checkmarx.yaml'],
     folderNames: ['.checkmarx', 'checkmarx', 'cx'],
     packages: ['@checkmarx/cx-cli', 'cx-cli'],
+  },
+
+  // --- TIER 90: Mobile Build Tools, Native Toolchains & iOS/Android Automation ---
+  gradle: {
+    key: 'gradle',
+    label: 'Gradle',
+    color: '#02303A',
+    textBgColor: '#011B21',
+    svgPath: '/logos/gradle.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts', 'gradlew', 'gradlew.bat'],
+    folderNames: ['gradle', '.gradle'],
+    packages: ['gradle'],
+  },
+  xcode: {
+    key: 'xcode',
+    label: 'Xcode',
+    color: '#1575F9',
+    textBgColor: '#0B479C',
+    svgPath: '/logos/xcode.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileExtensions: ['xcodeproj', 'xcworkspace', 'pbxproj', 'xcscheme', 'xcassets'],
+    fileNames: ['project.pbxproj'],
+    folderNames: ['xcode'],
+  },
+  fastlane: {
+    key: 'fastlane',
+    label: 'Fastlane',
+    color: '#00F2FF',
+    textBgColor: '#006B70',
+    svgPath: '/logos/fastlane.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileNames: ['Fastfile', 'Appfile', 'Matchfile', 'Pluginfile', 'Deliverfile', 'Gymfile', 'Scanfile'],
+    folderNames: ['fastlane', '.fastlane'],
+    packages: ['fastlane'],
+  },
+  cocoapods: {
+    key: 'cocoapods',
+    label: 'CocoaPods',
+    color: '#EE3322',
+    textBgColor: '#781810',
+    svgPath: '/logos/cocoapods.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileExtensions: ['podspec'],
+    fileNames: ['Podfile', 'Podfile.lock'],
+    folderNames: ['Pods', 'cocoapods'],
+    packages: ['cocoapods'],
+  },
+  bitrise: {
+    key: 'bitrise',
+    label: 'Bitrise',
+    color: '#683D87',
+    textBgColor: '#3B1F50',
+    svgPath: '/logos/bitrise.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['bitrise.yml', 'bitrise.yaml'],
+    folderNames: ['bitrise', '.bitrise'],
+    packages: ['bitrise'],
+  },
+  codemagic: {
+    key: 'codemagic',
+    label: 'Codemagic',
+    color: '#F65314',
+    textBgColor: '#8A2C08',
+    svgPath: '/logos/codemagic.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileNames: ['codemagic.yaml', 'codemagic.yml'],
+    folderNames: ['codemagic'],
+    packages: ['codemagic-cli'],
+  },
+
+  // --- TIER 91: Modern Component Systems, UI Kits & CSS Frameworks ---
+  bootstrap: {
+    key: 'bootstrap',
+    label: 'Bootstrap',
+    color: '#7952B3',
+    textBgColor: '#412666',
+    svgPath: '/logos/bootstrap.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['bootstrap.min.css', 'bootstrap.css', 'bootstrap.min.js', 'bootstrap.bundle.min.js'],
+    folderNames: ['bootstrap'],
+    packages: ['bootstrap', 'react-bootstrap', 'bootstrap-vue', 'ngx-bootstrap'],
+  },
+  bulma: {
+    key: 'bulma',
+    label: 'Bulma',
+    color: '#00D1B2',
+    textBgColor: '#006B5B',
+    svgPath: '/logos/bulma.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['bulma.sass', 'bulma.scss', 'bulma.css', 'bulma.min.css'],
+    folderNames: ['bulma'],
+    packages: ['bulma', 'buefy', 'bloomer', 'trunx'],
+  },
+  daisyui: {
+    key: 'daisyui',
+    label: 'daisyUI',
+    color: '#1AD1A5',
+    textBgColor: '#0B6952',
+    svgPath: '/logos/daisyui.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    folderNames: ['daisyui'],
+    packages: ['daisyui'],
+  },
+  mantine: {
+    key: 'mantine',
+    label: 'Mantine',
+    color: '#339AF0',
+    textBgColor: '#185180',
+    svgPath: '/logos/mantine.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    folderNames: ['mantine'],
+    packages: ['@mantine/core', '@mantine/hooks', '@mantine/form', '@mantine/notifications'],
+  },
+  vuetify: {
+    key: 'vuetify',
+    label: 'Vuetify',
+    color: '#1867C0',
+    textBgColor: '#0C3F78',
+    svgPath: '/logos/vuetify.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    folderNames: ['vuetify'],
+    packages: ['vuetify', 'vite-plugin-vuetify'],
+  },
+  quasar: {
+    key: 'quasar',
+    label: 'Quasar',
+    color: '#1976D2',
+    textBgColor: '#0D47A1',
+    svgPath: '/logos/quasar.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileNames: ['quasar.config.js', 'quasar.config.ts', 'quasar.conf.js'],
+    folderNames: ['quasar'],
+    packages: ['quasar', '@quasar/app-vite', '@quasar/app-webpack', '@quasar/extras'],
   },
 };
 
@@ -7686,7 +7833,7 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   // 22. Swift & iOS Mobile Conventions
   {
     techKey: 'swift',
-    fileNames: ['package.swift', 'podfile', 'podfile.lock', 'cartfile', 'info.plist'],
+    fileNames: ['package.swift', 'cartfile', 'info.plist'],
     fileSuffixes: ['appdelegate.swift', 'scenedelegate.swift', 'viewcontroller.swift'],
   },
   // 23. Kotlin & Android Mobile Conventions
@@ -8038,7 +8185,10 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
   }
 
   // Home Assistant configs inside homeassistant directory
-  if (context?.filePath && (context.filePath.includes('/homeassistant/') || context.filePath.includes('/.homeassistant/'))) {
+  if (
+    context?.filePath &&
+    (context.filePath.includes('/homeassistant/') || context.filePath.includes('/.homeassistant/'))
+  ) {
     return TECH_CATALOG['homeassistant'];
   }
 
