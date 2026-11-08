@@ -200,6 +200,8 @@ export const en = {
   'status.vulnsCount': '{count} vulns',
   'status.secure': 'Secure',
   'status.audit': 'Audit',
+  'status.quality': 'Quality',
+  'status.qualityTitle': 'Code Quality & Cognitive Complexity (Shortcut: Q)',
   'status.physicsFrozenTitle': 'Physics engine settled (frozen to save CPU). Click to re-agitate simulation.',
   'status.physicsActiveTitle': 'Physics engine actively computing repulsion and springs.',
   'status.physicsSettled': 'Physics Settled',
@@ -362,6 +364,13 @@ export const en = {
   'inspector.imgFallback': 'IMG',
   'inspector.back': '← Back to project',
   'inspector.backAria': 'Back to project',
+  'inspector.codeQuality': 'Code Quality & Complexity',
+  'inspector.cognitiveMax': 'Max Cognitive',
+  'inspector.cognitiveSum': 'Total Cognitive',
+  'inspector.hotspotRisk': 'Hotspot Risk',
+  'inspector.churnCommits': 'Git Churn',
+  'inspector.openQualityModal': 'Open Quality Dashboard',
+  'inspector.functionsList': 'Functions ({count})',
 
   // ---------------------------------------------------------------------------
   // Settings page
@@ -880,6 +889,34 @@ export const en = {
   'minimap.dev': 'Dev',
   'minimap.config': 'Config',
   'minimap.hotkey': 'Pan • [M]',
+
+  // ---------------------------------------------------------------------------
+  // Code Quality & Cognitive Complexity
+  // ---------------------------------------------------------------------------
+  'quality.title': 'Code Quality & Cognitive Complexity',
+  'quality.subtitle': 'SonarSource specification complexity analysis with git-churn architectural hotspots',
+  'quality.reanalyze': 'Re-analyze',
+  'quality.analyzing': 'Analyzing...',
+  'quality.files': 'Files',
+  'quality.functions': 'Functions',
+  'quality.overThreshold': 'Over Threshold (≥{threshold})',
+  'quality.avgComplexity': 'Avg Complexity',
+  'quality.p90Complexity': 'P90 Complexity',
+  'quality.filterPlaceholder': 'Filter by file or function name...',
+  'quality.filterOverThresholdOnly': 'Over Threshold Only (≥{threshold})',
+  'quality.noMatch': 'No files match the active filters.',
+  'quality.noData': 'No complexity data available.',
+  'quality.focus3d': 'Focus in 3D scene',
+  'quality.maxComplexity': 'Max {score}',
+  'quality.hotspotScore': 'Hotspot {score}',
+  'quality.sloc': '{count} SLOC',
+  'quality.commits': '{count} commits',
+  'quality.functionsCount_one': '{count} function',
+  'quality.functionsCount_other': '{count} functions',
+  'quality.functionsCount': '{count} functions',
+  'quality.noFunctions': 'No function declarations found in file.',
+  'quality.cyclomatic': 'Cyclomatic: {score}',
+  'quality.cognitive': 'Cognitive: {score}',
 
   // ---------------------------------------------------------------------------
   // Pages
