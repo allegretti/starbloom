@@ -756,7 +756,7 @@ describe('TECH_CATALOG', () => {
 
       // GDScript
       expect(findTechForFile('player.gd')?.key).toBe('gdscript');
-      expect(findTechForFile('project.godot')?.key).toBe('gdscript');
+      expect(findTechForFile('project.godot')?.key).toBe('godot');
 
       // UnrealScript
       expect(findTechForFile('Weapon.uc')?.key).toBe('unrealscript');
@@ -1804,6 +1804,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('runtime.cfg')?.key).toBe('openhab');
       expect(findTechForFolder('openhab')?.key).toBe('openhab');
       expect(findTechForPackage('openhab-node-red')?.key).toBe('openhab');
+
+      // WireGuard
+      expect(findTechForFile('wg0.conf')?.key).toBe('wireguard');
+      expect(findTechForFile('wireguard.conf')?.key).toBe('wireguard');
+      expect(findTechForPackage('wireguard')?.key).toBe('wireguard');
+
+      // Tailscale
+      expect(findTechForFile('tailscale.json')?.key).toBe('tailscale');
+      expect(findTechForFile('.tailscale')?.key).toBe('tailscale');
+      expect(findTechForPackage('@tailscale/connect')?.key).toBe('tailscale');
+
+      // OpenVPN
+      expect(findTechForFile('client.ovpn')?.key).toBe('openvpn');
+      expect(findTechForFile('openvpn.conf')?.key).toBe('openvpn');
+      expect(findTechForPackage('openvpn')?.key).toBe('openvpn');
+
+      // Cilium
+      expect(findTechForFile('cilium.yaml')?.key).toBe('cilium');
+      expect(findTechForFile('cilium.yml')?.key).toBe('cilium');
+
+      // Linkerd
+      expect(findTechForFile('linkerd.yaml')?.key).toBe('linkerd');
+      expect(findTechForFile('linkerd.yml')?.key).toBe('linkerd');
+
+      // ZeroTier
+      expect(findTechForFile('zerotier-one.conf')?.key).toBe('zerotier');
+      expect(findTechForFile('zerotier.json')?.key).toBe('zerotier');
+      expect(findTechForPackage('zerotier')?.key).toBe('zerotier');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
