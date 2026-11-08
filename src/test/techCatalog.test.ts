@@ -1054,6 +1054,32 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('compute.sis')?.key).toBe('sisal');
     });
 
+    it('detects Tier 35 Network Programmability, Verification & Smart Contract DSLs', () => {
+      // P4
+      expect(findTechForFile('switch.p4')?.key).toBe('p4');
+      expect(findTechForFile('p4app.json')?.key).toBe('p4');
+
+      // Sway
+      expect(findTechForFile('contract.sw')?.key).toBe('sway');
+      expect(findTechForFile('forc.toml')?.key).toBe('sway');
+
+      // Aiken
+      expect(findTechForFile('validator.ak')?.key).toBe('aiken');
+      expect(findTechForFile('aiken.toml')?.key).toBe('aiken');
+      expect(findTechForPackage('@aiken-lang')?.key).toBe('aiken');
+
+      // WIT
+      expect(findTechForFile('types.wit')?.key).toBe('wit');
+
+      // F*
+      expect(findTechForFile('Proof.fst')?.key).toBe('fstar');
+      expect(findTechForFile('Interface.fsti')?.key).toBe('fstar');
+
+      // Cryptol
+      expect(findTechForFile('cipher.cry')?.key).toBe('cryptol');
+      expect(findTechForFile('spec.cryptol')?.key).toBe('cryptol');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
