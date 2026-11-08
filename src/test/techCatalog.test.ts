@@ -1030,6 +1030,30 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('router.db')?.key).toBe('rancid');
     });
 
+    it('detects Tier 34 Parallel, Reactive & High-Performance Dialects', () => {
+      // Chapel
+      expect(findTechForFile('main.chpl')?.key).toBe('chapel');
+      expect(findTechForFile('Mason.toml')?.key).toBe('chapel');
+
+      // Unified Parallel C
+      expect(findTechForFile('matrix.upc')?.key).toBe('upc');
+
+      // Coarray Fortran
+      expect(findTechForFile('sim.caf')?.key).toBe('coarrayfortran');
+
+      // Lustre
+      expect(findTechForFile('controller.lus')?.key).toBe('lustre');
+      expect(findTechForFile('node.lustre')?.key).toBe('lustre');
+
+      // Esterel
+      expect(findTechForFile('reactive.strl')?.key).toBe('esterel');
+      expect(findTechForFile('module.esterel')?.key).toBe('esterel');
+
+      // SISAL
+      expect(findTechForFile('graph.sisal')?.key).toBe('sisal');
+      expect(findTechForFile('compute.sis')?.key).toBe('sisal');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
