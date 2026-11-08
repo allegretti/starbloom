@@ -163,6 +163,14 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     expect(body.hasMore).toBe(false);
   });
 
+  it('GET /api/env/toolchain returns toolchain diagnostic report', async () => {
+    const res = await fetch(`${baseUrl}/api/env/toolchain`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { project: { name: string }; binaries: Record<string, unknown> };
+    expect(body.project).toBeDefined();
+    expect(body.binaries).toBeDefined();
+  });
+
   it('POST /api/git/fetch rejects a non-JSON request', async () => {
     const res = await fetch(`${baseUrl}/api/git/fetch`, {
       method: 'POST',

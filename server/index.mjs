@@ -31,6 +31,7 @@ import { hasFfmpeg, getFfmpegInstallInfo } from './ffmpegWrapper.mjs';
 import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } from './videoExport.mjs';
 import { runAudit } from './audit.mjs';
 import { runOutdated } from './outdated.mjs';
+import { detectToolchain } from './toolchain.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -468,6 +469,18 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Outdated check failed' });
+    }
+  });
+
+  // GET /api/env/toolchain - toolchain, package manager and binary diagnostics
+  app.get('/api/env/toolchain', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const fresh = req.query.fresh === 'true';
+    try {
+      const report = await detectToolchain(absProjectPath, { fresh });
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Toolchain detection failed' });
     }
   });
 
