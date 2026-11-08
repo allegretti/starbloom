@@ -1983,6 +1983,35 @@ describe('TECH_CATALOG', () => {
       // MessagePack
       expect(findTechForFile('payload.msgpack')?.key).toBe('msgpack');
       expect(findTechForPackage('@msgpack/msgpack')?.key).toBe('msgpack');
+
+      // dbt
+      expect(findTechForFile('dbt_project.yml')?.key).toBe('dbt');
+      expect(findTechForPackage('dbt-core')?.key).toBe('dbt');
+      expect(findTechForFolder('analytics/dbt')?.key).toBe('dbt');
+
+      // Dagster
+      expect(findTechForFile('dagster.yaml')?.key).toBe('dagster');
+      expect(findTechForPackage('@dagster-io/dagster')?.key).toBe('dagster');
+      expect(findTechForFolder('.dagster')?.key).toBe('dagster');
+
+      // Prefect
+      expect(findTechForFile('prefect.yaml')?.key).toBe('prefect');
+      expect(findTechForPackage('prefect')?.key).toBe('prefect');
+      expect(findTechForFolder('.prefect')?.key).toBe('prefect');
+
+      // Trino
+      expect(findTechForFile('trino.properties')?.key).toBe('trino');
+      expect(findTechForPackage('trino-client')?.key).toBe('trino');
+
+      // Airbyte
+      expect(findTechForFile('airbyte.yml')?.key).toBe('airbyte');
+      expect(findTechForPackage('airbyte-api')?.key).toBe('airbyte');
+      expect(findTechForFolder('.airbyte')?.key).toBe('airbyte');
+
+      // Apache Beam
+      expect(findTechForFile('beam.yaml')?.key).toBe('beam');
+      expect(findTechForPackage('apache-beam')?.key).toBe('beam');
+      expect(findTechForFolder('src/beam')?.key).toBe('beam');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
