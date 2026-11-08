@@ -9,12 +9,14 @@ import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
 import { AuditHalos } from './AuditHalos';
 import { OutdatedHalos } from './OutdatedHalos';
+import { ComplexityHalos } from './ComplexityHalos';
 import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
 import { useDiffPlayback } from './useDiffPlayback';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 import { diffScans } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
@@ -55,6 +57,8 @@ interface TreeProps extends GroupProps {
   auditReport?: AuditReport | null;
   /** Outdated dependencies report to highlight packages with newer releases. */
   outdatedReport?: OutdatedReport | null;
+  /** Code complexity and hotspots report to highlight high cognitive complexity files. */
+  complexityReport?: ComplexityReport | null;
   /** Git author for Gource-style commit replay & 3D avatars */
   author?: AuthorInfo | null;
   /** Target node IDs touched by current commit */
@@ -253,6 +257,7 @@ export default function Tree({
   onNodeSelect,
   auditReport: auditReportProp,
   outdatedReport: outdatedReportProp,
+  complexityReport: complexityReportProp,
   author,
   targetNodeIds,
   targetActions,
@@ -296,6 +301,17 @@ export default function Tree({
   useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
     if (detail) {
       setInternalOutdatedReport(detail);
+    }
+  });
+
+  const [internalComplexityReport, setInternalComplexityReport] = useState<ComplexityReport | null>(
+    complexityReportProp ?? null,
+  );
+  const complexityReport = complexityReportProp !== undefined ? complexityReportProp : internalComplexityReport;
+
+  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+    if (detail) {
+      setInternalComplexityReport(detail);
     }
   });
 
@@ -1780,6 +1796,14 @@ export default function Tree({
       <OutdatedHalos
         outdatedReport={outdatedReport}
         auditReport={auditReport}
+        positions={positions}
+        scales={nodeScales}
+        isFrozen={isFrozen}
+        enabled={true}
+      />
+
+      <ComplexityHalos
+        complexityReport={complexityReport}
         positions={positions}
         scales={nodeScales}
         isFrozen={isFrozen}
