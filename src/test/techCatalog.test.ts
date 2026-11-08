@@ -2102,6 +2102,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('flipt.yaml')?.key).toBe('flipt');
       expect(findTechForPackage('@flipt-io/flipt')?.key).toBe('flipt');
       expect(findTechForFolder('.flipt')?.key).toBe('flipt');
+
+      // Liquibase
+      expect(findTechForFile('liquibase.properties')?.key).toBe('liquibase');
+      expect(findTechForPackage('liquibase')?.key).toBe('liquibase');
+      expect(findTechForFolder('db/changelog')?.key).toBe('liquibase');
+
+      // Flyway
+      expect(findTechForFile('flyway.conf')?.key).toBe('flyway');
+      expect(findTechForPackage('node-flywaydb')?.key).toBe('flyway');
+      expect(findTechForFolder('flyway')?.key).toBe('flyway');
+
+      // Atlas
+      expect(findTechForFile('atlas.hcl')?.key).toBe('atlas');
+      expect(findTechForPackage('@ariga/atlas-sdk')?.key).toBe('atlas');
+      expect(findTechForFolder('schema/atlas')?.key).toBe('atlas');
+
+      // Bytebase
+      expect(findTechForFile('bytebase.yaml')?.key).toBe('bytebase');
+      expect(findTechForPackage('@bytebase/sdk')?.key).toBe('bytebase');
+      expect(findTechForFolder('.bytebase')?.key).toBe('bytebase');
+
+      // Sqitch
+      expect(findTechForFile('sqitch.plan')?.key).toBe('sqitch');
+      expect(findTechForPackage('sqitch')?.key).toBe('sqitch');
+      expect(findTechForFolder('sqitch')?.key).toBe('sqitch');
+
+      // Alembic
+      expect(findTechForFile('alembic.ini')?.key).toBe('alembic');
+      expect(findTechForPackage('alembic')?.key).toBe('alembic');
+      expect(findTechForFolder('alembic')?.key).toBe('alembic');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
