@@ -176,6 +176,8 @@ export const de: Messages = {
   'status.audit': 'Audit',
   'status.quality': 'Qualität',
   'status.qualityTitle': 'Code-Qualität & kognitive Komplexität (Kürzel: Q)',
+  'status.diagnosticsTooltip': 'Diagnose: {errors} Fehler, {warnings} Warnungen (Klicken zum Anzeigen)',
+  'status.diagnosticsAria': 'Projektdiagnose: {errors} Fehler, {warnings} Warnungen',
   'status.physicsFrozenTitle':
     'Physik-Engine beruhigt (zum CPU-Sparen eingefroren). Klicken, um die Simulation neu anzuregen.',
   'status.physicsActiveTitle': 'Physik-Engine berechnet aktiv Abstoßung und Federn.',
@@ -855,6 +857,9 @@ export const de: Messages = {
   // ---------------------------------------------------------------------------
   'quality.title': 'Code-Qualität & kognitive Komplexität',
   'quality.subtitle': 'SonarSource-Spezifikationsanalyse mit architektonischen Git-Churn-Hotspots',
+  'quality.tabTitle': 'Code-Qualität',
+  'quality.highHotspots': 'Hotspots (≥{score})',
+  'quality.allFiles': 'Alle Dateien',
   'quality.reanalyze': 'Erneut analysieren',
   'quality.analyzing': 'Analysiere...',
   'quality.files': 'Dateien',

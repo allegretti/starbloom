@@ -178,6 +178,8 @@ export const es: Messages = {
   'status.audit': 'Auditar',
   'status.quality': 'Calidad',
   'status.qualityTitle': 'Calidad de Código y Complejidad Cognitiva (Atajo: Q)',
+  'status.diagnosticsTooltip': 'Diagnósticos: {errors} errores, {warnings} advertencias (Clic para ver)',
+  'status.diagnosticsAria': 'Diagnósticos del Proyecto: {errors} errores, {warnings} advertencias',
   'status.physicsFrozenTitle':
     'Motor de física estabilizado (congelado para ahorrar CPU). Haz clic para reactivar la simulación.',
   'status.physicsActiveTitle': 'El motor de física calcula activamente la repulsión y los muelles.',
@@ -863,6 +865,9 @@ export const es: Messages = {
   // ---------------------------------------------------------------------------
   'quality.title': 'Calidad de Código y Complejidad Cognitiva',
   'quality.subtitle': 'Análisis de complejidad según especificación SonarSource con hotspots de churn de git',
+  'quality.tabTitle': 'Calidad de Código',
+  'quality.highHotspots': 'Hotspots (≥{score})',
+  'quality.allFiles': 'Todos los Archivos',
   'quality.reanalyze': 'Reanalizar',
   'quality.analyzing': 'Analizando...',
   'quality.files': 'Archivos',

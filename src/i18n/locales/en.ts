@@ -202,6 +202,8 @@ export const en = {
   'status.audit': 'Audit',
   'status.quality': 'Quality',
   'status.qualityTitle': 'Code Quality & Cognitive Complexity (Shortcut: Q)',
+  'status.diagnosticsTooltip': 'Diagnostics: {errors} errors, {warnings} warnings (Click to view)',
+  'status.diagnosticsAria': 'Project Diagnostics: {errors} errors, {warnings} warnings',
   'status.physicsFrozenTitle': 'Physics engine settled (frozen to save CPU). Click to re-agitate simulation.',
   'status.physicsActiveTitle': 'Physics engine actively computing repulsion and springs.',
   'status.physicsSettled': 'Physics Settled',
@@ -895,6 +897,9 @@ export const en = {
   // ---------------------------------------------------------------------------
   'quality.title': 'Code Quality & Cognitive Complexity',
   'quality.subtitle': 'SonarSource specification complexity analysis with git-churn architectural hotspots',
+  'quality.tabTitle': 'Code Quality',
+  'quality.highHotspots': 'Hotspots (≥{score})',
+  'quality.allFiles': 'All Files',
   'quality.reanalyze': 'Re-analyze',
   'quality.analyzing': 'Analyzing...',
   'quality.files': 'Files',
