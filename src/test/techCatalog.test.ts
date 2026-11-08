@@ -1884,6 +1884,31 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('mastodon.yml')?.key).toBe('mastodon');
       expect(findTechForPackage('mastodon-api')?.key).toBe('mastodon');
 
+      // Grafana
+      expect(findTechForFile('grafana.ini')?.key).toBe('grafana');
+      expect(findTechForPackage('@grafana/data')?.key).toBe('grafana');
+
+      // Kibana
+      expect(findTechForFile('kibana.yml')?.key).toBe('kibana');
+      expect(findTechForPackage('@kbn/ui-shared-deps')?.key).toBe('kibana');
+
+      // Jaeger
+      expect(findTechForFile('jaeger.yaml')?.key).toBe('jaeger');
+      expect(findTechForFile('jaeger.yml')?.key).toBe('jaeger');
+      expect(findTechForPackage('jaeger-client')?.key).toBe('jaeger');
+
+      // Fluentd
+      expect(findTechForFile('fluent.conf')?.key).toBe('fluentd');
+      expect(findTechForFile('fluentd.conf')?.key).toBe('fluentd');
+      expect(findTechForPackage('fluent-logger')?.key).toBe('fluentd');
+
+      // Metabase
+      expect(findTechForFile('metabase.json')?.key).toBe('metabase');
+      expect(findTechForPackage('metabase-api')?.key).toBe('metabase');
+
+      // Apache ECharts
+      expect(findTechForPackage('echarts')?.key).toBe('echarts');
+      expect(findTechForPackage('echarts-for-react')?.key).toBe('echarts');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
