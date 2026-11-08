@@ -2288,6 +2288,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('nativescript.config.ts')?.key).toBe('nativescript');
       expect(findTechForPackage('@nativescript/core')?.key).toBe('nativescript');
       expect(findTechForFolder('nativescript')?.key).toBe('nativescript');
+
+      // Shopify
+      expect(findTechForFile('shopify.app.toml')?.key).toBe('shopify');
+      expect(findTechForPackage('@shopify/cli')?.key).toBe('shopify');
+      expect(findTechForFolder('shopify')?.key).toBe('shopify');
+
+      // Medusa
+      expect(findTechForFile('medusa-config.js')?.key).toBe('medusa');
+      expect(findTechForPackage('@medusajs/medusa')?.key).toBe('medusa');
+      expect(findTechForFolder('medusa')?.key).toBe('medusa');
+
+      // WooCommerce
+      expect(findTechForFile('woocommerce.json')?.key).toBe('woocommerce');
+      expect(findTechForPackage('@woocommerce/woocommerce-rest-api')?.key).toBe('woocommerce');
+      expect(findTechForFolder('woocommerce')?.key).toBe('woocommerce');
+
+      // BigCommerce
+      expect(findTechForFile('stencil.conf.js')?.key).toBe('bigcommerce');
+      expect(findTechForPackage('@bigcommerce/stencil-cli')?.key).toBe('bigcommerce');
+      expect(findTechForFolder('bigcommerce')?.key).toBe('bigcommerce');
+
+      // PrestaShop
+      expect(findTechForFile('prestashop.json')?.key).toBe('prestashop');
+      expect(findTechForPackage('prestashop')?.key).toBe('prestashop');
+      expect(findTechForFolder('prestashop')?.key).toBe('prestashop');
+
+      // Lemon Squeezy
+      expect(findTechForFile('lemonsqueezy.json')?.key).toBe('lemonsqueezy');
+      expect(findTechForPackage('@lemonsqueezy/lemonsqueezy.js')?.key).toBe('lemonsqueezy');
+      expect(findTechForFolder('lemonsqueezy')?.key).toBe('lemonsqueezy');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
