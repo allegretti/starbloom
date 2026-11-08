@@ -1545,6 +1545,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('celery')?.key).toBe('celery');
     });
 
+    it('detects Tier 51: Identity, Access Management (IAM), Secrets & Auth Infrastructure', () => {
+      // HashiCorp Vault
+      expect(findTechForFile('vault.hcl')?.key).toBe('vault');
+      expect(findTechForFile('vault.json')?.key).toBe('vault');
+      expect(findTechForPackage('@hashicorp/vault-client')?.key).toBe('vault');
+
+      // Keycloak
+      expect(findTechForFile('keycloak.json')?.key).toBe('keycloak');
+      expect(findTechForPackage('keycloak-connect')?.key).toBe('keycloak');
+
+      // Ory
+      expect(findTechForFile('ory.json')?.key).toBe('ory');
+      expect(findTechForFile('kratos.yml')?.key).toBe('ory');
+      expect(findTechForPackage('@ory/client')?.key).toBe('ory');
+
+      // Auth0
+      expect(findTechForFile('auth0.json')?.key).toBe('auth0');
+      expect(findTechForPackage('auth0')?.key).toBe('auth0');
+      expect(findTechForPackage('@auth0/nextjs-auth0')?.key).toBe('auth0');
+
+      // Okta
+      expect(findTechForFile('okta.json')?.key).toBe('okta');
+      expect(findTechForFile('okta.yaml')?.key).toBe('okta');
+      expect(findTechForPackage('@okta/okta-auth-js')?.key).toBe('okta');
+
+      // Passbolt
+      expect(findTechForFile('passbolt.php')?.key).toBe('passbolt');
+      expect(findTechForPackage('passbolt-cli')?.key).toBe('passbolt');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

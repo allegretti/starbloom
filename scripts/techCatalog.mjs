@@ -4378,6 +4378,72 @@ export const TECH_CATALOG = {
     fileNames: ['celery.py', 'celeryconfig.py'],
     packages: ['celery'],
   },
+  vault: {
+    key: 'vault',
+    label: 'HashiCorp Vault',
+    color: '#FFEC6E',
+    textBgColor: '#A69524',
+    svgPath: '/logos/vault.svg',
+    variant: 'sandwichRounded',
+    scale: 0.85,
+    fileNames: ['vault.hcl', 'vault.json'],
+    packages: ['@hashicorp/vault-client', 'node-vault'],
+  },
+  keycloak: {
+    key: 'keycloak',
+    label: 'Keycloak',
+    color: '#008A87',
+    textBgColor: '#005755',
+    svgPath: '/logos/keycloak.svg',
+    variant: 'sandwichRounded',
+    scale: 0.85,
+    fileNames: ['keycloak.json'],
+    packages: ['keycloak-connect', '@keycloak/keycloak-admin-client'],
+  },
+  ory: {
+    key: 'ory',
+    label: 'Ory',
+    color: '#5528FF',
+    textBgColor: '#3414AA',
+    svgPath: '/logos/ory.svg',
+    variant: 'sandwichRounded',
+    scale: 0.85,
+    fileNames: ['ory.json', 'kratos.yml', 'hydra.yml'],
+    packages: ['@ory/client', '@ory/kratos-client', '@ory/hydra-client'],
+  },
+  auth0: {
+    key: 'auth0',
+    label: 'Auth0',
+    color: '#EB5424',
+    textBgColor: '#A6330E',
+    svgPath: '/logos/auth0.svg',
+    variant: 'sandwichRounded',
+    scale: 0.85,
+    fileNames: ['auth0.json'],
+    packages: ['auth0', '@auth0/nextjs-auth0', '@auth0/auth0-react'],
+  },
+  okta: {
+    key: 'okta',
+    label: 'Okta',
+    color: '#007DC1',
+    textBgColor: '#004F7A',
+    svgPath: '/logos/okta.svg',
+    variant: 'sandwichRounded',
+    scale: 0.85,
+    fileNames: ['okta.json', 'okta.yaml'],
+    packages: ['@okta/okta-auth-js', '@okta/okta-react', '@okta/okta-sdk-nodejs'],
+  },
+  passbolt: {
+    key: 'passbolt',
+    label: 'Passbolt',
+    color: '#DA3934',
+    textBgColor: '#941D1A',
+    svgPath: '/logos/passbolt.svg',
+    variant: 'sandwichRounded',
+    scale: 0.85,
+    fileNames: ['passbolt.php', 'passbolt.default.php'],
+    packages: ['passbolt-cli'],
+  },
 };
 
 // Index maps for high-performance O(1) matching
@@ -5212,11 +5278,13 @@ export function findTechForFile(filename, context) {
   }
 
   // 7. Specific technology keyword matching in filename tokens (e.g. 'three.js', 'tailwind.css', 'docker-compose.yml')
-  const tokens = lowerClean.split(/[-_.]/);
-  for (let t = 0; t < tokens.length; t++) {
-    const token = tokens[t];
-    if (token && TECH_CATALOG[token] && !GENERIC_EXTENSIONS.has(token)) {
-      return TECH_CATALOG[token];
+  if (!ext || GENERIC_EXTENSIONS.has(ext) || !EXTENSION_MAP.has(ext)) {
+    const tokens = lowerClean.split(/[-_.]/);
+    for (let t = 0; t < tokens.length; t++) {
+      const token = tokens[t];
+      if (token && TECH_CATALOG[token] && !GENERIC_EXTENSIONS.has(token)) {
+        return TECH_CATALOG[token];
+      }
     }
   }
 
