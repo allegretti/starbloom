@@ -1936,6 +1936,29 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('hcloud.yaml')?.key).toBe('hetzner');
       expect(findTechForPackage('hcloud')?.key).toBe('hetzner');
 
+      // Podman
+      expect(findTechForFile('containers.conf')?.key).toBe('podman');
+      expect(findTechForFile('podman-compose.yml')?.key).toBe('podman');
+      expect(findTechForPackage('podman')?.key).toBe('podman');
+
+      // containerd
+      expect(findTechForFile('containerd.toml')?.key).toBe('containerd');
+
+      // K3s
+      expect(findTechForFile('k3s.yaml')?.key).toBe('k3s');
+      expect(findTechForFile('k3s.yml')?.key).toBe('k3s');
+
+      // QEMU
+      expect(findTechForFile('qemu.conf')?.key).toBe('qemu');
+      expect(findTechForFile('qemu-system.conf')?.key).toBe('qemu');
+
+      // VirtualBox
+      expect(findTechForFile('my-vm.vbox')?.key).toBe('virtualbox');
+      expect(findTechForFile('virtualbox.xml')?.key).toBe('virtualbox');
+
+      // Wasmer
+      expect(findTechForFile('wasmer.toml')?.key).toBe('wasmer');
+      expect(findTechForPackage('@wasmer/wasi')?.key).toBe('wasmer');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
