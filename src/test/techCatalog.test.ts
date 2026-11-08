@@ -298,9 +298,10 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('compose.yaml')?.key).toBe('docker');
 
       expect(findTechForFile('deployment.k8s.yaml')?.key).toBe('kubernetes');
-      expect(findTechForFile('Chart.yaml')?.key).toBe('kubernetes');
-      expect(findTechForFile('values.yaml')?.key).toBe('kubernetes');
+      expect(findTechForFile('k8s.yaml')?.key).toBe('kubernetes');
       expect(findTechForFile('kustomization.yaml')?.key).toBe('kubernetes');
+      expect(findTechForFile('Chart.yaml')?.key).toBe('helm');
+      expect(findTechForFile('values.yaml')?.key).toBe('helm');
 
       expect(findTechForFile('main.tf')?.key).toBe('terraform');
       expect(findTechForFile('terraform.tfvars')?.key).toBe('terraform');
@@ -1451,6 +1452,37 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('_config.hexo.yml')?.key).toBe('hexo');
       expect(findTechForFile('_config.yml')?.key).toBe('hexo');
       expect(findTechForPackage('hexo')?.key).toBe('hexo');
+    });
+
+    it('detects Tier 48: Infrastructure as Code, Cloud Provisioning & Kubernetes Packaging', () => {
+      // Ansible
+      expect(findTechForFile('ansible.cfg')?.key).toBe('ansible');
+      expect(findTechForFile('playbook.yml')?.key).toBe('ansible');
+      expect(findTechForPackage('ansible')?.key).toBe('ansible');
+
+      // Pulumi
+      expect(findTechForFile('Pulumi.yaml')?.key).toBe('pulumi');
+      expect(findTechForFile('Pulumi.dev.yaml')?.key).toBe('pulumi');
+      expect(findTechForPackage('@pulumi/pulumi')?.key).toBe('pulumi');
+
+      // OpenTofu
+      expect(findTechForFile('.opentofu.lock.hcl')?.key).toBe('opentofu');
+      expect(findTechForFile('main.tofu')?.key).toBe('opentofu');
+      expect(findTechForPackage('tofu')?.key).toBe('opentofu');
+
+      // Packer
+      expect(findTechForFile('packer.json')?.key).toBe('packer');
+      expect(findTechForFile('template.pkr.hcl')?.key).toBe('packer');
+      expect(findTechForPackage('packer')?.key).toBe('packer');
+
+      // Vagrant
+      expect(findTechForFile('Vagrantfile')?.key).toBe('vagrant');
+      expect(findTechForPackage('vagrant')?.key).toBe('vagrant');
+
+      // Helm
+      expect(findTechForFile('Chart.yaml')?.key).toBe('helm');
+      expect(findTechForFile('values.yaml')?.key).toBe('helm');
+      expect(findTechForPackage('helm')?.key).toBe('helm');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
