@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
-import { QualityModal } from './QualityModal';
+import { DiagnosticsIndicator } from './StatusBar/DiagnosticsIndicator';
 import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
 import { CaptureControls } from './StatusBar/CaptureControls';
@@ -78,16 +78,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   });
 
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
-  const [isAuditing, setIsAuditing] = useState(false);
   const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
-  const [isComplexityLoading, setIsComplexityLoading] = useState(false);
-  const [isQualityModalOpen, setIsQualityModalOpen] = useState(false);
+  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
 
   const { schedule } = useTimeouts();
 
   const fetchAuditReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
     try {
-      setIsAuditing(true);
       const res = await fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`, { signal });
       if (!res.ok || signal?.aborted) return;
       const data: AuditReport = await res.json();
@@ -96,8 +93,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       emit('grove:auditreport', data);
     } catch {
       // Network failures and cancellations are silent: the badge stays empty.
-    } finally {
-      if (!signal?.aborted) setIsAuditing(false);
     }
   }, []);
 
@@ -107,6 +102,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       if (!res.ok || signal?.aborted) return;
       const data: OutdatedReport = await res.json();
       if (signal?.aborted) return;
+      setOutdatedReport(data);
       emit('grove:outdatedreport', data);
     } catch {
       // Network failures and cancellations are silent
@@ -115,7 +111,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   const fetchComplexityReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
     try {
-      setIsComplexityLoading(true);
       const res = await fetch(`/api/analysis/complexity${fresh ? '?fresh=true' : ''}`, { signal });
       if (!res.ok || signal?.aborted) return;
       const data: ComplexityReport = await res.json();
@@ -124,8 +119,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       emit('grove:complexityreport', data);
     } catch {
       // Network failures and cancellations are silent
-    } finally {
-      if (!signal?.aborted) setIsComplexityLoading(false);
     }
   }, []);
 
@@ -186,14 +179,24 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     schedule('toast', () => setToastMessage(null), 3500);
   });
 
+  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+    if (detail) setOutdatedReport(detail);
+  });
+
+  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+    if (detail) setComplexityReport(detail);
+  });
+
   useGroveEvent('grove:openauditmodal', () => {
     if (router) {
-      void router.push('/diagnostics');
+      void router.push('/diagnostics?tab=security');
     }
   });
 
   useGroveEvent('grove:openqualitymodal', () => {
-    setIsQualityModalOpen(true);
+    if (router) {
+      void router.push('/diagnostics?tab=quality');
+    }
   });
 
   useGroveEvent<PresentationStateDetail>('grove:presentationstate', (detail) => {
@@ -249,11 +252,15 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         if (router?.pathname === '/diagnostics') {
           void router.push('/');
         } else if (router) {
-          void router.push('/diagnostics');
+          void router.push('/diagnostics?tab=security');
         }
       } else if (e.key === 'q' || e.key === 'Q') {
         e.preventDefault();
-        setIsQualityModalOpen((prev) => !prev);
+        if (router?.pathname === '/diagnostics') {
+          void router.push('/');
+        } else if (router) {
+          void router.push('/diagnostics?tab=quality');
+        }
       } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         emit('grove:timelinehistorytoggle');
@@ -283,6 +290,32 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [stopRecording, updateSetting, triggerScreenshot, isTimeline, router, settings.showArchitectureMesh]);
+
+  const auditErrors = (auditReport?.summary?.critical ?? 0) + (auditReport?.summary?.high ?? 0);
+  const auditWarnings = (auditReport?.summary?.moderate ?? 0) + (auditReport?.summary?.low ?? 0);
+
+  const complexityErrors = complexityReport?.summary?.overThresholdCount ?? 0;
+
+  const outdatedErrors = outdatedReport?.summary?.deprecated ?? 0;
+  const outdatedWarnings =
+    (outdatedReport?.summary?.major ?? 0) +
+    (outdatedReport?.summary?.minor ?? 0) +
+    (outdatedReport?.summary?.patch ?? 0);
+
+  const errorsCount = auditErrors + complexityErrors + outdatedErrors;
+  const warningsCount = auditWarnings + outdatedWarnings;
+
+  const errorTab: 'security' | 'quality' | 'outdated' =
+    auditErrors > 0 ? 'security' : complexityErrors > 0 ? 'quality' : outdatedErrors > 0 ? 'outdated' : 'security';
+  const warningTab: 'security' | 'quality' | 'outdated' =
+    auditWarnings > 0 ? 'security' : outdatedWarnings > 0 ? 'outdated' : 'security';
+
+  const handleDiagnosticsNavigate = (targetTab?: 'security' | 'quality' | 'outdated') => {
+    if (router) {
+      const url = targetTab ? `/diagnostics?tab=${targetTab}` : '/diagnostics';
+      void router.push(url);
+    }
+  };
 
   return (
     <footer
@@ -340,6 +373,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         )}
 
         <MetricsBadges nodesCount={metrics.nodesCount} linksCount={metrics.linksCount} />
+
+        <DiagnosticsIndicator
+          errorsCount={errorsCount}
+          warningsCount={warningsCount}
+          errorTab={errorTab}
+          warningTab={warningTab}
+          onNavigate={handleDiagnosticsNavigate}
+        />
       </div>
 
       <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
@@ -347,13 +388,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           <ProjectTools
             isPresentationActive={isPresentationActive}
             isPhysicsFrozen={metrics.isPhysicsFrozen}
-            auditReport={auditReport}
-            isAuditing={isAuditing}
-            complexityReport={complexityReport}
-            onOpenQuality={() => setIsQualityModalOpen(true)}
-            onOpenAudit={() => {
-              if (router) void router.push('/diagnostics');
-            }}
             onTogglePhysics={unfreezePhysics}
           />
         )}
@@ -518,14 +552,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         isOpen={isVideoModalOpen}
         onClose={() => setIsVideoModalOpen(false)}
         onStart={(options) => startRecording(options)}
-      />
-
-      <QualityModal
-        isOpen={isQualityModalOpen}
-        onClose={() => setIsQualityModalOpen(false)}
-        complexityReport={complexityReport}
-        onRescan={() => fetchComplexityReport(true)}
-        loading={isComplexityLoading}
       />
     </footer>
   );
