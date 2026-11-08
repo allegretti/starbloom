@@ -2446,6 +2446,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('archive.npz')?.key).toBe('numpy');
       expect(findTechForPackage('numpy')?.key).toBe('numpy');
       expect(findTechForFolder('numpy')?.key).toBe('numpy');
+
+      // MDX
+      expect(findTechForFile('post.mdx')?.key).toBe('mdx');
+      expect(findTechForPackage('@mdx-js/react')?.key).toBe('mdx');
+      expect(findTechForFolder('mdx')?.key).toBe('mdx');
+
+      // VitePress
+      expect(findTechForPackage('vitepress')?.key).toBe('vitepress');
+      expect(findTechForFolder('vitepress')?.key).toBe('vitepress');
+
+      // Nextra
+      expect(findTechForFile('theme.config.tsx')?.key).toBe('nextra');
+      expect(findTechForPackage('nextra')?.key).toBe('nextra');
+      expect(findTechForFolder('nextra')?.key).toBe('nextra');
+
+      // mdBook
+      expect(findTechForFile('book.toml')?.key).toBe('mdbook');
+      expect(findTechForPackage('mdbook')?.key).toBe('mdbook');
+      expect(findTechForFolder('mdbook')?.key).toBe('mdbook');
+
+      // Sphinx
+      expect(findTechForFile('conf.py')?.key).toBe('sphinx');
+      expect(findTechForPackage('sphinx')?.key).toBe('sphinx');
+      expect(findTechForFolder('sphinx')?.key).toBe('sphinx');
+
+      // Read the Docs
+      expect(findTechForFile('.readthedocs.yaml')?.key).toBe('readthedocs');
+      expect(findTechForPackage('readthedocs-sphinx-ext')?.key).toBe('readthedocs');
+      expect(findTechForFolder('readthedocs')?.key).toBe('readthedocs');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
