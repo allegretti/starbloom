@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
@@ -167,6 +168,18 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
     };
     window.addEventListener('grove:outdatedreport', handleOutdated);
     return () => window.removeEventListener('grove:outdatedreport', handleOutdated);
+  }, []);
+
+  // --- Complexity Report State ---
+  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+
+  useEffect(() => {
+    const handleComplexity = (e: Event) => {
+      const detail = (e as CustomEvent<ComplexityReport>).detail;
+      if (detail) setComplexityReport(detail);
+    };
+    window.addEventListener('grove:complexityreport', handleComplexity);
+    return () => window.removeEventListener('grove:complexityreport', handleComplexity);
   }, []);
 
   // --- Scan Data State for Architecture Mesh & Hierarchy ---
@@ -915,6 +928,7 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
           const previewDataUrl =
             fileData?.dataUrl ||
             (isSvg && fileData?.content ? `data:image/svg+xml;utf8,${encodeURIComponent(fileData.content)}` : null);
+          const fileComplexity = complexityReport?.files?.[item.path];
 
           return (
             <>
@@ -1118,6 +1132,93 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                       </span>
                     </div>
                   </div>
+
+                  {fileComplexity && (
+                    <div
+                      data-testid='file-complexity-card'
+                      className='flex flex-col gap-2.5 rounded-[10px] border border-cyan-500/25 bg-white/[0.03] p-[0.9rem]'>
+                      <div className='flex items-center justify-between text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-slate-400'>
+                        <span className='flex items-center gap-1.5 text-cyan-300'>
+                          <svg className='h-3.5 w-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'
+                            />
+                          </svg>
+                          {t('inspector.codeQuality')}
+                        </span>
+                        <div className='flex items-center gap-1.5'>
+                          <Badge
+                            bg={
+                              fileComplexity.cognitiveMax >= 15
+                                ? 'rgba(244, 63, 94, 0.2)'
+                                : 'rgba(6, 182, 212, 0.15)'
+                            }
+                            color={fileComplexity.cognitiveMax >= 15 ? '#fb7185' : '#22d3ee'}>
+                            {t('quality.maxComplexity', { score: fileComplexity.cognitiveMax })}
+                          </Badge>
+                          <Badge bg='rgba(255, 255, 255, 0.08)' color='#cbd5e1'>
+                            {t('quality.hotspotScore', { score: fileComplexity.hotspot })}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className='grid grid-cols-2 gap-2 text-[0.73rem] font-mono'>
+                        <div className='rounded bg-black/30 p-2'>
+                          <span className='text-[0.65rem] text-slate-500 uppercase'>
+                            {t('inspector.cognitiveSum')}
+                          </span>
+                          <p className='font-bold text-white'>{fileComplexity.cognitiveSum}</p>
+                        </div>
+                        <div className='rounded bg-black/30 p-2'>
+                          <span className='text-[0.65rem] text-slate-500 uppercase'>
+                            {t('inspector.churnCommits')}
+                          </span>
+                          <p className='font-bold text-white'>
+                            {t('quality.commits', { count: fileComplexity.churn })}
+                          </p>
+                        </div>
+                      </div>
+
+                      {fileComplexity.functions.length > 0 && (
+                        <div className='flex flex-col gap-1.5'>
+                          <span className='text-[0.68rem] font-semibold text-slate-400'>
+                            {t('inspector.functionsList', { count: fileComplexity.functions.length })}
+                          </span>
+                          <div className='max-h-[140px] space-y-1 overflow-y-auto [scrollbar-width:thin]'>
+                            {fileComplexity.functions.map((fn, idx) => (
+                              <div
+                                key={`${fn.name}-${idx}`}
+                                className='flex items-center justify-between rounded bg-white/[0.02] px-2 py-1 font-mono text-[0.7rem] text-slate-300'>
+                                <span className='truncate font-medium text-cyan-300'>{fn.name}</span>
+                                <div className='flex items-center gap-2 flex-shrink-0 text-[0.65rem]'>
+                                  <span className='text-slate-400'>L{fn.start.line}</span>
+                                  <span
+                                    className={cn(
+                                      'px-1 rounded',
+                                      fn.cognitive >= 15
+                                        ? 'bg-rose-500/20 text-rose-300 font-bold'
+                                        : 'bg-white/5 text-slate-300',
+                                    )}>
+                                    Cog {fn.cognitive}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type='button'
+                        onClick={() => emit('grove:openqualitymodal')}
+                        className='mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 py-1.5 text-[0.75rem] font-semibold text-cyan-300 transition-all hover:bg-cyan-500/20 active:scale-98'>
+                        {t('inspector.openQualityModal')}
+                      </button>
+                    </div>
+                  )}
 
                   {(nodeDeps.imports.length > 0 || nodeDeps.dependents.length > 0) && (
                     <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-sky-400/25 bg-white/[0.03] p-[0.9rem]'>

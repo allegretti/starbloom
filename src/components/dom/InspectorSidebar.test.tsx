@@ -343,6 +343,87 @@ describe('InspectorSidebar', () => {
       expect(screen.getByText('Vector SVG')).toBeTruthy();
       expect(screen.queryByTestId('file-code-container')).toBeNull();
     });
+
+    it('renders code quality and complexity section when complexity report is available', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: 'export function complexFn() {}',
+              isImage: false,
+              sizeBytes: 1024,
+              linesCount: 35,
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={fileItem} onClose={() => undefined} />);
+      await waitFor(() => expect(screen.getByTestId('open-editor-button')).toBeTruthy());
+
+      // Initially no complexity card
+      expect(screen.queryByTestId('file-complexity-card')).toBeNull();
+
+      // Dispatch grove:complexityreport event with data for src/lib/treeGraph.ts
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('grove:complexityreport', {
+            detail: {
+              ok: true,
+              threshold: 15,
+              summary: {
+                filesCount: 1,
+                functionsCount: 1,
+                overThresholdCount: 1,
+                avgCognitive: 18,
+                p90Cognitive: 18,
+              },
+              files: {
+                'src/lib/treeGraph.ts': {
+                  ok: true,
+                  filename: 'src/lib/treeGraph.ts',
+                  sloc: 35,
+                  functionsCount: 1,
+                  cognitiveSum: 18,
+                  cognitiveMax: 18,
+                  cyclomaticSum: 6,
+                  cyclomaticMax: 6,
+                  churn: 4,
+                  hotspot: 24,
+                  functions: [
+                    {
+                      name: 'complexFn',
+                      cognitive: 18,
+                      cyclomatic: 6,
+                      maxNesting: 3,
+                      sloc: 20,
+                      paramsCount: 2,
+                      start: { line: 5, column: 0 },
+                      end: { line: 25, column: 1 },
+                    },
+                  ],
+                },
+              },
+            },
+          }),
+        );
+      });
+
+      // Now the complexity card is displayed
+      const card = screen.getByTestId('file-complexity-card');
+      expect(card).toBeTruthy();
+      expect(screen.getByText('Max 18')).toBeTruthy();
+      expect(screen.getByText('Hotspot 24')).toBeTruthy();
+      expect(screen.getByText('complexFn')).toBeTruthy();
+
+      // Clicking Open Quality Dashboard dispatches grove:openqualitymodal
+      const openQualitySpy = vi.fn();
+      window.addEventListener('grove:openqualitymodal', openQualitySpy);
+      const dashboardBtn = screen.getByText('Open Quality Dashboard');
+      fireEvent.click(dashboardBtn);
+      expect(openQualitySpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Pure Aggregator Mode', () => {
