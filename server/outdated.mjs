@@ -1,16 +1,24 @@
-// Outdated dependencies detector and parser for Node Grove.
-// Runs `npm outdated --json` via execFile and parses the output into
-// structured package updates, categorized by major, minor, and patch releases.
+// Outdated & Deprecated dependencies detector for Node Grove.
+// Queries registry metadata for direct project dependencies (like Dependabot),
+// detecting outdated releases, deprecations, and abandoned packages without CLI dependencies.
 
-import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import semver from 'semver';
+import { loadProjectLockGraph } from './lockfile/index.mjs';
+import { fetchPackageMetadata } from './registryClient.mjs';
+
+const TWO_YEARS_MS = 24 * 30 * 24 * 60 * 60 * 1000;
 
 /**
  * Classifies the update type between current and latest versions.
  * @param {string} current
  * @param {string} latest
- * @returns {'major' | 'minor' | 'patch'}
+ * @param {boolean} [isDeprecated=false]
+ * @returns {'major' | 'minor' | 'patch' | 'deprecated'}
  */
-export function classifyUpdate(current, latest) {
+export function classifyUpdate(current, latest, isDeprecated = false) {
+  if (isDeprecated) return 'deprecated';
   if (!current || !latest) return 'patch';
 
   const cleanCurr = String(current).replace(/^[^0-9]*/, '');
@@ -31,7 +39,7 @@ export function classifyUpdate(current, latest) {
 }
 
 /**
- * Parses raw JSON output from `npm outdated --json`.
+ * Parses raw JSON output from `npm outdated --json` (kept for test compatibility).
  * @param {string} rawOutput
  * @returns {object} structured outdated report
  */
@@ -40,6 +48,7 @@ export function parseOutdatedOutput(rawOutput) {
     major: 0,
     minor: 0,
     patch: 0,
+    deprecated: 0,
     total: 0,
   };
 
@@ -86,7 +95,9 @@ export function parseOutdatedOutput(rawOutput) {
     const latest = info.latest || wanted;
     const updateType = classifyUpdate(current, latest);
 
-    summary[updateType]++;
+    if (summary[updateType] !== undefined) {
+      summary[updateType]++;
+    }
     summary.total++;
 
     packages[name] = {
@@ -114,69 +125,163 @@ const OUTDATED_CACHE_TTL_MS = 5 * 60 * 1000;
 let cachedOutdated = null;
 
 /**
- * Executes `npm outdated --json` in projectPath and returns structured report.
- * @param {object} options
+ * Runs registry-based outdated and deprecated checks on project direct dependencies.
+ * @param {object} [options]
  * @param {string} [options.projectPath]
  * @param {boolean} [options.fresh=false]
- * @param {number} [options.timeoutMs=30000]
+ * @param {number} [options.concurrency=8]
  * @returns {Promise<object>}
  */
-export async function runOutdated({ projectPath = process.cwd(), fresh = false, timeoutMs = 30000 } = {}) {
+export async function runOutdated({
+  projectPath = process.cwd(),
+  fresh = false,
+  concurrency = 8,
+} = {}) {
   const now = Date.now();
   if (!fresh && cachedOutdated && now - cachedOutdated.timestamp < OUTDATED_CACHE_TTL_MS) {
     return cachedOutdated.report;
   }
 
-  return new Promise((resolve) => {
-    const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const summary = {
+    major: 0,
+    minor: 0,
+    patch: 0,
+    deprecated: 0,
+    stale: 0,
+    total: 0,
+  };
 
-    execFile(
-      npmBin,
-      ['outdated', '--json'],
-      {
-        cwd: projectPath,
-        timeout: timeoutMs,
-        maxBuffer: 10 * 1024 * 1024,
-        shell: process.platform === 'win32',
-      },
-      (error, stdout) => {
-        // npm outdated exits with 1 when outdated packages are present; that is expected behavior
-        if (error && error.code === 'ENOENT') {
-          return resolve({
-            ok: false,
-            error: 'npm binary not found on system PATH',
-            summary: { major: 0, minor: 0, patch: 0, total: 0 },
-            packages: {},
-            timestamp: now,
-          });
-        }
+  /** @type {Record<string, object>} */
+  const packages = {};
 
-        if (error && error.killed) {
-          return resolve({
-            ok: false,
-            error: `Outdated check timed out after ${timeoutMs}ms`,
-            summary: { major: 0, minor: 0, patch: 0, total: 0 },
-            packages: {},
-            timestamp: now,
-          });
-        }
+  const pkgJsonPath = path.join(projectPath, 'package.json');
+  if (!fs.existsSync(pkgJsonPath)) {
+    return {
+      ok: true,
+      summary,
+      packages,
+      timestamp: now,
+    };
+  }
 
-        try {
-          const report = parseOutdatedOutput(stdout || '{}');
-          cachedOutdated = { report, timestamp: now };
-          resolve(report);
-        } catch (parseErr) {
-          resolve({
-            ok: false,
-            error: `Failed to parse outdated output: ${parseErr.message}`,
-            summary: { major: 0, minor: 0, patch: 0, total: 0 },
-            packages: {},
-            timestamp: now,
-          });
-        }
-      },
-    );
-  });
+  let pkgJson;
+  try {
+    pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Failed to parse package.json: ${err.message}`,
+      summary,
+      packages,
+      timestamp: now,
+    };
+  }
+
+  // Focus only on direct dependencies as specified
+  const directDeps = {
+    ...(pkgJson.dependencies || {}),
+    ...(pkgJson.devDependencies || {}),
+  };
+
+  const directNames = Object.keys(directDeps);
+  if (directNames.length === 0) {
+    const report = { ok: true, summary, packages, timestamp: now };
+    cachedOutdated = { report, timestamp: now };
+    return report;
+  }
+
+  // Load lockfile graph to get installed versions
+  const lockGraph = loadProjectLockGraph(projectPath);
+
+  // Helper map of name -> installed version from lockfile
+  const installedVersions = new Map();
+  for (const pkg of lockGraph.packages.values()) {
+    if (directDeps[pkg.name] && !installedVersions.has(pkg.name)) {
+      installedVersions.set(pkg.name, pkg.version);
+    }
+  }
+
+  // Fetch metadata in parallel batches
+  const results = [];
+  for (let i = 0; i < directNames.length; i += concurrency) {
+    const chunk = directNames.slice(i, i + concurrency);
+    const chunkPromises = chunk.map(async (name) => {
+      const declaredRange = directDeps[name] || '*';
+      const current = installedVersions.get(name) || declaredRange.replace(/^[^0-9]*/, '') || '0.0.0';
+      const meta = await fetchPackageMetadata(name, { projectPath, fresh });
+      return { name, declaredRange, current, meta };
+    });
+    const chunkResults = await Promise.all(chunkPromises);
+    results.push(...chunkResults);
+  }
+
+  for (const item of results) {
+    const { name, declaredRange, current, meta } = item;
+    if (!meta.ok || !meta.data) continue;
+
+    const packument = meta.data;
+    const latest = packument['dist-tags']?.latest || current;
+    const versionsObj = packument.versions || {};
+    const versionList = Object.keys(versionsObj);
+
+    // Calculate wanted satisfying declared range
+    let wanted = current;
+    try {
+      wanted = semver.maxSatisfying(versionList, declaredRange) || latest || current;
+    } catch {
+      wanted = latest;
+    }
+
+    // Deprecation check: check installed version or latest
+    const installedDeprecation = versionsObj[current]?.deprecated;
+    const latestDeprecation = versionsObj[latest]?.deprecated;
+    const deprecationReason = installedDeprecation || latestDeprecation || undefined;
+    const isDeprecated = Boolean(deprecationReason);
+
+    // Stale check (> 24 months without update)
+    let isStale = false;
+    if (packument.time?.modified) {
+      const modifiedTime = new Date(packument.time.modified).getTime();
+      if (!isNaN(modifiedTime) && now - modifiedTime > TWO_YEARS_MS) {
+        isStale = true;
+      }
+    }
+
+    const hasUpdate = current !== latest;
+
+    if (hasUpdate || isDeprecated || isStale) {
+      const updateType = classifyUpdate(current, latest, isDeprecated);
+
+      if (summary[updateType] !== undefined) {
+        summary[updateType]++;
+      }
+      if (isStale) {
+        summary.stale++;
+      }
+      summary.total++;
+
+      packages[name] = {
+        packageName: name,
+        current,
+        wanted,
+        latest,
+        updateType,
+        isDeprecated,
+        deprecationReason,
+        isStale,
+      };
+    }
+  }
+
+  const report = {
+    ok: true,
+    summary,
+    packages,
+    timestamp: now,
+  };
+
+  cachedOutdated = { report, timestamp: now };
+  return report;
 }
 
 /**
@@ -185,4 +290,3 @@ export async function runOutdated({ projectPath = process.cwd(), fresh = false, 
 export function clearOutdatedCache() {
   cachedOutdated = null;
 }
-

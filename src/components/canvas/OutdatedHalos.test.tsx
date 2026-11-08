@@ -7,7 +7,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 
 const createMockOutdatedReport = (): OutdatedReport => ({
   ok: true,
-  summary: { major: 1, minor: 1, patch: 1, total: 3 },
+  summary: { major: 1, minor: 1, patch: 1, deprecated: 0, total: 3 },
   packages: {
     'major-pkg': {
       packageName: 'major-pkg',

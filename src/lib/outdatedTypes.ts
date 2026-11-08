@@ -1,4 +1,4 @@
-export type UpdateType = 'major' | 'minor' | 'patch';
+export type UpdateType = 'major' | 'minor' | 'patch' | 'deprecated';
 
 export interface OutdatedPackageInfo {
   packageName: string;
@@ -6,6 +6,9 @@ export interface OutdatedPackageInfo {
   wanted: string;
   latest: string;
   updateType: UpdateType;
+  isDeprecated?: boolean;
+  deprecationReason?: string;
+  isStale?: boolean;
   dependent?: string;
   location?: string;
 }
@@ -14,6 +17,8 @@ export interface OutdatedSummary {
   major: number;
   minor: number;
   patch: number;
+  deprecated: number;
+  stale?: number;
   total: number;
 }
 

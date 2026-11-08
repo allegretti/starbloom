@@ -14,6 +14,7 @@ export interface OutdatedHalosProps {
 }
 
 export const OUTDATED_COLORS: Record<UpdateType, string> = {
+  deprecated: '#f43f5e', // Vivid Rose/Coral for deprecated packages
   major: '#f59e0b', // Vivid Amber for breaking/major upgrades
   minor: '#eab308', // Sunflower Yellow for feature upgrades
   patch: '#fde047', // Soft Light Yellow for bugfix/patch upgrades

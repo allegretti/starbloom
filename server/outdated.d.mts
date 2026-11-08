@@ -1,36 +1,24 @@
-export type UpdateType = 'major' | 'minor' | 'patch';
+import type {
+  UpdateType,
+  OutdatedPackageInfo,
+  OutdatedSummary,
+  OutdatedReport,
+} from '../src/lib/outdatedTypes';
 
-export interface OutdatedPackageInfo {
-  packageName: string;
-  current: string;
-  wanted: string;
-  latest: string;
-  updateType: UpdateType;
-  dependent?: string;
-  location?: string;
-}
+export type { UpdateType, OutdatedPackageInfo, OutdatedSummary, OutdatedReport };
 
-export interface OutdatedSummary {
-  major: number;
-  minor: number;
-  patch: number;
-  total: number;
-}
+export function classifyUpdate(
+  current: string,
+  latest: string,
+  isDeprecated?: boolean,
+): UpdateType;
 
-export interface OutdatedReport {
-  ok: boolean;
-  error?: string;
-  summary: OutdatedSummary;
-  packages: Record<string, OutdatedPackageInfo>;
-  timestamp: number;
-}
-
-export function classifyUpdate(current: string, latest: string): UpdateType;
 export function parseOutdatedOutput(rawOutput: string): OutdatedReport;
+
 export function runOutdated(options?: {
   projectPath?: string;
   fresh?: boolean;
-  timeoutMs?: number;
+  concurrency?: number;
 }): Promise<OutdatedReport>;
-export function clearOutdatedCache(): void;
 
+export function clearOutdatedCache(): void;

@@ -80,6 +80,7 @@ const mockOutdatedReport: OutdatedReport = {
     major: 1,
     minor: 1,
     patch: 0,
+    deprecated: 0,
     total: 2,
   },
   packages: {

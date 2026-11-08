@@ -23,6 +23,8 @@ function getShieldClasses(severity?: string): string {
 
 function getUpdateTypeBadgeClasses(type: UpdateType): string {
   switch (type) {
+    case 'deprecated':
+      return 'border-rose-500/40 bg-rose-500/20 text-rose-400';
     case 'major':
       return 'border-amber-500/40 bg-amber-500/20 text-amber-400';
     case 'minor':
@@ -34,6 +36,8 @@ function getUpdateTypeBadgeClasses(type: UpdateType): string {
 
 function getUpdateCardBorderClass(type: UpdateType): string {
   switch (type) {
+    case 'deprecated':
+      return 'border-rose-500/35 hover:border-rose-500/60';
     case 'major':
       return 'border-amber-500/35 hover:border-amber-500/60';
     case 'minor':

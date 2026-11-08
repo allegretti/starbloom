@@ -27,6 +27,11 @@ describe('server/outdated', () => {
       expect(classifyUpdate('', '1.0.0')).toBe('patch');
       expect(classifyUpdate('1.0.0', '')).toBe('patch');
     });
+
+    it('prioritizes deprecated updates over semantic versions', () => {
+      expect(classifyUpdate('1.0.0', '2.0.0', true)).toBe('deprecated');
+      expect(classifyUpdate('1.0.0', '1.0.1', true)).toBe('deprecated');
+    });
   });
 
   describe('parseOutdatedOutput', () => {
@@ -83,7 +88,7 @@ describe('server/outdated', () => {
 
   describe('runOutdated', () => {
     it('returns structured report and caches subsequent calls', async () => {
-      const report1 = await runOutdated({ projectPath: process.cwd(), timeoutMs: 15000 });
+      const report1 = await runOutdated({ projectPath: process.cwd() });
       expect(report1).toBeDefined();
       expect(report1.summary).toBeDefined();
       expect(typeof report1.summary.total).toBe('number');
