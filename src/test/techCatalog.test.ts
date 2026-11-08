@@ -1175,6 +1175,34 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('axum-core')?.key).toBe('axum');
     });
 
+    it('detects Tier 39 Algebraic Effects & Data-Parallel Languages', () => {
+      // Koka
+      expect(findTechForFile('main.kk')?.key).toBe('koka');
+      expect(findTechForFile('koka.json')?.key).toBe('koka');
+      expect(findTechForPackage('koka')?.key).toBe('koka');
+
+      // Futhark
+      expect(findTechForFile('mandelbrot.fut')?.key).toBe('futhark');
+      expect(findTechForFile('futhark.pkg')?.key).toBe('futhark');
+      expect(findTechForPackage('futhark')?.key).toBe('futhark');
+
+      // Melange
+      expect(findTechForFile('melange.emit')?.key).toBe('melange');
+      expect(findTechForPackage('melange')?.key).toBe('melange');
+      expect(findTechForPackage('@opam/melange')?.key).toBe('melange');
+
+      // Ur/Web
+      expect(findTechForFile('app.ur')?.key).toBe('urweb');
+      expect(findTechForFile('app.urs')?.key).toBe('urweb');
+      expect(findTechForFile('app.urp')?.key).toBe('urweb');
+
+      // Links
+      expect(findTechForFile('web.links')?.key).toBe('links');
+
+      // Eff
+      expect(findTechForFile('state.eff')?.key).toBe('eff');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
