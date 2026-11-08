@@ -287,6 +287,38 @@ Node Grove supports two primary visual projection modes:
 
 ---
 
+## Analysis, Security & Code Quality Pipelines
+
+### 1. Universal Toolchain & Multi-Engine Security Auditing
+
+Node Grove does not assume the user runs any specific package manager. It dynamically probes installed binaries (`npm`, `yarn`, `pnpm`, `bun`, `osv-scanner`) and inspects project lockfiles (`server/toolchain.mjs`).
+
+The audit engine (`server/audit.mjs`) implements a tiered strategy:
+- **Tier 1 (Native PM)**: Invokes the project's native package manager (`yarn audit`, `npm audit`, `pnpm audit`, `bun audit`) if the corresponding binary is present.
+- **Tier 2 (OSV-Scanner)**: Invokes Google's `osv-scanner --json` on the project's lockfile if installed locally.
+- **Tier 3 (Zero-Install Builtin)**: Automatically activates if no supported binary is available. Parses the project's lockfile (`package-lock.json`, `yarn.lock` v1 & Berry, `pnpm-lock.yaml`, `bun.lock`) into a normalized dependency tree and queries the NPM Bulk Advisory endpoint (`https://registry.npmjs.org/-/npm/v1/security/advisories/bulk`).
+- **Private Registry Protection**: Scoped packages without public registry metadata are never leaked over the wire.
+- **Graph Projection**: Transitive dependency vulnerabilities are walked up the parent tree and mapped to direct root dependencies for 3D halo visualization.
+
+### 2. Direct Registry Outdated & Deprecated Detection
+
+Rather than invoking fragile local package manager CLIs, `server/outdated.mjs` queries package registry packuments directly (the approach used by GitHub Dependabot):
+- Inspects direct `dependencies` and `devDependencies` from `package.json`.
+- Resolves registry URLs and auth tokens from `.npmrc`.
+- Computes `wanted` (via `semver.maxSatisfying`) and `latest` versions.
+- Detects deprecated releases (`isDeprecated`, `deprecationReason`) and stale/abandoned packages with no releases for more than 2 years.
+
+### 3. Cognitive Complexity & Git Churn Hotspots
+
+Static code analysis (`server/complexity/`) evaluates maintainability risks on JavaScript, TypeScript, JSX, and TSX files:
+- **AST Parsing**: Uses `oxc-parser` (Rust-based) for sub-millisecond parsing of full project codebases.
+- **SonarSource Cognitive Complexity**: Strictly implements the mathematical formulation from G. Ann Campbell's whitepaper, including structural increments for branching/loops, nesting penalties, and binary logical sequence flattening (`&&`, `||`, `??`).
+- **Git Churn Correlation**: Analyzes commit churn for each file to compute an architectural hotspot risk score:
+  $$\text{Hotspot} = \text{cognitiveSum} \times \log_2(\text{churn} + 2)$$
+- **Caching**: Blob-SHA and filesystem mtime caching ensures repeat requests complete in under 5 ms.
+
+---
+
 ## Build pipeline
 
 `next.config.js` uses a plugin-composition pattern (bundle analyzer only).
