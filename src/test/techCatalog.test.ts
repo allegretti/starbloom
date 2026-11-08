@@ -1773,6 +1773,37 @@ describe('TECH_CATALOG', () => {
       // HAProxy
       expect(findTechForFile('haproxy.cfg')?.key).toBe('haproxy');
 
+      // Home Assistant
+      expect(findTechForFile('automations.yaml')?.key).toBe('homeassistant');
+      expect(findTechForFile('scenes.yaml')?.key).toBe('homeassistant');
+      expect(findTechForFolder('homeassistant')?.key).toBe('homeassistant');
+      expect(findTechForFile('configuration.yaml', { filePath: '/home/user/.homeassistant/configuration.yaml' })?.key).toBe('homeassistant');
+      expect(findTechForPackage('home-assistant-js-websocket')?.key).toBe('homeassistant');
+
+      // Node-RED
+      expect(findTechForFile('flows.json')?.key).toBe('nodered');
+      expect(findTechForFolder('.node-red')?.key).toBe('nodered');
+      expect(findTechForPackage('node-red')?.key).toBe('nodered');
+
+      // Mosquitto
+      expect(findTechForFile('mosquitto.conf')?.key).toBe('mosquitto');
+      expect(findTechForPackage('mqtt')?.key).toBe('mosquitto');
+
+      // Zigbee
+      expect(findTechForFile('zigbee2mqtt.yaml')?.key).toBe('zigbee');
+      expect(findTechForFile('zigbee2mqtt.yml')?.key).toBe('zigbee');
+      expect(findTechForPackage('zigbee-herdsman')?.key).toBe('zigbee');
+
+      // ESPHome
+      expect(findTechForFile('esphome.yaml')?.key).toBe('esphome');
+      expect(findTechForFolder('esphome')?.key).toBe('esphome');
+      expect(findTechForPackage('@esphome/native-api')?.key).toBe('esphome');
+
+      // openHAB
+      expect(findTechForFile('openhab.cfg')?.key).toBe('openhab');
+      expect(findTechForFile('runtime.cfg')?.key).toBe('openhab');
+      expect(findTechForFolder('openhab')?.key).toBe('openhab');
+      expect(findTechForPackage('openhab-node-red')?.key).toBe('openhab');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
