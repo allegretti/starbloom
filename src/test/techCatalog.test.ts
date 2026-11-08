@@ -1516,6 +1516,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@microbit/microbit-fs')?.key).toBe('microbit');
     });
 
+    it('detects Tier 50: Big Data Distributed Processing, Data Pipelines & Distributed Task Queues', () => {
+      // Apache Spark
+      expect(findTechForFile('spark-defaults.conf')?.key).toBe('spark');
+      expect(findTechForFile('spark-env.sh')?.key).toBe('spark');
+      expect(findTechForPackage('spark')?.key).toBe('spark');
+
+      // Apache Flink
+      expect(findTechForFile('flink-conf.yaml')?.key).toBe('flink');
+      expect(findTechForPackage('flink')?.key).toBe('flink');
+
+      // Apache Airflow
+      expect(findTechForFile('airflow.cfg')?.key).toBe('airflow');
+      expect(findTechForPackage('apache-airflow')?.key).toBe('airflow');
+
+      // Apache Hadoop
+      expect(findTechForFile('core-site.xml')?.key).toBe('hadoop');
+      expect(findTechForFile('hdfs-site.xml')?.key).toBe('hadoop');
+      expect(findTechForPackage('hadoop')?.key).toBe('hadoop');
+
+      // Apache Pulsar
+      expect(findTechForFile('pulsar.conf')?.key).toBe('pulsar');
+      expect(findTechForPackage('pulsar-client')?.key).toBe('pulsar');
+
+      // Celery
+      expect(findTechForFile('celery.py')?.key).toBe('celery');
+      expect(findTechForFile('celeryconfig.py')?.key).toBe('celery');
+      expect(findTechForPackage('celery')?.key).toBe('celery');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
