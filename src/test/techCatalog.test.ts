@@ -2318,6 +2318,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('lemonsqueezy.json')?.key).toBe('lemonsqueezy');
       expect(findTechForPackage('@lemonsqueezy/lemonsqueezy.js')?.key).toBe('lemonsqueezy');
       expect(findTechForFolder('lemonsqueezy')?.key).toBe('lemonsqueezy');
+
+      // PayPal
+      expect(findTechForFile('paypal.json')?.key).toBe('paypal');
+      expect(findTechForPackage('@paypal/checkout-server-sdk')?.key).toBe('paypal');
+      expect(findTechForFolder('paypal')?.key).toBe('paypal');
+
+      // Square
+      expect(findTechForFile('square.json')?.key).toBe('square');
+      expect(findTechForPackage('square')?.key).toBe('square');
+      expect(findTechForFolder('square')?.key).toBe('square');
+
+      // Paddle
+      expect(findTechForFile('paddle.json')?.key).toBe('paddle');
+      expect(findTechForPackage('@paddle/paddle-node-sdk')?.key).toBe('paddle');
+      expect(findTechForFolder('paddle')?.key).toBe('paddle');
+
+      // Adyen
+      expect(findTechForFile('adyen.json')?.key).toBe('adyen');
+      expect(findTechForPackage('@adyen/api-library')?.key).toBe('adyen');
+      expect(findTechForFolder('adyen')?.key).toBe('adyen');
+
+      // Braintree
+      expect(findTechForFile('braintree.json')?.key).toBe('braintree');
+      expect(findTechForPackage('braintree')?.key).toBe('braintree');
+      expect(findTechForFolder('braintree')?.key).toBe('braintree');
+
+      // Klarna
+      expect(findTechForFile('klarna.json')?.key).toBe('klarna');
+      expect(findTechForPackage('@klarna/sdk')?.key).toBe('klarna');
+      expect(findTechForFolder('klarna')?.key).toBe('klarna');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
