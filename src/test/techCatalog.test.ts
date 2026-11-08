@@ -2475,6 +2475,33 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('.readthedocs.yaml')?.key).toBe('readthedocs');
       expect(findTechForPackage('readthedocs-sphinx-ext')?.key).toBe('readthedocs');
       expect(findTechForFolder('readthedocs')?.key).toBe('readthedocs');
+
+      // Discord
+      expect(findTechForPackage('discord.js')?.key).toBe('discord');
+      expect(findTechForPackage('@discordjs/rest')?.key).toBe('discord');
+      expect(findTechForFolder('discord')?.key).toBe('discord');
+
+      // Telegram
+      expect(findTechForPackage('telegraf')?.key).toBe('telegram');
+      expect(findTechForPackage('grammy')?.key).toBe('telegram');
+      expect(findTechForFolder('telegram')?.key).toBe('telegram');
+
+      // Mattermost
+      expect(findTechForPackage('@mattermost/client')?.key).toBe('mattermost');
+      expect(findTechForFolder('mattermost')?.key).toBe('mattermost');
+
+      // Zulip
+      expect(findTechForPackage('zulip')?.key).toBe('zulip');
+      expect(findTechForFolder('zulip')?.key).toBe('zulip');
+
+      // Discourse
+      expect(findTechForPackage('discourse-js')?.key).toBe('discourse');
+      expect(findTechForFolder('discourse')?.key).toBe('discourse');
+
+      // Bluesky
+      expect(findTechForPackage('@atproto/api')?.key).toBe('bluesky');
+      expect(findTechForFolder('bluesky')?.key).toBe('bluesky');
+      expect(findTechForFolder('atproto')?.key).toBe('bluesky');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
