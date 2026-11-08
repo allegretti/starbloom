@@ -1203,6 +1203,38 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('state.eff')?.key).toBe('eff');
     });
 
+    it('detects Tier 40 Rust Web Frameworks, Native GUI & Game Engines', () => {
+      // Rocket
+      expect(findTechForFile('Rocket.toml')?.key).toBe('rocket');
+      expect(findTechForFile('rocket.toml')?.key).toBe('rocket');
+      expect(findTechForPackage('rocket')?.key).toBe('rocket');
+      expect(findTechForPackage('rocket_codegen')?.key).toBe('rocket');
+
+      // Actix
+      expect(findTechForPackage('actix')?.key).toBe('actix');
+      expect(findTechForPackage('actix-web')?.key).toBe('actix');
+      expect(findTechForPackage('actix-rt')?.key).toBe('actix');
+
+      // Eframe / Egui
+      expect(findTechForPackage('eframe')?.key).toBe('eframe');
+      expect(findTechForPackage('egui')?.key).toBe('eframe');
+      expect(findTechForPackage('egui_glow')?.key).toBe('eframe');
+
+      // Iced
+      expect(findTechForPackage('iced')?.key).toBe('iced');
+      expect(findTechForPackage('iced_native')?.key).toBe('iced');
+
+      // Fyrox
+      expect(findTechForFile('fyrox.toml')?.key).toBe('fyrox');
+      expect(findTechForFile('Fyrox.toml')?.key).toBe('fyrox');
+      expect(findTechForPackage('fyrox')?.key).toBe('fyrox');
+      expect(findTechForPackage('fyrox-core')?.key).toBe('fyrox');
+
+      // Ggez
+      expect(findTechForPackage('ggez')?.key).toBe('ggez');
+      expect(findTechForPackage('ggez-goodies')?.key).toBe('ggez');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
