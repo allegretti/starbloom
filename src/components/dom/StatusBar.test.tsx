@@ -398,7 +398,7 @@ describe('StatusBar', () => {
     await renderStatusBar();
 
     fireEvent.keyDown(window, { key: 'u' });
-    expect(mockPush).toHaveBeenCalledWith('/diagnostics');
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
   });
 
   it('navigates to /diagnostics on grove:openauditmodal custom event', async () => {
@@ -408,7 +408,7 @@ describe('StatusBar', () => {
     act(() => {
       window.dispatchEvent(new CustomEvent('grove:openauditmodal'));
     });
-    expect(mockPush).toHaveBeenCalledWith('/diagnostics');
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
   });
 
   it('renders presentation mode Auto-Tour button and dispatches toggle event on click', async () => {
@@ -615,33 +615,32 @@ describe('StatusBar', () => {
     expect(btn.className).toContain('border-cyan-400/50');
   });
 
-  it('renders quality metrics button and opens QualityModal on click, Q key press, or grove:openqualitymodal event', async () => {
+  it('renders vscode-style diagnostics error/warning indicator and navigates to /diagnostics without opening a modal', async () => {
+    mockPush.mockClear();
     await renderStatusBar();
 
-    const qualityBtn = screen.getByTestId('quality-metrics-button');
-    expect(qualityBtn).toBeDefined();
-    expect(qualityBtn.textContent).toContain('Quality');
+    const indicator = screen.getByTestId('status-diagnostics-indicator');
+    expect(indicator).toBeDefined();
 
-    // Clicking button opens QualityModal
-    fireEvent.click(qualityBtn);
-    expect(screen.getByText('Code Quality & Cognitive Complexity')).toBeDefined();
+    const errorsBtn = screen.getByTestId('status-errors-button');
+    const warningsBtn = screen.getByTestId('status-warnings-button');
+    expect(errorsBtn).toBeDefined();
+    expect(warningsBtn).toBeDefined();
 
-    // Press Escape to close
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByText('Code Quality & Cognitive Complexity')).toBeNull();
+    // Clicking error button navigates directly to diagnostics
+    fireEvent.click(errorsBtn);
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
 
-    // Press Q to open
+    // Press Q to navigate to quality tab
+    mockPush.mockClear();
     fireEvent.keyDown(window, { key: 'q' });
-    expect(screen.getByText('Code Quality & Cognitive Complexity')).toBeDefined();
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=quality');
 
-    // Press Q again to toggle closed
-    fireEvent.keyDown(window, { key: 'q' });
-    expect(screen.queryByText('Code Quality & Cognitive Complexity')).toBeNull();
-
-    // Dispatch grove:openqualitymodal event
+    // Dispatch grove:openqualitymodal event navigates directly to quality tab
+    mockPush.mockClear();
     act(() => {
       window.dispatchEvent(new CustomEvent('grove:openqualitymodal'));
     });
-    expect(screen.getByText('Code Quality & Cognitive Complexity')).toBeDefined();
+    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=quality');
   });
 });

@@ -5,6 +5,7 @@ import { I18nProvider } from '@/i18n/I18nContext';
 import { recordNavigation, resetNavigationHistory } from '@/lib/navigationHistory';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 
 const mockPush = vi.fn();
 vi.mock('next/router', () => ({
@@ -103,6 +104,56 @@ const mockOutdatedReport: OutdatedReport = {
   },
 };
 
+const mockComplexityReport: ComplexityReport = {
+  ok: true,
+  durationMs: 12,
+  timestamp: 123456789,
+  threshold: 15,
+  summary: {
+    filesCount: 1,
+    functionsCount: 2,
+    overThresholdCount: 1,
+    avgCognitive: 10,
+    p90Cognitive: 18,
+  },
+  files: {
+    'src/lib/heavyFunction.ts': {
+      ok: true,
+      filename: 'src/lib/heavyFunction.ts',
+      sloc: 120,
+      functionsCount: 2,
+      cognitiveSum: 20,
+      cognitiveMax: 18,
+      cyclomaticSum: 9,
+      cyclomaticMax: 8,
+      churn: 5,
+      hotspot: 24,
+      functions: [
+        {
+          name: 'computeHeavyLogic',
+          start: { line: 10, column: 2 },
+          end: { line: 60, column: 2 },
+          sloc: 50,
+          cognitive: 18,
+          cyclomatic: 8,
+          maxNesting: 3,
+          paramsCount: 2,
+        },
+        {
+          name: 'helperFunction',
+          start: { line: 70, column: 2 },
+          end: { line: 85, column: 2 },
+          sloc: 15,
+          cognitive: 2,
+          cyclomatic: 1,
+          maxNesting: 1,
+          paramsCount: 1,
+        },
+      ],
+    },
+  },
+};
+
 describe('DiagnosticsPage', () => {
   beforeEach(() => {
     mockPush.mockClear();
@@ -114,6 +165,12 @@ describe('DiagnosticsPage', () => {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve(mockOutdatedReport),
+          });
+        }
+        if (url.includes('/api/analysis/complexity')) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(mockComplexityReport),
           });
         }
         return Promise.resolve({
@@ -229,6 +286,41 @@ describe('DiagnosticsPage', () => {
     fireEvent.change(searchInput, { target: { value: 'react' } });
     expect(screen.getByText('react')).toBeDefined();
     expect(screen.queryByText('zustand')).toBeNull();
+  });
+
+  it('switches to quality tab and displays complexity metrics and files', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    const qualityTab = screen.getByTestId('tab-quality');
+    expect(qualityTab).toBeDefined();
+
+    await act(async () => {
+      fireEvent.click(qualityTab);
+    });
+
+    // Quality metrics cards & file should be displayed
+    expect(screen.getByText('src/lib/heavyFunction.ts')).toBeDefined();
+    expect(screen.getByText('Hotspot 24')).toBeDefined();
+
+    // Expand file to see functions
+    const fileCard = screen.getByText('src/lib/heavyFunction.ts');
+    await act(async () => {
+      fireEvent.click(fileCard);
+    });
+
+    expect(screen.getByText('computeHeavyLogic')).toBeDefined();
+    expect(screen.getByText('helperFunction')).toBeDefined();
+
+    // Filter by search
+    const searchInput = screen.getByPlaceholderText(/filter by file or function name/i);
+    fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
+    expect(screen.queryByText('src/lib/heavyFunction.ts')).toBeNull();
   });
 
   it('emits grove:panelresizing event during resizer drag', async () => {
