@@ -401,11 +401,11 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('contentful')?.key).toBe('contentful');
     });
 
-    it('detects Search Engines & Vector Databases (Elasticsearch, Meilisearch, Pinecone, ChromaDB)', () => {
+    it('detects Search Engines & Vector Databases (Elasticsearch, Meilisearch, Pinecone, ChromaDB, OpenSearch)', () => {
       expect(findTechForPackage('@elastic/elasticsearch')?.key).toBe('elasticsearch');
-      expect(findTechForPackage('@opensearch-project/opensearch')?.key).toBe('elasticsearch');
+      expect(findTechForPackage('@opensearch-project/opensearch')?.key).toBe('opensearch');
       expect(findTechForFile('elasticsearch.yml')?.key).toBe('elasticsearch');
-      expect(findTechForFile('opensearch.yml')?.key).toBe('elasticsearch');
+      expect(findTechForFile('opensearch.yml')?.key).toBe('opensearch');
 
       expect(findTechForPackage('meilisearch')?.key).toBe('meilisearch');
       expect(findTechForFile('meilisearch.toml')?.key).toBe('meilisearch');
@@ -413,7 +413,7 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@pinecone-database/pinecone')?.key).toBe('pinecone');
 
       expect(findTechForPackage('chromadb')?.key).toBe('chroma');
-      expect(findTechForPackage('@qdrant/js-client-rest')?.key).toBe('chroma');
+      expect(findTechForPackage('@qdrant/js-client-rest')?.key).toBe('qdrant');
     });
 
     it('detects Observability, APM, and Modern Logging (Sentry, OpenTelemetry, Prometheus, Pino)', () => {
@@ -1693,6 +1693,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('cucumber.js')?.key).toBe('cucumber');
       expect(findTechForFile('login.feature')?.key).toBe('cucumber');
       expect(findTechForPackage('@cucumber/cucumber')?.key).toBe('cucumber');
+
+      // CockroachDB
+      expect(findTechForFile('cockroach.yml')?.key).toBe('cockroachdb');
+      expect(findTechForFile('cockroach.yaml')?.key).toBe('cockroachdb');
+      expect(findTechForPackage('cockroachdb')?.key).toBe('cockroachdb');
+
+      // TiDB
+      expect(findTechForFile('tidb.toml')?.key).toBe('tidb');
+      expect(findTechForPackage('tidb')?.key).toBe('tidb');
+
+      // PlanetScale
+      expect(findTechForFile('.pscale.json')?.key).toBe('planetscale');
+      expect(findTechForFile('pscale.json')?.key).toBe('planetscale');
+      expect(findTechForPackage('@planetscale/database')?.key).toBe('planetscale');
+
+      // SingleStore
+      expect(findTechForFile('singlestore.cnf')?.key).toBe('singlestore');
+      expect(findTechForFile('memsql.cnf')?.key).toBe('singlestore');
+      expect(findTechForPackage('@singlestore/client')?.key).toBe('singlestore');
+
+      // etcd
+      expect(findTechForFile('etcd.yml')?.key).toBe('etcd');
+      expect(findTechForFile('etcd.conf')?.key).toBe('etcd');
+      expect(findTechForPackage('etcd3')?.key).toBe('etcd');
+
+      // Consul
+      expect(findTechForFile('consul.hcl')?.key).toBe('consul');
+      expect(findTechForFile('consul.json')?.key).toBe('consul');
+      expect(findTechForPackage('consul')?.key).toBe('consul');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
