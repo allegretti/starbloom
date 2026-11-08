@@ -366,8 +366,8 @@ export default function DiagnosticsPage() {
     if (q) {
       list = list.filter(
         (f) =>
-          f.filename.toLowerCase().includes(q) ||
-          f.functions.some((fn) => fn.name.toLowerCase().includes(q)),
+          (f?.filename || '').toLowerCase().includes(q) ||
+          (f?.functions || []).some((fn) => (fn?.name || '').toLowerCase().includes(q)),
       );
     }
 
