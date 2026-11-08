@@ -1005,6 +1005,31 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('help.maxhelp')?.key).toBe('maxmsp');
     });
 
+    it('detects Tier 33 Network Automation, Daemons & Orchestration', () => {
+      // BIRD Routing
+      expect(findTechForFile('bird.conf')?.key).toBe('bird');
+      expect(findTechForFile('bird6.conf')?.key).toBe('bird');
+
+      // Netmiko
+      expect(findTechForPackage('netmiko')?.key).toBe('netmiko');
+
+      // NAPALM
+      expect(findTechForPackage('napalm')?.key).toBe('napalm');
+
+      // Nornir
+      expect(findTechForPackage('nornir')?.key).toBe('nornir');
+      expect(findTechForPackage('nornir-core')?.key).toBe('nornir');
+      expect(findTechForFile('nornir.yaml')?.key).toBe('nornir');
+      expect(findTechForFile('nornir.yml')?.key).toBe('nornir');
+
+      // Scrapli
+      expect(findTechForPackage('scrapli')?.key).toBe('scrapli');
+
+      // RANCID
+      expect(findTechForFile('rancid.conf')?.key).toBe('rancid');
+      expect(findTechForFile('router.db')?.key).toBe('rancid');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
