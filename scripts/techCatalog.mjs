@@ -4718,14 +4718,7 @@ export const TECH_CATALOG = {
     variant: 'sandwichRounded',
     scale: 0.8,
     fileExtensions: ['feature'],
-    fileNames: [
-      'cucumber.js',
-      'cucumber.json',
-      'cucumber.yaml',
-      'cucumber.yml',
-      'cucumber.cjs',
-      'cucumber.mjs',
-    ],
+    fileNames: ['cucumber.js', 'cucumber.json', 'cucumber.yaml', 'cucumber.yml', 'cucumber.cjs', 'cucumber.mjs'],
     packages: ['@cucumber/cucumber', 'cypress-cucumber-preprocessor'],
   },
   cockroachdb: {

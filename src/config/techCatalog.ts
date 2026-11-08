@@ -1237,12 +1237,7 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     svgPath: '/logos/kubernetes.svg',
     variant: 'sandwichHex',
     scale: 0.8,
-    fileNames: [
-      'k8s.yaml',
-      'k8s.yml',
-      'kustomization.yaml',
-      'kustomization.yml',
-    ],
+    fileNames: ['k8s.yaml', 'k8s.yml', 'kustomization.yaml', 'kustomization.yml'],
     folderNames: ['k8s', 'kubernetes'],
   },
   terraform: {
@@ -4740,14 +4735,7 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     variant: 'sandwichRounded',
     scale: 0.8,
     fileExtensions: ['feature'],
-    fileNames: [
-      'cucumber.js',
-      'cucumber.json',
-      'cucumber.yaml',
-      'cucumber.yml',
-      'cucumber.cjs',
-      'cucumber.mjs',
-    ],
+    fileNames: ['cucumber.js', 'cucumber.json', 'cucumber.yaml', 'cucumber.yml', 'cucumber.cjs', 'cucumber.mjs'],
     packages: ['@cucumber/cucumber', 'cypress-cucumber-preprocessor'],
   },
   cockroachdb: {
@@ -5445,22 +5433,13 @@ export const TECH_DETECTION_RULES: TechDetectionRule[] = [
   // 25. Kubernetes
   {
     techKey: 'kubernetes',
-    fileNames: [
-      'kustomization.yaml',
-      'kustomization.yml',
-      'k8s.yaml',
-      'k8s.yml',
-    ],
+    fileNames: ['kustomization.yaml', 'kustomization.yml', 'k8s.yaml', 'k8s.yml'],
     fileSuffixes: ['.k8s.yaml', '.k8s.yml', '.k8s.json'],
   },
   // 25b. Helm
   {
     techKey: 'helm',
-    fileNames: [
-      'chart.yaml',
-      'chart.lock',
-      'values.yaml',
-    ],
+    fileNames: ['chart.yaml', 'chart.lock', 'values.yaml'],
     fileSuffixes: ['.helmignore'],
   },
   // 26. Terraform & OpenTofu
