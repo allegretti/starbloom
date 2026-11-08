@@ -2562,6 +2562,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('osm-auth')?.key).toBe('openstreetmap');
       expect(findTechForFolder('osm')?.key).toBe('openstreetmap');
       expect(findTechForFolder('openstreetmap')?.key).toBe('openstreetmap');
+
+      // Chart.js
+      expect(findTechForPackage('chart.js')?.key).toBe('chartjs');
+      expect(findTechForPackage('react-chartjs-2')?.key).toBe('chartjs');
+      expect(findTechForFolder('chartjs')?.key).toBe('chartjs');
+
+      // Plotly
+      expect(findTechForPackage('plotly.js')?.key).toBe('plotly');
+      expect(findTechForPackage('react-plotly.js')?.key).toBe('plotly');
+      expect(findTechForFolder('plotly')?.key).toBe('plotly');
+
+      // Vega
+      expect(findTechForPackage('vega')?.key).toBe('vega');
+      expect(findTechForPackage('vega-lite')?.key).toBe('vega');
+      expect(findTechForFolder('vega')?.key).toBe('vega');
+
+      // Apache Superset
+      expect(findTechForPackage('apache-superset')?.key).toBe('superset');
+      expect(findTechForFolder('superset')?.key).toBe('superset');
+
+      // Looker
+      expect(findTechForFile('manifest.lkml')?.key).toBe('looker');
+      expect(findTechForFile('sales.model.lkml')?.key).toBe('looker');
+      expect(findTechForPackage('@looker/sdk')?.key).toBe('looker');
+      expect(findTechForFolder('looker')?.key).toBe('looker');
+
+      // Redash
+      expect(findTechForPackage('redash')?.key).toBe('redash');
+      expect(findTechForFolder('redash')?.key).toBe('redash');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
