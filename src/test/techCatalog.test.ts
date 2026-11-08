@@ -2531,6 +2531,37 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('obs-websocket-js')?.key).toBe('obsstudio');
       expect(findTechForFolder('obs')?.key).toBe('obsstudio');
       expect(findTechForFolder('obs-studio')?.key).toBe('obsstudio');
+
+      // Mapbox
+      expect(findTechForPackage('mapbox-gl')?.key).toBe('mapbox');
+      expect(findTechForPackage('@mapbox/mapbox-sdk')?.key).toBe('mapbox');
+      expect(findTechForFolder('mapbox')?.key).toBe('mapbox');
+
+      // Leaflet
+      expect(findTechForPackage('leaflet')?.key).toBe('leaflet');
+      expect(findTechForPackage('react-leaflet')?.key).toBe('leaflet');
+      expect(findTechForFolder('leaflet')?.key).toBe('leaflet');
+
+      // OpenLayers
+      expect(findTechForPackage('ol')?.key).toBe('openlayers');
+      expect(findTechForPackage('openlayers')?.key).toBe('openlayers');
+      expect(findTechForFolder('openlayers')?.key).toBe('openlayers');
+      expect(findTechForFolder('ol')?.key).toBe('openlayers');
+
+      // MapLibre
+      expect(findTechForPackage('maplibre-gl')?.key).toBe('maplibre');
+      expect(findTechForFolder('maplibre')?.key).toBe('maplibre');
+
+      // Cesium
+      expect(findTechForPackage('cesium')?.key).toBe('cesium');
+      expect(findTechForPackage('resium')?.key).toBe('cesium');
+      expect(findTechForFolder('cesium')?.key).toBe('cesium');
+
+      // OpenStreetMap
+      expect(findTechForPackage('osm')?.key).toBe('openstreetmap');
+      expect(findTechForPackage('osm-auth')?.key).toBe('openstreetmap');
+      expect(findTechForFolder('osm')?.key).toBe('openstreetmap');
+      expect(findTechForFolder('openstreetmap')?.key).toBe('openstreetmap');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
