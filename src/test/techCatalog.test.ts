@@ -928,6 +928,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('order.p')?.key).toBe('openedge');
     });
 
+    it('detects Tier 30 Formal Verification, Theorem Provers & Model Checking', () => {
+      // Lean 4
+      expect(findTechForFile('Theorem.lean')?.key).toBe('lean');
+      expect(findTechForFile('lakefile.lean')?.key).toBe('lean');
+      expect(findTechForFile('lean-toolchain')?.key).toBe('lean');
+
+      // Isabelle / HOL
+      expect(findTechForFile('Main.thy')?.key).toBe('isabelle');
+      expect(findTechForFile('ROOT')?.key).toBe('isabelle');
+      expect(findTechForFile('ROOTS')?.key).toBe('isabelle');
+
+      // Agda
+      expect(findTechForFile('Data.agda')?.key).toBe('agda');
+      expect(findTechForFile('Literate.lagda')?.key).toBe('agda');
+      expect(findTechForFile('agda-lib')?.key).toBe('agda');
+
+      // Idris
+      expect(findTechForFile('Main.idr')?.key).toBe('idris');
+      expect(findTechForFile('Main.lidr')?.key).toBe('idris');
+      expect(findTechForFile('package.ipkg')?.key).toBe('idris');
+
+      // Promela / Spin
+      expect(findTechForFile('protocol.pml')?.key).toBe('promela');
+      expect(findTechForFile('mutual_exclusion.promela')?.key).toBe('promela');
+
+      // Coq
+      expect(findTechForFile('_CoqProject')?.key).toBe('coq');
+      expect(findTechForFile('proof.coq')?.key).toBe('coq');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
