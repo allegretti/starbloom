@@ -2042,6 +2042,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('scaledobject.yaml')?.key).toBe('keda');
       expect(findTechForPackage('@kedacore/keda')?.key).toBe('keda');
       expect(findTechForFolder('keda')?.key).toBe('keda');
+
+      // Postman
+      expect(findTechForFile('postman_collection.json')?.key).toBe('postman');
+      expect(findTechForPackage('newman')?.key).toBe('postman');
+      expect(findTechForFolder('tests/postman')?.key).toBe('postman');
+
+      // Insomnia
+      expect(findTechForFile('insomnia.yaml')?.key).toBe('insomnia');
+      expect(findTechForPackage('insomnia-inso')?.key).toBe('insomnia');
+      expect(findTechForFolder('.insomnia')?.key).toBe('insomnia');
+
+      // Hoppscotch
+      expect(findTechForFile('hoppscotch.json')?.key).toBe('hoppscotch');
+      expect(findTechForPackage('@hoppscotch/cli')?.key).toBe('hoppscotch');
+      expect(findTechForFolder('.hoppscotch')?.key).toBe('hoppscotch');
+
+      // Mock Service Worker
+      expect(findTechForFile('mockServiceWorker.js')?.key).toBe('msw');
+      expect(findTechForPackage('msw')?.key).toBe('msw');
+      expect(findTechForFolder('src/mocks')?.key).toBe('msw');
+
+      // WireMock
+      expect(findTechForFile('wiremock.json')?.key).toBe('wiremock');
+      expect(findTechForPackage('wiremock')?.key).toBe('wiremock');
+      expect(findTechForFolder('wiremock/mappings')?.key).toBe('wiremock');
+
+      // Spectral
+      expect(findTechForFile('.spectral.yaml')?.key).toBe('spectral');
+      expect(findTechForPackage('@stoplight/spectral-cli')?.key).toBe('spectral');
+      expect(findTechForFolder('rules/spectral')?.key).toBe('spectral');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
