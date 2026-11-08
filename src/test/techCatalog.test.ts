@@ -2012,6 +2012,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('beam.yaml')?.key).toBe('beam');
       expect(findTechForPackage('apache-beam')?.key).toBe('beam');
       expect(findTechForFolder('src/beam')?.key).toBe('beam');
+
+      // FluxCD
+      expect(findTechForFile('gotk-sync.yaml')?.key).toBe('flux');
+      expect(findTechForPackage('@fluxcd/flux2')?.key).toBe('flux');
+      expect(findTechForFolder('clusters/flux-system')?.key).toBe('flux');
+
+      // Crossplane
+      expect(findTechForFile('crossplane.yaml')?.key).toBe('crossplane');
+      expect(findTechForPackage('@crossplane/crossplane')?.key).toBe('crossplane');
+      expect(findTechForFolder('apis/crossplane')?.key).toBe('crossplane');
+
+      // Spinnaker
+      expect(findTechForFile('spinnaker.yml')?.key).toBe('spinnaker');
+      expect(findTechForPackage('@spinnaker/core')?.key).toBe('spinnaker');
+      expect(findTechForFolder('.hal')?.key).toBe('spinnaker');
+
+      // Harbor
+      expect(findTechForFile('harbor.yml')?.key).toBe('harbor');
+      expect(findTechForPackage('@goharbor/harbor')?.key).toBe('harbor');
+      expect(findTechForFolder('harbor')?.key).toBe('harbor');
+
+      // Tekton
+      expect(findTechForFile('tekton.yaml')?.key).toBe('tekton');
+      expect(findTechForPackage('@tektoncd/cli')?.key).toBe('tekton');
+      expect(findTechForFolder('.tekton')?.key).toBe('tekton');
+
+      // KEDA
+      expect(findTechForFile('scaledobject.yaml')?.key).toBe('keda');
+      expect(findTechForPackage('@kedacore/keda')?.key).toBe('keda');
+      expect(findTechForFolder('keda')?.key).toBe('keda');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
