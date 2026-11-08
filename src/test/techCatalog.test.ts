@@ -1607,6 +1607,34 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@argoproj/argo-workflows')?.key).toBe('argo');
       expect(findTechForPackage('@argoproj/argo-cd')?.key).toBe('argo');
 
+      // Neo4j
+      expect(findTechForFile('neo4j.conf')?.key).toBe('neo4j');
+      expect(findTechForPackage('neo4j-driver')?.key).toBe('neo4j');
+      expect(findTechForPackage('@neo4j/graphql')?.key).toBe('neo4j');
+
+      // ArangoDB
+      expect(findTechForFile('arangod.conf')?.key).toBe('arangodb');
+      expect(findTechForFile('arangosh.conf')?.key).toBe('arangodb');
+      expect(findTechForPackage('arangojs')?.key).toBe('arangodb');
+
+      // Dgraph
+      expect(findTechForFile('dgraph.yml')?.key).toBe('dgraph');
+      expect(findTechForPackage('dgraph-js')?.key).toBe('dgraph');
+
+      // JanusGraph
+      expect(findTechForFile('janusgraph.properties')?.key).toBe('janusgraph');
+      expect(findTechForPackage('janusgraph')?.key).toBe('janusgraph');
+
+      // SurrealDB
+      expect(findTechForFile('surreal.db')?.key).toBe('surrealdb');
+      expect(findTechForFile('schema.surql')?.key).toBe('surrealdb');
+      expect(findTechForPackage('surrealdb')?.key).toBe('surrealdb');
+
+      // Fauna
+      expect(findTechForFile('.faurc')?.key).toBe('fauna');
+      expect(findTechForFile('fauna.json')?.key).toBe('fauna');
+      expect(findTechForPackage('fauna')?.key).toBe('fauna');
+      expect(findTechForPackage('faunadb')?.key).toBe('fauna');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
