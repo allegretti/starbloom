@@ -822,6 +822,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('query.edgeql')?.key).toBe('edgeql');
     });
 
+    it('detects Tier 26 Modern Alternative Shells and Scripting Environments', () => {
+      // Nushell
+      expect(findTechForFile('script.nu')?.key).toBe('nushell');
+      expect(findTechForFile('config.nu')?.key).toBe('nushell');
+      expect(findTechForFile('env.nu')?.key).toBe('nushell');
+
+      // Elvish
+      expect(findTechForFile('script.elv')?.key).toBe('elvish');
+      expect(findTechForFile('rc.elv')?.key).toBe('elvish');
+
+      // Xonsh
+      expect(findTechForFile('pipeline.xsh')?.key).toBe('xonsh');
+      expect(findTechForFile('.xonshrc')?.key).toBe('xonsh');
+
+      // Raku
+      expect(findTechForFile('script.raku')?.key).toBe('raku');
+      expect(findTechForFile('Module.rakumod')?.key).toBe('raku');
+      expect(findTechForFile('legacy.p6')?.key).toBe('raku');
+      expect(findTechForFile('META6.json')?.key).toBe('raku');
+
+      // Expect
+      expect(findTechForFile('auto-ssh.exp')?.key).toBe('expect');
+
+      // Hack
+      expect(findTechForFile('server.hack')?.key).toBe('hack');
+      expect(findTechForFile('helper.hh')?.key).toBe('hack');
+      expect(findTechForFile('.hhconfig')?.key).toBe('hack');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
