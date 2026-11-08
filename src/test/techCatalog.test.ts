@@ -2191,6 +2191,38 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('truffle-config.js')?.key).toBe('truffle');
       expect(findTechForPackage('truffle')?.key).toBe('truffle');
       expect(findTechForFolder('truffle')?.key).toBe('truffle');
+
+      // Ethereum
+      expect(findTechForFile('ethereum.json')?.key).toBe('ethereum');
+      expect(findTechForPackage('@ethereumjs/vm')?.key).toBe('ethereum');
+      expect(findTechForFolder('ethereum')?.key).toBe('ethereum');
+
+      // Solana
+      expect(findTechForFile('solana.json')?.key).toBe('solana');
+      expect(findTechForPackage('@solana/web3.js')?.key).toBe('solana');
+      expect(findTechForFolder('solana')?.key).toBe('solana');
+
+      // Bitcoin
+      expect(findTechForFile('bitcoin.conf')?.key).toBe('bitcoin');
+      expect(findTechForPackage('bitcoinjs-lib')?.key).toBe('bitcoin');
+      expect(findTechForFolder('bitcoin')?.key).toBe('bitcoin');
+
+      // Polygon
+      expect(findTechForFile('polygon.json')?.key).toBe('polygon');
+      expect(findTechForPackage('@maticnetwork/maticjs')?.key).toBe('polygon');
+      expect(findTechForFolder('polygon')?.key).toBe('polygon');
+      expect(findTechForFolder('matic')?.key).toBe('polygon');
+
+      // Polkadot
+      expect(findTechForFile('polkadot.json')?.key).toBe('polkadot');
+      expect(findTechForPackage('@polkadot/api')?.key).toBe('polkadot');
+      expect(findTechForFolder('polkadot')?.key).toBe('polkadot');
+
+      // Avalanche
+      expect(findTechForFile('avalanche.json')?.key).toBe('avalanche');
+      expect(findTechForPackage('avalanche')?.key).toBe('avalanche');
+      expect(findTechForFolder('avalanche')?.key).toBe('avalanche');
+      expect(findTechForFolder('avax')?.key).toBe('avalanche');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
