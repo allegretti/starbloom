@@ -2132,6 +2132,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('alembic.ini')?.key).toBe('alembic');
       expect(findTechForPackage('alembic')?.key).toBe('alembic');
       expect(findTechForFolder('alembic')?.key).toBe('alembic');
+
+      // Ghost
+      expect(findTechForFile('ghost.json')?.key).toBe('ghost');
+      expect(findTechForPackage('ghost')?.key).toBe('ghost');
+      expect(findTechForFolder('content/ghost')?.key).toBe('ghost');
+
+      // Directus
+      expect(findTechForFile('directus.config.js')?.key).toBe('directus');
+      expect(findTechForPackage('directus')?.key).toBe('directus');
+      expect(findTechForFolder('directus')?.key).toBe('directus');
+
+      // Decap CMS
+      expect(findTechForFile('decap.json')?.key).toBe('decap');
+      expect(findTechForPackage('decap-cms-app')?.key).toBe('decap');
+      expect(findTechForFolder('decap')?.key).toBe('decap');
+
+      // TinaCMS
+      expect(findTechForFile('tina-lock.json')?.key).toBe('tinacms');
+      expect(findTechForPackage('tinacms')?.key).toBe('tinacms');
+      expect(findTechForFolder('.tina')?.key).toBe('tinacms');
+
+      // KeystoneJS
+      expect(findTechForFile('keystone.ts')?.key).toBe('keystone');
+      expect(findTechForPackage('@keystone-6/core')?.key).toBe('keystone');
+      expect(findTechForFolder('keystone')?.key).toBe('keystone');
+
+      // Prismic
+      expect(findTechForFile('sm.json')?.key).toBe('prismic');
+      expect(findTechForPackage('@prismicio/client')?.key).toBe('prismic');
+      expect(findTechForFolder('.slicemachine')?.key).toBe('prismic');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
