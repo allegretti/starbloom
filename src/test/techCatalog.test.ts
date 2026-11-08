@@ -851,6 +851,32 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('.hhconfig')?.key).toBe('hack');
     });
 
+    it('detects Tier 27 Enterprise JVM & Web/App Formats', () => {
+      // JSP
+      expect(findTechForFile('index.jsp')?.key).toBe('jsp');
+      expect(findTechForFile('view.jspx')?.key).toBe('jsp');
+
+      // GSP
+      expect(findTechForFile('template.gsp')?.key).toBe('gsp');
+
+      // JSF
+      expect(findTechForFile('login.faces')?.key).toBe('jsf');
+      expect(findTechForFile('faces-config.xml')?.key).toBe('jsf');
+
+      // MXML / Flex
+      expect(findTechForFile('App.mxml')?.key).toBe('mxml');
+      expect(findTechForFile('library.fxp')?.key).toBe('mxml');
+
+      // PowerBuilder
+      expect(findTechForFile('app.pbl')?.key).toBe('powerbuilder');
+      expect(findTechForFile('window.srw')?.key).toBe('powerbuilder');
+      expect(findTechForFile('report.srd')?.key).toBe('powerbuilder');
+
+      // ColdFusion
+      expect(findTechForFile('User.cfc')?.key).toBe('coldfusion');
+      expect(findTechForFile('index.cfm')?.key).toBe('coldfusion');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
