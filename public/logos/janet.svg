@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <circle cx="256" cy="256" r="236" fill="#6663CE"/>
+  <circle cx="256" cy="256" r="216" fill="#5252AD"/>
+  <!-- Stylized geometric Janet J & lambda curves -->
+  <path fill="#FFF275" d="M160 140 L210 140 L210 310 C210 345 185 372 150 372 C125 372 105 358 95 340 L130 315 C136 324 142 328 150 328 C160 328 168 320 168 308 L168 140 Z"/>
+  <path fill="#FFFFFF" d="M240 140 L370 372 L320 372 L275 288 L235 372 L190 372 L250 245 L200 140 Z"/>
+  <circle cx="340" cy="180" r="30" fill="#FFF275"/>
+</svg>

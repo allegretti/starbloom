@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- GNU Guile Red left arc -->
+  <path fill="#D0343F" d="M90 20 C42 26 6 66 6 112 C6 158 42 198 90 204 L90 176 C56 170 32 144 32 112 C32 80 56 54 90 48 Z"/>
+  <!-- Guile Silver/Blue right arc -->
+  <path fill="#244061" d="M110 20 L110 48 C144 54 168 80 168 112 C168 144 144 170 110 176 L110 204 C158 198 194 158 194 112 C194 66 158 26 110 20 Z"/>
+  <!-- Central Lambda accent -->
+  <path fill="#D0343F" d="M102 70 L116 70 L134 125 L120 125 L113 103 L95 103 L88 125 L74 125 Z M99 90 L109 90 L104 75 Z"/>
+</svg>

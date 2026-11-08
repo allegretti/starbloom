@@ -1392,6 +1392,34 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('Cython')?.key).toBe('cython');
     });
 
+    it('detects Tier 46: Functional Lisp / Scheme / Dialects & Ecosystems', () => {
+      // ClojureScript
+      expect(findTechForFile('core.cljs')?.key).toBe('clojurescript');
+      expect(findTechForPackage('clojurescript')?.key).toBe('clojurescript');
+
+      // Fennel
+      expect(findTechForFile('init.fnl')?.key).toBe('fennel');
+      expect(findTechForPackage('fennel')?.key).toBe('fennel');
+
+      // Janet
+      expect(findTechForFile('main.janet')?.key).toBe('janet');
+      expect(findTechForFile('project.janet')?.key).toBe('janet');
+      expect(findTechForPackage('jpm')?.key).toBe('janet');
+
+      // Hy
+      expect(findTechForFile('script.hy')?.key).toBe('hy');
+      expect(findTechForPackage('hy')?.key).toBe('hy');
+
+      // GNU Guile
+      expect(findTechForFile('guile')?.key).toBe('guile');
+      expect(findTechForFile('guile.scm')?.key).toBe('guile');
+      expect(findTechForPackage('guile')?.key).toBe('guile');
+
+      // Chicken Scheme
+      expect(findTechForFile('crypto.egg')?.key).toBe('chicken');
+      expect(findTechForPackage('chicken')?.key).toBe('chicken');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
