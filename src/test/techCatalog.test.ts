@@ -1420,6 +1420,39 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('chicken')?.key).toBe('chicken');
     });
 
+    it('detects Tier 47: Modern Static Site Generators & Headless Publishing Platforms', () => {
+      // Docusaurus
+      expect(findTechForFile('docusaurus.config.js')?.key).toBe('docusaurus');
+      expect(findTechForFile('docusaurus.config.ts')?.key).toBe('docusaurus');
+      expect(findTechForPackage('@docusaurus/core')?.key).toBe('docusaurus');
+      expect(findTechForPackage('docusaurus')?.key).toBe('docusaurus');
+
+      // Zola
+      expect(findTechForFile('zola.toml')?.key).toBe('zola');
+      expect(findTechForPackage('zola')?.key).toBe('zola');
+
+      // Pelican
+      expect(findTechForFile('pelicanconf.py')?.key).toBe('pelican');
+      expect(findTechForFile('publishconf.py')?.key).toBe('pelican');
+      expect(findTechForPackage('pelican')?.key).toBe('pelican');
+
+      // MkDocs
+      expect(findTechForFile('mkdocs.yml')?.key).toBe('mkdocs');
+      expect(findTechForFile('mkdocs.yaml')?.key).toBe('mkdocs');
+      expect(findTechForPackage('mkdocs')?.key).toBe('mkdocs');
+      expect(findTechForPackage('mkdocs-material')?.key).toBe('mkdocs');
+
+      // Docsify
+      expect(findTechForFile('.docsify')?.key).toBe('docsify');
+      expect(findTechForPackage('docsify')?.key).toBe('docsify');
+      expect(findTechForPackage('docsify-cli')?.key).toBe('docsify');
+
+      // Hexo
+      expect(findTechForFile('_config.hexo.yml')?.key).toBe('hexo');
+      expect(findTechForFile('_config.yml')?.key).toBe('hexo');
+      expect(findTechForPackage('hexo')?.key).toBe('hexo');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
