@@ -982,6 +982,29 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('kokkos.cmake')?.key).toBe('kokkos');
     });
 
+    it('detects Tier 32 Audio DSP, Computer Music & Algorithmic Composition', () => {
+      // Faust DSP
+      expect(findTechForFile('synth.dsp')?.key).toBe('faust');
+
+      // SuperCollider
+      expect(findTechForFile('patch.scd')?.key).toBe('supercollider');
+
+      // Csound
+      expect(findTechForFile('piece.csd')?.key).toBe('csound');
+      expect(findTechForFile('instruments.orc')?.key).toBe('csound');
+      expect(findTechForFile('score.sco')?.key).toBe('csound');
+
+      // ChucK
+      expect(findTechForFile('melody.ck')?.key).toBe('chuck');
+
+      // Pure Data
+      expect(findTechForFile('main.pd')?.key).toBe('puredata');
+
+      // Max/MSP
+      expect(findTechForFile('patch.maxpat')?.key).toBe('maxmsp');
+      expect(findTechForFile('help.maxhelp')?.key).toBe('maxmsp');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
