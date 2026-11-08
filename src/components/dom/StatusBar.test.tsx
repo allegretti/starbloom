@@ -614,4 +614,34 @@ describe('StatusBar', () => {
     });
     expect(btn.className).toContain('border-cyan-400/50');
   });
+
+  it('renders quality metrics button and opens QualityModal on click, Q key press, or grove:openqualitymodal event', async () => {
+    await renderStatusBar();
+
+    const qualityBtn = screen.getByTestId('quality-metrics-button');
+    expect(qualityBtn).toBeDefined();
+    expect(qualityBtn.textContent).toContain('Quality');
+
+    // Clicking button opens QualityModal
+    fireEvent.click(qualityBtn);
+    expect(screen.getByText('Code Quality & Cognitive Complexity')).toBeDefined();
+
+    // Press Escape to close
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByText('Code Quality & Cognitive Complexity')).toBeNull();
+
+    // Press Q to open
+    fireEvent.keyDown(window, { key: 'q' });
+    expect(screen.getByText('Code Quality & Cognitive Complexity')).toBeDefined();
+
+    // Press Q again to toggle closed
+    fireEvent.keyDown(window, { key: 'q' });
+    expect(screen.queryByText('Code Quality & Cognitive Complexity')).toBeNull();
+
+    // Dispatch grove:openqualitymodal event
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:openqualitymodal'));
+    });
+    expect(screen.getByText('Code Quality & Cognitive Complexity')).toBeDefined();
+  });
 });

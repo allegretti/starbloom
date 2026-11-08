@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
+import { QualityModal } from './QualityModal';
 import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
 import { CaptureControls } from './StatusBar/CaptureControls';
@@ -16,6 +17,7 @@ import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import { cn } from '@/lib/cn';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 import type { TimeMachineToggleDetail } from './TimeMachine/types';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -77,6 +79,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
   const [isAuditing, setIsAuditing] = useState(false);
+  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+  const [isComplexityLoading, setIsComplexityLoading] = useState(false);
+  const [isQualityModalOpen, setIsQualityModalOpen] = useState(false);
 
   const { schedule } = useTimeouts();
 
@@ -108,12 +113,29 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   }, []);
 
+  const fetchComplexityReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
+    try {
+      setIsComplexityLoading(true);
+      const res = await fetch(`/api/analysis/complexity${fresh ? '?fresh=true' : ''}`, { signal });
+      if (!res.ok || signal?.aborted) return;
+      const data: ComplexityReport = await res.json();
+      if (signal?.aborted) return;
+      setComplexityReport(data);
+      emit('grove:complexityreport', data);
+    } catch {
+      // Network failures and cancellations are silent
+    } finally {
+      if (!signal?.aborted) setIsComplexityLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     fetchAuditReport(false, controller.signal);
     fetchOutdatedReport(false, controller.signal);
+    fetchComplexityReport(false, controller.signal);
     return () => controller.abort();
-  }, [fetchAuditReport, fetchOutdatedReport]);
+  }, [fetchAuditReport, fetchOutdatedReport, fetchComplexityReport]);
 
   const triggerScreenshot = useCallback(
     (options?: ScreenshotOptions) => {
@@ -168,6 +190,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     if (router) {
       void router.push('/diagnostics');
     }
+  });
+
+  useGroveEvent('grove:openqualitymodal', () => {
+    setIsQualityModalOpen(true);
   });
 
   useGroveEvent<PresentationStateDetail>('grove:presentationstate', (detail) => {
@@ -225,6 +251,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         } else if (router) {
           void router.push('/diagnostics');
         }
+      } else if (e.key === 'q' || e.key === 'Q') {
+        e.preventDefault();
+        setIsQualityModalOpen((prev) => !prev);
       } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         emit('grove:timelinehistorytoggle');
@@ -320,6 +349,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             isPhysicsFrozen={metrics.isPhysicsFrozen}
             auditReport={auditReport}
             isAuditing={isAuditing}
+            complexityReport={complexityReport}
+            onOpenQuality={() => setIsQualityModalOpen(true)}
             onOpenAudit={() => {
               if (router) void router.push('/diagnostics');
             }}
@@ -487,6 +518,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         isOpen={isVideoModalOpen}
         onClose={() => setIsVideoModalOpen(false)}
         onStart={(options) => startRecording(options)}
+      />
+
+      <QualityModal
+        isOpen={isQualityModalOpen}
+        onClose={() => setIsQualityModalOpen(false)}
+        complexityReport={complexityReport}
+        onRescan={() => fetchComplexityReport(true)}
+        loading={isComplexityLoading}
       />
     </footer>
   );

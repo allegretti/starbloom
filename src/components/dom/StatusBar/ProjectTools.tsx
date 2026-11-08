@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
 import type { AuditReport } from '@/lib/auditTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 
 interface ProjectToolsProps {
   isPresentationActive: boolean;
@@ -12,10 +13,18 @@ interface ProjectToolsProps {
   isAuditing?: boolean;
   onOpenAudit?: () => void;
   onTogglePhysics: () => void;
+  complexityReport?: ComplexityReport | null;
+  onOpenQuality?: () => void;
 }
 
 /** Architecture mesh, proportional weight, radar, presentation and physics. */
-export function ProjectTools({ isPresentationActive, isPhysicsFrozen, onTogglePhysics }: ProjectToolsProps) {
+export function ProjectTools({
+  isPresentationActive,
+  isPhysicsFrozen,
+  onTogglePhysics,
+  complexityReport,
+  onOpenQuality,
+}: ProjectToolsProps) {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
 
@@ -116,6 +125,45 @@ export function ProjectTools({ isPresentationActive, isPhysicsFrozen, onTogglePh
           </svg>
           <span>{t('status.radar')}</span>
           <ShortcutKbd>M</ShortcutKbd>
+        </button>
+
+        <button
+          type='button'
+          onClick={onOpenQuality || (() => emit('grove:openqualitymodal'))}
+          title={t('status.qualityTitle')}
+          aria-label={t('status.quality')}
+          data-testid='quality-metrics-button'
+          className={cn(
+            'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-1',
+            complexityReport && complexityReport.summary && complexityReport.summary.overThresholdCount > 0
+              ? 'border-rose-400/40 bg-rose-500/15 text-rose-300 hover:border-rose-400/60 hover:bg-rose-500/25 shadow-[0_0_8px_rgba(244,63,94,0.25)]'
+              : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-cyan-400/40 hover:bg-cyan-500/15 hover:text-white',
+          )}>
+          <svg
+            width='13'
+            height='13'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'>
+            <path d='M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' />
+          </svg>
+          <span>{t('status.quality')}</span>
+          {complexityReport?.summary && (
+            <span
+              className={cn(
+                'ml-0.5 rounded px-1 py-0.2 text-[10px] font-mono',
+                complexityReport.summary.overThresholdCount > 0
+                  ? 'bg-rose-500/30 text-rose-300 font-bold'
+                  : 'bg-white/10 text-white/60',
+              )}>
+              {complexityReport.summary.overThresholdCount}
+            </span>
+          )}
+          <ShortcutKbd>Q</ShortcutKbd>
         </button>
 
         <button
