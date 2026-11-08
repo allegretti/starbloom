@@ -2379,6 +2379,39 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('wasabi.json')?.key).toBe('wasabi');
       expect(findTechForPackage('@wasabi/storage')?.key).toBe('wasabi');
       expect(findTechForFolder('wasabi')?.key).toBe('wasabi');
+
+      // PyTorch
+      expect(findTechForFile('model.pt')?.key).toBe('pytorch');
+      expect(findTechForFile('weights.pth')?.key).toBe('pytorch');
+      expect(findTechForPackage('torch')?.key).toBe('pytorch');
+      expect(findTechForFolder('pytorch')?.key).toBe('pytorch');
+      expect(findTechForFolder('torch')?.key).toBe('pytorch');
+
+      // TensorFlow
+      expect(findTechForFile('saved_model.pb')?.key).toBe('tensorflow');
+      expect(findTechForPackage('@tensorflow/tfjs')?.key).toBe('tensorflow');
+      expect(findTechForFolder('tensorflow')?.key).toBe('tensorflow');
+      expect(findTechForFolder('tf')?.key).toBe('tensorflow');
+
+      // Keras
+      expect(findTechForFile('model.h5')?.key).toBe('keras');
+      expect(findTechForPackage('keras')?.key).toBe('keras');
+      expect(findTechForFolder('keras')?.key).toBe('keras');
+
+      // ONNX
+      expect(findTechForFile('model.onnx')?.key).toBe('onnx');
+      expect(findTechForPackage('onnxruntime')?.key).toBe('onnx');
+      expect(findTechForFolder('onnx')?.key).toBe('onnx');
+
+      // scikit-learn
+      expect(findTechForPackage('scikit-learn')?.key).toBe('scikitlearn');
+      expect(findTechForPackage('sklearn')?.key).toBe('scikitlearn');
+      expect(findTechForFolder('sklearn')?.key).toBe('scikitlearn');
+
+      // Pandas
+      expect(findTechForPackage('pandas')?.key).toBe('pandas');
+      expect(findTechForPackage('pandas-js')?.key).toBe('pandas');
+      expect(findTechForFolder('pandas')?.key).toBe('pandas');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
