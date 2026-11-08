@@ -1833,6 +1833,31 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('zerotier.json')?.key).toBe('zerotier');
       expect(findTechForPackage('zerotier')?.key).toBe('zerotier');
 
+      // Unreal Engine
+      expect(findTechForFile('MyGame.uproject')?.key).toBe('unreal');
+      expect(findTechForFile('DefaultEngine.ini')?.key).toBe('unreal');
+
+      // Unity
+      expect(findTechForFile('MainScene.unity')?.key).toBe('unity');
+      expect(findTechForFile('ProjectSettings.asset')?.key).toBe('unity');
+      expect(findTechForPackage('unity')?.key).toBe('unity');
+
+      // Godot
+      expect(findTechForFile('project.godot')?.key).toBe('godot');
+      expect(findTechForFile('main.tscn')?.key).toBe('godot');
+      expect(findTechForPackage('godot')?.key).toBe('godot');
+
+      // GameMaker
+      expect(findTechForFile('project.yyp')?.key).toBe('gamemaker');
+      expect(findTechForFile('player.gml')?.key).toBe('gamemaker');
+
+      // Blender
+      expect(findTechForFile('character.blend')?.key).toBe('blender');
+      expect(findTechForPackage('bpy')?.key).toBe('blender');
+
+      // MonoGame
+      expect(findTechForFile('Content.mgcb')?.key).toBe('monogame');
+      expect(findTechForPackage('monogame.framework')?.key).toBe('monogame');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
