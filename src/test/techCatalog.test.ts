@@ -1325,6 +1325,37 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('arend.yaml')?.key).toBe('arend');
     });
 
+    it('detects Tier 44: Typed Web & JavaScript Transpilers / Alt-JS', () => {
+      // Flow
+      expect(findTechForFile('types.flow')?.key).toBe('flow');
+      expect(findTechForFile('.flowconfig')?.key).toBe('flow');
+      expect(findTechForPackage('flow-bin')?.key).toBe('flow');
+      expect(findTechForPackage('flow-typed')?.key).toBe('flow');
+
+      // Js_of_ocaml
+      expect(findTechForPackage('js_of_ocaml')?.key).toBe('jsofocaml');
+      expect(findTechForPackage('js_of_ocaml-compiler')?.key).toBe('jsofocaml');
+      expect(findTechForPackage('js_of_ocaml-ppx')?.key).toBe('jsofocaml');
+
+      // BuckleScript
+      expect(findTechForFile('bsconfig.json')?.key).toBe('bucklescript');
+      expect(findTechForPackage('bs-platform')?.key).toBe('bucklescript');
+
+      // Asm.js
+      expect(findTechForFile('fast_math.asmjs')?.key).toBe('asmjs');
+      expect(findTechForPackage('asmjs')?.key).toBe('asmjs');
+      expect(findTechForPackage('asm.js')?.key).toBe('asmjs');
+
+      // GWT
+      expect(findTechForFile('App.gwt.xml')?.key).toBe('gwt');
+      expect(findTechForPackage('gwt')?.key).toBe('gwt');
+
+      // Vaadin
+      expect(findTechForPackage('@vaadin/router')?.key).toBe('vaadin');
+      expect(findTechForPackage('@vaadin/vaadin')?.key).toBe('vaadin');
+      expect(findTechForPackage('vaadin')?.key).toBe('vaadin');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
