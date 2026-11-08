@@ -1080,6 +1080,40 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('spec.cryptol')?.key).toBe('cryptol');
     });
 
+    it('detects Tier 36 Smart Contract & Privacy/ZK DSLs', () => {
+      // Clarity
+      expect(findTechForFile('contract.clar')?.key).toBe('clarity');
+      expect(findTechForFile('Clarinet.toml')?.key).toBe('clarity');
+      expect(findTechForPackage('@stacks/transactions')?.key).toBe('clarity');
+
+      // Cadence
+      expect(findTechForFile('nft.cdc')?.key).toBe('cadence');
+      expect(findTechForFile('flow.json')?.key).toBe('cadence');
+      expect(findTechForPackage('@onflow/fcl')?.key).toBe('cadence');
+
+      // Pact
+      expect(findTechForFile('token.pact')?.key).toBe('pact');
+      expect(findTechForFile('pact.yaml')?.key).toBe('pact');
+      expect(findTechForFile('pact.json')?.key).toBe('pact');
+      expect(findTechForPackage('@kadena/client')?.key).toBe('pact');
+
+      // Daml
+      expect(findTechForFile('Asset.daml')?.key).toBe('daml');
+      expect(findTechForFile('daml.yaml')?.key).toBe('daml');
+      expect(findTechForPackage('@daml/types')?.key).toBe('daml');
+
+      // Leo
+      expect(findTechForFile('main.leo')?.key).toBe('leo');
+      expect(findTechForFile('program.json')?.key).toBe('leo');
+      expect(findTechForPackage('@aleohq/sdk')?.key).toBe('leo');
+
+      // Kind
+      expect(findTechForFile('Book.kind')?.key).toBe('kind');
+      expect(findTechForFile('Main.kind2')?.key).toBe('kind');
+      expect(findTechForFile('kind.json')?.key).toBe('kind');
+      expect(findTechForPackage('kind-lang')?.key).toBe('kind');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
