@@ -2412,6 +2412,40 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('pandas')?.key).toBe('pandas');
       expect(findTechForPackage('pandas-js')?.key).toBe('pandas');
       expect(findTechForFolder('pandas')?.key).toBe('pandas');
+
+      // Weights & Biases
+      expect(findTechForFile('wandb.json')?.key).toBe('wandb');
+      expect(findTechForPackage('wandb')?.key).toBe('wandb');
+      expect(findTechForFolder('wandb')?.key).toBe('wandb');
+
+      // MLflow
+      expect(findTechForFile('MLproject')?.key).toBe('mlflow');
+      expect(findTechForFile('mlflow.yaml')?.key).toBe('mlflow');
+      expect(findTechForPackage('mlflow')?.key).toBe('mlflow');
+      expect(findTechForFolder('mlflow')?.key).toBe('mlflow');
+
+      // DVC
+      expect(findTechForFile('dvc.yaml')?.key).toBe('dvc');
+      expect(findTechForFile('dvc.lock')?.key).toBe('dvc');
+      expect(findTechForPackage('dvc')?.key).toBe('dvc');
+      expect(findTechForFolder('dvc')?.key).toBe('dvc');
+
+      // Ray
+      expect(findTechForFile('ray.yaml')?.key).toBe('ray');
+      expect(findTechForPackage('ray')?.key).toBe('ray');
+      expect(findTechForPackage('@ray-project/ray')?.key).toBe('ray');
+      expect(findTechForFolder('ray')?.key).toBe('ray');
+
+      // BentoML
+      expect(findTechForFile('bentofile.yaml')?.key).toBe('bentoml');
+      expect(findTechForPackage('bentoml')?.key).toBe('bentoml');
+      expect(findTechForFolder('bentoml')?.key).toBe('bentoml');
+
+      // NumPy
+      expect(findTechForFile('data.npy')?.key).toBe('numpy');
+      expect(findTechForFile('archive.npz')?.key).toBe('numpy');
+      expect(findTechForPackage('numpy')?.key).toBe('numpy');
+      expect(findTechForFolder('numpy')?.key).toBe('numpy');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
