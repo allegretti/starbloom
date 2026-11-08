@@ -1723,6 +1723,31 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('consul.json')?.key).toBe('consul');
       expect(findTechForPackage('consul')?.key).toBe('consul');
 
+      // Milvus
+      expect(findTechForFile('milvus.yaml')?.key).toBe('milvus');
+      expect(findTechForPackage('@zilliz/milvus2-sdk-node')?.key).toBe('milvus');
+
+      // Qdrant
+      expect(findTechForFile('qdrant.yaml')?.key).toBe('qdrant');
+      expect(findTechForPackage('@qdrant/js-client-rest')?.key).toBe('qdrant');
+
+      // OpenSearch
+      expect(findTechForFile('opensearch.yml')?.key).toBe('opensearch');
+      expect(findTechForPackage('@opensearch-project/opensearch')?.key).toBe('opensearch');
+
+      // Algolia
+      expect(findTechForFile('algolia.json')?.key).toBe('algolia');
+      expect(findTechForPackage('algoliasearch')?.key).toBe('algolia');
+
+      // Apache Solr
+      expect(findTechForFile('solr.xml')?.key).toBe('solr');
+      expect(findTechForFile('solrconfig.xml')?.key).toBe('solr');
+      expect(findTechForPackage('solr-client')?.key).toBe('solr');
+
+      // NATS
+      expect(findTechForFile('nats-server.conf')?.key).toBe('nats');
+      expect(findTechForFile('nats.conf')?.key).toBe('nats');
+      expect(findTechForPackage('nats')?.key).toBe('nats');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
