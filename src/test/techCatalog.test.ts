@@ -1573,6 +1573,40 @@ describe('TECH_CATALOG', () => {
       // Passbolt
       expect(findTechForFile('passbolt.php')?.key).toBe('passbolt');
       expect(findTechForPackage('passbolt-cli')?.key).toBe('passbolt');
+
+      // CircleCI
+      expect(findTechForFile('circle.yml')?.key).toBe('circleci');
+      expect(findTechForFolder('.circleci')?.key).toBe('circleci');
+      expect(findTechForFile('config.yml', { filePath: '/project/.circleci/config.yml' })?.key).toBe('circleci');
+      expect(findTechForPackage('@circleci/circleci-config-sdk')?.key).toBe('circleci');
+
+      // Travis CI
+      expect(findTechForFile('.travis.yml')?.key).toBe('travis');
+      expect(findTechForFile('travis.yml')?.key).toBe('travis');
+      expect(findTechForPackage('travis-ci')?.key).toBe('travis');
+
+      // TeamCity
+      expect(findTechForFolder('.teamcity')?.key).toBe('teamcity');
+      expect(findTechForFile('settings.kts', { filePath: '/project/.teamcity/settings.kts' })?.key).toBe('teamcity');
+      expect(findTechForPackage('teamcity-rest-client')?.key).toBe('teamcity');
+
+      // Buildkite
+      expect(findTechForFile('buildkite.json')?.key).toBe('buildkite');
+      expect(findTechForFolder('.buildkite')?.key).toBe('buildkite');
+      expect(findTechForFile('pipeline.yml', { filePath: '/project/.buildkite/pipeline.yml' })?.key).toBe('buildkite');
+      expect(findTechForPackage('@buildkite/agent-node')?.key).toBe('buildkite');
+
+      // Drone CI
+      expect(findTechForFile('.drone.yml')?.key).toBe('drone');
+      expect(findTechForFile('.drone.jsonnet')?.key).toBe('drone');
+      expect(findTechForPackage('drone-node')?.key).toBe('drone');
+
+      // Argo
+      expect(findTechForFile('argo.yaml')?.key).toBe('argo');
+      expect(findTechForFile('argocd.yaml')?.key).toBe('argo');
+      expect(findTechForPackage('@argoproj/argo-workflows')?.key).toBe('argo');
+      expect(findTechForPackage('@argoproj/argo-cd')?.key).toBe('argo');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {

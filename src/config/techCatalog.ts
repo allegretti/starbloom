@@ -4466,6 +4466,74 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     fileNames: ['passbolt.php', 'passbolt.default.php'],
     packages: ['passbolt-cli'],
   },
+  circleci: {
+    key: 'circleci',
+    label: 'CircleCI',
+    color: '#343434',
+    textBgColor: '#161616',
+    svgPath: '/logos/circleci.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['circle.yml'],
+    folderNames: ['.circleci'],
+    packages: ['@circleci/circleci-config-sdk', 'circleci'],
+  },
+  travis: {
+    key: 'travis',
+    label: 'Travis CI',
+    color: '#3EAAAF',
+    textBgColor: '#286F72',
+    svgPath: '/logos/travis.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['.travis.yml', 'travis.yml'],
+    packages: ['travis-ci', 'travis-yaml'],
+  },
+  teamcity: {
+    key: 'teamcity',
+    label: 'TeamCity',
+    color: '#000000',
+    textBgColor: '#222222',
+    svgPath: '/logos/teamcity.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    folderNames: ['.teamcity'],
+    packages: ['teamcity-rest-client'],
+  },
+  buildkite: {
+    key: 'buildkite',
+    label: 'Buildkite',
+    color: '#00D886',
+    textBgColor: '#008C57',
+    svgPath: '/logos/buildkite.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['buildkite.json'],
+    folderNames: ['.buildkite'],
+    packages: ['@buildkite/agent-node', 'buildkite'],
+  },
+  drone: {
+    key: 'drone',
+    label: 'Drone',
+    color: '#212121',
+    textBgColor: '#111111',
+    svgPath: '/logos/drone.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['.drone.yml', '.drone.jsonnet'],
+    packages: ['drone-node'],
+  },
+  argo: {
+    key: 'argo',
+    label: 'Argo',
+    color: '#EF7B4D',
+    textBgColor: '#B34E26',
+    svgPath: '/logos/argo.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['argo.yaml', 'argo.yml', 'argocd.yaml', 'argocd.yml'],
+    packages: ['@argoproj/argo-workflows', '@argoproj/argo-cd'],
+  },
 };
 
 // Index maps for high-performance O(1) matching
@@ -5266,6 +5334,21 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
   // GitHub Actions workflow files inside .github/workflows
   if (context?.filePath && context.filePath.includes('/.github/workflows/')) {
     return TECH_CATALOG['github'];
+  }
+
+  // CircleCI config inside .circleci
+  if (context?.filePath && context.filePath.includes('/.circleci/')) {
+    return TECH_CATALOG['circleci'];
+  }
+
+  // Buildkite pipelines inside .buildkite
+  if (context?.filePath && context.filePath.includes('/.buildkite/')) {
+    return TECH_CATALOG['buildkite'];
+  }
+
+  // TeamCity configs inside .teamcity
+  if (context?.filePath && context.filePath.includes('/.teamcity/')) {
+    return TECH_CATALOG['teamcity'];
   }
 
   // Changesets markdown files inside .changeset
