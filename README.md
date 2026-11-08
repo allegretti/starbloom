@@ -55,7 +55,7 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Scroll**: Smooth zoom in/out.
 - **Shift + Drag**: Pan camera in 3D.
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
-- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>T</kbd> (Time Machine), <kbd>M</kbd> (Radar Minimap), <kbd>S</kbd> (4K Screenshot), <kbd>V</kbd> (Video Export).
+- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>T</kbd> (Time Machine), <kbd>M</kbd> (Radar Minimap), <kbd>Q</kbd> (Code Quality & Complexity), <kbd>U</kbd> (Security Diagnostics), <kbd>S</kbd> (4K Screenshot), <kbd>V</kbd> (Video Export).
 
 ---
 
@@ -124,14 +124,15 @@ console.log(grove.url); // http://127.0.0.1:3042
 
 - **3D Orbit & 2D Modes**: Toggle between the 3D universe and a native 2D force-directed tree (SVG, no WebGL needed) with its own architecture mesh (<kbd>2</kbd> / <kbd>3</kbd>).
 - **Atomic Project Hierarchy**: Dependencies, devDependencies, configs, scripts, and directory structures rendered as atomic nuclei with electron-like orbitals and billboard labels.
-- **Massive Technology Catalog (600+ Technologies)**: Over 600 curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
+- **Massive Technology Catalog (640+ Technologies)**: Over 640 curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
 - **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
 - **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
 - **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams (plus <kbd>T</kbd> shortcut on Project view for historical commit dock).
 - **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
-- **Security CVE Auditing**: Streaming `yarn audit` vulnerability report with color-coded 3D security rings (<kbd>U</kbd>). Requires Yarn; projects using other package managers are not audited yet.
-- **Outdated Dependencies**: SemVer-aware halos (major, minor, patch) from `npm outdated`, with a dedicated tab in `/diagnostics`.
+- **Code Quality & Cognitive Complexity Engine**: Pure Rust-speed JavaScript/TypeScript AST parsing powered by `oxc-parser`. Implements the official SonarSource Cognitive Complexity specification (G. Ann Campbell whitepaper) alongside cyclomatic complexity, git commit churn analysis, and composite architectural hotspot detection (`cognitiveSum * log2(churn + 2)`). Visual 3D complexity halos and interactive code quality dashboard (<kbd>Q</kbd>).
+- **Universal Multi-Engine Security Auditing**: Real-time vulnerability auditing adapting to whatever toolchain is installed on the user's machine (`npm`, `yarn` Classic/Berry, `pnpm`, `bun`, or local `osv-scanner`). When no native package manager or security scanner is installed, automatically falls back to built-in normalized lockfile parsers and bulk NPM advisory queries (`registry.npmjs.org/-/npm/v1/security/advisories/bulk`) with zero network leakage of private scoped packages. Visualized via color-coded 3D security rings (<kbd>U</kbd>).
+- **Registry Outdated & Deprecated Package Detection**: Fast, direct package registry packument analysis (Dependabot-style) for direct dependencies and devDependencies without invoking fragile package manager CLIs. Detects major, minor, patch updates, deprecated releases (with official deprecation reason), and stale/abandoned packages (>2 years without updates). SemVer-aware 3D halos with dedicated tabs in `/diagnostics`.
 - **Video Studio (`/video`)**: Export videos of your project being built over time, with a title card, your own logo, date and commit overlay, top contributors, 1080p or 4K, 30 or 60 fps, and no watermark. An adaptive engine keeps recording smooth at 60 fps. MP4 needs [ffmpeg](https://ffmpeg.org) (run `node-grove --setup-ffmpeg` for guided install); without it the export falls back to WebM, which some apps such as LinkedIn and PowerPoint may not accept.
 - **Screenshots**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>).
 
