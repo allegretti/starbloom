@@ -4870,6 +4870,67 @@ export const TECH_CATALOG: Record<string, TechDefinition> = {
     fileNames: ['nats-server.conf', 'nats.conf'],
     packages: ['nats', 'nats.ws'],
   },
+  traefik: {
+    key: 'traefik',
+    label: 'Traefik',
+    color: '#24A1C1',
+    textBgColor: '#136B82',
+    svgPath: '/logos/traefik.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['traefik.yml', 'traefik.yaml', 'traefik.toml'],
+  },
+  kong: {
+    key: 'kong',
+    label: 'Kong',
+    color: '#003B5C',
+    textBgColor: '#002236',
+    svgPath: '/logos/kong.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['kong.yml', 'kong.yaml', 'kong.conf'],
+    packages: ['kong-pdk', 'kong-admin-client'],
+  },
+  caddy: {
+    key: 'caddy',
+    label: 'Caddy',
+    color: '#1F88C0',
+    textBgColor: '#0E5275',
+    svgPath: '/logos/caddy.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['Caddyfile', 'caddy.json', 'caddyfile'],
+  },
+  envoy: {
+    key: 'envoy',
+    label: 'Envoy',
+    color: '#AD0B56',
+    textBgColor: '#730537',
+    svgPath: '/logos/envoy.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['envoy.yaml', 'envoy.yml'],
+  },
+  istio: {
+    key: 'istio',
+    label: 'Istio',
+    color: '#466BB0',
+    textBgColor: '#2D4778',
+    svgPath: '/logos/istio.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['istio-operator.yaml', 'istio-operator.yml'],
+  },
+  haproxy: {
+    key: 'haproxy',
+    label: 'HAProxy',
+    color: '#106DA9',
+    textBgColor: '#08446B',
+    svgPath: '/logos/haproxy.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileNames: ['haproxy.cfg'],
+  },
 };
 
 // Index maps for high-performance O(1) matching
@@ -5676,6 +5737,11 @@ export function findTechForFile(filename: string, context?: FileTechContext): Te
   // TeamCity configs inside .teamcity
   if (context?.filePath && context.filePath.includes('/.teamcity/')) {
     return TECH_CATALOG['teamcity'];
+  }
+
+  // Home Assistant configs inside homeassistant directory
+  if (context?.filePath && (context.filePath.includes('/homeassistant/') || context.filePath.includes('/.homeassistant/'))) {
+    return TECH_CATALOG['homeassistant'];
   }
 
   // Changesets markdown files inside .changeset

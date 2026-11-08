@@ -1748,6 +1748,31 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('nats-server.conf')?.key).toBe('nats');
       expect(findTechForFile('nats.conf')?.key).toBe('nats');
       expect(findTechForPackage('nats')?.key).toBe('nats');
+
+      // Traefik
+      expect(findTechForFile('traefik.yml')?.key).toBe('traefik');
+      expect(findTechForFile('traefik.toml')?.key).toBe('traefik');
+
+      // Kong
+      expect(findTechForFile('kong.yml')?.key).toBe('kong');
+      expect(findTechForFile('kong.yaml')?.key).toBe('kong');
+      expect(findTechForPackage('kong-pdk')?.key).toBe('kong');
+
+      // Caddy
+      expect(findTechForFile('Caddyfile')?.key).toBe('caddy');
+      expect(findTechForFile('caddy.json')?.key).toBe('caddy');
+
+      // Envoy
+      expect(findTechForFile('envoy.yaml')?.key).toBe('envoy');
+      expect(findTechForFile('envoy.yml')?.key).toBe('envoy');
+
+      // Istio
+      expect(findTechForFile('istio-operator.yaml')?.key).toBe('istio');
+      expect(findTechForFile('istio-operator.yml')?.key).toBe('istio');
+
+      // HAProxy
+      expect(findTechForFile('haproxy.cfg')?.key).toBe('haproxy');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
