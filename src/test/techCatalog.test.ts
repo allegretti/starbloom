@@ -1356,6 +1356,42 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('vaadin')?.key).toBe('vaadin');
     });
 
+    it('detects Tier 45: Alternative Python & Ruby Runtimes / Compilers', () => {
+      // PyPy
+      expect(findTechForFile('pypy')?.key).toBe('pypy');
+      expect(findTechForFile('pypy3')?.key).toBe('pypy');
+      expect(findTechForPackage('pypy')?.key).toBe('pypy');
+      expect(findTechForPackage('pypy3')?.key).toBe('pypy');
+
+      // Jython
+      expect(findTechForFile('jython')?.key).toBe('jython');
+      expect(findTechForFile('jython.jar')?.key).toBe('jython');
+      expect(findTechForPackage('jython')?.key).toBe('jython');
+
+      // IronPython
+      expect(findTechForFile('ipy.exe')?.key).toBe('ironpython');
+      expect(findTechForFile('ipy64.exe')?.key).toBe('ironpython');
+      expect(findTechForPackage('ironpython')?.key).toBe('ironpython');
+      expect(findTechForPackage('ironpython3')?.key).toBe('ironpython');
+
+      // JRuby
+      expect(findTechForFile('.jrubyrc')?.key).toBe('jruby');
+      expect(findTechForFile('jruby.bat')?.key).toBe('jruby');
+      expect(findTechForPackage('jruby')?.key).toBe('jruby');
+      expect(findTechForPackage('jruby-jars')?.key).toBe('jruby');
+
+      // TruffleRuby
+      expect(findTechForFile('truffleruby')?.key).toBe('truffleruby');
+      expect(findTechForPackage('truffleruby')?.key).toBe('truffleruby');
+
+      // Cython
+      expect(findTechForFile('fast_ops.pyx')?.key).toBe('cython');
+      expect(findTechForFile('types.pxd')?.key).toBe('cython');
+      expect(findTechForFile('inline.pxi')?.key).toBe('cython');
+      expect(findTechForPackage('cython')?.key).toBe('cython');
+      expect(findTechForPackage('Cython')?.key).toBe('cython');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
