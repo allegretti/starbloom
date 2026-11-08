@@ -2348,6 +2348,37 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('klarna.json')?.key).toBe('klarna');
       expect(findTechForPackage('@klarna/sdk')?.key).toBe('klarna');
       expect(findTechForFolder('klarna')?.key).toBe('klarna');
+
+      // MinIO
+      expect(findTechForFile('minio.json')?.key).toBe('minio');
+      expect(findTechForPackage('minio')?.key).toBe('minio');
+      expect(findTechForFolder('minio')?.key).toBe('minio');
+
+      // Cloudinary
+      expect(findTechForFile('cloudinary.json')?.key).toBe('cloudinary');
+      expect(findTechForPackage('cloudinary')?.key).toBe('cloudinary');
+      expect(findTechForPackage('@cloudinary/url-gen')?.key).toBe('cloudinary');
+      expect(findTechForFolder('cloudinary')?.key).toBe('cloudinary');
+
+      // Ceph
+      expect(findTechForFile('ceph.conf')?.key).toBe('ceph');
+      expect(findTechForPackage('ceph')?.key).toBe('ceph');
+      expect(findTechForFolder('ceph')?.key).toBe('ceph');
+
+      // Dropbox
+      expect(findTechForFile('dropbox.json')?.key).toBe('dropbox');
+      expect(findTechForPackage('dropbox')?.key).toBe('dropbox');
+      expect(findTechForFolder('dropbox')?.key).toBe('dropbox');
+
+      // Backblaze B2
+      expect(findTechForFile('backblaze.json')?.key).toBe('backblaze');
+      expect(findTechForPackage('@backblaze/b2-sdk')?.key).toBe('backblaze');
+      expect(findTechForFolder('backblaze')?.key).toBe('backblaze');
+
+      // Wasabi
+      expect(findTechForFile('wasabi.json')?.key).toBe('wasabi');
+      expect(findTechForPackage('@wasabi/storage')?.key).toBe('wasabi');
+      expect(findTechForFolder('wasabi')?.key).toBe('wasabi');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
