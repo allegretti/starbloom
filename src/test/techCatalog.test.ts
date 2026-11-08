@@ -2223,6 +2223,38 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('avalanche')?.key).toBe('avalanche');
       expect(findTechForFolder('avalanche')?.key).toBe('avalanche');
       expect(findTechForFolder('avax')?.key).toBe('avalanche');
+
+      // Phaser.js
+      expect(findTechForFile('phaser.config.ts')?.key).toBe('phaser');
+      expect(findTechForPackage('phaser')?.key).toBe('phaser');
+      expect(findTechForPackage('phaser3-rex-plugins')?.key).toBe('phaser');
+      expect(findTechForFolder('phaser')?.key).toBe('phaser');
+
+      // Pixi.js
+      expect(findTechForFile('pixi.json')?.key).toBe('pixi');
+      expect(findTechForPackage('pixi.js')?.key).toBe('pixi');
+      expect(findTechForPackage('@pixi/core')?.key).toBe('pixi');
+      expect(findTechForFolder('pixi')?.key).toBe('pixi');
+
+      // Babylon.js
+      expect(findTechForFile('babylon.json')?.key).toBe('babylon');
+      expect(findTechForPackage('@babylonjs/core')?.key).toBe('babylon');
+      expect(findTechForFolder('babylon')?.key).toBe('babylon');
+
+      // p5.js
+      expect(findTechForFile('sketch.js')?.key).toBe('p5');
+      expect(findTechForPackage('p5')?.key).toBe('p5');
+      expect(findTechForFolder('p5')?.key).toBe('p5');
+
+      // PlayCanvas
+      expect(findTechForFile('playcanvas.json')?.key).toBe('playcanvas');
+      expect(findTechForPackage('playcanvas')?.key).toBe('playcanvas');
+      expect(findTechForFolder('playcanvas')?.key).toBe('playcanvas');
+
+      // A-Frame
+      expect(findTechForFile('aframe.json')?.key).toBe('aframe');
+      expect(findTechForPackage('aframe')?.key).toBe('aframe');
+      expect(findTechForFolder('aframe')?.key).toBe('aframe');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
