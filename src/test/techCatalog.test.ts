@@ -1235,6 +1235,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('ggez-goodies')?.key).toBe('ggez');
     });
 
+    it('detects Tier 41 Modern Parser Combinators, Grammars & AST Engines', () => {
+      // Nom
+      expect(findTechForPackage('nom')?.key).toBe('nom');
+      expect(findTechForPackage('nom_locate')?.key).toBe('nom');
+      expect(findTechForPackage('nom-supreme')?.key).toBe('nom');
+
+      // Chumsky
+      expect(findTechForPackage('chumsky')?.key).toBe('chumsky');
+
+      // Winnow
+      expect(findTechForPackage('winnow')?.key).toBe('winnow');
+
+      // Combine
+      expect(findTechForPackage('combine')?.key).toBe('combine');
+
+      // Bison
+      expect(findTechForFile('parser.y')?.key).toBe('bison');
+      expect(findTechForFile('grammar.yy')?.key).toBe('bison');
+      expect(findTechForPackage('bison')?.key).toBe('bison');
+      expect(findTechForPackage('bison-sys')?.key).toBe('bison');
+
+      // ANTLR
+      expect(findTechForFile('Lexer.g4')?.key).toBe('antlr');
+      expect(findTechForFile('Parser.g4')?.key).toBe('antlr');
+      expect(findTechForPackage('antlr4')?.key).toBe('antlr');
+      expect(findTechForPackage('antlr4-rust')?.key).toBe('antlr');
+      expect(findTechForPackage('antlr4ts')?.key).toBe('antlr');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
