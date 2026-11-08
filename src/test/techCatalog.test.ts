@@ -1264,6 +1264,38 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('antlr4ts')?.key).toBe('antlr');
     });
 
+    it('detects Tier 42 Zero-Knowledge Cryptography, zk-SNARKs & EVM Low-Level', () => {
+      // Huff
+      expect(findTechForFile('Contract.huff')?.key).toBe('huff');
+      expect(findTechForFile('huff.config.json')?.key).toBe('huff');
+      expect(findTechForPackage('huff-cli')?.key).toBe('huff');
+      expect(findTechForPackage('foundry-huff')?.key).toBe('huff');
+
+      // ZoKrates
+      expect(findTechForFile('root.zok')?.key).toBe('zokrates');
+      expect(findTechForPackage('zokrates-js')?.key).toBe('zokrates');
+      expect(findTechForPackage('zokrates-core')?.key).toBe('zokrates');
+
+      // Halo2
+      expect(findTechForPackage('halo2_proofs')?.key).toBe('halo2');
+      expect(findTechForPackage('halo2')?.key).toBe('halo2');
+      expect(findTechForPackage('halo2curves')?.key).toBe('halo2');
+
+      // Arkworks
+      expect(findTechForPackage('ark-std')?.key).toBe('arkworks');
+      expect(findTechForPackage('ark-ff')?.key).toBe('arkworks');
+      expect(findTechForPackage('ark-groth16')?.key).toBe('arkworks');
+
+      // Plonky2
+      expect(findTechForPackage('plonky2')?.key).toBe('plonky2');
+      expect(findTechForPackage('plonky2_field')?.key).toBe('plonky2');
+      expect(findTechForPackage('plonky2_evm')?.key).toBe('plonky2');
+
+      // Lurk
+      expect(findTechForFile('fibonacci.lurk')?.key).toBe('lurk');
+      expect(findTechForPackage('lurk-rs')?.key).toBe('lurk');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');

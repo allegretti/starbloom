@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Upper halo ring with perspective -->
+  <path fill="#F59E0B" fill-rule="evenodd" d="M256 64 C120 64 24 116 24 180 C24 244 120 296 256 296 C392 296 488 244 488 180 C488 116 392 64 256 64 Z M256 112 C356 112 432 144 432 180 C432 216 356 248 256 248 C156 248 80 216 80 180 C80 144 156 112 256 112 Z"/>
+  <!-- Radiant rays -->
+  <polygon fill="#FBBF24" points="256,16 268,64 244,64"/>
+  <polygon fill="#FBBF24" points="160,32 176,82 152,78"/>
+  <polygon fill="#FBBF24" points="352,32 360,78 336,82"/>
+  <!-- Lower recursive harmonic arc -->
+  <path fill="#D97706" d="M88 270 C124 350 184 410 256 410 C328 410 388 350 424 270 C394 330 330 376 256 376 C182 376 118 330 88 270 Z"/>
+  <!-- Central recursive core node -->
+  <circle fill="#F59E0B" cx="256" cy="180" r="24"/>
+  <!-- Secondary recursion orbital ring -->
+  <path fill="#FBBF24" fill-rule="evenodd" d="M256 424 C200 424 160 444 160 468 C160 492 200 512 256 512 C312 512 352 492 352 468 C352 444 312 424 256 424 Z M256 444 C288 444 320 456 320 468 C320 480 288 492 256 492 C224 492 192 480 192 468 C192 456 224 444 256 444 Z"/>
+</svg>

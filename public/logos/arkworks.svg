@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Outer circle ring -->
+  <path fill="#D84315" fill-rule="evenodd" d="M256 16C123.45 16 16 123.45 16 256s107.45 240 240 240 240-107.45 240-240S388.55 16 256 16zm0 440c-110.28 0-200-89.72-200-200S145.72 56 256 56s200 89.72 200 200-89.72 200-200 200z"/>
+  <!-- Temple pediment (triangle roof) -->
+  <polygon fill="#D84315" points="256,110 110,210 402,210"/>
+  <!-- Architrave horizontal beam -->
+  <rect fill="#D84315" x="100" y="218" width="312" height="20" rx="4"/>
+  <!-- Three classical pillars (R1CS SNARK columns) -->
+  <rect fill="#D84315" x="136" y="246" width="44" height="120" rx="6"/>
+  <rect fill="#D84315" x="234" y="246" width="44" height="120" rx="6"/>
+  <rect fill="#D84315" x="332" y="246" width="44" height="120" rx="6"/>
+  <!-- Ark curved boat base / plinth -->
+  <path fill="#D84315" d="M96 374c48 54 112 82 160 82s112-28 160-82l-18-18c-42 46-96 70-142 70s-100-24-142-70z"/>
+</svg>
