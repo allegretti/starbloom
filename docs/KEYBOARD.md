@@ -24,6 +24,7 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `P`             | Toggle the presentation tour (orbital fly-through)              |
 | `T`             | Toggle the Time Machine dock (historical commits)               |
 | `U`             | Toggle the security audit modal                                 |
+| `Q`             | Toggle the code quality & cognitive complexity modal            |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
 | `Esc`           | Close the active modal / overlay / dropdown                     |
 
