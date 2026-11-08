@@ -5117,6 +5117,73 @@ export const TECH_CATALOG = {
     fileNames: ['Content.mgcb'],
     packages: ['monogame.framework'],
   },
+  ipfs: {
+    key: 'ipfs',
+    label: 'IPFS',
+    color: '#65C2CB',
+    textBgColor: '#367C84',
+    svgPath: '/logos/ipfs.svg',
+    variant: 'sandwichHex',
+    scale: 0.8,
+    fileNames: ['ipfs.json'],
+    folderNames: ['.ipfs'],
+    packages: ['ipfs', 'ipfs-http-client', 'kubo-rpc-client'],
+  },
+  tor: {
+    key: 'tor',
+    label: 'Tor',
+    color: '#7D4698',
+    textBgColor: '#532869',
+    svgPath: '/logos/tor.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['torrc'],
+    packages: ['tor-request', 'socks5-client'],
+  },
+  bittorrent: {
+    key: 'bittorrent',
+    label: 'BitTorrent',
+    color: '#2E5F9E',
+    textBgColor: '#1B3B66',
+    svgPath: '/logos/bittorrent.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileExtensions: ['torrent'],
+    packages: ['webtorrent', 'torrent-stream', 'parse-torrent'],
+  },
+  matrix: {
+    key: 'matrix',
+    label: 'Matrix',
+    color: '#000000',
+    textBgColor: '#1F2328',
+    svgPath: '/logos/matrix.svg',
+    variant: 'sandwichSquare',
+    scale: 0.8,
+    fileNames: ['matrix.json'],
+    packages: ['matrix-js-sdk', 'matrix-bot-sdk'],
+  },
+  xmpp: {
+    key: 'xmpp',
+    label: 'XMPP',
+    color: '#002B5C',
+    textBgColor: '#001A38',
+    svgPath: '/logos/xmpp.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['prosody.cfg.lua', 'ejabberd.yml'],
+    packages: ['@xmpp/client', 'xmpp'],
+  },
+  mastodon: {
+    key: 'mastodon',
+    label: 'Mastodon',
+    color: '#6364FF',
+    textBgColor: '#3A3BC7',
+    svgPath: '/logos/mastodon.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['mastodon.yml'],
+    packages: ['mastodon-api', 'masto', '@mastodon/client'],
+  },
 };
 
 // Index maps for high-performance O(1) matching
@@ -5897,7 +5964,10 @@ export function findTechForFile(filename, context) {
   }
 
   // Home Assistant configs inside homeassistant directory
-  if (context?.filePath && (context.filePath.includes('/homeassistant/') || context.filePath.includes('/.homeassistant/'))) {
+  if (
+    context?.filePath &&
+    (context.filePath.includes('/homeassistant/') || context.filePath.includes('/.homeassistant/'))
+  ) {
     return TECH_CATALOG['homeassistant'];
   }
 

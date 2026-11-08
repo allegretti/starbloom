@@ -1858,6 +1858,32 @@ describe('TECH_CATALOG', () => {
       // MonoGame
       expect(findTechForFile('Content.mgcb')?.key).toBe('monogame');
       expect(findTechForPackage('monogame.framework')?.key).toBe('monogame');
+
+      // IPFS
+      expect(findTechForFile('ipfs.json')?.key).toBe('ipfs');
+      expect(findTechForFolder('.ipfs')?.key).toBe('ipfs');
+      expect(findTechForPackage('ipfs')?.key).toBe('ipfs');
+
+      // Tor
+      expect(findTechForFile('torrc')?.key).toBe('tor');
+      expect(findTechForPackage('tor-request')?.key).toBe('tor');
+
+      // BitTorrent
+      expect(findTechForFile('ubuntu.torrent')?.key).toBe('bittorrent');
+      expect(findTechForPackage('webtorrent')?.key).toBe('bittorrent');
+
+      // Matrix
+      expect(findTechForFile('matrix.json')?.key).toBe('matrix');
+      expect(findTechForPackage('matrix-js-sdk')?.key).toBe('matrix');
+
+      // XMPP
+      expect(findTechForFile('prosody.cfg.lua')?.key).toBe('xmpp');
+      expect(findTechForPackage('@xmpp/client')?.key).toBe('xmpp');
+
+      // Mastodon
+      expect(findTechForFile('mastodon.yml')?.key).toBe('mastodon');
+      expect(findTechForPackage('mastodon-api')?.key).toBe('mastodon');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
