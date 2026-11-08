@@ -958,6 +958,30 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('proof.coq')?.key).toBe('coq');
     });
 
+    it('detects Tier 31 Heterogeneous Compute, GPGPU & Parallel Languages', () => {
+      // Apple Metal
+      expect(findTechForFile('Shader.metal')?.key).toBe('metal');
+      expect(findTechForFile('kernel.air')?.key).toBe('metal');
+
+      // SYCL
+      expect(findTechForFile('parallel.sycl')?.key).toBe('sycl');
+
+      // AMD HIP
+      expect(findTechForFile('vector_add.hip')?.key).toBe('hip');
+
+      // SPIR-V
+      expect(findTechForFile('shader.spv')?.key).toBe('spirv');
+      expect(findTechForFile('compute.spirv')?.key).toBe('spirv');
+
+      // Cilk
+      expect(findTechForFile('fib.cilk')?.key).toBe('cilk');
+      expect(findTechForFile('spawn.cilkh')?.key).toBe('cilk');
+
+      // Kokkos
+      expect(findTechForFile('algorithm.kokkos')?.key).toBe('kokkos');
+      expect(findTechForFile('kokkos.cmake')?.key).toBe('kokkos');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
