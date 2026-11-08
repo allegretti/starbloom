@@ -1485,6 +1485,37 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('helm')?.key).toBe('helm');
     });
 
+    it('detects Tier 49: Embedded Systems, IoT, Microcontroller Platforms & Hardware SDKs', () => {
+      // Arduino
+      expect(findTechForFile('blink.ino')?.key).toBe('arduino');
+      expect(findTechForFile('sketch.yaml')?.key).toBe('arduino');
+      expect(findTechForFile('arduino.json')?.key).toBe('arduino');
+      expect(findTechForPackage('arduino')?.key).toBe('arduino');
+
+      // PlatformIO
+      expect(findTechForFile('platformio.ini')?.key).toBe('platformio');
+      expect(findTechForPackage('platformio')?.key).toBe('platformio');
+
+      // Espressif ESP-IDF
+      expect(findTechForFile('sdkconfig')?.key).toBe('espressif');
+      expect(findTechForFile('sdkconfig.defaults')?.key).toBe('espressif');
+      expect(findTechForPackage('esp-idf')?.key).toBe('espressif');
+
+      // Raspberry Pi
+      expect(findTechForFile('config.txt')?.key).toBe('raspberrypi');
+      expect(findTechForFile('cmdline.txt')?.key).toBe('raspberrypi');
+      expect(findTechForPackage('rpi-gpio')?.key).toBe('raspberrypi');
+
+      // Adafruit
+      expect(findTechForFile('boot.py')?.key).toBe('adafruit');
+      expect(findTechForFile('code.py')?.key).toBe('adafruit');
+      expect(findTechForPackage('adafruit-circuitpython')?.key).toBe('adafruit');
+
+      // BBC micro:bit
+      expect(findTechForFile('microbit.hex')?.key).toBe('microbit');
+      expect(findTechForPackage('@microbit/microbit-fs')?.key).toBe('microbit');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
