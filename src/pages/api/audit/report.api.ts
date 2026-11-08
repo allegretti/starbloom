@@ -14,9 +14,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   const fresh = queryString(req.query['fresh'], 'false') === 'true';
+  const engine = queryString(req.query['engine'], 'auto') as 'auto' | 'npm' | 'yarn' | 'pnpm' | 'bun' | 'osv' | 'builtin';
 
   try {
-    const report = await runAudit({ projectPath: process.cwd(), fresh });
+    const report = await runAudit({ projectPath: process.cwd(), fresh, engine });
     return res.status(200).json(report);
   } catch (err) {
     return res.status(500).json({ error: err instanceof Error ? err.message : 'Audit execution failed' });

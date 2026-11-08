@@ -35,11 +35,19 @@ export interface DirectDependencyAudit {
   vulnerablePackages: string[];
 }
 
+export interface AuditEngineInfo {
+  name: string;
+  version?: string | null;
+  reason?: string;
+}
+
 export interface AuditReport {
   ok: boolean;
   error?: string;
   summary: AuditSummary;
   packages: Record<string, PackageAuditSummary>;
   directDependencies: Record<string, DirectDependencyAudit>;
+  engine?: AuditEngineInfo;
+  skippedEngines?: Array<{ name: string; reason: string }>;
   timestamp: number;
 }

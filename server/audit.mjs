@@ -1,250 +1,190 @@
-// Security audit runner and parser for Node Grove.
-// Runs `yarn audit --json` securely via execFile and parses the stream into
-// structured package vulnerability summaries and direct-dependency risk mappings.
+// Security audit runner and orchestrator for Node Grove.
+// Detects installed package managers and toolchain, running the most appropriate
+// security audit engine (native PM -> osv-scanner -> built-in bulk advisory) with fallback.
 
 import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { maxSeverity, normalizeSeverity, emptyAuditReport } from './audit/common.mjs';
+import { parseYarnClassicAudit } from './audit/engines/yarnClassic.mjs';
+import { parseNpmAudit } from './audit/engines/npm.mjs';
+import { parseYarnBerryAudit } from './audit/engines/yarnBerry.mjs';
+import { parsePnpmAudit } from './audit/engines/pnpm.mjs';
+import { parseBunAudit } from './audit/engines/bun.mjs';
+import { parseOsvAudit } from './audit/engines/osv.mjs';
+import { runBuiltinAudit } from './audit/engines/builtin.mjs';
+import { detectProjectPackageManager, detectToolchain } from './toolchain.mjs';
+import { loadProjectLockGraph } from './lockfile/index.mjs';
 
-const SEVERITY_ORDER = {
-  critical: 5,
-  high: 4,
-  moderate: 3,
-  low: 2,
-  info: 1,
-};
-
-/**
- * Returns higher severity between two severity strings.
- * @param {string} a
- * @param {string} b
- * @returns {string}
- */
-export function maxSeverity(a, b) {
-  const scoreA = SEVERITY_ORDER[a] || 0;
-  const scoreB = SEVERITY_ORDER[b] || 0;
-  return scoreA >= scoreB ? a : b;
-}
+export { maxSeverity, normalizeSeverity };
 
 /**
+ * Legacy export for backwards compatibility with existing tests.
  * Parses raw newline-delimited JSON output from `yarn audit --json`.
  * @param {string} rawOutput
  * @returns {object} structured audit report
  */
 export function parseAuditOutput(rawOutput) {
-  const summary = {
-    info: 0,
-    low: 0,
-    moderate: 0,
-    high: 0,
-    critical: 0,
-    total: 0,
-  };
-
-  /** @type {Map<string, object>} */
-  const packagesMap = new Map();
-  /** @type {Map<string, { highestSeverity: string, count: number, vulnerablePackages: Set<string> }>} */
-  const directDepsMap = new Map();
-
-  const lines = rawOutput.split('\n');
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-
-    let item;
-    try {
-      item = JSON.parse(trimmed);
-    } catch {
-      // Ignore unparseable lines or notices
-      continue;
-    }
-
-    if (item.type === 'auditSummary' && item.data?.vulnerabilities) {
-      const vulns = item.data.vulnerabilities;
-      summary.info = vulns.info || 0;
-      summary.low = vulns.low || 0;
-      summary.moderate = vulns.moderate || 0;
-      summary.high = vulns.high || 0;
-      summary.critical = vulns.critical || 0;
-      summary.total = summary.info + summary.low + summary.moderate + summary.high + summary.critical;
-    } else if (item.type === 'auditAdvisory' && item.data?.advisory) {
-      const adv = item.data.advisory;
-      const res = item.data.resolution || {};
-      const moduleName = adv.module_name || 'unknown';
-      const severity = adv.severity || 'low';
-      const dependencyPath = res.path || '';
-
-      // Determine the root (direct) dependency that introduced this module
-      const pathParts = dependencyPath ? dependencyPath.split('>') : [];
-      const rootDep = pathParts.length > 0 ? pathParts[0] : moduleName;
-
-      let pkgRecord = packagesMap.get(moduleName);
-      if (!pkgRecord) {
-        pkgRecord = {
-          packageName: moduleName,
-          highestSeverity: severity,
-          advisories: [],
-          topLevelParents: new Set(),
-        };
-        packagesMap.set(moduleName, pkgRecord);
-      } else {
-        pkgRecord.highestSeverity = maxSeverity(pkgRecord.highestSeverity, severity);
-      }
-
-      if (rootDep && rootDep !== moduleName) {
-        pkgRecord.topLevelParents.add(rootDep);
-      }
-
-      // Check if this advisory is already recorded for this package
-      const exists = pkgRecord.advisories.some((a) => a.id === adv.id);
-      if (!exists) {
-        pkgRecord.advisories.push({
-          id: adv.id,
-          title: adv.title || 'Security Advisory',
-          severity,
-          cves: Array.isArray(adv.cves) ? adv.cves : [],
-          url: adv.url || '',
-          recommendation: adv.recommendation || '',
-          vulnerableVersions: adv.vulnerable_versions || '',
-          patchedVersions: adv.patched_versions || '',
-          overview: adv.overview || '',
-          paths: dependencyPath ? [dependencyPath] : [],
-        });
-      }
-
-      // Map to direct dependency
-      if (rootDep) {
-        let directDep = directDepsMap.get(rootDep);
-        if (!directDep) {
-          directDep = {
-            highestSeverity: severity,
-            count: 0,
-            vulnerablePackages: new Set(),
-          };
-          directDepsMap.set(rootDep, directDep);
-        }
-        directDep.highestSeverity = maxSeverity(directDep.highestSeverity, severity);
-        directDep.count++;
-        directDep.vulnerablePackages.add(moduleName);
-      }
-    }
-  }
-
-  // Convert maps to plain serializable objects
-  const packages = {};
-  for (const [name, data] of packagesMap.entries()) {
-    packages[name] = {
-      ...data,
-      topLevelParents: Array.from(data.topLevelParents),
-    };
-  }
-
-  const directDependencies = {};
-  for (const [name, data] of directDepsMap.entries()) {
-    directDependencies[name] = {
-      highestSeverity: data.highestSeverity,
-      count: data.count,
-      vulnerablePackages: Array.from(data.vulnerablePackages),
-    };
-  }
-
-  // If summary total wasn't emitted by auditSummary, sum from advisories
-  if (summary.total === 0) {
-    for (const pkg of Object.values(packages)) {
-      for (const adv of pkg.advisories) {
-        summary.total++;
-        if (summary[adv.severity] !== undefined) {
-          summary[adv.severity]++;
-        }
-      }
-    }
-  }
-
-  return {
-    ok: true,
-    summary,
-    packages,
-    directDependencies,
-    timestamp: Date.now(),
-  };
+  return parseYarnClassicAudit(rawOutput);
 }
 
-// In-memory cache for audit results (TTL: 5 minutes)
+// In-memory cache for audit results (TTL: 5 minutes), keyed by projectPath:engine
 const AUDIT_CACHE_TTL_MS = 5 * 60 * 1000;
-/** @type {{ report: object, timestamp: number } | null} */
-let cachedAudit = null;
+/** @type {Map<string, { report: object, timestamp: number }>} */
+const auditCache = new Map();
 
 /**
- * Executes `yarn audit --json` in projectPath and returns structured report.
- * @param {object} options
- * @param {string} options.projectPath
- * @param {boolean} [options.fresh=false]
- * @param {number} [options.timeoutMs=30000]
- * @returns {Promise<object>}
+ * Executes a child process securely and returns stdout.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} cwd
+ * @param {number} timeoutMs
+ * @returns {Promise<{ ok: boolean, stdout: string, error?: string }>}
  */
-export async function runAudit({ projectPath = process.cwd(), fresh = false, timeoutMs = 30000 } = {}) {
-  const now = Date.now();
-  if (!fresh && cachedAudit && now - cachedAudit.timestamp < AUDIT_CACHE_TTL_MS) {
-    return cachedAudit.report;
-  }
-
+function spawnAuditProcess(command, args, cwd, timeoutMs) {
   return new Promise((resolve) => {
-    const yarnBin = process.platform === 'win32' ? 'yarn.cmd' : 'yarn';
+    const bin = process.platform === 'win32' && !command.endsWith('.cmd') && !command.endsWith('.exe')
+      ? `${command}.cmd`
+      : command;
 
     execFile(
-      yarnBin,
-      ['audit', '--json'],
+      bin,
+      args,
       {
-        cwd: projectPath,
+        cwd,
         timeout: timeoutMs,
-        maxBuffer: 20 * 1024 * 1024, // 20MB buffer for large audits
+        maxBuffer: 30 * 1024 * 1024, // 30MB buffer
         shell: process.platform === 'win32',
       },
       (error, stdout) => {
-        // yarn audit exits with non-zero if vulnerabilities are found; that's expected
+        // Many audit tools exit with 1 or non-zero when vulnerabilities are found; that is expected output.
         if (error && error.code === 'ENOENT') {
-          return resolve({
-            ok: false,
-            error: 'Yarn binary not found on system PATH',
-            summary: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 },
-            packages: {},
-            directDependencies: {},
-            timestamp: now,
-          });
+          return resolve({ ok: false, stdout: '', error: `${command} binary not found on system PATH` });
         }
-
         if (error && error.killed) {
-          return resolve({
-            ok: false,
-            error: `Audit timed out after ${timeoutMs}ms`,
-            summary: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 },
-            packages: {},
-            directDependencies: {},
-            timestamp: now,
-          });
+          return resolve({ ok: false, stdout: '', error: `Audit timed out after ${timeoutMs}ms` });
         }
-
-        try {
-          const report = parseAuditOutput(stdout || '');
-          cachedAudit = { report, timestamp: now };
-          resolve(report);
-        } catch (parseErr) {
-          resolve({
-            ok: false,
-            error: `Failed to parse audit results: ${parseErr.message}`,
-            summary: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 },
-            packages: {},
-            directDependencies: {},
-            timestamp: now,
-          });
-        }
+        resolve({ ok: true, stdout: stdout || '' });
       },
     );
   });
 }
 
 /**
+ * Executes security audit in projectPath and returns structured report.
+ * @param {object} [options]
+ * @param {string} [options.projectPath]
+ * @param {boolean} [options.fresh=false]
+ * @param {'auto'|'npm'|'yarn'|'pnpm'|'bun'|'osv'|'builtin'} [options.engine='auto']
+ * @param {number} [options.timeoutMs=30000]
+ * @returns {Promise<object>}
+ */
+export async function runAudit({
+  projectPath = process.cwd(),
+  fresh = false,
+  engine = 'auto',
+  timeoutMs = 30000,
+} = {}) {
+  const cacheKey = `${projectPath}:${engine}`;
+  const now = Date.now();
+  const cached = auditCache.get(cacheKey);
+  if (!fresh && cached && now - cached.timestamp < AUDIT_CACHE_TTL_MS) {
+    return cached.report;
+  }
+
+  const toolchain = await detectToolchain(projectPath);
+  const pmInfo = toolchain.project;
+  const binaries = toolchain.binaries;
+  const skippedEngines = [];
+
+  let chosenEngine = engine;
+  if (chosenEngine === 'auto') {
+    if (pmInfo.name === 'yarn' && binaries['yarn']?.available) {
+      chosenEngine = pmInfo.isBerry ? 'yarnBerry' : 'yarnClassic';
+    } else if (pmInfo.name === 'pnpm' && binaries['pnpm']?.available) {
+      chosenEngine = 'pnpm';
+    } else if (pmInfo.name === 'bun' && binaries['bun']?.available) {
+      chosenEngine = 'bun';
+    } else if (pmInfo.name === 'npm' && binaries['npm']?.available) {
+      chosenEngine = 'npm';
+    } else if (binaries['osv-scanner']?.available && pmInfo.lockfile) {
+      chosenEngine = 'osv';
+    } else {
+      chosenEngine = 'builtin';
+    }
+  }
+
+  let report = null;
+
+  // Execute chosen engine with fallback to builtin
+  if (chosenEngine === 'yarnClassic' || chosenEngine === 'yarn') {
+    const res = await spawnAuditProcess('yarn', ['audit', '--json'], projectPath, timeoutMs);
+    if (res.ok && res.stdout) {
+      report = parseYarnClassicAudit(res.stdout);
+      report.engine = { name: 'yarn', version: binaries['yarn']?.version, reason: 'Yarn Classic native audit' };
+    } else {
+      skippedEngines.push({ name: 'yarn', reason: res.error || 'Execution failed' });
+    }
+  } else if (chosenEngine === 'yarnBerry') {
+    const res = await spawnAuditProcess('yarn', ['npm', 'audit', '--json', '--all', '--recursive'], projectPath, timeoutMs);
+    if (res.ok && res.stdout) {
+      report = parseYarnBerryAudit(res.stdout);
+      report.engine = { name: 'yarn-berry', version: binaries['yarn']?.version, reason: 'Yarn Berry native audit' };
+    } else {
+      skippedEngines.push({ name: 'yarnBerry', reason: res.error || 'Execution failed' });
+    }
+  } else if (chosenEngine === 'pnpm') {
+    const res = await spawnAuditProcess('pnpm', ['audit', '--json'], projectPath, timeoutMs);
+    if (res.ok && res.stdout) {
+      report = parsePnpmAudit(res.stdout);
+      report.engine = { name: 'pnpm', version: binaries['pnpm']?.version, reason: 'pnpm native audit' };
+    } else {
+      skippedEngines.push({ name: 'pnpm', reason: res.error || 'Execution failed' });
+    }
+  } else if (chosenEngine === 'bun') {
+    const res = await spawnAuditProcess('bun', ['audit', '--json'], projectPath, timeoutMs);
+    if (res.ok && res.stdout) {
+      report = parseBunAudit(res.stdout);
+      report.engine = { name: 'bun', version: binaries['bun']?.version, reason: 'bun native audit' };
+    } else {
+      skippedEngines.push({ name: 'bun', reason: res.error || 'Execution failed' });
+    }
+  } else if (chosenEngine === 'npm') {
+    const res = await spawnAuditProcess('npm', ['audit', '--json'], projectPath, timeoutMs);
+    if (res.ok && res.stdout) {
+      report = parseNpmAudit(res.stdout);
+      report.engine = { name: 'npm', version: binaries['npm']?.version, reason: 'npm native audit' };
+    } else {
+      skippedEngines.push({ name: 'npm', reason: res.error || 'Execution failed' });
+    }
+  } else if (chosenEngine === 'osv') {
+    const lockfilePath = pmInfo.lockfile ? path.join(projectPath, pmInfo.lockfile) : '';
+    const res = await spawnAuditProcess('osv-scanner', ['scan', 'source', '--format', 'json', '-L', lockfilePath], projectPath, timeoutMs);
+    if (res.ok && res.stdout) {
+      const lockGraph = loadProjectLockGraph(projectPath);
+      report = parseOsvAudit(res.stdout, { topLevelParents: lockGraph.topLevelParents });
+      report.engine = { name: 'osv-scanner', version: binaries['osv-scanner']?.version, reason: 'Google OSV scanner' };
+    } else {
+      skippedEngines.push({ name: 'osv-scanner', reason: res.error || 'Execution failed' });
+    }
+  }
+
+  // Fallback to built-in lockfile auditor if native engine was skipped or failed
+  if (!report) {
+    report = await runBuiltinAudit(projectPath, { timeoutMs });
+    report.engine = { name: 'builtin', reason: 'Built-in lockfile registry auditor' };
+  }
+
+  if (skippedEngines.length > 0) {
+    report.skippedEngines = skippedEngines;
+  }
+
+  auditCache.set(cacheKey, { report, timestamp: now });
+  return report;
+}
+
+/**
  * Resets the in-memory audit cache. Useful for unit testing.
  */
 export function clearAuditCache() {
-  cachedAudit = null;
+  auditCache.clear();
 }

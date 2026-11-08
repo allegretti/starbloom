@@ -452,8 +452,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   app.get('/api/audit/report', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const fresh = req.query.fresh === 'true';
+    const engine = typeof req.query.engine === 'string' ? req.query.engine : 'auto';
     try {
-      const report = await runAudit({ projectPath: absProjectPath, fresh });
+      const report = await runAudit({ projectPath: absProjectPath, fresh, engine });
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Audit execution failed' });

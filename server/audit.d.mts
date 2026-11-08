@@ -23,6 +23,7 @@ export function parseAuditOutput(rawOutput: string): AuditReport;
 export function runAudit(options?: {
   projectPath?: string;
   fresh?: boolean;
+  engine?: 'auto' | 'npm' | 'yarn' | 'pnpm' | 'bun' | 'osv' | 'builtin';
   timeoutMs?: number;
 }): Promise<AuditReport>;
 
