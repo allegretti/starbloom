@@ -327,7 +327,10 @@ refs, so a ref starting with `-` cannot become an option.
 | `/api/video/export` (POST)   | `{ jobId, status, progress, downloadUrl }` — starts encoding            |
 | `/api/video/status?jobId=`   | `{ jobId, status, progress, downloadUrl }` — poll transcode job         |
 | `/api/video/download?jobId=` | video stream (`video/mp4` or `video/webm`) as file download             |
-| `/api/audit/report?fresh=`   | `{ summary, packages }` — parsed `yarn audit` vulnerability report      |
+| `/api/audit/report?fresh=`   | `{ summary, packages, engine }` — multi-engine vulnerability report      |
+| `/api/package/outdated`      | `{ summary, packages }` — registry packument outdated & deprecation     |
+| `/api/analysis/complexity`   | `{ threshold, summary, files }` — cognitive complexity & hotspots       |
+| `/api/env/toolchain`         | `{ binaries, project }` — detected package managers & audit engines     |
 | `/api/script/run` (POST)     | streams real-time stdout/stderr of npm script execution                 |
 
 Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
@@ -355,6 +358,8 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:videoexportcompleted` | `VideoExport` → `StatusBar`                  | `{ success, jobId, downloadUrl }` (triggers toast)                                          |
 | `grove:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
 | `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (opens the audit modal overlay)                                                        |
+| `grove:complexityreport`     | `StatusBar` → `Tree` / `InspectorSidebar`    | `ComplexityReport` (updates instanced 3D complexity halos)                                  |
+| `grove:openqualitymodal`     | `StatusBar` / `InspectorSidebar` → Canvas    | none (opens the cognitive complexity modal)                                                 |
 | `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD           | `{ active?: boolean }` (toggles 3D orbital tour)                                            |
 | `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail` (drives HUD step & waypoint data)                                 |
 | `grove:presentationnav`      | `PresentationHud` → `Canvas`                 | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }`                   |
