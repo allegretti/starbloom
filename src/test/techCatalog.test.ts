@@ -2591,6 +2591,32 @@ describe('TECH_CATALOG', () => {
       // Redash
       expect(findTechForPackage('redash')?.key).toBe('redash');
       expect(findTechForFolder('redash')?.key).toBe('redash');
+
+      // New Relic
+      expect(findTechForFile('newrelic.js')?.key).toBe('newrelic');
+      expect(findTechForPackage('newrelic')?.key).toBe('newrelic');
+      expect(findTechForFolder('newrelic')?.key).toBe('newrelic');
+
+      // Dynatrace
+      expect(findTechForPackage('@dynatrace/oneagent')?.key).toBe('dynatrace');
+      expect(findTechForFolder('dynatrace')?.key).toBe('dynatrace');
+
+      // PagerDuty
+      expect(findTechForPackage('@pagerduty/pdjs')?.key).toBe('pagerduty');
+      expect(findTechForFolder('pagerduty')?.key).toBe('pagerduty');
+
+      // Opsgenie
+      expect(findTechForPackage('opsgenie-sdk')?.key).toBe('opsgenie');
+      expect(findTechForFolder('opsgenie')?.key).toBe('opsgenie');
+
+      // Uptime Kuma
+      expect(findTechForPackage('uptime-kuma-api')?.key).toBe('uptimekuma');
+      expect(findTechForFolder('uptimekuma')?.key).toBe('uptimekuma');
+      expect(findTechForFolder('uptime-kuma')?.key).toBe('uptimekuma');
+
+      // Better Stack
+      expect(findTechForPackage('@logtail/node')?.key).toBe('betterstack');
+      expect(findTechForFolder('betterstack')?.key).toBe('betterstack');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
