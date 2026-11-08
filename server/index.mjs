@@ -32,6 +32,7 @@ import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } f
 import { runAudit } from './audit.mjs';
 import { runOutdated } from './outdated.mjs';
 import { detectToolchain } from './toolchain.mjs';
+import { runComplexityAnalysis } from './complexity/index.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = join(packageRoot, 'out');
@@ -482,6 +483,19 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Toolchain detection failed' });
+    }
+  });
+
+  // GET /api/analysis/complexity - cognitive & cyclomatic complexity analysis with churn hotspots
+  app.get('/api/analysis/complexity', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const fresh = req.query.fresh === 'true';
+    const threshold = parseInt(String(req.query.threshold || '15'), 10) || 15;
+    try {
+      const report = await runComplexityAnalysis({ projectPath: absProjectPath, threshold, fresh });
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Complexity analysis failed' });
     }
   });
 

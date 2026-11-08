@@ -171,6 +171,14 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     expect(body.binaries).toBeDefined();
   });
 
+  it('GET /api/analysis/complexity returns complexity report', async () => {
+    const res = await fetch(`${baseUrl}/api/analysis/complexity`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; summary: { filesCount: number } };
+    expect(body.ok).toBe(true);
+    expect(body.summary).toBeDefined();
+  });
+
   it('POST /api/git/fetch rejects a non-JSON request', async () => {
     const res = await fetch(`${baseUrl}/api/git/fetch`, {
       method: 'POST',
