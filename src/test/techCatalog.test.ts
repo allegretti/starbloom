@@ -1114,6 +1114,33 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('kind-lang')?.key).toBe('kind');
     });
 
+    it('detects Tier 37 Formal Rewrite, Algebraic & Substrate Languages', () => {
+      // Hoon
+      expect(findTechForFile('app.hoon')?.key).toBe('hoon');
+      expect(findTechForFile('desk.docket')?.key).toBe('hoon');
+      expect(findTechForFile('desk.ship')?.key).toBe('hoon');
+
+      // K Framework
+      expect(findTechForFile('semantics.k')?.key).toBe('kframework');
+      expect(findTechForFile('k.json')?.key).toBe('kframework');
+
+      // Maude
+      expect(findTechForFile('spec.maude')?.key).toBe('maude');
+      expect(findTechForFile('theory.fm')?.key).toBe('maude');
+
+      // Mizar
+      expect(findTechForFile('tarski.miz')?.key).toBe('mizar');
+      expect(findTechForFile('hidden.voc')?.key).toBe('mizar');
+      expect(findTechForFile('environ.miz')?.key).toBe('mizar');
+
+      // Metamath
+      expect(findTechForFile('set.mm')?.key).toBe('metamath');
+
+      // Twelf
+      expect(findTechForFile('cps.elf')?.key).toBe('twelf');
+      expect(findTechForFile('sources.cfg')?.key).toBe('twelf');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
