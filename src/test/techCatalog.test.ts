@@ -2072,6 +2072,36 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('.spectral.yaml')?.key).toBe('spectral');
       expect(findTechForPackage('@stoplight/spectral-cli')?.key).toBe('spectral');
       expect(findTechForFolder('rules/spectral')?.key).toBe('spectral');
+
+      // LaunchDarkly
+      expect(findTechForFile('launchdarkly.json')?.key).toBe('launchdarkly');
+      expect(findTechForPackage('launchdarkly-node-server-sdk')?.key).toBe('launchdarkly');
+      expect(findTechForFolder('.launchdarkly')?.key).toBe('launchdarkly');
+
+      // Flagsmith
+      expect(findTechForFile('flagsmith.json')?.key).toBe('flagsmith');
+      expect(findTechForPackage('flagsmith')?.key).toBe('flagsmith');
+      expect(findTechForFolder('flagsmith')?.key).toBe('flagsmith');
+
+      // Unleash
+      expect(findTechForFile('unleash.yaml')?.key).toBe('unleash');
+      expect(findTechForPackage('unleash-client')?.key).toBe('unleash');
+      expect(findTechForFolder('unleash')?.key).toBe('unleash');
+
+      // GrowthBook
+      expect(findTechForFile('growthbook.json')?.key).toBe('growthbook');
+      expect(findTechForPackage('@growthbook/growthbook')?.key).toBe('growthbook');
+      expect(findTechForFolder('growthbook')?.key).toBe('growthbook');
+
+      // OpenFeature
+      expect(findTechForFile('openfeature.json')?.key).toBe('openfeature');
+      expect(findTechForPackage('@openfeature/server-sdk')?.key).toBe('openfeature');
+      expect(findTechForFolder('openfeature')?.key).toBe('openfeature');
+
+      // Flipt
+      expect(findTechForFile('flipt.yaml')?.key).toBe('flipt');
+      expect(findTechForPackage('@flipt-io/flipt')?.key).toBe('flipt');
+      expect(findTechForFolder('.flipt')?.key).toBe('flipt');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
