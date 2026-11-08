@@ -902,6 +902,32 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('router.zep')?.key).toBe('zephir');
     });
 
+    it('detects Tier 29 Network OS, Routing & Infrastructure Configurations', () => {
+      // MikroTik RouterOS
+      expect(findTechForFile('firewall.rsc')?.key).toBe('routeros');
+
+      // VyOS
+      expect(findTechForFile('config.boot')?.key).toBe('vyos');
+
+      // OpenWrt
+      expect(findTechForFile('feeds.conf')?.key).toBe('openwrt');
+      expect(findTechForFile('feeds.conf.default')?.key).toBe('openwrt');
+      expect(findTechForFile('network.uci')?.key).toBe('openwrt');
+
+      // FRRouting
+      expect(findTechForFile('frr.conf')?.key).toBe('frr');
+      expect(findTechForFile('vtysh.conf')?.key).toBe('frr');
+      expect(findTechForFile('daemons')?.key).toBe('frr');
+
+      // Logstash
+      expect(findTechForFile('logstash.conf')?.key).toBe('logstash');
+      expect(findTechForFile('pipelines.yml')?.key).toBe('logstash');
+
+      // OpenEdge ABL
+      expect(findTechForFile('customer.abl')?.key).toBe('openedge');
+      expect(findTechForFile('order.p')?.key).toBe('openedge');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
