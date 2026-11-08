@@ -1959,6 +1959,30 @@ describe('TECH_CATALOG', () => {
       // Wasmer
       expect(findTechForFile('wasmer.toml')?.key).toBe('wasmer');
       expect(findTechForPackage('@wasmer/wasi')?.key).toBe('wasmer');
+
+      // gRPC
+      expect(findTechForPackage('@grpc/grpc-js')?.key).toBe('grpc');
+      expect(findTechForFolder('src/grpc')?.key).toBe('grpc');
+
+      // Apache Thrift
+      expect(findTechForFile('service.thrift')?.key).toBe('thrift');
+      expect(findTechForPackage('thrift')?.key).toBe('thrift');
+
+      // Apache Avro
+      expect(findTechForFile('schema.avsc')?.key).toBe('avro');
+      expect(findTechForPackage('avsc')?.key).toBe('avro');
+
+      // FlatBuffers
+      expect(findTechForFile('monster.fbs')?.key).toBe('flatbuffers');
+      expect(findTechForPackage('flatbuffers')?.key).toBe('flatbuffers');
+
+      // Cap'n Proto
+      expect(findTechForFile('point.capnp')?.key).toBe('capnp');
+      expect(findTechForPackage('capnp-ts')?.key).toBe('capnp');
+
+      // MessagePack
+      expect(findTechForFile('payload.msgpack')?.key).toBe('msgpack');
+      expect(findTechForPackage('@msgpack/msgpack')?.key).toBe('msgpack');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
