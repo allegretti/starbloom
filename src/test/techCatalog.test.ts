@@ -1635,6 +1635,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('fauna.json')?.key).toBe('fauna');
       expect(findTechForPackage('fauna')?.key).toBe('fauna');
       expect(findTechForPackage('faunadb')?.key).toBe('fauna');
+
+      // ClickHouse
+      expect(findTechForFile('clickhouse-config.xml')?.key).toBe('clickhouse');
+      expect(findTechForPackage('@clickhouse/client')?.key).toBe('clickhouse');
+
+      // TimescaleDB
+      expect(findTechForFile('timescaledb.conf')?.key).toBe('timescale');
+      expect(findTechForPackage('@timescale/timescaledb')?.key).toBe('timescale');
+
+      // InfluxDB
+      expect(findTechForFile('influxdb.conf')?.key).toBe('influxdb');
+      expect(findTechForFile('influxdb.toml')?.key).toBe('influxdb');
+      expect(findTechForPackage('@influxdata/influxdb-client')?.key).toBe('influxdb');
+
+      // DuckDB
+      expect(findTechForFile('.duckdbrc')?.key).toBe('duckdb');
+      expect(findTechForFile('analytics.duckdb')?.key).toBe('duckdb');
+      expect(findTechForPackage('duckdb')?.key).toBe('duckdb');
+
+      // VictoriaMetrics
+      expect(findTechForFile('victoria-metrics.yml')?.key).toBe('victoriametrics');
+      expect(findTechForFile('victoriametrics.yml')?.key).toBe('victoriametrics');
+      expect(findTechForPackage('victoriametrics')?.key).toBe('victoriametrics');
+
+      // ScyllaDB
+      expect(findTechForFile('scylla.yaml')?.key).toBe('scylladb');
+      expect(findTechForFile('scylla.yml')?.key).toBe('scylladb');
+      expect(findTechForPackage('scylladb')?.key).toBe('scylladb');
+
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
