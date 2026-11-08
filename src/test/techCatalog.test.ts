@@ -2502,6 +2502,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@atproto/api')?.key).toBe('bluesky');
       expect(findTechForFolder('bluesky')?.key).toBe('bluesky');
       expect(findTechForFolder('atproto')?.key).toBe('bluesky');
+
+      // FFmpeg
+      expect(findTechForPackage('fluent-ffmpeg')?.key).toBe('ffmpeg');
+      expect(findTechForPackage('@ffmpeg/ffmpeg')?.key).toBe('ffmpeg');
+      expect(findTechForFolder('ffmpeg')?.key).toBe('ffmpeg');
+
+      // OpenCV
+      expect(findTechForPackage('opencv')?.key).toBe('opencv');
+      expect(findTechForPackage('opencv4nodejs')?.key).toBe('opencv');
+      expect(findTechForFolder('opencv')?.key).toBe('opencv');
+      expect(findTechForFolder('cv')?.key).toBe('opencv');
+
+      // WebRTC
+      expect(findTechForPackage('wrtc')?.key).toBe('webrtc');
+      expect(findTechForPackage('webrtc-adapter')?.key).toBe('webrtc');
+      expect(findTechForFolder('webrtc')?.key).toBe('webrtc');
+
+      // GStreamer
+      expect(findTechForPackage('gstreamer')?.key).toBe('gstreamer');
+      expect(findTechForFolder('gstreamer')?.key).toBe('gstreamer');
+
+      // Sharp
+      expect(findTechForPackage('sharp')?.key).toBe('sharp');
+      expect(findTechForFolder('sharp')?.key).toBe('sharp');
+
+      // OBS Studio
+      expect(findTechForPackage('obs-websocket-js')?.key).toBe('obsstudio');
+      expect(findTechForFolder('obs')?.key).toBe('obsstudio');
+      expect(findTechForFolder('obs-studio')?.key).toBe('obsstudio');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
