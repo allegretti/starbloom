@@ -2255,6 +2255,39 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('aframe.json')?.key).toBe('aframe');
       expect(findTechForPackage('aframe')?.key).toBe('aframe');
       expect(findTechForFolder('aframe')?.key).toBe('aframe');
+
+      // Qt
+      expect(findTechForFile('main.qml')?.key).toBe('qt');
+      expect(findTechForFile('mainwindow.ui')?.key).toBe('qt');
+      expect(findTechForFile('qt.conf')?.key).toBe('qt');
+      expect(findTechForPackage('@nodegui/nodegui')?.key).toBe('qt');
+      expect(findTechForFolder('qt')?.key).toBe('qt');
+      expect(findTechForFolder('qml')?.key).toBe('qt');
+
+      // GTK
+      expect(findTechForFile('window.glade')?.key).toBe('gtk');
+      expect(findTechForPackage('node-gtk')?.key).toBe('gtk');
+      expect(findTechForFolder('gtk')?.key).toBe('gtk');
+
+      // Wails
+      expect(findTechForFile('wails.json')?.key).toBe('wails');
+      expect(findTechForPackage('@wailsapp/runtime')?.key).toBe('wails');
+      expect(findTechForFolder('wails')?.key).toBe('wails');
+
+      // Ionic
+      expect(findTechForFile('ionic.config.json')?.key).toBe('ionic');
+      expect(findTechForPackage('@ionic/core')?.key).toBe('ionic');
+      expect(findTechForFolder('ionic')?.key).toBe('ionic');
+
+      // Apache Cordova
+      expect(findTechForFile('cordova.config.json')?.key).toBe('cordova');
+      expect(findTechForPackage('cordova')?.key).toBe('cordova');
+      expect(findTechForFolder('cordova')?.key).toBe('cordova');
+
+      // NativeScript
+      expect(findTechForFile('nativescript.config.ts')?.key).toBe('nativescript');
+      expect(findTechForPackage('@nativescript/core')?.key).toBe('nativescript');
+      expect(findTechForFolder('nativescript')?.key).toBe('nativescript');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
