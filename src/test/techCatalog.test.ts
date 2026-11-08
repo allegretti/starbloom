@@ -1664,6 +1664,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('scylla.yml')?.key).toBe('scylladb');
       expect(findTechForPackage('scylladb')?.key).toBe('scylladb');
 
+      // Puppeteer
+      expect(findTechForFile('puppeteer.config.cjs')?.key).toBe('puppeteer');
+      expect(findTechForFile('.puppeteerrc.json')?.key).toBe('puppeteer');
+      expect(findTechForPackage('puppeteer')?.key).toBe('puppeteer');
+
+      // Selenium
+      expect(findTechForFile('selenium.json')?.key).toBe('selenium');
+      expect(findTechForFile('selenium-grid.yml')?.key).toBe('selenium');
+      expect(findTechForPackage('selenium-webdriver')?.key).toBe('selenium');
+
+      // WebDriverIO
+      expect(findTechForFile('wdio.conf.js')?.key).toBe('webdriverio');
+      expect(findTechForFile('wdio.conf.ts')?.key).toBe('webdriverio');
+      expect(findTechForPackage('@wdio/cli')?.key).toBe('webdriverio');
+
+      // TestCafe
+      expect(findTechForFile('.testcaferc.json')?.key).toBe('testcafe');
+      expect(findTechForFile('.testcaferc.js')?.key).toBe('testcafe');
+      expect(findTechForPackage('testcafe')?.key).toBe('testcafe');
+
+      // Appium
+      expect(findTechForFile('appium.txt')?.key).toBe('appium');
+      expect(findTechForFile('.appiumrc.json')?.key).toBe('appium');
+      expect(findTechForPackage('appium')?.key).toBe('appium');
+
+      // Cucumber
+      expect(findTechForFile('cucumber.js')?.key).toBe('cucumber');
+      expect(findTechForFile('login.feature')?.key).toBe('cucumber');
+      expect(findTechForPackage('@cucumber/cucumber')?.key).toBe('cucumber');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
