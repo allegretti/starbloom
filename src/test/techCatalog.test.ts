@@ -372,10 +372,10 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('@clerk/nextjs')?.key).toBe('clerk');
       expect(findTechForPackage('@clerk/clerk-react')?.key).toBe('clerk');
 
-      expect(findTechForPackage('hardhat')?.key).toBe('solidity');
-      expect(findTechForPackage('viem')?.key).toBe('solidity');
+      expect(findTechForPackage('hardhat')?.key).toBe('hardhat');
+      expect(findTechForPackage('viem')?.key).toBe('viem');
       expect(findTechForFile('ERC20.sol')?.key).toBe('solidity');
-      expect(findTechForFile('hardhat.config.ts')?.key).toBe('solidity');
+      expect(findTechForFile('hardhat.config.ts')?.key).toBe('hardhat');
       expect(findTechForFile('foundry.toml')?.key).toBe('solidity');
 
       expect(findTechForPackage('snyk')?.key).toBe('snyk');
@@ -2162,6 +2162,35 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('sm.json')?.key).toBe('prismic');
       expect(findTechForPackage('@prismicio/client')?.key).toBe('prismic');
       expect(findTechForFolder('.slicemachine')?.key).toBe('prismic');
+
+      // Hardhat
+      expect(findTechForFile('hardhat.config.js')?.key).toBe('hardhat');
+      expect(findTechForPackage('@nomicfoundation/hardhat-toolbox')?.key).toBe('hardhat');
+      expect(findTechForFolder('hardhat')?.key).toBe('hardhat');
+
+      // Ethers.js
+      expect(findTechForPackage('ethers')?.key).toBe('ethers');
+      expect(findTechForPackage('@ethersproject/contracts')?.key).toBe('ethers');
+      expect(findTechForFolder('ethers')?.key).toBe('ethers');
+
+      // Viem
+      expect(findTechForPackage('viem')?.key).toBe('viem');
+      expect(findTechForFolder('viem')?.key).toBe('viem');
+
+      // Wagmi
+      expect(findTechForFile('wagmi.config.ts')?.key).toBe('wagmi');
+      expect(findTechForPackage('wagmi')?.key).toBe('wagmi');
+      expect(findTechForFolder('wagmi')?.key).toBe('wagmi');
+
+      // Web3.js
+      expect(findTechForPackage('web3')?.key).toBe('web3js');
+      expect(findTechForPackage('web3-eth')?.key).toBe('web3js');
+      expect(findTechForFolder('web3')?.key).toBe('web3js');
+
+      // Truffle
+      expect(findTechForFile('truffle-config.js')?.key).toBe('truffle');
+      expect(findTechForPackage('truffle')?.key).toBe('truffle');
+      expect(findTechForFolder('truffle')?.key).toBe('truffle');
     });
 
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
