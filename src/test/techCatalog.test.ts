@@ -1141,6 +1141,40 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('sources.cfg')?.key).toBe('twelf');
     });
 
+    it('detects Tier 38 Rust Systems, Metaprogramming & Modern Parsers', () => {
+      // Slint
+      expect(findTechForFile('ui.slint')?.key).toBe('slint');
+      expect(findTechForFile('Slint.toml')?.key).toBe('slint');
+      expect(findTechForPackage('slint-ui')?.key).toBe('slint');
+      expect(findTechForPackage('@slint-ui')?.key).toBe('slint');
+
+      // LALRPOP
+      expect(findTechForFile('parser.lalrpop')?.key).toBe('lalrpop');
+      expect(findTechForFile('lalrpop.toml')?.key).toBe('lalrpop');
+      expect(findTechForPackage('lalrpop')?.key).toBe('lalrpop');
+
+      // Pest
+      expect(findTechForFile('grammar.pest')?.key).toBe('pest');
+      expect(findTechForPackage('pest')?.key).toBe('pest');
+      expect(findTechForPackage('pest_derive')?.key).toBe('pest');
+
+      // Cranelift
+      expect(findTechForFile('function.clif')?.key).toBe('cranelift');
+      expect(findTechForPackage('cranelift')?.key).toBe('cranelift');
+      expect(findTechForPackage('cranelift-codegen')?.key).toBe('cranelift');
+
+      // Bevy
+      expect(findTechForFile('game.bevy')?.key).toBe('bevy');
+      expect(findTechForFile('bevy.toml')?.key).toBe('bevy');
+      expect(findTechForPackage('bevy')?.key).toBe('bevy');
+      expect(findTechForPackage('bevy_ecs')?.key).toBe('bevy');
+
+      // Axum
+      expect(findTechForFile('axum.toml')?.key).toBe('axum');
+      expect(findTechForPackage('axum')?.key).toBe('axum');
+      expect(findTechForPackage('axum-core')?.key).toBe('axum');
+    });
+
     it('detects SvelteKit and Nuxt convention files based on project dependencies', () => {
       const svelteContext = { dependencies: new Set(['@sveltejs/kit']) };
       expect(findTechForFile('+page.svelte', svelteContext)?.key).toBe('svelte');
