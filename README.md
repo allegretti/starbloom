@@ -124,7 +124,7 @@ console.log(grove.url); // http://127.0.0.1:3042
 
 - **3D Orbit & 2D Modes**: Toggle between the 3D universe and a native 2D force-directed tree (SVG, no WebGL needed) with its own architecture mesh (<kbd>2</kbd> / <kbd>3</kbd>).
 - **Atomic Project Hierarchy**: Dependencies, devDependencies, configs, scripts, and directory structures rendered as atomic nuclei with electron-like orbitals and billboard labels.
-- **Curated Tech Catalog**: 107+ curated icons and branding colors for popular developer technologies (React, Next.js, TypeScript, Tailwind, ESLint, Vitest, Jest, etc.).
+- **Massive Technology Catalog (600+ Technologies)**: Over 600 curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
 - **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
 - **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
 - **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams (plus <kbd>T</kbd> shortcut on Project view for historical commit dock).
@@ -187,12 +187,14 @@ yarn verify:git     # verify git integration plumbing
 ## Documentation Map
 
 - [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
+- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 600+ supported technologies, filetypes, packages, and 3D icons
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.5.0`)
 - [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
 - [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Third-party licenses, brand icon attributions & trademark disclaimers
 
 Canonical agent rules and system constraints for AI coding assistants live in [AGENTS.md](AGENTS.md).
 
@@ -210,4 +212,5 @@ Node Grove is being prepared for its public open-source release (`v0.5.0`). We w
 
 ## License
 
-MIT
+MIT © Node Grove Authors. See [LICENSE](LICENSE) for details.
+Third-party logos and assets are subject to their respective licenses and trademark guidelines; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

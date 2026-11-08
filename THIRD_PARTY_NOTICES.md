@@ -1,22 +1,24 @@
 # Third-Party Notices & Attributions
 
-Node Grove incorporates, references, or renders brand icons and intellectual property from open-source libraries and digital asset projects. This document acknowledges the respective authors, licenses, and trademark policies.
+Node Grove incorporates, references, and renders brand icons and intellectual property from open-source libraries and digital asset projects across **600+ supported technologies and file types** (see the full catalog in [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md)). This document acknowledges the respective authors, licenses, and trademark policies.
 
 ---
 
 ## 1. Icon Assets & Visual Catalogs
 
+Node Grove's visual recognition engine procedurally extrudes 3D geometries and renders 2D SVG emblems for developer tools, libraries, frameworks, cloud services, and languages.
+
 ### Simple Icons
 - **Project**: [Simple Icons](https://simpleicons.org/)
 - **Repository**: [github.com/simple-icons/simple-icons](https://github.com/simple-icons/simple-icons)
 - **License**: [Creative Commons Zero v1.0 Universal (CC0 1.0)](https://creativecommons.org/publicdomain/zero/1.0/)
-- **Usage**: Used as SVG geometry templates for extruded 3D tech icons and emblems.
+- **Usage**: Primary source for SVG geometry templates used to generate extruded 3D tech atoms, orbital nuclei, and 2D vector icons.
 
 ### Devicon
 - **Project**: [Devicon](https://devicon.dev/)
 - **Repository**: [github.com/devicons/devicon](https://github.com/devicons/devicon)
 - **License**: [MIT License](https://github.com/devicons/devicon/blob/master/LICENSE)
-- **Usage**: Reference vectors and developer tool logos for technology recognition.
+- **Usage**: Supplementary reference vectors and developer tool logos for technology recognition and language file emblems.
 
 ---
 
@@ -47,9 +49,9 @@ Node Grove relies on several exceptional open-source libraries:
 
 ---
 
-## 4. Trademark Disclaimer
+## 4. Trademark Disclaimer & Nominative Fair Use
 
-All product names, logos, symbols, and brands displayed within the 3D canvas and interface (including but not limited to React, Node.js, Next.js, Three.js, TypeScript, JavaScript, GitHub, GitLab, Bitbucket, Azure, etc.) are trademarks or registered trademarks of their respective owners.
+All product names, logos, symbols, and brand icons displayed within the 3D canvas, 2D tree, and user interface (covering over 600 technologies listed in [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md), including but not limited to React, Node.js, Next.js, Three.js, TypeScript, JavaScript, PyTorch, TensorFlow, Docker, Kubernetes, GitHub, GitLab, Bitbucket, Azure, AWS, Google Cloud, etc.) are trademarks or registered trademarks of their respective owners.
 
-Their inclusion in Node Grove is solely for **identification, software architecture comprehension, and project visualization purposes**. Use of these names, logos, and brands does not imply any affiliation, sponsorship, endorsement, or recommendation by the respective trademark holders.
+Their inclusion in Node Grove is strictly for **identification, software architecture comprehension, and project visualization purposes** under the doctrine of nominative fair use. Use of these names, logos, and brands does not imply any affiliation, sponsorship, endorsement, or recommendation by the respective trademark holders. All trademarks remain the property of their respective owners.
 
