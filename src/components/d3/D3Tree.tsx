@@ -13,6 +13,10 @@ import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
+import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
+import type { AuditReport } from '@/lib/auditTypes';
+import type { OutdatedReport } from '@/lib/outdatedTypes';
+import type { ComplexityReport } from '@/lib/complexityTypes';
 
 export interface D3TreeProps {
   data: Record<string, TechConfig>;
@@ -56,6 +60,47 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     minNodeScale: settings.minNodeScale ?? 0.7,
     maxNodeScale: settings.maxNodeScale ?? 2.2,
   });
+
+  const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
+  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
+  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+
+  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+    if (detail) setAuditReport(detail);
+  });
+  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+    if (detail) setOutdatedReport(detail);
+  });
+  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+    if (detail) setComplexityReport(detail);
+  });
+
+  const removedSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const node of nodes) {
+      if (node.diffState === 'removed') set.add(node.id);
+    }
+    return set;
+  }, [nodes]);
+
+  const modifiedSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const node of nodes) {
+      if (node.diffState === 'modified') set.add(node.id);
+    }
+    return set;
+  }, [nodes]);
+
+  const diagnosticSources = useMemo<NodeDiagnosticSources>(
+    () => ({
+      auditReport,
+      outdatedReport,
+      complexityReport,
+      removedIds: removedSet,
+      modifiedIds: modifiedSet,
+    }),
+    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet],
+  );
 
   // Hydration safety: ensure client-only SVG rendering
   useEffect(() => {
@@ -538,6 +583,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
               if (node.x === undefined || node.y === undefined) return null;
 
               const isSelected = selectedNodeId === node.id;
+              const isHovered = hoveredNodeId === node.id;
               const isDiffAdded = node.diffState === 'added';
               const isDiffRemoved = node.diffState === 'removed';
               const isDiffModified = node.diffState === 'modified';
@@ -551,18 +597,36 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                 // 'proximity': show on hover or when zoomed in beyond overview
                 const isZoomedIn =
                   fitScaleRef.current > 0 ? transform.k >= fitScaleRef.current * 1.35 : transform.k >= 1.25;
-                return hoveredNodeId === node.id || isZoomedIn;
+                return isHovered || isZoomedIn;
               })();
 
-              const diffColor = isDiffAdded
-                ? '#10b981'
-                : isDiffRemoved
-                  ? '#ef4444'
-                  : isDiffModified
-                    ? '#f59e0b'
-                    : isSelected
-                      ? '#38bdf8'
-                      : null;
+              const { haloColor, haloOpacity } = (() => {
+                if (isSelected) {
+                  const diag = getNodeDiagnosticLevel(node.id, diagnosticSources);
+                  const color =
+                    diag === 'error'
+                      ? HALO_COLORS.selectedError
+                      : diag === 'warning'
+                        ? HALO_COLORS.selectedWarning
+                        : (settings.accentColor || '#38bdf8');
+                  return { haloColor: color, haloOpacity: 0.85 };
+                }
+                if (isHovered) {
+                  const diag = getNodeDiagnosticLevel(node.id, diagnosticSources);
+                  const isWarnOrErr = diag !== 'none';
+                  const color =
+                    diag === 'error'
+                      ? HALO_COLORS.selectedError
+                      : diag === 'warning'
+                        ? HALO_COLORS.selectedWarning
+                        : (settings.accentColor || '#38bdf8');
+                  return { haloColor: color, haloOpacity: isWarnOrErr ? 0.85 : 0.42 };
+                }
+                if (isDiffAdded) return { haloColor: '#10b981', haloOpacity: 0.85 };
+                if (isDiffRemoved) return { haloColor: '#ef4444', haloOpacity: 0.85 };
+                if (isDiffModified) return { haloColor: '#f59e0b', haloOpacity: 0.85 };
+                return { haloColor: null, haloOpacity: 0 };
+              })();
 
               return (
                 <g
@@ -576,13 +640,13 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                   role='button'
                   aria-label={`Node: ${node.config.label}`}>
                   {/* Diff / Focus Halo */}
-                  {diffColor && (
+                  {haloColor && (
                     <circle
                       r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
                       fill='none'
-                      stroke={diffColor}
+                      stroke={haloColor}
                       strokeWidth='2'
-                      strokeOpacity='0.85'
+                      strokeOpacity={haloOpacity}
                       strokeDasharray={isDiffRemoved ? '3 3' : undefined}
                       filter='url(#node-glow)'
                     />

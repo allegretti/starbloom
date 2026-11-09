@@ -28,6 +28,8 @@ export default function NodeAtom({
   position = [0, 0, 0],
   scale = 1,
   onClickHandler,
+  onPointerOver,
+  onPointerOut,
   primaryColor,
   textBgColor,
   Icon,
@@ -216,11 +218,13 @@ export default function NodeAtom({
   const handlePointerOver = (e?: ThreeEvent<PointerEvent>) => {
     e?.stopPropagation?.();
     setHovered(true);
+    onPointerOver?.(e);
     updateMaterialsOnHover(frontPlateMaterial, backPlateMaterial, materials.hoverStates, materials.defaultStates, true);
   };
   const handlePointerOut = (e?: ThreeEvent<PointerEvent>) => {
     e?.stopPropagation?.();
     setHovered(false);
+    onPointerOut?.(e);
     updateMaterialsOnHover(
       frontPlateMaterial,
       backPlateMaterial,

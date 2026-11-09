@@ -21,6 +21,7 @@ interface DiffHalosProps {
   scales: Map<string, number>;
   isFrozen: () => boolean;
   pulse?: boolean;
+  opacity?: number;
 }
 
 /**
@@ -31,7 +32,7 @@ interface DiffHalosProps {
  * sphere was tried first and rejected: as a translucent volume it tinted every
  * label behind it.
  */
-export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = false }: DiffHalosProps) {
+export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = false, opacity }: DiffHalosProps) {
   const coreRef = useRef<THREE.InstancedMesh>(null);
   const outerRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -39,16 +40,18 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = fal
 
   const ringGeometry = useMemo(() => new THREE.RingGeometry(0.84, 1, 64), []);
 
+  const baseOpacity = opacity ?? 0.9;
+
   const coreMaterial = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: 0.9,
+        opacity: baseOpacity,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
-    [color],
+    [color, baseOpacity],
   );
 
   // Same geometry, wider scale + additive blending: reads as a glow without
@@ -58,12 +61,12 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = fal
       new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: 0.18,
+        opacity: baseOpacity * 0.2,
         side: THREE.DoubleSide,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
-    [color],
+    [color, baseOpacity],
   );
 
   useEffect(
@@ -99,8 +102,8 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = fal
 
     if (shouldPulse) {
       const opacityMod = Math.sin(time * 3.2) * 0.08;
-      coreMaterial.opacity = THREE.MathUtils.clamp(0.9 + opacityMod, 0.7, 1);
-      outerMaterial.opacity = THREE.MathUtils.clamp(0.18 + opacityMod * 1.5, 0.08, 0.35);
+      coreMaterial.opacity = THREE.MathUtils.clamp(baseOpacity + opacityMod, 0.1, 1);
+      outerMaterial.opacity = THREE.MathUtils.clamp(baseOpacity * 0.2 + opacityMod * 1.5, 0.02, 0.5);
     }
 
     const visible = ids.length > MAX_DIFF_INSTANCES ? ids.slice(0, MAX_DIFF_INSTANCES) : ids;

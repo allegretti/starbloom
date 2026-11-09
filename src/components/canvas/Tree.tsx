@@ -23,6 +23,7 @@ import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
 import { diffScans } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
@@ -311,6 +312,7 @@ export default function Tree({
     dimmedLinkMaterial.needsUpdate = true;
   }, [settings.connectionLineColor, settings.connectionLineIntensity]);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
   const selectedIdRef = useRef<string | null>(selectedId);
   selectedIdRef.current = selectedId;
@@ -468,6 +470,7 @@ export default function Tree({
 
   const handlePointerMissed = useCallback(
     (event?: MouseEvent | PointerEvent) => {
+      setHoveredNodeId(null);
       if (event) {
         const target = event.target as HTMLElement | null;
         if (target) {
@@ -527,6 +530,7 @@ export default function Tree({
   });
 
   useGroveEvent<{ clientX?: number; clientY?: number }>('grove:canvasmissed', (detail) => {
+    setHoveredNodeId(null);
     if (detail && pointerDownInfoRef.current.time > 0 && detail.clientX !== undefined && detail.clientY !== undefined) {
       const dx = detail.clientX - pointerDownInfoRef.current.clientX;
       const dy = detail.clientY - pointerDownInfoRef.current.clientY;
@@ -666,6 +670,29 @@ export default function Tree({
   const exitingSet = useMemo(() => new Set(playback.exiting), [playback.exiting]);
   const goneSet = useMemo(() => new Set(playback.gone), [playback.gone]);
   const collapsingSet = useMemo(() => new Set(playback.collapsing), [playback.collapsing]);
+
+  const diagnosticSources = useMemo<NodeDiagnosticSources>(
+    () => ({
+      auditReport,
+      outdatedReport,
+      complexityReport,
+      removedIds: removedSet,
+      modifiedIds: modifiedSet,
+    }),
+    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet],
+  );
+
+  const excludedHaloIds = useMemo(() => {
+    const set = new Set<string>();
+    if (selectedId) set.add(selectedId);
+    if (hoveredNodeId) {
+      const hoverStatus = getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources);
+      if (hoverStatus !== 'none') {
+        set.add(hoveredNodeId);
+      }
+    }
+    return set;
+  }, [selectedId, hoveredNodeId, diagnosticSources]);
 
   const nodes = useMemo(() => {
     const map = new Map<string, ForceNodeData>();
@@ -1717,6 +1744,8 @@ export default function Tree({
               label={config.label}
               scale={nodeScale}
               onClickHandler={(event) => handleAtomClick(node.id, event)}
+              onPointerOver={() => setHoveredNodeId(node.id)}
+              onPointerOut={() => setHoveredNodeId((curr) => (curr === node.id ? null : curr))}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
@@ -1734,7 +1763,7 @@ export default function Tree({
         enteredAddedIds.length > 0 &&
         (diffLayer === 'all' || diffLayer === 'added') && (
           <DiffHalos
-            ids={enteredAddedIds}
+            ids={enteredAddedIds.filter((id) => !excludedHaloIds.has(id))}
             color='#34d399'
             positions={positions}
             scales={nodeScales}
@@ -1747,7 +1776,7 @@ export default function Tree({
         exitingVisibleIds.length > 0 &&
         (diffLayer === 'all' || diffLayer === 'removed') && (
           <DiffHalos
-            ids={exitingVisibleIds}
+            ids={exitingVisibleIds.filter((id) => !excludedHaloIds.has(id))}
             color='#f87171'
             positions={positions}
             scales={nodeScales}
@@ -1760,7 +1789,7 @@ export default function Tree({
         modifiedIds.length > 0 &&
         (diffLayer === 'all' || diffLayer === 'modified') && (
           <DiffHalos
-            ids={modifiedIds}
+            ids={modifiedIds.filter((id) => !excludedHaloIds.has(id))}
             color='#fbbf24'
             positions={positions}
             scales={nodeScales}
@@ -1769,29 +1798,61 @@ export default function Tree({
           />
         )}
 
-      {selectedId && positions.has(selectedId) && (
-        <>
+      {selectedId && positions.has(selectedId) && (() => {
+        const selectedStatus = getNodeDiagnosticLevel(selectedId, diagnosticSources);
+        const haloColor =
+          selectedStatus === 'error'
+            ? HALO_COLORS.selectedError
+            : selectedStatus === 'warning'
+              ? HALO_COLORS.selectedWarning
+              : (settings.accentColor || '#38bdf8');
+        return (
+          <>
+            <DiffHalos
+              ids={[selectedId]}
+              color={haloColor}
+              positions={positions}
+              scales={nodeScales}
+              isFrozen={isFrozen}
+              pulse
+            />
+            <pointLight
+              position={[
+                positions.get(selectedId)!.x,
+                positions.get(selectedId)!.y + 3.5,
+                positions.get(selectedId)!.z + 2.5,
+              ]}
+              color={haloColor}
+              intensity={1.5}
+              distance={24}
+              decay={2}
+            />
+          </>
+        );
+      })()}
+
+      {hoveredNodeId && hoveredNodeId !== selectedId && positions.has(hoveredNodeId) && (() => {
+        const hoverStatus = getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources);
+        const isWarningOrError = hoverStatus !== 'none';
+        const haloColor =
+          hoverStatus === 'error'
+            ? HALO_COLORS.selectedError
+            : hoverStatus === 'warning'
+              ? HALO_COLORS.selectedWarning
+              : (settings.accentColor || '#38bdf8');
+        const haloOpacity = isWarningOrError ? 0.9 : 0.45;
+        return (
           <DiffHalos
-            ids={[selectedId]}
-            color={settings.accentColor}
+            ids={[hoveredNodeId]}
+            color={haloColor}
             positions={positions}
             scales={nodeScales}
             isFrozen={isFrozen}
-            pulse
+            pulse={isWarningOrError}
+            opacity={haloOpacity}
           />
-          <pointLight
-            position={[
-              positions.get(selectedId)!.x,
-              positions.get(selectedId)!.y + 3.5,
-              positions.get(selectedId)!.z + 2.5,
-            ]}
-            color={settings.accentColor}
-            intensity={1.5}
-            distance={24}
-            decay={2}
-          />
-        </>
-      )}
+        );
+      })()}
 
       <AuditHalos
         auditReport={auditReport}
@@ -1799,6 +1860,7 @@ export default function Tree({
         scales={nodeScales}
         isFrozen={isFrozen}
         enabled={true}
+        excludedIds={excludedHaloIds}
       />
 
       <OutdatedHalos
@@ -1808,6 +1870,7 @@ export default function Tree({
         scales={nodeScales}
         isFrozen={isFrozen}
         enabled={true}
+        excludedIds={excludedHaloIds}
       />
 
       <ComplexityHalos
@@ -1816,6 +1879,7 @@ export default function Tree({
         scales={nodeScales}
         isFrozen={isFrozen}
         enabled={true}
+        excludedIds={excludedHaloIds}
       />
 
       <PresentationMode

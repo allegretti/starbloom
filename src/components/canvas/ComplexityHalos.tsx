@@ -9,6 +9,7 @@ export interface ComplexityHalosProps {
   scales: Map<string, number>;
   isFrozen: () => boolean;
   enabled?: boolean;
+  excludedIds?: Set<string>;
 }
 
 export const COMPLEXITY_COLORS = {
@@ -27,6 +28,7 @@ export function ComplexityHalos({
   scales,
   isFrozen,
   enabled = true,
+  excludedIds,
 }: ComplexityHalosProps) {
   const { highIds, mediumIds, lowIds } = useMemo(() => {
     const high: string[] = [];
@@ -40,6 +42,7 @@ export function ComplexityHalos({
     const threshold = complexityReport.threshold || 15;
 
     positions.forEach((_, nodeId) => {
+      if (excludedIds?.has(nodeId)) return;
       // Find file by matching nodeId or filename
       const fileData = complexityReport.files[nodeId];
       if (!fileData) return;
@@ -54,7 +57,7 @@ export function ComplexityHalos({
     });
 
     return { highIds: high, mediumIds: medium, lowIds: low };
-  }, [enabled, complexityReport, positions]);
+  }, [enabled, complexityReport, positions, excludedIds]);
 
   if (!enabled || !complexityReport || !complexityReport.ok) return null;
 

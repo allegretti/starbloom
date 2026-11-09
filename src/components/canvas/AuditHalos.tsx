@@ -9,6 +9,7 @@ export interface AuditHalosProps {
   scales: Map<string, number>;
   isFrozen: () => boolean;
   enabled?: boolean;
+  excludedIds?: Set<string>;
 }
 
 export const SEVERITY_COLORS: Record<AuditSeverity, string> = {
@@ -23,7 +24,14 @@ export const SEVERITY_COLORS: Record<AuditSeverity, string> = {
  * Instanced 3D vulnerability alert halos around packages with known CVEs.
  * Groups nodes by their highest severity level and renders color-coded glowing halos.
  */
-export function AuditHalos({ auditReport, positions, scales, isFrozen, enabled = true }: AuditHalosProps) {
+export function AuditHalos({
+  auditReport,
+  positions,
+  scales,
+  isFrozen,
+  enabled = true,
+  excludedIds,
+}: AuditHalosProps) {
   const { criticalIds, highIds, moderateIds, lowIds } = useMemo(() => {
     const critical: string[] = [];
     const high: string[] = [];
@@ -36,6 +44,7 @@ export function AuditHalos({ auditReport, positions, scales, isFrozen, enabled =
 
     // Match both direct package names and direct dependencies that pull in vulnerable packages
     positions.forEach((_, nodeId) => {
+      if (excludedIds?.has(nodeId)) return;
       // Direct package advisory
       const directAdv = auditReport.packages[nodeId];
       // Transitive advisory through this direct dependency
@@ -68,7 +77,7 @@ export function AuditHalos({ auditReport, positions, scales, isFrozen, enabled =
       moderateIds: moderate,
       lowIds: low,
     };
-  }, [enabled, auditReport, positions]);
+  }, [enabled, auditReport, positions, excludedIds]);
 
   if (!enabled || !auditReport || !auditReport.ok) return null;
 

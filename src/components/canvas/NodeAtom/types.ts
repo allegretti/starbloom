@@ -32,6 +32,8 @@ export interface NodeAtomProps {
   position?: [number, number, number];
   scale?: number;
   onClickHandler: (event?: ThreeEvent<MouseEvent>) => void;
+  onPointerOver?: (event?: ThreeEvent<PointerEvent>) => void;
+  onPointerOut?: (event?: ThreeEvent<PointerEvent>) => void;
   primaryColor?: string;
   textBgColor?: string;
   kind?: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';
