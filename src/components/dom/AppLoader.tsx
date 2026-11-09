@@ -45,14 +45,17 @@ export function AppLoader() {
         'fixed inset-0 z-[150] flex flex-col items-center justify-center bg-[#070a13] font-sans text-slate-100 select-none transition-opacity duration-700 ease-out',
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}>
-      <div className='flex flex-col items-center gap-4'>
+      <div className={cn('flex', 'flex-col', 'items-center', 'gap-3')}>
+        <span className={cn('text-[10px]', 'uppercase', 'tracking-[0]', 'text-slate-500')}>
+          {t('loader.initializing')}
+        </span>
         <svg
           aria-label={t('loader.initializing')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progressPercent}
           role='progressbar'
-          className='h-10 w-10'
+          className={cn('h-10', 'w-10')}
           viewBox='0 0 48 48'
           fill='none'>
           <circle cx='24' cy='24' r={PROGRESS_RADIUS} stroke='#3f4652' strokeWidth='2.5' />
@@ -66,10 +69,9 @@ export function AppLoader() {
             strokeDasharray={PROGRESS_CIRCUMFERENCE}
             strokeDashoffset={progressOffset}
             transform='rotate(-90 24 24)'
-            className='transition-[stroke-dashoffset] duration-300 ease-out'
+            className={cn('transition-[stroke-dashoffset]', 'duration-300', 'ease-out')}
           />
         </svg>
-        <span className='font-mono text-xs tracking-[0.16em] text-slate-400'>{t('loader.initializing')}</span>
       </div>
     </div>
   );
