@@ -135,14 +135,14 @@ export default function DiagnosticsPage() {
       const stored = localStorage.getItem('grove:diagnostics:panel-width');
       if (stored) {
         const val = parseInt(stored, 10);
-        if (!isNaN(val) && val >= 380 && val <= window.innerWidth - 60) {
+        if (!isNaN(val) && val >= 360 && val <= window.innerWidth - 60) {
           setPanelWidth(val);
           return;
         }
       }
       if (typeof window !== 'undefined') {
         const initial = Math.round(window.innerWidth * 0.5);
-        setPanelWidth(Math.max(480, Math.min(window.innerWidth - 60, initial)));
+        setPanelWidth(Math.max(360, Math.min(window.innerWidth - 60, initial)));
       }
     } catch {
       // Ignore localStorage read errors
@@ -246,8 +246,8 @@ export default function DiagnosticsPage() {
 
     const handlePointerMove = (e: PointerEvent) => {
       const delta = dragStartRef.current.startX - e.clientX;
-      const minW = 380;
-      const maxW = Math.max(minW, window.innerWidth - 80);
+      const minW = 360;
+      const maxW = Math.max(minW, window.innerWidth - 60);
       const nextWidth = Math.max(minW, Math.min(maxW, dragStartRef.current.startWidth + delta));
       setPanelWidth(nextWidth);
     };

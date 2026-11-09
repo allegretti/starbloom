@@ -142,11 +142,10 @@ export default function SettingsPage() {
   const [exemplarIndex, setExemplarIndex] = useState(0);
   const flightToggleIndexRef = useRef(0);
 
-  // Resizable split panel width (defaults to 500px)
-  const DEFAULT_WIDTH = 500;
-  const [panelWidth, setPanelWidth] = useState<number>(DEFAULT_WIDTH);
+  // Resizable split panel width (defaults to 50% of screen width)
+  const [panelWidth, setPanelWidth] = useState<number>(640);
   const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: DEFAULT_WIDTH });
+  const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: 640 });
   const drawerRef = useRef<HTMLDivElement>(null);
 
   // Strict event isolation inside settings drawer so scrolling or interacting with settings never manipulates 3D canvas
@@ -177,14 +176,14 @@ export default function SettingsPage() {
       const stored = localStorage.getItem('grove:settings:panel-width');
       if (stored) {
         const val = parseInt(stored, 10);
-        if (!isNaN(val) && val >= 360 && val <= 1100) {
+        if (!isNaN(val) && val >= 360 && val <= window.innerWidth - 60) {
           setPanelWidth(val);
           return;
         }
       }
       if (typeof window !== 'undefined') {
-        const initial = Math.min(580, Math.max(420, Math.round(window.innerWidth * 0.42)));
-        setPanelWidth(initial);
+        const initial = Math.round(window.innerWidth * 0.5);
+        setPanelWidth(Math.max(360, Math.min(window.innerWidth - 60, initial)));
       }
     } catch {
       // Ignore storage read errors
@@ -362,7 +361,7 @@ export default function SettingsPage() {
     const handlePointerMove = (e: PointerEvent) => {
       const delta = dragStartRef.current.startX - e.clientX;
       const minW = 360;
-      const maxW = Math.max(minW, window.innerWidth - 80);
+      const maxW = Math.max(minW, window.innerWidth - 60);
       const nextWidth = Math.max(minW, Math.min(maxW, dragStartRef.current.startWidth + delta));
       setPanelWidth(nextWidth);
       syncLayoutWidth(nextWidth);
@@ -388,10 +387,11 @@ export default function SettingsPage() {
   }, [isDragging, syncLayoutWidth]);
 
   const handleDoubleClickResizer = () => {
-    setPanelWidth(DEFAULT_WIDTH);
-    syncLayoutWidth(DEFAULT_WIDTH);
+    const default50 = typeof window !== 'undefined' ? Math.round(window.innerWidth * 0.5) : 640;
+    setPanelWidth(default50);
+    syncLayoutWidth(default50);
     try {
-      localStorage.setItem('grove:settings:panel-width', String(DEFAULT_WIDTH));
+      localStorage.setItem('grove:settings:panel-width', String(default50));
     } catch {
       // Ignore quota errors
     }
