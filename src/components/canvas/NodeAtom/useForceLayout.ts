@@ -47,6 +47,9 @@ const DT = 0.5;
 const MAX_SPEED = 0.4;
 const MIN_DIST = 3;
 
+const sharedDir = new THREE.Vector3();
+const sharedForce = new THREE.Vector3();
+
 export function useForceLayout(
   nodes: Map<string, ForceNodeData>,
   links: Array<ForceLink>,
@@ -166,8 +169,8 @@ export function useForceLayout(
     prevVelocitiesRef.current.clear();
   }
 
-  const dir = new THREE.Vector3();
-  const force = new THREE.Vector3();
+  const activePosListRef = useRef<THREE.Vector3[]>([]);
+  const activeForceListRef = useRef<THREE.Vector3[]>([]);
 
   const update = (_delta: number) => {
     if (isFrozenRef.current) return;
@@ -177,6 +180,10 @@ export function useForceLayout(
     // Pin unrevealed child nodes at their parent's current position so they
     // don't drift away before being revealed.
     if (activeIds) {
+      // Remove any IDs from prevActiveIdsRef that are no longer in activeIds
+      if (prevActiveIdsRef.current.size > activeIds.size) {
+        prevActiveIdsRef.current.clear();
+      }
       for (let idx = 0; idx < nodesArray.length; idx++) {
         const node = nodesArray[idx]!;
         if (!activeIds.has(node.id)) {
@@ -196,53 +203,81 @@ export function useForceLayout(
           }
           velocitiesRef.current.get(node.id)?.set(0, 0, 0);
         } else if (!prevActiveIdsRef.current.has(node.id)) {
+          prevActiveIdsRef.current.add(node.id);
           // Newly activated / sprouted node: give it an initial outward push away from its parent
           if (node.parentId) {
             const pPos = positionsRef.current.get(node.parentId);
             const myPos = positionsRef.current.get(node.id);
             const vel = velocitiesRef.current.get(node.id);
             if (pPos && myPos && vel) {
-              dir.subVectors(myPos, pPos);
-              if (dir.lengthSq() < 0.0001) {
+              sharedDir.subVectors(myPos, pPos);
+              if (sharedDir.lengthSq() < 0.0001) {
                 const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
-                dir.set(Math.cos(angle), Math.sin(angle * 3), Math.sin(angle));
+                sharedDir.set(Math.cos(angle), Math.sin(angle * 3), Math.sin(angle));
               }
-              dir.normalize().multiplyScalar(sproutStrength);
-              vel.copy(dir);
+              sharedDir.normalize().multiplyScalar(sproutStrength);
+              vel.copy(sharedDir);
             }
           }
         }
       }
-      prevActiveIdsRef.current = new Set(activeIds);
     }
+
+    const activePosList = activePosListRef.current;
+    const activeForceList = activeForceListRef.current;
+    let activeCount = 0;
 
     for (let idx = 0; idx < nodesArray.length; idx++) {
+      const id = nodesArray[idx]!.id;
       // Zero the existing force vector in place (no per-frame allocation)
-      forcesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
+      const f = forcesRef.current.get(id);
+      if (f) f.set(0, 0, 0);
+      if (activeIds && !activeIds.has(id)) continue;
+      const p = positionsRef.current.get(id);
+      if (p && f) {
+        activePosList[activeCount] = p;
+        activeForceList[activeCount] = f;
+        activeCount++;
+      }
     }
 
-    // 1. Repulsion — push apart
-    for (let i = 0; i < nodesArray.length; i++) {
-      const idI = nodesArray[i]!.id;
-      if (activeIds && !activeIds.has(idI)) continue;
-      const posI = positionsRef.current.get(idI);
-      const fI = forcesRef.current.get(idI);
-      if (!posI || !fI) continue;
+    // 1. Repulsion — push apart (flat array indexing + scalar math, zero Map/Set lookups in O(N²) loop)
+    for (let i = 0; i < activeCount; i++) {
+      const posI = activePosList[i]!;
+      const fI = activeForceList[i]!;
+      const ix = posI.x;
+      const iy = posI.y;
+      const iz = posI.z;
+      let fix = fI.x;
+      let fiy = fI.y;
+      let fiz = fI.z;
 
-      for (let j = i + 1; j < nodesArray.length; j++) {
-        const idJ = nodesArray[j]!.id;
-        if (activeIds && !activeIds.has(idJ)) continue;
-        const posJ = positionsRef.current.get(idJ);
-        const fJ = forcesRef.current.get(idJ);
-        if (!posJ || !fJ) continue;
-
-        dir.subVectors(posI, posJ);
-        const dist = Math.max(dir.length(), effectiveMinDist);
-        dir.normalize().multiplyScalar(effectiveRepulsion / (dist * dist));
-
-        fI.add(dir);
-        fJ.sub(dir);
+      for (let j = i + 1; j < activeCount; j++) {
+        const posJ = activePosList[j]!;
+        const fJ = activeForceList[j]!;
+        const dx = ix - posJ.x;
+        const dy = iy - posJ.y;
+        const dz = iz - posJ.z;
+        const lenSq = dx * dx + dy * dy + dz * dz;
+        if (lenSq > 0) {
+          const len = Math.sqrt(lenSq);
+          const dist = len > effectiveMinDist ? len : effectiveMinDist;
+          const scalar = effectiveRepulsion / (dist * dist * len);
+          const fx = dx * scalar;
+          const fy = dy * scalar;
+          const fz = dz * scalar;
+          fix += fx;
+          fiy += fy;
+          fiz += fz;
+          fJ.x -= fx;
+          fJ.y -= fy;
+          fJ.z -= fz;
+        }
       }
+
+      fI.x = fix;
+      fI.y = fiy;
+      fI.z = fiz;
     }
 
     // 2. Springs — pull together
@@ -257,27 +292,28 @@ export function useForceLayout(
       const fT = forcesRef.current.get(link.target);
       if (!posS || !posT || !fS || !fT) continue;
 
-      dir.subVectors(posT, posS);
-      const dist = Math.max(dir.length(), 0.1);
-      dir.normalize();
+      sharedDir.subVectors(posT, posS);
+      const dist = Math.max(sharedDir.length(), 0.1);
+      sharedDir.normalize();
 
       const restLen = link.restLength !== undefined ? link.restLength * restScale : springRestLength;
       const stiff = link.stiffness !== undefined ? link.stiffness * stiffScale : springStrength;
-      force.copy(dir).multiplyScalar(stiff * (dist - restLen));
+      sharedForce.copy(sharedDir).multiplyScalar(stiff * (dist - restLen));
 
       // Dashpot damping along the link axis to dissipate reciprocal spring oscillation
       const velS = velocitiesRef.current.get(link.source);
       const velT = velocitiesRef.current.get(link.target);
       if (velS && velT) {
-        const relSpeed = (velT.x - velS.x) * dir.x + (velT.y - velS.y) * dir.y + (velT.z - velS.z) * dir.z;
+        const relSpeed =
+          (velT.x - velS.x) * sharedDir.x + (velT.y - velS.y) * sharedDir.y + (velT.z - velS.z) * sharedDir.z;
         const dampForce = 0.25 * stiff * relSpeed;
-        force.x += dir.x * dampForce;
-        force.y += dir.y * dampForce;
-        force.z += dir.z * dampForce;
+        sharedForce.x += sharedDir.x * dampForce;
+        sharedForce.y += sharedDir.y * dampForce;
+        sharedForce.z += sharedDir.z * dampForce;
       }
 
-      fS.add(force);
-      fT.sub(force);
+      fS.add(sharedForce);
+      fT.sub(sharedForce);
     }
 
     // 3. Center + Y target + Box containment force
@@ -409,13 +445,14 @@ export function useForceLayout(
     }
   };
 
-  const reset = () => {
+  const reset = useCallback(() => {
     settledFramesRef.current.clear();
     prevVelocitiesRef.current.clear();
-    for (let idx = 0; idx < nodesArray.length; idx++) {
-      velocitiesRef.current.get(nodesArray[idx]!.id)?.set(0, 0, 0);
+    const list = nodesArrayRef.current;
+    for (let idx = 0; idx < list.length; idx++) {
+      velocitiesRef.current.get(list[idx]!.id)?.set(0, 0, 0);
     }
-  };
+  }, []);
 
   const freeze = useCallback(() => {
     isFrozenRef.current = true;
@@ -426,6 +463,8 @@ export function useForceLayout(
     settledFramesRef.current.clear();
     prevVelocitiesRef.current.clear();
   }, []);
+
+  const isFrozen = useCallback(() => isFrozenRef.current, []);
 
   const nodesArrayRef = useRef(nodesArray);
   nodesArrayRef.current = nodesArray;
@@ -490,7 +529,7 @@ export function useForceLayout(
     reset,
     freeze,
     unfreeze,
-    isFrozen: () => isFrozenRef.current,
+    isFrozen,
     pulse,
     triggerSprout,
   };
