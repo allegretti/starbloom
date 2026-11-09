@@ -153,7 +153,9 @@ export default function Plate({
         boxMat.transparent = true;
         // Transparent billboards must not write depth or they flicker as the
         // camera moves (planes fight each other in the depth buffer).
+        // depthTest is disabled so 3D icons, halos, and geometry never occlude or clip text plates.
         boxMat.depthWrite = false;
+        boxMat.depthTest = false;
         boxMat.opacity = opacity;
       }
 
@@ -174,6 +176,7 @@ export default function Plate({
         const textMaterial = text.material as THREE.Material;
         textMaterial.transparent = true;
         textMaterial.depthWrite = false;
+        textMaterial.depthTest = false;
         textMaterial.opacity = opacity;
       }
     }

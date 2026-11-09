@@ -168,6 +168,7 @@ export default function NodeAtom({
     const mat = materials.plateMaterial.clone();
     mat.transparent = true;
     mat.depthWrite = false;
+    mat.depthTest = false;
     if (isRemoved) {
       mat.wireframe = true;
       mat.opacity = 0.55;
@@ -182,6 +183,7 @@ export default function NodeAtom({
     mat.transparent = true;
     mat.opacity = isRemoved ? 0.55 : 1;
     mat.depthWrite = false;
+    mat.depthTest = false;
     if (isRemoved) {
       mat.wireframe = true;
     }

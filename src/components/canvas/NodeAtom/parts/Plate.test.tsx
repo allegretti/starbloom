@@ -177,4 +177,35 @@ describe('Plate camera offset and perspective scale compensation', () => {
 
     await renderer.unmount();
   });
+
+  it('disables depthTest and depthWrite so that plates are never occluded by 3D icons or halos', async () => {
+    const opacityRef = { current: 1 };
+    const renderer = await ReactThreeTestRenderer.create(
+      <Plate material={material} label='no-occlusion' opacityRef={opacityRef} />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+    });
+
+    const boxMesh = meshes.find((m) => m.renderOrder === PLATE_BOX_RENDER_ORDER);
+    const textMesh = meshes.find((m) => m.renderOrder === PLATE_TEXT_RENDER_ORDER);
+
+    expect(boxMesh).toBeDefined();
+    expect(textMesh).toBeDefined();
+
+    const boxMat = boxMesh?.material as THREE.Material;
+    expect(boxMat.depthWrite).toBe(false);
+    expect(boxMat.depthTest).toBe(false);
+
+    const textMat = textMesh?.material as THREE.Material;
+    if (textMat) {
+      expect(textMat.depthWrite).toBe(false);
+      expect(textMat.depthTest).toBe(false);
+    }
+
+    await renderer.unmount();
+  });
 });

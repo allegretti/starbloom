@@ -56,6 +56,8 @@ export function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
       roughness,
       metalness: 0,
       transparent: true,
+      depthWrite: false,
+      depthTest: false,
     });
 
     const backPlateMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
@@ -63,6 +65,8 @@ export function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
       roughness,
       metalness: 0,
       transparent: true,
+      depthWrite: false,
+      depthTest: false,
       opacity: 0,
     });
 
