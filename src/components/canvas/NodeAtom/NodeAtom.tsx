@@ -348,11 +348,11 @@ export default function NodeAtom({
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
         onClick={handleClick}>
-        <boxGeometry args={[effectiveScale * 12, effectiveScale * 12, effectiveScale * 12]} />
+        <boxGeometry args={[effectiveScale * 6, effectiveScale * 6, effectiveScale * 6]} />
         <meshBasicMaterial
           color={kind === 'folder' || kind === 'group' ? '#22c55e' : '#34d399'}
           transparent
-          opacity={0}
+          opacity={0.25}
           depthWrite={false}
         />
       </mesh>

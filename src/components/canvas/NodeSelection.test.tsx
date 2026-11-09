@@ -239,4 +239,70 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     window.removeEventListener('grove:nodeselect', listener);
     await renderer.unmount();
   });
+
+  it('directly switches selection when clicking another node while one is already selected', async () => {
+    const onNodeSelect = vi.fn();
+    const renderer = await ReactThreeTestRenderer.create(
+      <Tree data={mockData} onNodeSelect={onNodeSelect} />,
+    );
+    await renderer.advanceFrames(3, 0.016);
+
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+    });
+
+    const hitboxes = meshes.filter((m) => m.name === 'hitbox' && (m as any).__r3f?.handlers?.onClick);
+    expect(hitboxes.length).toBeGreaterThanOrEqual(2);
+
+    const mockClickEvent = {
+      delta: 0,
+      clientX: 50,
+      clientY: 50,
+      nativeEvent: new MouseEvent('click', { clientX: 50, clientY: 50 }),
+    };
+
+    // Click first node
+    await ReactThreeTestRenderer.act(async () => {
+      (hitboxes[0] as any).__r3f.handlers.onClick(mockClickEvent);
+    });
+    const firstSelected = onNodeSelect.mock.calls[0]?.[0];
+    expect(firstSelected).toBeTruthy();
+
+    // Click second node directly while first is selected
+    await ReactThreeTestRenderer.act(async () => {
+      (hitboxes[1] as any).__r3f.handlers.onClick(mockClickEvent);
+    });
+    const secondSelected = onNodeSelect.mock.calls[1]?.[0];
+    expect(secondSelected).toBeTruthy();
+    expect(secondSelected).not.toBe(firstSelected);
+
+    await renderer.unmount();
+  });
+
+  it('deselects the selected node when clicking on the void backdrop', async () => {
+    const onNodeSelect = vi.fn();
+    const renderer = await ReactThreeTestRenderer.create(
+      <Tree data={mockData} selectedNodeId='react' onNodeSelect={onNodeSelect} />,
+    );
+    await renderer.advanceFrames(3, 0.016);
+
+    const backdrop = renderer.scene.instance.getObjectByName('scene-void-backdrop') as THREE.Mesh;
+    expect(backdrop).toBeDefined();
+
+    const mockClickEvent = {
+      delta: 0,
+      clientX: 200,
+      clientY: 200,
+      stopPropagation: vi.fn(),
+      nativeEvent: new MouseEvent('click', { clientX: 200, clientY: 200 }),
+    };
+
+    await ReactThreeTestRenderer.act(async () => {
+      (backdrop as any).__r3f.handlers.onClick(mockClickEvent);
+    });
+
+    expect(onNodeSelect).toHaveBeenCalledWith(null);
+    await renderer.unmount();
+  });
 });

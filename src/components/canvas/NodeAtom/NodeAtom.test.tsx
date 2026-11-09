@@ -131,7 +131,7 @@ describe('NodeAtom', () => {
     await renderer.unmount();
   });
 
-  it('keeps hitbox opacity at 0 (invisible)', async () => {
+  it('renders visible semi-transparent hitbox for calibration', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <NodeAtom label='pkg' onClickHandler={() => undefined} Icon={Icon} selected={false} />,
     );
@@ -142,14 +142,9 @@ describe('NodeAtom', () => {
     const hitbox = hitboxes[0]!;
     const mat = hitbox.material as THREE.MeshBasicMaterial;
 
-    // Default: opacity 0
-    expect(mat.opacity).toBe(0);
-
-    // Hovered: opacity remains 0
-    await ReactThreeTestRenderer.act(async () => {
-      (hitbox as any).__r3f.handlers.onPointerOver();
-    });
-    expect(mat.opacity).toBe(0);
+    // Visible semi-transparent hitbox (opacity 0.25)
+    expect(mat.opacity).toBe(0.25);
+    expect(mat.transparent).toBe(true);
 
     await renderer.unmount();
   });

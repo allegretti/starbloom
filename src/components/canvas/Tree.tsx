@@ -3,7 +3,13 @@ import { useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 're
 import { useFrame, useThree, GroupProps, ThreeEvent } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
-import { registerUnfreeze, registerPulse, registerSprout, setProgrammaticCamera } from './physicsControl';
+import {
+  registerUnfreeze,
+  registerPulse,
+  registerSprout,
+  setProgrammaticCamera,
+  isProgrammaticCameraActive,
+} from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings } from '@/context/SettingsContext';
 import { DiffHalos } from './DiffHalos';
@@ -422,10 +428,10 @@ export default function Tree({
         }
       }
     }
-    // 3c. Rotação ou deslocamento angular significativo da câmera entre pointerdown e click
-    if (camera && pointerDownInfoRef.current.time > 0) {
+    // 3c. Rotação ou deslocamento angular significativo da câmera decorrente de arrasto manual
+    if (!isProgrammaticCameraActive() && camera && pointerDownInfoRef.current.time > 0) {
       const quatAngle = camera.quaternion.angleTo(pointerDownInfoRef.current.camQuat);
-      if (quatAngle > 0.008) {
+      if (quatAngle > 0.05) {
         return;
       }
     }
@@ -502,6 +508,17 @@ export default function Tree({
     if (detail && detail.nodeId !== undefined) {
       handleSelect(detail.nodeId);
     }
+  });
+
+  useGroveEvent<{ clientX?: number; clientY?: number }>('grove:canvasmissed', (detail) => {
+    if (detail && pointerDownInfoRef.current.time > 0 && detail.clientX !== undefined && detail.clientY !== undefined) {
+      const dx = detail.clientX - pointerDownInfoRef.current.clientX;
+      const dy = detail.clientY - pointerDownInfoRef.current.clientY;
+      if (Math.hypot(dx, dy) > 5) {
+        return;
+      }
+    }
+    handleSelect(null);
   });
 
   const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
@@ -1838,6 +1855,27 @@ export default function Tree({
           speed={speed}
         />
       )}
+
+      {/* Invisible backdrop sphere to catch clicks in the void below all 3D content */}
+      <mesh
+        name='scene-void-backdrop'
+        scale={800}
+        renderOrder={-1000}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (typeof e.delta === 'number' && e.delta > 5) return;
+          const clientX = e.clientX ?? (e.nativeEvent as MouseEvent)?.clientX;
+          const clientY = e.clientY ?? (e.nativeEvent as MouseEvent)?.clientY;
+          if (clientX !== undefined && clientY !== undefined && pointerDownInfoRef.current.time > 0) {
+            const dx = clientX - pointerDownInfoRef.current.clientX;
+            const dy = clientY - pointerDownInfoRef.current.clientY;
+            if (Math.hypot(dx, dy) > 5) return;
+          }
+          handleSelect(null);
+        }}>
+        <sphereGeometry args={[1, 16, 16]} />
+        <meshBasicMaterial side={THREE.BackSide} transparent opacity={0} depthWrite={false} />
+      </mesh>
     </group>
   );
 }

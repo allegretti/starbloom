@@ -556,12 +556,25 @@ export default function Scene({ children, ...props }: SceneProps) {
     }
   }, [currentTheme.bg]);
 
+  const handleCanvasPointerMissed = (event: MouseEvent) => {
+    const target = event?.target as HTMLElement | null;
+    if (
+      target?.closest?.(
+        'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
+      )
+    ) {
+      return;
+    }
+    emit('grove:canvasmissed', { clientX: event?.clientX, clientY: event?.clientY });
+  };
+
   return (
     // Shadow maps are intentionally disabled: no lights cast shadows in the grove,
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
     <Canvas
       gl={{ preserveDrawingBuffer: true, antialias: true }}
+      onPointerMissed={handleCanvasPointerMissed}
       {...props}
       style={{
         position: 'absolute',
