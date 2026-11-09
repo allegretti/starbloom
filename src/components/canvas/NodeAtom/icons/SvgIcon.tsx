@@ -34,7 +34,36 @@ const SANDWICH_ROUNDED_HEIGHT = 0.3;
 // Extrude once per (svgPath, shapeGap) and share the resulting geometries & layers.
 // Entries are never evicted — the set of SVGs is small and fixed at build time,
 // and cached geometries must outlive individual component unmounts.
-const geometryCache = new Map<string, SvgGeometryLayer[]>();
+export const geometryCache = new Map<string, SvgGeometryLayer[]>();
+export const inflightSvgCache = new Map<string, Promise<SvgGeometryLayer[]>>();
+const sharedSvgLoader = new SVGLoader();
+
+function loadAndProcessSvg(svgPath: string, shapeGap: number): Promise<SvgGeometryLayer[]> {
+  const cacheKey = `${svgPath}|${shapeGap}`;
+  const cached = geometryCache.get(cacheKey);
+  if (cached) return Promise.resolve(cached);
+
+  const existing = inflightSvgCache.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = sharedSvgLoader
+    .loadAsync(svgPath)
+    .then((data) => {
+      const processed = processSvgData(data, shapeGap);
+      if (processed.length > 0) {
+        geometryCache.set(cacheKey, processed);
+      }
+      inflightSvgCache.delete(cacheKey);
+      return processed;
+    })
+    .catch(() => {
+      inflightSvgCache.delete(cacheKey);
+      return [];
+    });
+
+  inflightSvgCache.set(cacheKey, promise);
+  return promise;
+}
 
 function createRoundedRectShape(size: number, radius: number): THREE.Shape {
   const shape = new THREE.Shape();
@@ -258,39 +287,27 @@ export function SvgIcon({
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
-  const [layers, setLayers] = useState<SvgGeometryLayer[]>([]);
+  const cacheKey = `${svgPath}|${shapeGap}`;
+  const [layers, setLayers] = useState<SvgGeometryLayer[]>(() => geometryCache.get(cacheKey) ?? []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const cacheKey = `${svgPath}|${shapeGap}`;
     const cached = geometryCache.get(cacheKey);
     if (cached) {
-      setLayers(cached);
+      setLayers((prev) => (prev === cached ? prev : cached));
       return;
     }
 
-    const loadSvg = async () => {
-      try {
-        const loader = new SVGLoader();
-        const data = await loader.loadAsync(svgPath);
-        if (cancelled) return;
-
-        const processed = processSvgData(data, shapeGap);
-        if (processed.length === 0) return;
-
-        geometryCache.set(cacheKey, processed);
+    let cancelled = false;
+    loadAndProcessSvg(svgPath, shapeGap).then((processed) => {
+      if (!cancelled && processed.length > 0) {
         setLayers(processed);
-      } catch {
-        // SVG load failed — keep empty
       }
-    };
+    });
 
-    loadSvg();
     return () => {
       cancelled = true;
     };
-  }, [svgPath, shapeGap]);
+  }, [cacheKey, svgPath, shapeGap]);
 
   const { settings } = useSettings();
 
