@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
+import { Stats } from '@react-three/drei';
 import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
@@ -31,6 +32,65 @@ export interface StatusBarProps {
   pathname?: string;
 }
 
+function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const statsContainerRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const graph = statsContainerRef.current?.querySelector<HTMLElement>('.grove-stats-graph');
+    if (!graph) return;
+
+    Object.assign(graph.style, {
+      position: 'relative',
+      top: 'auto',
+      left: 'auto',
+      right: 'auto',
+      bottom: 'auto',
+      zIndex: '1',
+      opacity: '1',
+      width: '80px',
+      height: '48px',
+      margin: '0 auto',
+      flex: '0 0 80px',
+    });
+  }, []);
+
+  return (
+    <section
+      role='region'
+      id='performance-stats-panel'
+      aria-label={t('status.performanceMonitor')}
+      data-testid='performance-stats-panel'
+      className='fixed bottom-12 right-3 z-[110] w-[224px] rounded-xl border border-emerald-300/20 bg-slate-950/95 p-3 shadow-[0_12px_42px_rgba(0,0,0,0.65),0_0_24px_rgba(16,185,129,0.08)] backdrop-blur-xl'>
+      <header className='mb-2 flex items-center justify-between gap-3'>
+        <div className='flex items-center gap-2'>
+          <span className='h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.9)]' />
+          <div>
+            <h2 className='m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-100'>
+              PERFORMANCE
+            </h2>
+            <p className='m-0 text-[9px] text-slate-500'>Three.js · Stats.js</p>
+          </div>
+        </div>
+        <button
+          type='button'
+          onClick={onClose}
+          aria-label={t('status.performanceMonitorClose')}
+          className='flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-sm text-slate-400 transition-colors hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
+          ×
+        </button>
+      </header>
+      <div
+        ref={statsContainerRef}
+        data-testid='statsjs-container'
+        className='flex min-h-[54px] items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/40 p-1'>
+        <Stats showPanel={0} parent={statsContainerRef} className='grove-stats-graph' />
+      </div>
+      <p className='mb-0 mt-2 text-[9px] leading-relaxed text-slate-500'>{t('status.performanceMonitorHint')}</p>
+    </section>
+  );
+}
+
 export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   let router: ReturnType<typeof useRouter> | null = null;
   try {
@@ -56,6 +116,34 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const [currentDistance, setCurrentDistance] = useState<number>(25);
   const [isFlashing, setIsFlashing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [fps, setFps] = useState(0);
+  const [isPerformancePanelOpen, setIsPerformancePanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!settings.devMode) {
+      setIsPerformancePanelOpen(false);
+      setFps(0);
+      return;
+    }
+
+    let frameCount = 0;
+    let lastSample = 0;
+    let animationFrame = 0;
+    const sampleFrameRate = (timestamp: number) => {
+      frameCount += 1;
+      if (lastSample === 0) lastSample = timestamp;
+      const elapsed = timestamp - lastSample;
+      if (elapsed >= 500) {
+        setFps(Math.round((frameCount * 1000) / elapsed));
+        frameCount = 0;
+        lastSample = timestamp;
+      }
+      animationFrame = window.requestAnimationFrame(sampleFrameRate);
+    };
+
+    animationFrame = window.requestAnimationFrame(sampleFrameRate);
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [settings.devMode]);
 
   const { isRecording, durationSec, startRecording, stopRecording } = useVideoRecorder();
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
@@ -335,6 +423,26 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
         <MetricsBadges nodesCount={metrics.nodesCount} linksCount={metrics.linksCount} />
 
+        {settings.devMode && (
+          <button
+            type='button'
+            onClick={() => setIsPerformancePanelOpen((open) => !open)}
+            aria-label={t('status.performanceMonitor')}
+            aria-expanded={isPerformancePanelOpen}
+            aria-controls={isPerformancePanelOpen ? 'performance-stats-panel' : undefined}
+            title={t('status.performanceMonitor')}
+            data-testid='dev-fps-button'
+            className={cn(
+              'inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 font-mono text-[10px] font-bold tabular-nums transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 focus-visible:outline-offset-1',
+              isPerformancePanelOpen
+                ? 'border-emerald-300/50 bg-emerald-400/15 text-emerald-100 shadow-[0_0_10px_rgba(52,211,153,0.18)]'
+                : 'border-emerald-300/20 bg-emerald-300/[0.06] text-emerald-200/80 hover:border-emerald-300/40 hover:bg-emerald-300/10 hover:text-emerald-100',
+            )}>
+            <span className='h-1.5 w-1.5 rounded-full bg-current opacity-80' aria-hidden='true' />
+            <span>{fps} FPS</span>
+          </button>
+        )}
+
         <DiagnosticsIndicator
           errorsCount={errorsCount}
           warningsCount={warningsCount}
@@ -506,6 +614,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         onClose={() => setIsVideoModalOpen(false)}
         onStart={(options) => startRecording(options)}
       />
+      {settings.devMode && isPerformancePanelOpen && (
+        <PerformanceStatsPanel onClose={() => setIsPerformancePanelOpen(false)} />
+      )}
     </footer>
   );
 }

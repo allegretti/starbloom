@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StatusBar, { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar';
 import * as physicsControl from '@/components/canvas/physicsControl';
@@ -11,6 +11,25 @@ vi.mock('next/router', () => ({
     push: mockPush,
   }),
 }));
+
+vi.mock('@react-three/drei', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@react-three/drei')>();
+  const { useEffect } = await import('react');
+
+  return {
+    ...actual,
+    Stats: ({ parent, className }: { parent?: { current: HTMLElement | null }; className?: string }) => {
+      useEffect(() => {
+        if (!parent?.current) return;
+        const graph = document.createElement('div');
+        if (className) graph.className = className;
+        parent.current.appendChild(graph);
+        return () => graph.remove();
+      }, [className, parent]);
+      return null;
+    },
+  };
+});
 
 /** Let the audit-report request on mount settle inside `act`. */
 async function flushAsyncUpdates() {
@@ -27,6 +46,7 @@ async function renderStatusBar(props: { pathname?: string } = {}) {
 
 describe('StatusBar', () => {
   beforeEach(() => {
+    localStorage.clear();
     // The status bar fetches the audit report on mount; tests must not hit the
     // network, so the request resolves deterministically to "no report".
     vi.stubGlobal(
@@ -42,6 +62,32 @@ describe('StatusBar', () => {
     expect(screen.getByText('nodes')).toBeDefined();
     expect(screen.getByText('links')).toBeDefined();
     expect(screen.getByText('Fit Screen')).toBeDefined();
+    expect(screen.queryByTestId('dev-fps-button')).toBeNull();
+  });
+
+  it('only shows the FPS control in dev mode and opens the performance panel', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ devMode: true }));
+    render(
+      <SettingsProvider>
+        <StatusBar />
+      </SettingsProvider>,
+    );
+
+    const fpsButton = await screen.findByTestId('dev-fps-button');
+    await waitFor(() => expect(fpsButton.textContent).toMatch(/\d+ FPS/));
+    expect(screen.queryByTestId('performance-stats-panel')).toBeNull();
+
+    fireEvent.click(fpsButton);
+    expect(screen.getByRole('region', { name: 'Performance monitor' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'PERFORMANCE' })).toBeTruthy();
+    expect(screen.getByTestId('statsjs-container')).toBeTruthy();
+    const statsGraph = screen.getByTestId('statsjs-container').querySelector<HTMLElement>('.grove-stats-graph');
+    expect(statsGraph).toBeTruthy();
+    expect(statsGraph?.style.width).toBe('80px');
+    expect(statsGraph?.style.height).toBe('48px');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close performance monitor' }));
+    expect(screen.queryByTestId('performance-stats-panel')).toBeNull();
   });
 
   it('updates node and link counts on grove:graphmetrics event', async () => {
@@ -582,7 +628,7 @@ describe('StatusBar', () => {
 
     // Settings page (/settings)
     await renderStatusBar({ pathname: '/settings' });
-    expect(screen.getByText(/Engine & Workspace Settings/i)).toBeDefined();
+    expect(screen.queryByText(/Engine & Workspace Settings/i)).toBeNull();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     expect(screen.queryByTestId('proportional-sizing-button')).toBeNull();
