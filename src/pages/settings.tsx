@@ -2281,14 +2281,6 @@ export default function SettingsPage() {
                   </SettingRow>
                 )}
 
-                <div className='mt-2 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3'>
-                  <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-ui' })}>
-                    {t('settings.resetUiDefaults')}
-                  </ActionButton>
-                  <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-all' })}>
-                    {t('settings.resetAllDefaults')}
-                  </ActionButton>
-                </div>
               </section>
             )}
 
@@ -2325,6 +2317,15 @@ export default function SettingsPage() {
                     />
                   }
                 />
+
+                <div className='mt-2 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3'>
+                  <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-ui' })}>
+                    {t('settings.resetUiDefaults')}
+                  </ActionButton>
+                  <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-all' })}>
+                    {t('settings.resetAllDefaults')}
+                  </ActionButton>
+                </div>
               </section>
             )}
           </div>

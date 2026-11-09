@@ -248,7 +248,7 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     fireEvent.click(screen.getByLabelText('Clear search'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Advanced' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset UI Defaults' }));
     expect(screen.getByRole('alertdialog', { name: 'Reset UI defaults?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }));
