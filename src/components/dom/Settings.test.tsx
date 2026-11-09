@@ -451,4 +451,37 @@ describe('SettingsPage (Grove Studio)', () => {
       localStorage.removeItem('grove:settings:panel-width');
     }
   });
+
+  it('syncs layout width on mount and resets to 0 on unmount for smooth camera centering', () => {
+    const layoutSpy = vi.fn();
+    const fitCameraSpy = vi.fn();
+    window.addEventListener('grove:panellayout', layoutSpy);
+    window.addEventListener('grove:fitcamera', fitCameraSpy);
+
+    const { unmount } = renderWithProvider();
+
+    // Emits layout width
+    expect(layoutSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          width: expect.any(Number),
+        }),
+      }),
+    );
+
+    // Camera is NOT abruptly re-framed or zoomed
+    expect(fitCameraSpy).not.toHaveBeenCalled();
+
+    unmount();
+
+    // Resets width to 0 on unmount
+    expect(layoutSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        detail: { width: 0 },
+      }),
+    );
+
+    window.removeEventListener('grove:panellayout', layoutSpy);
+    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+  });
 });

@@ -401,4 +401,41 @@ describe('DiagnosticsPage', () => {
       localStorage.removeItem('grove:diagnostics:panel-width');
     }
   });
+
+  it('syncs layout width on mount and resets to 0 on unmount for smooth camera centering', async () => {
+    const layoutSpy = vi.fn();
+    window.addEventListener('grove:panellayout', layoutSpy);
+
+    let unmountFn: () => void = () => {};
+    await act(async () => {
+      const { unmount } = render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+      unmountFn = unmount;
+    });
+
+    // Panel mounted and emitted layout width
+    expect(layoutSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          width: expect.any(Number),
+        }),
+      }),
+    );
+
+    // Unmount resets width to 0
+    act(() => {
+      unmountFn();
+    });
+
+    expect(layoutSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        detail: { width: 0 },
+      }),
+    );
+
+    window.removeEventListener('grove:panellayout', layoutSpy);
+  });
 });
