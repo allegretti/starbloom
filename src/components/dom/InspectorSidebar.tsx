@@ -76,6 +76,42 @@ function Badge({
   );
 }
 
+function InfoCell({ label, value, title }: { label: string; value?: string | number | null; title?: string }) {
+  const display = value === undefined || value === null || value === '' ? '-' : value;
+  return (
+    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
+      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>{label}</span>
+      <span
+        title={title ?? String(display)}
+        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
+        {display}
+      </span>
+    </div>
+  );
+}
+
+interface PackageJsonShape {
+  name?: string;
+  version?: string;
+  description?: string;
+  license?: string;
+  private?: boolean;
+  type?: string;
+  packageManager?: string;
+  engines?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  scripts?: Record<string, string>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string');
+}
+
 interface PackageInfoData {
   name: string;
   installed: boolean;
@@ -111,6 +147,7 @@ export interface InspectorSidebarProps {
   onClose: () => void;
   onSelectScript?: (name: string, command?: string) => void;
   scanData?: Record<string, TechConfig>;
+  /** When true, plays the drawer exit animation instead of the entry one. */
   exiting?: boolean;
 }
 
@@ -137,10 +174,13 @@ export default function InspectorSidebar({
   item,
   onClose,
   onSelectScript,
-  exiting = false,
   scanData: initialScanData,
+  exiting = false,
 }: InspectorSidebarProps) {
   const { t } = useTranslation();
+
+  // --- Panel Element Ref (event isolation from the 3D canvas) ---
+  const panelRef = useRef<HTMLElement | null>(null);
 
   // --- Package Mode State ---
   const [packageInfo, setPackageInfo] = useState<PackageInfoData | null>(null);
@@ -207,6 +247,24 @@ export default function InspectorSidebar({
     };
     window.addEventListener('grove:complexityreport', handleComplexity);
     return () => window.removeEventListener('grove:complexityreport', handleComplexity);
+  }, []);
+
+  // Strict event isolation: scroll/pointer interactions inside the inspector must
+  // never reach the 3D canvas behind it (otherwise scrolling the panel zooms).
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const stopBubble = (e: Event) => e.stopPropagation();
+    el.addEventListener('wheel', stopBubble, { passive: true });
+    el.addEventListener('pointerdown', stopBubble);
+    el.addEventListener('mousedown', stopBubble);
+    el.addEventListener('touchstart', stopBubble);
+    return () => {
+      el.removeEventListener('wheel', stopBubble);
+      el.removeEventListener('pointerdown', stopBubble);
+      el.removeEventListener('mousedown', stopBubble);
+      el.removeEventListener('touchstart', stopBubble);
+    };
   }, []);
 
   // --- Scan Data State for Architecture Mesh & Hierarchy ---
@@ -299,6 +357,66 @@ export default function InspectorSidebar({
         });
       }
     }
+  };
+
+  const isPackageJson = item.type === 'file' && item.path.split('/').pop() === 'package.json';
+
+  const packageJsonData = useMemo<PackageJsonShape | null>(() => {
+    if (!isPackageJson || !fileData?.content) return null;
+    try {
+      const parsed: unknown = JSON.parse(fileData.content);
+      if (!isRecord(parsed)) return null;
+
+      const packageJson: PackageJsonShape = {};
+      for (const key of ['name', 'version', 'description', 'license', 'type', 'packageManager'] as const) {
+        const value = parsed[key];
+        if (typeof value === 'string') packageJson[key] = value;
+      }
+      if (typeof parsed['private'] === 'boolean') packageJson.private = parsed['private'];
+
+      const engines = parsed['engines'];
+      if (isStringRecord(engines)) packageJson.engines = engines;
+      const dependencies = parsed['dependencies'];
+      if (isStringRecord(dependencies)) packageJson.dependencies = dependencies;
+      const devDependencies = parsed['devDependencies'];
+      if (isStringRecord(devDependencies)) packageJson.devDependencies = devDependencies;
+      const scripts = parsed['scripts'];
+      if (isStringRecord(scripts)) packageJson.scripts = scripts;
+
+      return packageJson;
+    } catch {
+      return null;
+    }
+    return null;
+  }, [isPackageJson, fileData?.content]);
+
+  const packageJsonCounts = useMemo(
+    () => ({
+      deps: Object.keys(packageJsonData?.dependencies ?? {}).length,
+      devDeps: Object.keys(packageJsonData?.devDependencies ?? {}).length,
+      scripts: Object.keys(packageJsonData?.scripts ?? {}).length,
+    }),
+    [packageJsonData],
+  );
+
+  const handleNavigateToGroup = (groupId: 'deps' | 'devDeps' | 'npm-scripts') => {
+    emit('grove:selectnode', { nodeId: groupId });
+    if (groupId === 'npm-scripts') {
+      emit('grove:inspect', {
+        type: 'scripts-group',
+        scripts: packageJsonData?.scripts ?? {},
+      });
+      return;
+    }
+    const config = scanData[groupId];
+    const ref = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
+    emit('grove:inspect', {
+      type: 'aggregator',
+      id: groupId,
+      label: config?.label || (groupId === 'deps' ? t('inspector.groupDeps') : t('inspector.groupDevDeps')),
+      kind: 'group',
+      ref,
+    });
   };
 
   const handleOpenFileInEditor = async () => {
@@ -455,10 +573,12 @@ export default function InspectorSidebar({
 
   return (
     <aside
+      ref={panelRef}
       data-testid='inspector-sidebar'
       data-settings-panel
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
       className={cn(
         'fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]',
         exiting ? 'animate-slide-drawer-out pointer-events-none' : 'animate-slide-drawer',
@@ -994,6 +1114,11 @@ export default function InspectorSidebar({
                 <Badge bg='rgba(52, 211, 153, 0.15)' color='#34d399'>
                   {item.path.split('.').pop()?.toUpperCase() || t('inspector.fileFallback')}
                 </Badge>
+                {isPackageJson && (
+                  <Badge bg='rgba(56, 189, 248, 0.15)' color='#38bdf8'>
+                    {t('inspector.modePackage')}
+                  </Badge>
+                )}
                 {isImage && (
                   <Badge bg='rgba(168, 85, 247, 0.15)' color='#c084fc'>
                     {isSvg ? t('inspector.vectorSvg') : t('inspector.image')}
@@ -1024,6 +1149,81 @@ export default function InspectorSidebar({
                 </button>
               )}
 
+              {isPackageJson && packageJsonData && (
+                <div
+                  data-testid='package-json-panel'
+                  className='flex flex-col gap-[0.7rem] rounded-[10px] border border-sky-400/25 bg-white/[0.03] p-[0.9rem]'>
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <span className='font-mono text-[1rem] font-bold text-white break-all'>
+                      {packageJsonData.name || t('inspector.unknownPackage')}
+                    </span>
+                    {packageJsonData.version && (
+                      <Badge bg='rgba(56, 189, 248, 0.15)' color='#38bdf8'>
+                        v{packageJsonData.version}
+                      </Badge>
+                    )}
+                    {packageJsonData.private && (
+                      <Badge bg='rgba(251, 191, 36, 0.15)' color='#fbbf24'>
+                        {t('inspector.privatePackage')}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {packageJsonData.description && (
+                    <p className='m-0 text-[0.78rem] leading-[1.45] text-slate-300'>{packageJsonData.description}</p>
+                  )}
+
+                  <div className='grid grid-cols-2 gap-2'>
+                    <InfoCell label={t('inspector.pkgLicense')} value={packageJsonData.license} />
+                    <InfoCell label={t('inspector.pkgType')} value={packageJsonData.type} />
+                    <InfoCell label={t('inspector.pkgManager')} value={packageJsonData.packageManager} />
+                    <InfoCell label={t('inspector.pkgNode')} value={packageJsonData.engines?.['node']} />
+                  </div>
+
+                  <div className='flex flex-col gap-1.5'>
+                    <button
+                      type='button'
+                      onClick={() => handleNavigateToGroup('deps')}
+                      data-testid='go-to-deps'
+                      className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'>
+                      <span>←</span>
+                      <span>
+                        {t('inspector.goToGroup', {
+                          label: t('inspector.groupDeps'),
+                          count: packageJsonCounts.deps,
+                        })}
+                      </span>
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => handleNavigateToGroup('devDeps')}
+                      data-testid='go-to-dev-deps'
+                      className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'>
+                      <span>←</span>
+                      <span>
+                        {t('inspector.goToGroup', {
+                          label: t('inspector.groupDevDeps'),
+                          count: packageJsonCounts.devDeps,
+                        })}
+                      </span>
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => handleNavigateToGroup('npm-scripts')}
+                      data-testid='go-to-scripts'
+                      className='inline-flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2.5 py-1.5 text-[0.78rem] font-medium text-blue-300 transition-all duration-150 hover:border-blue-400/40 hover:bg-blue-400/15 hover:text-blue-200'>
+                      <span>←</span>
+                      <span>
+                        {t('inspector.goToGroup', {
+                          label: t('inspector.groupScripts'),
+                          count: packageJsonCounts.scripts,
+                        })}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {fileLoading ? (
                 <div className='flex flex-col gap-[0.7rem] rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-[0.9rem]'>
                   <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
@@ -1050,67 +1250,18 @@ export default function InspectorSidebar({
                     </div>
                   </div>
 
-                  <button
-                    type='button'
-                    onClick={handleOpenFileInEditor}
-                    disabled={openingEditor}
-                    data-testid='open-editor-button'
-                    title={t('inspector.openInEditorTitle')}
-                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'>
-                    <span>
-                      {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
-                    </span>
-                  </button>
-
                   <div className='grid grid-cols-2 gap-2.5'>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.format')}
-                      </span>
-                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {item.path.split('.').pop()?.toUpperCase() || t('inspector.imgFallback')}
-                      </span>
-                    </div>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.size')}
-                      </span>
-                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {formatBytes(fileData?.sizeBytes)}
-                      </span>
-                    </div>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.gitRef')}
-                      </span>
-                      <span
-                        title={item.ref}
-                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {item.ref}
-                      </span>
-                    </div>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.linesLabel')}
-                      </span>
-                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {fileData?.linesCount ??
-                          (isSvg && fileData?.content ? fileData.content.split('\n').length : '-')}
-                      </span>
-                    </div>
+                    <InfoCell
+                      label={t('inspector.linesLabel')}
+                      value={
+                        fileData?.linesCount ?? (isSvg && fileData?.content ? fileData.content.split('\n').length : '-')
+                      }
+                    />
+                    <InfoCell label={t('inspector.size')} value={formatBytes(fileData?.sizeBytes)} />
                   </div>
 
                   {isSvg && fileData?.content && (
                     <>
-                      <button
-                        type='button'
-                        onClick={() => setShowRawCode((prev) => !prev)}
-                        data-testid='toggle-raw-code-button'
-                        className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'>
-                        <span>{showRawCode ? t('inspector.hideSvgXml') : t('inspector.showSvgXml')}</span>
-                        <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
-                      </button>
-
                       {showRawCode && (
                         <div
                           data-testid='file-code-container'
@@ -1137,11 +1288,18 @@ export default function InspectorSidebar({
                           </pre>
                         </div>
                       )}
+
+                      <button
+                        type='button'
+                        onClick={() => setShowRawCode((prev) => !prev)}
+                        data-testid='toggle-raw-code-button'
+                        className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'>
+                        <span>{showRawCode ? t('inspector.hideSvgXml') : t('inspector.showSvgXml')}</span>
+                        <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
+                      </button>
                     </>
                   )}
-                </>
-              ) : (
-                <>
+
                   <button
                     type='button'
                     onClick={handleOpenFileInEditor}
@@ -1153,42 +1311,15 @@ export default function InspectorSidebar({
                       {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
                     </span>
                   </button>
-
+                </>
+              ) : (
+                <>
                   <div className='grid grid-cols-2 gap-2.5'>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.extension')}
-                      </span>
-                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        .{item.path.split('.').pop() || '-'}
-                      </span>
-                    </div>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.linesLabel')}
-                      </span>
-                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {fileData?.linesCount ?? (fileData?.content ? fileData.content.split('\n').length : 0)}
-                      </span>
-                    </div>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.size')}
-                      </span>
-                      <span className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {formatBytes(fileData?.sizeBytes)}
-                      </span>
-                    </div>
-                    <div className='flex flex-col gap-1 rounded-md border border-white/[0.04] bg-black/25 p-[0.55rem_0.65rem]'>
-                      <span className='text-[0.68rem] font-semibold tracking-[0.05em] uppercase text-slate-500'>
-                        {t('inspector.gitRef')}
-                      </span>
-                      <span
-                        title={item.ref}
-                        className='overflow-hidden font-mono text-[0.82rem] font-semibold text-slate-100 text-ellipsis whitespace-nowrap'>
-                        {item.ref}
-                      </span>
-                    </div>
+                    <InfoCell
+                      label={t('inspector.linesLabel')}
+                      value={fileData?.linesCount ?? (fileData?.content ? fileData.content.split('\n').length : 0)}
+                    />
+                    <InfoCell label={t('inspector.size')} value={formatBytes(fileData?.sizeBytes)} />
                   </div>
 
                   {fileComplexity && (
@@ -1324,15 +1455,6 @@ export default function InspectorSidebar({
                     </div>
                   )}
 
-                  <button
-                    type='button'
-                    onClick={() => setShowRawCode((prev) => !prev)}
-                    data-testid='toggle-raw-code-button'
-                    className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'>
-                    <span>{showRawCode ? t('inspector.hideCodePreview') : t('inspector.showCodePreview')}</span>
-                    <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
-                  </button>
-
                   {showRawCode && (
                     <div
                       data-testid='file-code-container'
@@ -1361,6 +1483,27 @@ export default function InspectorSidebar({
                       </pre>
                     </div>
                   )}
+
+                  <button
+                    type='button'
+                    onClick={() => setShowRawCode((prev) => !prev)}
+                    data-testid='toggle-raw-code-button'
+                    className='flex w-full cursor-pointer items-center justify-between rounded-md border border-dashed border-white/15 bg-transparent px-2.5 py-1.5 text-[0.75rem] text-slate-400 transition-all duration-150 hover:border-white/25 hover:bg-white/[0.03] hover:text-slate-200'>
+                    <span>{showRawCode ? t('inspector.hideCodePreview') : t('inspector.showCodePreview')}</span>
+                    <span>{showRawCode ? t('common.collapse') : t('common.expand')}</span>
+                  </button>
+
+                  <button
+                    type='button'
+                    onClick={handleOpenFileInEditor}
+                    disabled={openingEditor}
+                    data-testid='open-editor-button'
+                    title={t('inspector.openInEditorTitle')}
+                    className='inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3.5 py-[9px] text-[0.82rem] font-semibold text-sky-400 transition-all duration-150 hover:not-disabled:-translate-y-0.5 hover:not-disabled:border-sky-400/50 hover:not-disabled:bg-sky-400/20 hover:not-disabled:text-sky-300 hover:not-disabled:shadow-[0_4px_12px_rgba(56,189,248,0.2)] active:not-disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60'>
+                    <span>
+                      {openingEditor ? t('inspector.openingEditor') : (editorStatus ?? t('inspector.openInEditor'))}
+                    </span>
+                  </button>
                 </>
               )}
             </>

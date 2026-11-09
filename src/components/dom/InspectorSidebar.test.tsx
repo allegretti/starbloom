@@ -243,18 +243,148 @@ describe('InspectorSidebar', () => {
 
       render(<InspectorSidebar item={fileItem} onClose={() => undefined} />);
       await waitFor(() => expect(screen.getByTestId('open-editor-button')).toBeTruthy());
-      expect(screen.getByText('Ref: main')).toBeTruthy();
+      expect(screen.getByText('Git Ref: main')).toBeTruthy();
       expect(screen.getByText('TS')).toBeTruthy();
       expect(screen.getByText('35')).toBeTruthy();
 
       // Raw code is NOT displayed by default
       expect(screen.queryByTestId('file-code-container')).toBeNull();
 
-      // Toggling raw code preview displays it
+      // The raw preview toggle sits immediately above the editor button
       const toggleBtn = screen.getByTestId('toggle-raw-code-button');
+      const openEditorBtn = screen.getByTestId('open-editor-button');
+      expect(toggleBtn.compareDocumentPosition(openEditorBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      // Toggling raw code preview displays it
       fireEvent.click(toggleBtn);
       expect(screen.getByTestId('file-code-container')).toBeTruthy();
       expect(screen.getByText('export function buildLinks() {}')).toBeTruthy();
+    });
+
+    it('isolates wheel events so scrolling the panel never zooms the canvas', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: 'export const x = 1;',
+              isImage: false,
+              sizeBytes: 32,
+              linesCount: 3,
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={fileItem} onClose={() => undefined} />);
+      await waitFor(() => expect(screen.getByTestId('open-editor-button')).toBeTruthy());
+
+      const aside = screen.getByTestId('inspector-sidebar');
+      const documentWheelSpy = vi.fn();
+      document.addEventListener('wheel', documentWheelSpy);
+      aside.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 120 }));
+      expect(documentWheelSpy).not.toHaveBeenCalled();
+      document.removeEventListener('wheel', documentWheelSpy);
+    });
+
+    it('renders the detailed PACKAGE panel for package.json with group counters', async () => {
+      const packageJsonItem = {
+        type: 'file' as const,
+        path: 'package.json',
+        ref: 'WORKTREE',
+      };
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: JSON.stringify({
+                name: 'node-grove',
+                version: '4.18.1',
+                description: 'A 3D project grove',
+                license: 'MIT',
+                type: 'module',
+                packageManager: 'yarn@4.18.1',
+                engines: { node: '>=18.0.0' },
+                dependencies: { react: '^18.2.0', three: '^0.149.0' },
+                devDependencies: { vitest: '^1.6.1' },
+                scripts: { dev: 'next dev', build: 'next build', test: 'vitest run' },
+              }),
+              isImage: false,
+              sizeBytes: 512,
+              linesCount: 20,
+            }),
+          ),
+        ),
+      );
+
+      const inspectSpy = vi.fn();
+      const selectNodeSpy = vi.fn();
+      window.addEventListener('grove:inspect', inspectSpy);
+      window.addEventListener('grove:selectnode', selectNodeSpy);
+
+      render(<InspectorSidebar item={packageJsonItem} onClose={() => undefined} />);
+
+      const panel = await screen.findByTestId('package-json-panel');
+      expect(panel).toBeTruthy();
+      expect(screen.getByText('node-grove')).toBeTruthy();
+      expect(screen.getByText('v4.18.1')).toBeTruthy();
+      expect(screen.getByText('Git Ref: WORKTREE')).toBeTruthy();
+      expect(screen.getByText('Go to Deps (2)')).toBeTruthy();
+      expect(screen.getByText('Go to Dev Deps (1)')).toBeTruthy();
+      expect(screen.getByText('Go to Scripts (3)')).toBeTruthy();
+
+      fireEvent.click(screen.getByTestId('go-to-deps'));
+      fireEvent.click(screen.getByTestId('go-to-dev-deps'));
+      fireEvent.click(screen.getByTestId('go-to-scripts'));
+
+      expect(selectNodeSpy.mock.calls.map(([event]) => (event as CustomEvent).detail.nodeId)).toEqual([
+        'deps',
+        'devDeps',
+        'npm-scripts',
+      ]);
+      expect(inspectSpy.mock.calls.map(([event]) => (event as CustomEvent).detail)).toEqual([
+        { type: 'aggregator', id: 'deps', label: 'Deps', kind: 'group', ref: 'WORKTREE' },
+        { type: 'aggregator', id: 'devDeps', label: 'Dev Deps', kind: 'group', ref: 'WORKTREE' },
+        {
+          type: 'scripts-group',
+          scripts: { dev: 'next dev', build: 'next build', test: 'vitest run' },
+        },
+      ]);
+
+      window.removeEventListener('grove:inspect', inspectSpy);
+      window.removeEventListener('grove:selectnode', selectNodeSpy);
+    });
+
+    it('ignores malformed package.json values in the summary', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: JSON.stringify({
+                name: { unexpected: 'object' },
+                dependencies: 'not-an-object',
+                devDependencies: ['not', 'a', 'map'],
+                engines: { node: { range: '>=18' } },
+                scripts: { build: { command: 'unexpected' } },
+              }),
+              isImage: false,
+              sizeBytes: 120,
+              linesCount: 9,
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={{ type: 'file', path: 'package.json', ref: 'HEAD' }} onClose={() => undefined} />);
+
+      await screen.findByTestId('package-json-panel');
+      expect(screen.getByText('Untitled project')).toBeTruthy();
+      expect(screen.getByText('Go to Deps (0)')).toBeTruthy();
+      expect(screen.getByText('Go to Dev Deps (0)')).toBeTruthy();
+      expect(screen.getByText('Go to Scripts (0)')).toBeTruthy();
     });
 
     it('opens file in external editor when clicking open button', async () => {
