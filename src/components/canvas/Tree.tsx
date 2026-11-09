@@ -72,6 +72,15 @@ interface TreeProps extends GroupProps {
 const EMPTY_IDS: string[] = [];
 const scratchDir = new THREE.Vector3();
 
+/**
+ * Calculates cinematic camera focal distance when selecting a 3D node.
+ * Proportional to the node's rendered scale (file weight) so every node
+ * frames comfortably in the viewport without extreme close-ups.
+ */
+export function calculateFocusDistance(nodeScale: number): number {
+  return Math.max(6.5, nodeScale * 9.5);
+}
+
 /** HUD readout for the zoom percentage (called every frame while the camera moves). */
 function broadcastCameraDistance(distance: number): void {
   emit('grove:cameradistance', { distance });
@@ -1399,8 +1408,8 @@ export default function Tree({
           if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0, 80);
           flightEndCamPos.current.copy(flightEndTarget.current).add(scratchDir);
         } else {
-          const nodeScale = rawLayoutData[selectedId]?.scale ?? 1;
-          const focalDist = Math.max(5.0, nodeScale * 7.5);
+          const nodeScale = nodeScales.get(selectedId) ?? rawLayoutData[selectedId]?.scale ?? 1;
+          const focalDist = calculateFocusDistance(nodeScale);
           flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(flightDesiredCamDir.current, focalDist);
         }
 

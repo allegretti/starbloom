@@ -2,7 +2,7 @@ import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { forwardRef } from 'react';
-import Tree from './Tree';
+import Tree, { calculateFocusDistance } from './Tree';
 import type { TechConfig } from '@/config/techIcons';
 import { useThree } from '@react-three/fiber';
 
@@ -38,11 +38,10 @@ const mockData: Record<string, TechConfig> = {
 };
 
 describe('Node Selection & Cinematic Camera Focus', () => {
-  it('calculates expected focal distance based on node scale', () => {
-    const calcFocalDistance = (scale: number) => Math.max(5.0, scale * 7.5);
-    expect(calcFocalDistance(1.0)).toBe(7.5);
-    expect(calcFocalDistance(0.5)).toBe(5.0);
-    expect(calcFocalDistance(2.0)).toBe(15.0);
+  it('calculates expected focal distance based on proportional node scale and file weights', () => {
+    expect(calculateFocusDistance(1.0)).toBe(9.5);
+    expect(calculateFocusDistance(0.5)).toBe(6.5);
+    expect(calculateFocusDistance(2.0)).toBe(19.0);
   });
 
   it('renders DiffHalos in cyan (#38bdf8) when a node is selected', async () => {
