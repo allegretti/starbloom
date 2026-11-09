@@ -2,8 +2,11 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import { useDiagnostics } from '@/context/DiagnosticsContext';
+import { useSettings } from '@/context/SettingsContext';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
+import { getNodeDiagnosticLevel } from '@/lib/haloColors';
 import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
@@ -178,6 +181,8 @@ export default function InspectorSidebar({
   exiting = false,
 }: InspectorSidebarProps) {
   const { t } = useTranslation();
+  const { complexityReport: contextComplexityReport } = useDiagnostics();
+  const { settings } = useSettings();
 
   // --- Panel Element Ref (event isolation from the 3D canvas) ---
   const panelRef = useRef<HTMLElement | null>(null);
@@ -238,12 +243,13 @@ export default function InspectorSidebar({
   }, []);
 
   // --- Complexity Report State ---
-  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+  const [eventComplexityReport, setEventComplexityReport] = useState<ComplexityReport | null>(null);
+  const complexityReport = eventComplexityReport ?? contextComplexityReport;
 
   useEffect(() => {
     const handleComplexity = (e: Event) => {
       const detail = (e as CustomEvent<ComplexityReport>).detail;
-      if (detail) setComplexityReport(detail);
+      if (detail) setEventComplexityReport(detail);
     };
     window.addEventListener('grove:complexityreport', handleComplexity);
     return () => window.removeEventListener('grove:complexityreport', handleComplexity);
@@ -1107,6 +1113,45 @@ export default function InspectorSidebar({
             fileData?.dataUrl ||
             (isSvg && fileData?.content ? `data:image/svg+xml;utf8,${encodeURIComponent(fileData.content)}` : null);
           const fileComplexity = complexityReport?.files?.[item.path];
+          const diagnosticLevel =
+            fileComplexity && complexityReport
+              ? getNodeDiagnosticLevel(item.path, {
+                  complexityReport,
+                  treatHighComplexityAsError: settings.treatHighComplexityAsError,
+                })
+              : 'none';
+          const threshold = complexityReport?.threshold || 15;
+          const fileDiagnostics: Array<{ level: 'error' | 'warning'; message: string }> = [];
+
+          if (fileComplexity && fileComplexity.cognitiveMax >= threshold) {
+            fileDiagnostics.push({
+              level: settings.treatHighComplexityAsError ? 'error' : 'warning',
+              message: t('inspector.diagnosticCognitiveHigh', {
+                score: fileComplexity.cognitiveMax,
+                threshold,
+              }),
+            });
+          } else if (fileComplexity && fileComplexity.cognitiveMax >= Math.round(threshold / 2)) {
+            fileDiagnostics.push({
+              level: 'warning',
+              message: t('inspector.diagnosticCognitiveApproaching', {
+                score: fileComplexity.cognitiveMax,
+                threshold,
+              }),
+            });
+          }
+
+          if (fileComplexity && fileComplexity.hotspot >= 25) {
+            fileDiagnostics.push({
+              level: settings.treatHighComplexityAsError ? 'error' : 'warning',
+              message: t('inspector.diagnosticHotspotHigh', { score: fileComplexity.hotspot }),
+            });
+          } else if (fileComplexity && fileComplexity.hotspot >= 10) {
+            fileDiagnostics.push({
+              level: 'warning',
+              message: t('inspector.diagnosticHotspotWarning', { score: fileComplexity.hotspot }),
+            });
+          }
 
           return (
             <>
@@ -1326,6 +1371,44 @@ export default function InspectorSidebar({
                     <div
                       data-testid='file-complexity-card'
                       className='flex flex-col gap-2.5 rounded-[10px] border border-cyan-500/25 bg-white/[0.03] p-[0.9rem]'>
+                      {diagnosticLevel !== 'none' && fileDiagnostics.length > 0 && (
+                        <div
+                          data-testid='file-diagnostic-alerts'
+                          className={cn(
+                            'flex flex-col gap-2 rounded-lg border p-2.5',
+                            diagnosticLevel === 'error'
+                              ? 'border-rose-500/30 bg-rose-500/[0.08]'
+                              : 'border-amber-500/30 bg-amber-500/[0.08]',
+                          )}
+                          role={diagnosticLevel === 'error' ? 'alert' : 'status'}>
+                          <div
+                            className={cn(
+                              'flex items-center gap-1.5 text-[0.72rem] font-bold tracking-[0.06em] uppercase',
+                              diagnosticLevel === 'error' ? 'text-rose-300' : 'text-amber-300',
+                            )}>
+                            <span aria-hidden='true'>{diagnosticLevel === 'error' ? '!' : '⚠'}</span>
+                            {t('inspector.diagnosticSummary')}
+                          </div>
+                          <ul className='m-0 flex list-none flex-col gap-1 p-0 text-[0.72rem] leading-relaxed text-slate-300'>
+                            {fileDiagnostics.map((diagnostic, index) => (
+                              <li key={`${diagnostic.level}-${index}`} className='flex items-start gap-1.5'>
+                                <span
+                                  className={cn(
+                                    'shrink-0 rounded px-1 py-0.5 text-[0.62rem] font-bold uppercase',
+                                    diagnostic.level === 'error'
+                                      ? 'bg-rose-500/15 text-rose-300'
+                                      : 'bg-amber-500/15 text-amber-300',
+                                  )}>
+                                  {diagnostic.level === 'error'
+                                    ? t('inspector.diagnosticError')
+                                    : t('inspector.diagnosticWarning')}
+                                </span>
+                                <span>{diagnostic.message}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       <div className='flex items-center justify-between text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-slate-400'>
                         <span className='flex items-center gap-1.5 text-cyan-300'>
                           <svg className='h-3.5 w-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
@@ -1341,9 +1424,11 @@ export default function InspectorSidebar({
                         <div className='flex items-center gap-1.5'>
                           <Badge
                             bg={
-                              fileComplexity.cognitiveMax >= 15 ? 'rgba(244, 63, 94, 0.2)' : 'rgba(6, 182, 212, 0.15)'
+                              fileComplexity.cognitiveMax >= threshold
+                                ? 'rgba(244, 63, 94, 0.2)'
+                                : 'rgba(6, 182, 212, 0.15)'
                             }
-                            color={fileComplexity.cognitiveMax >= 15 ? '#fb7185' : '#22d3ee'}>
+                            color={fileComplexity.cognitiveMax >= threshold ? '#fb7185' : '#22d3ee'}>
                             {t('quality.maxComplexity', { score: fileComplexity.cognitiveMax })}
                           </Badge>
                           <Badge bg='rgba(255, 255, 255, 0.08)' color='#cbd5e1'>

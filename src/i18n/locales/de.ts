@@ -365,6 +365,15 @@ export const de: Messages = {
   'inspector.back': '← Zurück zum Projekt',
   'inspector.backAria': 'Zurück zum Projekt',
   'inspector.codeQuality': 'Code-Qualität & Komplexität',
+  'inspector.diagnosticSummary': 'Dateidiagnosen',
+  'inspector.diagnosticError': 'Fehler',
+  'inspector.diagnosticWarning': 'Warnung',
+  'inspector.diagnosticCognitiveHigh':
+    'Die kognitive Komplexität {score} erreicht oder überschreitet den Schwellenwert ({threshold}).',
+  'inspector.diagnosticCognitiveApproaching':
+    'Die kognitive Komplexität {score} nähert sich dem Schwellenwert ({threshold}).',
+  'inspector.diagnosticHotspotHigh': 'Das Hotspot-Risiko {score} ist hoch.',
+  'inspector.diagnosticHotspotWarning': 'Das Hotspot-Risiko {score} erfordert Aufmerksamkeit.',
   'inspector.cognitiveMax': 'Max. Kognitiv',
   'inspector.cognitiveSum': 'Gesamt Kognitiv',
   'inspector.hotspotRisk': 'Hotspot-Risiko',

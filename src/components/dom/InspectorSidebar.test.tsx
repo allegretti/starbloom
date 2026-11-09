@@ -544,6 +544,10 @@ describe('InspectorSidebar', () => {
       // Now the complexity card is displayed
       const card = screen.getByTestId('file-complexity-card');
       expect(card).toBeTruthy();
+      expect(screen.getByTestId('file-diagnostic-alerts').textContent).toContain('Error');
+      expect(screen.getByTestId('file-diagnostic-alerts').textContent).toContain(
+        'Cognitive complexity 18 meets or exceeds the threshold (15).',
+      );
       expect(screen.getByText('Max 18')).toBeTruthy();
       expect(screen.getByText('Hotspot 24')).toBeTruthy();
       expect(screen.getByText('complexFn')).toBeTruthy();
@@ -554,6 +558,63 @@ describe('InspectorSidebar', () => {
       const dashboardBtn = screen.getByText('Open Quality Dashboard');
       fireEvent.click(dashboardBtn);
       expect(openQualitySpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a warning and its cause for files with moderate complexity risk', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse({
+              content: 'export function complexFn() {}',
+              isImage: false,
+              sizeBytes: 1024,
+              linesCount: 35,
+            }),
+          ),
+        ),
+      );
+
+      render(<InspectorSidebar item={fileItem} onClose={() => undefined} />);
+      await waitFor(() => expect(screen.getByTestId('open-editor-button')).toBeTruthy());
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('grove:complexityreport', {
+            detail: {
+              ok: true,
+              threshold: 15,
+              summary: {
+                filesCount: 1,
+                functionsCount: 1,
+                overThresholdCount: 0,
+                avgCognitive: 10,
+                p90Cognitive: 10,
+              },
+              files: {
+                'src/lib/treeGraph.ts': {
+                  ok: true,
+                  filename: 'src/lib/treeGraph.ts',
+                  sloc: 35,
+                  functionsCount: 1,
+                  cognitiveSum: 10,
+                  cognitiveMax: 10,
+                  cyclomaticSum: 3,
+                  cyclomaticMax: 3,
+                  churn: 3,
+                  hotspot: 12,
+                  functions: [],
+                },
+              },
+            },
+          }),
+        );
+      });
+
+      const alerts = screen.getByTestId('file-diagnostic-alerts');
+      expect(alerts.textContent).toContain('Warning');
+      expect(alerts.textContent).toContain('Cognitive complexity 10 is approaching the threshold (15).');
+      expect(alerts.textContent).toContain('Hotspot risk 12 needs attention.');
     });
   });
 
