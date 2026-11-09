@@ -278,6 +278,9 @@ describe('getNodeHierarchyInfo', () => {
       'src/index.ts': node('file'),
       react: node('dep', 'react'),
       three: node('dep', 'three'),
+      eslint: node('devDep', 'eslint'),
+      typescript: node('devDep', 'typescript'),
+      'script:build': node('devDep', 'build'),
     };
 
     // Test aggregator 'src'
@@ -292,6 +295,11 @@ describe('getNodeHierarchyInfo', () => {
     const depsInfo = getNodeHierarchyInfo('deps', mockMap);
     expect(depsInfo.parentId).toBe('package.json');
     expect(depsInfo.children.map((c) => c.id)).toEqual(['react', 'three']);
+
+    // Test aggregator 'devDeps' (excludes scripts)
+    const devDepsInfo = getNodeHierarchyInfo('devDeps', mockMap);
+    expect(devDepsInfo.parentId).toBe('package.json');
+    expect(devDepsInfo.children.map((c) => c.id)).toEqual(['eslint', 'typescript']);
 
     // Test root
     const rootInfo = getNodeHierarchyInfo('root', mockMap);

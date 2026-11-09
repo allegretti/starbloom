@@ -241,6 +241,42 @@ export interface NodeHierarchyInfo {
  * Returns the parent node ID and ordered list of direct children for a node in the graph.
  */
 export function getNodeHierarchyInfo(nodeId: string, techMap: Record<string, TechConfig>): NodeHierarchyInfo {
+  if (nodeId === 'devDeps') {
+    const parentId = 'package.json';
+    const parentLabel = techMap['package.json']?.label || 'package.json';
+    const children: NodeHierarchyChild[] = [];
+    for (const [id, config] of Object.entries(techMap)) {
+      if (config.kind === 'devDep' && !id.startsWith('script:')) {
+        children.push({
+          id,
+          label: config.label || id,
+          kind: config.kind,
+          icon: config.icon,
+        });
+      }
+    }
+    children.sort((a, b) => a.label.localeCompare(b.label));
+    return { parentId, parentLabel, children };
+  }
+
+  if (nodeId === 'deps') {
+    const parentId = 'package.json';
+    const parentLabel = techMap['package.json']?.label || 'package.json';
+    const children: NodeHierarchyChild[] = [];
+    for (const [id, config] of Object.entries(techMap)) {
+      if (config.kind === 'dep') {
+        children.push({
+          id,
+          label: config.label || id,
+          kind: config.kind,
+          icon: config.icon,
+        });
+      }
+    }
+    children.sort((a, b) => a.label.localeCompare(b.label));
+    return { parentId, parentLabel, children };
+  }
+
   const links = buildLinks(techMap);
   const parentMap = buildParentMap(links);
   const parentId = parentMap.get(nodeId) ?? null;

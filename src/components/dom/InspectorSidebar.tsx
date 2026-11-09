@@ -110,9 +110,34 @@ export interface InspectorSidebarProps {
   item: InspectorItem;
   onClose: () => void;
   onSelectScript?: (name: string, command?: string) => void;
+  scanData?: Record<string, TechConfig>;
 }
 
-export default function InspectorSidebar({ item, onClose, onSelectScript }: InspectorSidebarProps) {
+// Module-level cache to ensure scanData is immediately available even if InspectorSidebar mounts late
+let latestScanData: Record<string, TechConfig> = {};
+
+if (typeof window !== 'undefined') {
+  const cacheScan = (e: Event) => {
+    const raw = (e as CustomEvent).detail;
+    if (!raw) return;
+    const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
+      string,
+      TechConfig
+    >;
+    if (data && typeof data === 'object') {
+      latestScanData = data;
+    }
+  };
+  window.addEventListener('grove:scandata', cacheScan);
+  window.addEventListener('grove:livescandata', cacheScan);
+}
+
+export default function InspectorSidebar({
+  item,
+  onClose,
+  onSelectScript,
+  scanData: initialScanData,
+}: InspectorSidebarProps) {
   const { t } = useTranslation();
 
   // --- Package Mode State ---
@@ -183,7 +208,16 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
   }, []);
 
   // --- Scan Data State for Architecture Mesh & Hierarchy ---
-  const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
+  const [scanData, setScanData] = useState<Record<string, TechConfig>>(() =>
+    initialScanData && Object.keys(initialScanData).length > 0 ? initialScanData : latestScanData,
+  );
+
+  useEffect(() => {
+    if (initialScanData && Object.keys(initialScanData).length > 0) {
+      latestScanData = initialScanData;
+      setScanData(initialScanData);
+    }
+  }, [initialScanData]);
 
   useGroveEvent<unknown>('grove:scandata', (raw) => {
     if (!raw) return;
@@ -192,6 +226,19 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
       TechConfig
     >;
     if (data && typeof data === 'object') {
+      latestScanData = data;
+      setScanData(data);
+    }
+  });
+
+  useGroveEvent<unknown>('grove:livescandata', (raw) => {
+    if (!raw) return;
+    const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
+      string,
+      TechConfig
+    >;
+    if (data && typeof data === 'object') {
+      latestScanData = data;
       setScanData(data);
     }
   });
@@ -435,9 +482,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
                 : item.type === 'scripts-group'
                   ? t('inspector.modeScriptsGroup')
                   : item.type === 'aggregator'
-                    ? item.kind === 'folder'
-                      ? t('inspector.modeFolder')
-                      : t('inspector.modeAggregator')
+                    ? item.id === 'deps' || item.id === 'devDeps'
+                      ? t('inspector.modeDependencies')
+                      : item.kind === 'folder'
+                        ? t('inspector.modeFolder')
+                        : t('inspector.modeAggregator')
                     : t('inspector.modeFile')}
           </span>
           <button
@@ -474,9 +523,13 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
         )}
         {item.type === 'aggregator' && (
           <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
-            {item.kind === 'folder'
-              ? t('inspector.folderMeta', { id: item.id })
-              : t('inspector.aggregatorMeta', { id: item.id })}
+            {item.id === 'devDeps'
+              ? t('inspector.devDepsMeta')
+              : item.id === 'deps'
+                ? t('inspector.depsMeta')
+                : item.kind === 'folder'
+                  ? t('inspector.folderMeta', { id: item.id })
+                  : t('inspector.aggregatorMeta', { id: item.id })}
           </p>
         )}
       </div>
@@ -1321,11 +1374,25 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
       {item.type === 'aggregator' && (
         <>
           <div className='flex flex-wrap items-center gap-[0.45rem]'>
-            <Badge bg='rgba(16, 185, 129, 0.15)' color='#34d399'>
-              {item.kind === 'folder' ? t('common.folder') : t('common.aggregator')}
+            <Badge
+              bg={
+                item.id === 'deps' || item.id === 'devDeps'
+                  ? 'rgba(56, 189, 248, 0.15)'
+                  : 'rgba(16, 185, 129, 0.15)'
+              }
+              color={item.id === 'deps' || item.id === 'devDeps' ? '#38bdf8' : '#34d399'}>
+              {item.id === 'devDeps'
+                ? t('common.devDependencies')
+                : item.id === 'deps'
+                  ? t('common.dependencies')
+                  : item.kind === 'folder'
+                    ? t('common.folder')
+                    : t('common.aggregator')}
             </Badge>
             <Badge bg='rgba(255, 255, 255, 0.08)' color='#f1f5f9'>
-              {t('common.itemsCount', { count: hierarchyInfo.children.length })}
+              {item.id === 'deps' || item.id === 'devDeps'
+                ? t('inspector.packagesCount', { count: hierarchyInfo.children.length })
+                : t('common.itemsCount', { count: hierarchyInfo.children.length })}
             </Badge>
           </div>
 
@@ -1347,7 +1414,11 @@ export default function InspectorSidebar({ item, onClose, onSelectScript }: Insp
             {hierarchyInfo.children.length > 4 && (
               <input
                 type='text'
-                placeholder={t('inspector.filterChildren')}
+                placeholder={
+                  item.id === 'deps' || item.id === 'devDeps'
+                    ? t('header.searchPlaceholder')
+                    : t('inspector.filterChildren')
+                }
                 value={aggregatorFilter}
                 onChange={(e) => setAggregatorFilter(e.target.value)}
                 data-testid='aggregator-filter-input'

@@ -8,6 +8,7 @@ import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { TechConfig } from '@/config/techIcons';
 
 interface PageProps {
   title: string;
@@ -21,6 +22,16 @@ export default function Page() {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
+  const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
+
+  useGroveEvent<unknown>('grove:scandata', (raw) => {
+    if (!raw) return;
+    const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
+      string,
+      TechConfig
+    >;
+    if (data && typeof data === 'object') setScanData(data);
+  });
 
   useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
     if (detail) setInspectorItem(detail);
@@ -65,6 +76,7 @@ export default function Page() {
       {inspectorItem && (
         <InspectorSidebar
           item={inspectorItem}
+          scanData={scanData}
           onClose={handleClose}
           onSelectScript={(name, command) => setInspectorItem({ type: 'script', name, command })}
         />

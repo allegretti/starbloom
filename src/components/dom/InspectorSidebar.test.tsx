@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { TechConfig } from '@/config/techIcons';
 import InspectorSidebar from './InspectorSidebar';
 
 function jsonResponse(data: unknown) {
@@ -464,6 +465,48 @@ describe('InspectorSidebar', () => {
       expect(selectNodeSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           detail: { nodeId: 'src/index.ts' },
+        }),
+      );
+
+      window.removeEventListener('grove:selectnode', selectNodeSpy);
+    });
+
+    it('renders devDeps aggregator with packages count and selectable package children', async () => {
+      const devDepsItem = {
+        type: 'aggregator' as const,
+        id: 'devDeps',
+        label: 'Dev Deps',
+        kind: 'group' as const,
+        ref: 'main',
+      };
+
+      const selectNodeSpy = vi.fn();
+      window.addEventListener('grove:selectnode', selectNodeSpy);
+
+      const mockScan: Record<string, TechConfig> = {
+        devDeps: { kind: 'group', label: 'Dev Deps', icon: 'package.json', color: '#5d4e37' },
+        'package.json': { kind: 'group', label: 'package.json', icon: 'package.json', color: '#cb3837' },
+        vitest: { kind: 'devDep', label: 'vitest', icon: 'vitest', color: '#facc15' },
+        typescript: { kind: 'devDep', label: 'typescript', icon: 'typescript', color: '#3178c6' },
+        'script:test': { kind: 'devDep', label: 'test', icon: 'script', color: '#8b4513' },
+      };
+
+      render(<InspectorSidebar item={devDepsItem} scanData={mockScan} onClose={() => undefined} />);
+
+      // Shows package count badge (2 packages, excluding script:test)
+      expect(screen.getByText('2 packages')).toBeTruthy();
+      expect(screen.getByText('Dev Dependencies')).toBeTruthy();
+
+      // Renders both devDep packages
+      expect(screen.getByTestId('child-node-typescript')).toBeTruthy();
+      expect(screen.getByTestId('child-node-vitest')).toBeTruthy();
+      expect(screen.queryByTestId('child-node-script:test')).toBeNull();
+
+      // Click on vitest child node
+      fireEvent.click(screen.getByTestId('child-node-vitest'));
+      expect(selectNodeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: { nodeId: 'vitest' },
         }),
       );
 

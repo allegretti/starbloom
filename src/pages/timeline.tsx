@@ -12,6 +12,7 @@ import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSideb
 import { TimelineIcon } from '@/components/dom/NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { TechConfig } from '@/config/techIcons';
 
 interface PageProps {
   title: string;
@@ -125,6 +126,17 @@ export default function TimelinePage() {
   });
 
   // Inspector sidebar support
+  const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
+
+  useGroveEvent<unknown>('grove:scandata', (raw) => {
+    if (!raw) return;
+    const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
+      string,
+      TechConfig
+    >;
+    if (data && typeof data === 'object') setScanData(data);
+  });
+
   useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
     if (detail) setInspectorItem(detail);
   });
@@ -231,6 +243,7 @@ export default function TimelinePage() {
       {inspectorItem && (
         <InspectorSidebar
           item={inspectorItem}
+          scanData={scanData}
           onClose={() => {
             setInspectorItem(null);
             emit('grove:selectnode', { nodeId: null });
