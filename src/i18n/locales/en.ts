@@ -40,6 +40,7 @@ export const en = {
   // ---------------------------------------------------------------------------
   // Initial App Loader
   // ---------------------------------------------------------------------------
+  'loader.initializing': 'Initializing',
   'loader.title': 'Node Grove',
   'loader.subtitle': 'Initializing 3D Atomic Grove & Project Diagnostics',
   'loader.stepScan': 'Project structure & files',

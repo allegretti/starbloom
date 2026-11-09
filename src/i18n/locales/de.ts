@@ -31,6 +31,7 @@ export const de: Messages = {
   // ---------------------------------------------------------------------------
   // Initial App Loader
   // ---------------------------------------------------------------------------
+  'loader.initializing': 'Initialisierung',
   'loader.title': 'Node Grove',
   'loader.subtitle': 'Initialisiere 3D-Atom-Grove und Projektdiagnose',
   'loader.stepScan': 'Projektstruktur und Dateien',
