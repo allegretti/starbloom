@@ -131,7 +131,7 @@ describe('NodeAtom', () => {
     await renderer.unmount();
   });
 
-  it('renders visible semi-transparent hitbox for calibration', async () => {
+  it('renders transparent hitbox for raycasting', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <NodeAtom label='pkg' onClickHandler={() => undefined} Icon={Icon} selected={false} />,
     );
@@ -142,8 +142,8 @@ describe('NodeAtom', () => {
     const hitbox = hitboxes[0]!;
     const mat = hitbox.material as THREE.MeshBasicMaterial;
 
-    // Visible semi-transparent hitbox (opacity 0.25)
-    expect(mat.opacity).toBe(0.25);
+    // Invisible transparent hitbox (opacity 0) for clean visuals while preserving raycasting
+    expect(mat.opacity).toBe(0);
     expect(mat.transparent).toBe(true);
 
     await renderer.unmount();

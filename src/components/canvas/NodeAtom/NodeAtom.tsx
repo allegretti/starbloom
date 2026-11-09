@@ -352,7 +352,7 @@ export default function NodeAtom({
         <meshBasicMaterial
           color={kind === 'folder' || kind === 'group' ? '#22c55e' : '#34d399'}
           transparent
-          opacity={0.25}
+          opacity={0}
           depthWrite={false}
         />
       </mesh>
