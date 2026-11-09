@@ -19,10 +19,7 @@ describe('toolchain detection', () => {
 
   describe('detectProjectPackageManager', () => {
     it('detects packageManager from package.json', () => {
-      fs.writeFileSync(
-        path.join(tmpDir, 'package.json'),
-        JSON.stringify({ packageManager: 'pnpm@9.12.0' }),
-      );
+      fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ packageManager: 'pnpm@9.12.0' }));
       const res = detectProjectPackageManager(tmpDir);
       expect(res.name).toBe('pnpm');
       expect(res.version).toBe('9.12.0');
@@ -31,10 +28,7 @@ describe('toolchain detection', () => {
     });
 
     it('identifies Yarn Berry when packageManager version is > 1.x', () => {
-      fs.writeFileSync(
-        path.join(tmpDir, 'package.json'),
-        JSON.stringify({ packageManager: 'yarn@4.18.1' }),
-      );
+      fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ packageManager: 'yarn@4.18.1' }));
       fs.writeFileSync(path.join(tmpDir, 'yarn.lock'), '__metadata\nversion: 8\n');
       const res = detectProjectPackageManager(tmpDir);
       expect(res.name).toBe('yarn');
@@ -44,10 +38,7 @@ describe('toolchain detection', () => {
     });
 
     it('identifies Yarn Classic when packageManager version is 1.x', () => {
-      fs.writeFileSync(
-        path.join(tmpDir, 'package.json'),
-        JSON.stringify({ packageManager: 'yarn@1.22.22' }),
-      );
+      fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ packageManager: 'yarn@1.22.22' }));
       const res = detectProjectPackageManager(tmpDir);
       expect(res.name).toBe('yarn');
       expect(res.isBerry).toBe(false);

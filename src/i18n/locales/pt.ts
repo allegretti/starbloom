@@ -894,7 +894,8 @@ export const pt: Messages = {
   // Code Quality & Cognitive Complexity
   // ---------------------------------------------------------------------------
   'quality.title': 'Qualidade de Código e Complexidade Cognitiva',
-  'quality.subtitle': 'Análise de complexidade baseada na especificação SonarSource com hotspots arquiteturais de git churn',
+  'quality.subtitle':
+    'Análise de complexidade baseada na especificação SonarSource com hotspots arquiteturais de git churn',
   'quality.tabTitle': 'Qualidade de Código',
   'quality.highHotspots': 'Hotspots (≥{score})',
   'quality.allFiles': 'Todos os Arquivos',

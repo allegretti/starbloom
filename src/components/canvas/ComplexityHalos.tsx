@@ -67,7 +67,7 @@ export function ComplexityHalos({
   if (!enabled || !complexityReport || !complexityReport.ok) return null;
 
   return (
-    <group name="complexity-halos">
+    <group name='complexity-halos'>
       {highIds.length > 0 && (
         <DiffHalos
           ids={highIds}

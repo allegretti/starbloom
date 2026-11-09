@@ -179,10 +179,7 @@ describe('audit engines', () => {
 
   describe('runAudit automatic fallback', () => {
     it('falls back to builtin engine when no external binary is available', async () => {
-      fs.writeFileSync(
-        path.join(tmpDir, 'package.json'),
-        JSON.stringify({ name: 'empty-test-app' }),
-      );
+      fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'empty-test-app' }));
       const report = await runAudit({ projectPath: tmpDir, fresh: true });
       expect(report.ok).toBe(true);
       expect(report.engine).toBeDefined();

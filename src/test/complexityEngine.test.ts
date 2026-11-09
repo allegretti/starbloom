@@ -2,10 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {
-  runComplexityAnalysis,
-  clearComplexityCache,
-} from '../../server/complexity/index.mjs';
+import { runComplexityAnalysis, clearComplexityCache } from '../../server/complexity/index.mjs';
 
 describe('Complexity Engine & Hotspots', () => {
   let tmpDir: string;
@@ -49,10 +46,7 @@ describe('Complexity Engine & Hotspots', () => {
   });
 
   it('uses blob-SHA memory cache on repeated analysis', async () => {
-    fs.writeFileSync(
-      path.join(tmpDir, 'cached.ts'),
-      `export const multiply = (x, y) => x * y;`,
-    );
+    fs.writeFileSync(path.join(tmpDir, 'cached.ts'), `export const multiply = (x, y) => x * y;`);
 
     const first = await runComplexityAnalysis({ projectPath: tmpDir, fresh: true });
     const second = await runComplexityAnalysis({ projectPath: tmpDir, fresh: false });

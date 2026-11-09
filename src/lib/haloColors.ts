@@ -27,10 +27,7 @@ export interface NodeDiagnosticSources {
  * based on security advisories, outdated package deprecations, code complexity hotspots,
  * and git diff changes.
  */
-export function getNodeDiagnosticLevel(
-  nodeId: string,
-  sources: NodeDiagnosticSources,
-): NodeDiagnosticLevel {
+export function getNodeDiagnosticLevel(nodeId: string, sources: NodeDiagnosticSources): NodeDiagnosticLevel {
   const { auditReport, outdatedReport, complexityReport, removedIds, modifiedIds } = sources;
 
   // 1. Error checks

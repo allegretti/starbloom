@@ -143,9 +143,7 @@ describe('SvgIcon material and geometry caching', () => {
     expect(prettierRenderer).toBeDefined();
     await prettierRenderer.unmount();
 
-    const jestRenderer = await ReactThreeTestRenderer.create(
-      <JestIcon theme={dummyTheme} onClick={() => undefined} />,
-    );
+    const jestRenderer = await ReactThreeTestRenderer.create(<JestIcon theme={dummyTheme} onClick={() => undefined} />);
     expect(jestRenderer).toBeDefined();
     await jestRenderer.unmount();
   });

@@ -37,7 +37,7 @@ export const it: Messages = {
   'loader.stepAudit': 'Audit sulle vulnerabilità di sicurezza',
   'loader.stepOutdated': 'Aggiornamenti dei pacchetti obsoleti',
   'loader.stepComplexity': 'Punti critici di complessità del codice',
-  'loader.stepPreparing': 'Preparazione dell\'ambiente 3D...',
+  'loader.stepPreparing': "Preparazione dell'ambiente 3D...",
   'loader.ready': 'Pronto!',
   'loader.skip': 'Salta al Grove →',
 

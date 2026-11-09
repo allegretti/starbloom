@@ -94,4 +94,3 @@ export function DiagnosticsIndicator({
 }
 
 export default DiagnosticsIndicator;
-

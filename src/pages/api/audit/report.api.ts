@@ -14,7 +14,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   const fresh = queryString(req.query['fresh'], 'false') === 'true';
-  const engine = queryString(req.query['engine'], 'auto') as 'auto' | 'npm' | 'yarn' | 'pnpm' | 'bun' | 'osv' | 'builtin';
+  const engine = queryString(req.query['engine'], 'auto') as
+    'auto' | 'npm' | 'yarn' | 'pnpm' | 'bun' | 'osv' | 'builtin';
 
   try {
     const report = await runAudit({ projectPath: process.cwd(), fresh, engine });

@@ -24,14 +24,7 @@ export const SEVERITY_COLORS: Record<AuditSeverity, string> = {
  * Instanced 3D vulnerability alert halos around packages with known CVEs.
  * Groups nodes by their highest severity level and renders color-coded glowing halos.
  */
-export function AuditHalos({
-  auditReport,
-  positions,
-  scales,
-  isFrozen,
-  enabled = true,
-  excludedIds,
-}: AuditHalosProps) {
+export function AuditHalos({ auditReport, positions, scales, isFrozen, enabled = true, excludedIds }: AuditHalosProps) {
   const { criticalIds, highIds, moderateIds, lowIds } = useMemo(() => {
     const critical: string[] = [];
     const high: string[] = [];

@@ -265,9 +265,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
 
   it('directly switches selection when clicking another node while one is already selected', async () => {
     const onNodeSelect = vi.fn();
-    const renderer = await ReactThreeTestRenderer.create(
-      <Tree data={mockData} onNodeSelect={onNodeSelect} />,
-    );
+    const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} onNodeSelect={onNodeSelect} />);
     await renderer.advanceFrames(3, 0.016);
 
     const meshes: THREE.Mesh[] = [];

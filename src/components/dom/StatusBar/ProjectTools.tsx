@@ -11,11 +11,7 @@ interface ProjectToolsProps {
 }
 
 /** Architecture mesh, proportional weight, radar, presentation and physics. */
-export function ProjectTools({
-  isPresentationActive,
-  isPhysicsFrozen,
-  onTogglePhysics,
-}: ProjectToolsProps) {
+export function ProjectTools({ isPresentationActive, isPhysicsFrozen, onTogglePhysics }: ProjectToolsProps) {
   const { t } = useTranslation();
   const { settings, updateSetting } = useSettings();
 

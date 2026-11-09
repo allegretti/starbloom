@@ -1001,7 +1001,13 @@ export default function DiagnosticsPage() {
                               }}
                               title={t('quality.focus3d')}
                               className='flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-300'>
-                              <svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                              <svg
+                                width='12'
+                                height='12'
+                                viewBox='0 0 24 24'
+                                fill='none'
+                                stroke='currentColor'
+                                strokeWidth='2'>
                                 <path d='M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' />
                                 <path d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' />
                               </svg>
@@ -1011,7 +1017,9 @@ export default function DiagnosticsPage() {
 
                           <div className='flex items-center gap-2'>
                             <span className='text-[11px] text-white/40 font-mono'>
-                              {t('quality.sloc', { count: file.sloc })} • {t('quality.functionsCount', { count: file.functionsCount })} • {t('quality.commits', { count: file.churn })}
+                              {t('quality.sloc', { count: file.sloc })} •{' '}
+                              {t('quality.functionsCount', { count: file.functionsCount })} •{' '}
+                              {t('quality.commits', { count: file.churn })}
                             </span>
                             <span
                               className={cn(
@@ -1042,7 +1050,10 @@ export default function DiagnosticsPage() {
                               fill='none'
                               stroke='currentColor'
                               strokeWidth='2'
-                              className={cn('text-slate-400 transition-transform duration-200', isExpanded && 'rotate-180')}>
+                              className={cn(
+                                'text-slate-400 transition-transform duration-200',
+                                isExpanded && 'rotate-180',
+                              )}>
                               <polyline points='6 9 12 15 18 9' />
                             </svg>
                           </div>

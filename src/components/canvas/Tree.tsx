@@ -1799,61 +1799,66 @@ export default function Tree({
           />
         )}
 
-      {selectedId && positions.has(selectedId) && (() => {
-        const selectedStatus = getNodeDiagnosticLevel(selectedId, diagnosticSources);
-        const haloColor =
-          selectedStatus === 'error'
-            ? HALO_COLORS.selectedError
-            : selectedStatus === 'warning'
-              ? HALO_COLORS.selectedWarning
-              : (settings.accentColor || '#38bdf8');
-        return (
-          <>
+      {selectedId &&
+        positions.has(selectedId) &&
+        (() => {
+          const selectedStatus = getNodeDiagnosticLevel(selectedId, diagnosticSources);
+          const haloColor =
+            selectedStatus === 'error'
+              ? HALO_COLORS.selectedError
+              : selectedStatus === 'warning'
+                ? HALO_COLORS.selectedWarning
+                : settings.accentColor || '#38bdf8';
+          return (
+            <>
+              <DiffHalos
+                ids={[selectedId]}
+                color={haloColor}
+                positions={positions}
+                scales={nodeScales}
+                isFrozen={isFrozen}
+                pulse
+              />
+              <pointLight
+                position={[
+                  positions.get(selectedId)!.x,
+                  positions.get(selectedId)!.y + 3.5,
+                  positions.get(selectedId)!.z + 2.5,
+                ]}
+                color={haloColor}
+                intensity={1.5}
+                distance={24}
+                decay={2}
+              />
+            </>
+          );
+        })()}
+
+      {hoveredNodeId &&
+        hoveredNodeId !== selectedId &&
+        positions.has(hoveredNodeId) &&
+        (() => {
+          const hoverStatus = getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources);
+          const isWarningOrError = hoverStatus !== 'none';
+          const haloColor =
+            hoverStatus === 'error'
+              ? HALO_COLORS.selectedError
+              : hoverStatus === 'warning'
+                ? HALO_COLORS.selectedWarning
+                : settings.accentColor || '#38bdf8';
+          const haloOpacity = isWarningOrError ? 0.9 : 0.45;
+          return (
             <DiffHalos
-              ids={[selectedId]}
+              ids={[hoveredNodeId]}
               color={haloColor}
               positions={positions}
               scales={nodeScales}
               isFrozen={isFrozen}
-              pulse
+              pulse={isWarningOrError}
+              opacity={haloOpacity}
             />
-            <pointLight
-              position={[
-                positions.get(selectedId)!.x,
-                positions.get(selectedId)!.y + 3.5,
-                positions.get(selectedId)!.z + 2.5,
-              ]}
-              color={haloColor}
-              intensity={1.5}
-              distance={24}
-              decay={2}
-            />
-          </>
-        );
-      })()}
-
-      {hoveredNodeId && hoveredNodeId !== selectedId && positions.has(hoveredNodeId) && (() => {
-        const hoverStatus = getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources);
-        const isWarningOrError = hoverStatus !== 'none';
-        const haloColor =
-          hoverStatus === 'error'
-            ? HALO_COLORS.selectedError
-            : hoverStatus === 'warning'
-              ? HALO_COLORS.selectedWarning
-              : (settings.accentColor || '#38bdf8');
-        const haloOpacity = isWarningOrError ? 0.9 : 0.45;
-        return (
-          <DiffHalos
-            ids={[hoveredNodeId]}
-            color={haloColor}
-            positions={positions}
-            scales={nodeScales}
-            isFrozen={isFrozen}
-            pulse={isWarningOrError}
-            opacity={haloOpacity}
-          />
-        );
-      })()}
+          );
+        })()}
 
       <AuditHalos
         auditReport={auditReport}

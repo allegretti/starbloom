@@ -630,7 +630,7 @@ export function D3Tree({
                       ? HALO_COLORS.selectedError
                       : diag === 'warning'
                         ? HALO_COLORS.selectedWarning
-                        : (settings.accentColor || '#38bdf8');
+                        : settings.accentColor || '#38bdf8';
                   return { haloColor: color, haloOpacity: 0.85 };
                 }
                 if (isHovered) {
@@ -641,7 +641,7 @@ export function D3Tree({
                       ? HALO_COLORS.selectedError
                       : diag === 'warning'
                         ? HALO_COLORS.selectedWarning
-                        : (settings.accentColor || '#38bdf8');
+                        : settings.accentColor || '#38bdf8';
                   return { haloColor: color, haloOpacity: isWarnOrErr ? 0.85 : 0.42 };
                 }
                 if (isDiffAdded) return { haloColor: '#10b981', haloOpacity: 0.85 };

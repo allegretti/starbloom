@@ -7,10 +7,7 @@ import { parseYarnClassicLockfile } from '../../server/lockfile/yarnClassic.mjs'
 import { parseYarnBerryLockfile } from '../../server/lockfile/yarnBerry.mjs';
 import { parsePnpmLockfile } from '../../server/lockfile/pnpm.mjs';
 import { parseBunLockfile } from '../../server/lockfile/bun.mjs';
-import {
-  computeTopLevelParents,
-  loadProjectLockGraph,
-} from '../../server/lockfile/index.mjs';
+import { computeTopLevelParents, loadProjectLockGraph } from '../../server/lockfile/index.mjs';
 
 describe('lockfile parsers', () => {
   let tmpDir: string;
@@ -225,10 +222,7 @@ packages:
     });
 
     it('returns informative error for binary bun.lockb', () => {
-      fs.writeFileSync(
-        path.join(tmpDir, 'package.json'),
-        JSON.stringify({ name: 'fixture' }),
-      );
+      fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'fixture' }));
       fs.writeFileSync(path.join(tmpDir, 'bun.lockb'), 'binary-data');
 
       const graph = loadProjectLockGraph(tmpDir);

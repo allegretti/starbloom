@@ -178,9 +178,7 @@ export function processSvgData(data: { paths: THREE.ShapePath[] }, shapeGap = 0)
 
     const fill = anyPath.userData?.style?.fill;
     const colorHex =
-      fill && fill !== 'none' && fill !== 'currentColor' && anyPath.color
-        ? '#' + anyPath.color.getHexString()
-        : null;
+      fill && fill !== 'none' && fill !== 'currentColor' && anyPath.color ? '#' + anyPath.color.getHexString() : null;
 
     const last = grouped[grouped.length - 1];
     if (shapeGap === 0 && last && last.colorHex === colorHex) {

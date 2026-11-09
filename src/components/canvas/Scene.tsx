@@ -134,10 +134,7 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
 
   // Update animation target whenever offsetWidth or viewport size changes
   useEffect(() => {
-    const target =
-      offsetWidth > 0 && size.width > offsetWidth + 100
-        ? Math.round(offsetWidth / 2)
-        : 0;
+    const target = offsetWidth > 0 && size.width > offsetWidth + 100 ? Math.round(offsetWidth / 2) : 0;
 
     if (Math.abs(targetOffsetRef.current - target) > 0.5) {
       startOffsetRef.current = currentOffsetRef.current;
@@ -177,8 +174,7 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
       } else {
         const progress = Math.max(0, Math.min(1, elapsed / duration));
         const eased = easeInOutCubic(progress);
-        currentOffsetRef.current =
-          startOffsetRef.current + (targetOffsetRef.current - startOffsetRef.current) * eased;
+        currentOffsetRef.current = startOffsetRef.current + (targetOffsetRef.current - startOffsetRef.current) * eased;
         needsUpdate = true;
       }
     }

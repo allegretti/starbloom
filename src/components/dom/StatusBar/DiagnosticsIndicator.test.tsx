@@ -51,4 +51,3 @@ describe('DiagnosticsIndicator', () => {
     expect(onNavigate).toHaveBeenCalledWith('outdated');
   });
 });
-
