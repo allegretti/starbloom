@@ -1,4 +1,4 @@
-import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SVGLoader } from 'three-stdlib';
@@ -13,6 +13,12 @@ interface SvgIconProps extends IconComponentProps {
   shapeGap?: number;
 }
 
+export interface SvgGeometryLayer {
+  geometry: THREE.BufferGeometry;
+  colorHex: string | null;
+  zOffset: number;
+}
+
 const SANDWICH_OFFSET = 0.5;
 const SANDWICH_CIRCLE_RADIUS = 2.1;
 const SANDWICH_CIRCLE_HEIGHT = 0.3;
@@ -25,10 +31,10 @@ const SANDWICH_ROUNDED_RADIUS = 1.6;
 const SANDWICH_ROUNDED_HEIGHT = 0.3;
 
 // Module-level cache: the same SVG (e.g. React logo) is used by many nodes.
-// Extrude once per (svgPath, shapeGap) and share the resulting geometries.
+// Extrude once per (svgPath, shapeGap) and share the resulting geometries & layers.
 // Entries are never evicted — the set of SVGs is small and fixed at build time,
 // and cached geometries must outlive individual component unmounts.
-const geometryCache = new Map<string, THREE.BufferGeometry[]>();
+const geometryCache = new Map<string, SvgGeometryLayer[]>();
 
 function createRoundedRectShape(size: number, radius: number): THREE.Shape {
   const shape = new THREE.Shape();
@@ -139,6 +145,106 @@ function createSafeExtrudeGeometry(
   }
 }
 
+/**
+ * Parses and processes SVG paths into extruded 3D layers, preserving original SVG colors
+ * when multiple colors exist and applying subtle Z-offsets to avoid z-fighting between overlapping layers.
+ */
+export function processSvgData(data: { paths: THREE.ShapePath[] }, shapeGap = 0): SvgGeometryLayer[] {
+  const hasAnyFill = data.paths.some((p: any) => p.userData?.style?.fill !== 'none');
+  const colorSet = new Set<string>();
+
+  for (const path of data.paths) {
+    const anyPath = path as any;
+    if (hasAnyFill && anyPath.userData?.style?.fill === 'none') continue;
+    const fill = anyPath.userData?.style?.fill;
+    if (fill && fill !== 'none' && fill !== 'currentColor' && anyPath.color) {
+      colorSet.add('#' + anyPath.color.getHexString());
+    }
+  }
+
+  const isMultiColor = colorSet.size > 1;
+
+  interface PathGroup {
+    colorHex: string | null;
+    shapes: THREE.Shape[];
+  }
+  const grouped: PathGroup[] = [];
+
+  for (const path of data.paths) {
+    const anyPath = path as any;
+    if (hasAnyFill && anyPath.userData?.style?.fill === 'none') continue;
+    const shapes = SVGLoader.createShapes(path);
+    if (!shapes || shapes.length === 0) continue;
+
+    const fill = anyPath.userData?.style?.fill;
+    const colorHex =
+      fill && fill !== 'none' && fill !== 'currentColor' && anyPath.color
+        ? '#' + anyPath.color.getHexString()
+        : null;
+
+    const last = grouped[grouped.length - 1];
+    if (shapeGap === 0 && last && last.colorHex === colorHex) {
+      last.shapes.push(...shapes);
+    } else {
+      grouped.push({ colorHex, shapes: [...shapes] });
+    }
+  }
+
+  if (grouped.length === 0) return [];
+
+  const extrudeSettings: THREE.ExtrudeGeometryOptions = {
+    depth: 0.35,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.025,
+    bevelOffset: 0,
+    bevelSegments: 2,
+  };
+
+  const layerZStep = shapeGap > 0 ? shapeGap : 0.04;
+  const layers: SvgGeometryLayer[] = [];
+
+  for (let i = 0; i < grouped.length; i++) {
+    const group = grouped[i]!;
+    const geo = createSafeExtrudeGeometry(group.shapes, extrudeSettings);
+    geo.computeBoundingBox();
+    layers.push({
+      geometry: geo,
+      colorHex: isMultiColor ? group.colorHex : null,
+      zOffset: i * layerZStep,
+    });
+  }
+
+  // Compute union bounding box across all layer geometries
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const layer of layers) {
+    const bb = layer.geometry.boundingBox!;
+    minX = Math.min(minX, bb.min.x);
+    minY = Math.min(minY, bb.min.y);
+    maxX = Math.max(maxX, bb.max.x);
+    maxY = Math.max(maxY, bb.max.y);
+  }
+
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const sizeX = maxX - minX;
+  const sizeY = maxY - minY;
+  const maxSize = Math.max(sizeX, sizeY) || 1;
+  const normalizationScale = 4 / maxSize;
+
+  for (const layer of layers) {
+    layer.geometry.translate(-centerX, -centerY, 0);
+    layer.geometry.scale(normalizationScale, -normalizationScale, normalizationScale);
+    layer.geometry.computeVertexNormals();
+  }
+
+  return layers;
+}
+
 export function SvgIcon({
   theme,
   svgPath,
@@ -154,7 +260,7 @@ export function SvgIcon({
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
-  const [geometries, setGeometries] = useState<THREE.BufferGeometry[]>([]);
+  const [layers, setLayers] = useState<SvgGeometryLayer[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +268,7 @@ export function SvgIcon({
     const cacheKey = `${svgPath}|${shapeGap}`;
     const cached = geometryCache.get(cacheKey);
     if (cached) {
-      setGeometries(cached);
+      setLayers(cached);
       return;
     }
 
@@ -172,75 +278,11 @@ export function SvgIcon({
         const data = await loader.loadAsync(svgPath);
         if (cancelled) return;
 
-        const allShapes: THREE.Shape[] = [];
-        for (const path of data.paths) {
-          const pathShapes = SVGLoader.createShapes(path);
-          allShapes.push(...pathShapes);
-        }
+        const processed = processSvgData(data, shapeGap);
+        if (processed.length === 0) return;
 
-        if (allShapes.length === 0) return;
-
-        const extrudeSettings: THREE.ExtrudeGeometryOptions = {
-          depth: 0.35,
-          bevelEnabled: true,
-          bevelThickness: 0.035,
-          bevelSize: 0.025,
-          bevelOffset: 0,
-          bevelSegments: 2,
-        };
-
-        if (shapeGap > 0) {
-          const geos: THREE.BufferGeometry[] = [];
-          for (const shape of allShapes) {
-            const geo = createSafeExtrudeGeometry(shape, extrudeSettings);
-            geo.computeBoundingBox();
-            geos.push(geo);
-          }
-
-          let minX = Infinity,
-            minY = Infinity,
-            maxX = -Infinity,
-            maxY = -Infinity;
-          for (const g of geos) {
-            const bb = g.boundingBox!;
-            minX = Math.min(minX, bb.min.x);
-            minY = Math.min(minY, bb.min.y);
-            maxX = Math.max(maxX, bb.max.x);
-            maxY = Math.max(maxY, bb.max.y);
-          }
-
-          const centerX = (minX + maxX) / 2;
-          const centerY = (minY + maxY) / 2;
-          const maxSize = Math.max(maxX - minX, maxY - minY);
-          const normalizationScale = 4 / maxSize;
-
-          for (const g of geos) {
-            g.translate(-centerX, -centerY, 0);
-            g.scale(normalizationScale, -normalizationScale, normalizationScale);
-            g.computeVertexNormals();
-          }
-
-          geometryCache.set(cacheKey, geos);
-          setGeometries(geos);
-        } else {
-          const geo = createSafeExtrudeGeometry(allShapes, extrudeSettings);
-          geo.computeBoundingBox();
-          const bb = geo.boundingBox!;
-          const centerX = (bb.min.x + bb.max.x) / 2;
-          const centerY = (bb.min.y + bb.max.y) / 2;
-          const sizeX = bb.max.x - bb.min.x;
-          const sizeY = bb.max.y - bb.min.y;
-          const maxSize = Math.max(sizeX, sizeY);
-          const normalizationScale = 4 / maxSize;
-
-          geo.translate(-centerX, -centerY, 0);
-          geo.scale(normalizationScale, -normalizationScale, normalizationScale);
-          geo.computeVertexNormals();
-
-          const result = [geo];
-          geometryCache.set(cacheKey, result);
-          setGeometries(result);
-        }
+        geometryCache.set(cacheKey, processed);
+        setLayers(processed);
       } catch {
         // SVG load failed — keep empty
       }
@@ -281,21 +323,63 @@ export function SvgIcon({
     }
   });
 
-  const material = useMemo(
-    () => getSvgMaterial(theme.primary, settings?.highQualityMaterials ?? true),
-    [theme.primary, settings?.highQualityMaterials],
+  const renderedLayers = useMemo(() => {
+    const isHighQuality = settings?.highQualityMaterials ?? true;
+    return layers.map((layer) => {
+      const color = layer.colorHex ?? theme.primary;
+      const material = getSvgMaterial(color, isHighQuality);
+      const wireframeMaterial = getWireframeMaterial(color);
+      return {
+        ...layer,
+        color,
+        material,
+        wireframeMaterial,
+      };
+    });
+  }, [layers, theme.primary, settings?.highQualityMaterials]);
+
+  if (!renderedLayers.length) return null;
+
+  const nonSandwichZ = (layer: SvgGeometryLayer) => {
+    if (renderedLayers.length <= 1) return 0;
+    const layerZStep = shapeGap > 0 ? shapeGap : 0.04;
+    const centerOffset = ((renderedLayers.length - 1) * layerZStep) / 2;
+    return layer.zOffset - centerOffset;
+  };
+
+  const renderSandwich = (backing: ReactNode) => (
+    <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+      {renderedLayers.map((layer, i) => (
+        <mesh
+          key={`f${i}`}
+          geometry={layer.geometry}
+          material={layer.material}
+          position={[0, 0, SANDWICH_OFFSET + layer.zOffset]}
+        />
+      ))}
+      {backing}
+      {renderedLayers.map((layer, i) => (
+        <mesh
+          key={`b${i}`}
+          geometry={layer.geometry}
+          material={layer.material}
+          position={[0, 0, -SANDWICH_OFFSET - layer.zOffset]}
+          rotation={[0, Math.PI, 0]}
+        />
+      ))}
+    </group>
   );
 
-  if (!geometries.length) return null;
-
-  const geometry = geometries[0]!;
-
   if (iconStyle === 'wireframe') {
-    const wfMat = getWireframeMaterial(theme.primary);
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        {geometries.map((g, i) => (
-          <mesh key={`wf${i}`} geometry={g} material={wfMat} position={[0, 0, i * shapeGap]} />
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`wf${i}`}
+            geometry={layer.geometry}
+            material={layer.wireframeMaterial}
+            position={[0, 0, nonSandwichZ(layer)]}
+          />
         ))}
       </group>
     );
@@ -304,8 +388,13 @@ export function SvgIcon({
   if (iconStyle === 'extrude') {
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        {geometries.map((g, i) => (
-          <mesh key={`ex${i}`} geometry={g} material={material} position={[0, 0, i * shapeGap]} />
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`ex${i}`}
+            geometry={layer.geometry}
+            material={layer.material}
+            position={[0, 0, nonSandwichZ(layer)]}
+          />
         ))}
       </group>
     );
@@ -319,116 +408,83 @@ export function SvgIcon({
     ];
     return (
       <group ref={groupRef} position={position} scale={flatScale} onClick={onClick}>
-        {geometries.map((g, i) => (
-          <mesh key={`fl${i}`} geometry={g} material={material} position={[0, 0, i * shapeGap]} />
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`fl${i}`}
+            geometry={layer.geometry}
+            material={layer.material}
+            position={[0, 0, nonSandwichZ(layer)]}
+          />
         ))}
       </group>
     );
   }
 
   if (variant === 'sandwich') {
-    const layers =
-      shapeGap > 0
-        ? geometries.map((g, i) => (
-            <mesh key={`f${i}`} geometry={g} material={material} position={[0, 0, SANDWICH_OFFSET + i * shapeGap]} />
-          ))
-        : [<mesh key='f' geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />];
-
-    const backLayers =
-      shapeGap > 0
-        ? geometries.map((g, i) => (
-            <mesh
-              key={`b${i}`}
-              geometry={g}
-              material={material}
-              position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]}
-              rotation={[0, Math.PI, 0]}
-            />
-          ))
-        : [
-            <mesh
-              key='b'
-              geometry={geometry}
-              material={material}
-              position={[0, 0, -SANDWICH_OFFSET]}
-              rotation={[0, Math.PI, 0]}
-            />,
-          ];
-
-    return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        {layers}
-        <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichCircleGeometry} material={sandwichBlackMaterial} />
-        {backLayers}
-      </group>
+    return renderSandwich(
+      <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichCircleGeometry} material={sandwichBlackMaterial} />,
     );
   }
 
   if (variant === 'sandwichSquare') {
-    return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
-        <mesh geometry={sandwichBoxGeometry} material={sandwichBlackMaterial} />
-        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} rotation={[0, Math.PI, 0]} />
-      </group>
-    );
+    return renderSandwich(<mesh geometry={sandwichBoxGeometry} material={sandwichBlackMaterial} />);
   }
 
   if (variant === 'sandwichHex') {
-    return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
-        <group rotation={[0, 0, Math.PI / 3]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichHexGeometry} material={sandwichBlackMaterial} />
-        </group>
-        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} rotation={[0, Math.PI, 0]} />
-      </group>
+    return renderSandwich(
+      <group rotation={[0, 0, Math.PI / 3]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} geometry={sandwichHexGeometry} material={sandwichBlackMaterial} />
+      </group>,
     );
   }
 
   if (variant === 'sandwichRounded') {
-    if (shapeGap > 0 && geometries.length > 1) {
-      return (
-        <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-          {geometries.map((g, i) => (
-            <mesh key={`f${i}`} geometry={g} material={material} position={[0, 0, SANDWICH_OFFSET + i * shapeGap]} />
-          ))}
-          <mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />
-          {geometries.map((g, i) => (
-            <mesh
-              key={`b${i}`}
-              geometry={g}
-              material={material}
-              position={[0, 0, -SANDWICH_OFFSET - i * shapeGap]}
-              rotation={[0, Math.PI, 0]}
-            />
-          ))}
-        </group>
-      );
-    }
-
-    return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        <mesh geometry={geometry} material={material} position={[0, 0, SANDWICH_OFFSET]} />
-        <mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />
-        <mesh geometry={geometry} material={material} position={[0, 0, -SANDWICH_OFFSET]} rotation={[0, Math.PI, 0]} />
-      </group>
-    );
+    return renderSandwich(<mesh geometry={sandwichRoundedGeometry} material={sandwichBlackMaterial} />);
   }
 
   if (variant === 'cross') {
     return (
       <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-        <mesh geometry={geometry} material={material} />
-        <mesh geometry={geometry} material={material} rotation={[0, Math.PI / 2, 0]} />
-        <mesh geometry={geometry} material={material} rotation={[Math.PI / 2, 0, 0]} />
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`c0_${i}`}
+            geometry={layer.geometry}
+            material={layer.material}
+            position={[0, 0, nonSandwichZ(layer)]}
+          />
+        ))}
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`c1_${i}`}
+            geometry={layer.geometry}
+            material={layer.material}
+            position={[0, 0, nonSandwichZ(layer)]}
+            rotation={[0, Math.PI / 2, 0]}
+          />
+        ))}
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`c2_${i}`}
+            geometry={layer.geometry}
+            material={layer.material}
+            position={[0, 0, nonSandwichZ(layer)]}
+            rotation={[Math.PI / 2, 0, 0]}
+          />
+        ))}
       </group>
     );
   }
 
   return (
     <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
-      <mesh geometry={geometry} material={material} />
+      {renderedLayers.map((layer, i) => (
+        <mesh
+          key={`d_${i}`}
+          geometry={layer.geometry}
+          material={layer.material}
+          position={[0, 0, nonSandwichZ(layer)]}
+        />
+      ))}
     </group>
   );
 }

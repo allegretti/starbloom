@@ -1,6 +1,7 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { SVGLoader } from 'three-stdlib';
 import {
   SvgIcon,
   getSvgMaterial,
@@ -10,6 +11,7 @@ import {
   sandwichBoxGeometry,
   sandwichHexGeometry,
   sandwichRoundedGeometry,
+  processSvgData,
 } from './SvgIcon';
 import { ColorTheme } from '../types';
 
@@ -43,6 +45,37 @@ describe('SvgIcon material and geometry caching', () => {
     expect(sandwichBoxGeometry).toBeInstanceOf(THREE.BoxGeometry);
     expect(sandwichHexGeometry).toBeInstanceOf(THREE.CylinderGeometry);
     expect(sandwichRoundedGeometry).toBeInstanceOf(THREE.ExtrudeGeometry);
+  });
+
+  it('parses multi-color SVG and separates layers with distinct colors and z-offsets (e.g. SAS logo)', () => {
+    const sasSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+      <path fill="#002bb5" d="M16.018 30A14 14 0 1 1 30 16.2 14 14 0 0 1 16.018 30"/>
+      <path fill="#fff" d="M9.17 22.63c.026.061.046.124.077.183 2.215 4.206 7.738 4.616 10.756 2.454a6.017 6.017 0 0 0 1.731-8.583 16 16 0 0 0-1.318-1.731c-.881-1.067-1.755-2.14-2.636-3.207-.366-.443-.767-.835-1.416-.683a1.393 1.393 0 0 0-.816 2.311c.888 1.106 1.819 2.177 2.7 3.286a3.87 3.87 0 0 1 .589 4.4 5.42 5.42 0 0 1-5 3.134A6.6 6.6 0 0 1 9.17 22.63"/>
+      <path fill="#fff" d="M22.494 9.609c.08-.248-.066-.37-.141-.509A7.477 7.477 0 0 0 12.6 6.237c-3.3 1.63-5.1 5.352-2.637 9.147a57 57 0 0 0 4.135 5.12 1 1 0 0 0 .709.345 1.38 1.38 0 0 0 1.428-.765 1.25 1.25 0 0 0-.173-1.507c-.876-1.051-1.769-2.088-2.615-3.162a4.13 4.13 0 0 1 .323-5.771 6.05 6.05 0 0 1 6.214-1.514 5.2 5.2 0 0 1 2.51 1.479"/>
+    </svg>`;
+    const loader = new SVGLoader();
+    const data = loader.parse(sasSvg);
+    const layers = processSvgData(data);
+
+    expect(layers.length).toBe(2);
+    // Background layer: blue disc
+    expect(layers[0]!.colorHex).toBe('#002bb5');
+    expect(layers[0]!.zOffset).toBe(0);
+
+    // Foreground layer: white letters on top of disc
+    expect(layers[1]!.colorHex).toBe('#ffffff');
+    expect(layers[1]!.zOffset).toBe(0.04);
+  });
+
+  it('parses monochrome SVG and falls back to null colorHex for theme.primary inheritance', () => {
+    const monoSvg = `<svg viewBox="0 0 10 10"><path fill="#000" d="M 0 0 L 10 0 L 10 10 L 0 10 Z"/></svg>`;
+    const loader = new SVGLoader();
+    const data = loader.parse(monoSvg);
+    const layers = processSvgData(data);
+
+    expect(layers.length).toBe(1);
+    expect(layers[0]!.colorHex).toBeNull();
+    expect(layers[0]!.zOffset).toBe(0);
   });
 
   it('renders sandwich variant with the shared circle geometry and backing material', async () => {
