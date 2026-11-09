@@ -44,6 +44,12 @@ async function renderStatusBar(props: { pathname?: string } = {}) {
   return result;
 }
 
+function firePointerEvent(target: Element | Window, type: string, init: Record<string, number>) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.assign(event, init);
+  fireEvent(target, event);
+}
+
 describe('StatusBar', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -81,13 +87,46 @@ describe('StatusBar', () => {
     expect(screen.getByRole('region', { name: 'Performance monitor' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'PERFORMANCE' })).toBeTruthy();
     expect(screen.getByTestId('statsjs-container')).toBeTruthy();
+    expect(screen.getByTestId('performance-stats-panel').closest('footer')).toBeNull();
     const statsGraph = screen.getByTestId('statsjs-container').querySelector<HTMLElement>('.grove-stats-graph');
     expect(statsGraph).toBeTruthy();
     expect(statsGraph?.style.width).toBe('80px');
     expect(statsGraph?.style.height).toBe('48px');
 
+    const panel = screen.getByTestId('performance-stats-panel');
+    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({
+      x: 400,
+      y: 250,
+      left: 400,
+      top: 250,
+      right: 624,
+      bottom: 400,
+      width: 224,
+      height: 150,
+      toJSON: () => ({}),
+    });
+    const dragHandle = screen.getByRole('heading', { name: 'PERFORMANCE' }).closest('header');
+    expect(dragHandle).toBeTruthy();
+    firePointerEvent(dragHandle as HTMLElement, 'pointerdown', {
+      button: 0,
+      pointerId: 1,
+      clientX: 420,
+      clientY: 270,
+    });
+    firePointerEvent(window, 'pointermove', { pointerId: 1, clientX: 470, clientY: 300 });
+    firePointerEvent(window, 'pointerup', { pointerId: 1 });
+    expect(panel.style.left).toBe('450px');
+    expect(panel.style.top).toBe('280px');
+    expect(JSON.parse(localStorage.getItem('grove:performance-panel-position:v1') || '{}')).toEqual({
+      left: 450,
+      top: 280,
+    });
+
     fireEvent.click(screen.getByRole('button', { name: 'Close performance monitor' }));
     expect(screen.queryByTestId('performance-stats-panel')).toBeNull();
+    fireEvent.click(fpsButton);
+    expect(screen.getByTestId('performance-stats-panel').style.left).toBe('450px');
+    expect(screen.getByTestId('performance-stats-panel').style.top).toBe('280px');
   });
 
   it('updates node and link counts on grove:graphmetrics event', async () => {
