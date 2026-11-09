@@ -40,6 +40,7 @@ describe('SettingsContext', () => {
     expect(result.current.settings.addedLabelFadeOut).toBe(1000);
     expect(result.current.settings.assemblyDelay).toBe(160);
     expect(result.current.settings.treatHighComplexityAsError).toBe(true);
+    expect(result.current.settings.devMode).toBe(false);
   });
 
   it('updates a single setting and dispatches event', () => {

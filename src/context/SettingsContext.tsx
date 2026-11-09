@@ -76,6 +76,7 @@ export interface GroveSettings {
 
   // Diagnostics & Halos
   treatHighComplexityAsError: boolean;
+  devMode: boolean;
 
   // Time & Localization
   timeFormat: TimeFormat;
@@ -136,6 +137,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   viewMode: '3d',
   showTimelineAvatar: true,
   treatHighComplexityAsError: true,
+  devMode: false,
   timeFormat: 'auto',
 };
 
