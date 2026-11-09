@@ -422,4 +422,33 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(assemblySlider).toBeTruthy();
     expect(Number(assemblySlider.value)).toBe(80);
   });
+
+  it('initializes settings panel width to 50% of window.innerWidth when no localStorage entry exists', () => {
+    localStorage.removeItem('grove:settings:panel-width');
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1600 });
+
+    try {
+      renderWithProvider();
+      const panel = document.querySelector('[data-settings-panel="true"]') as HTMLElement;
+      expect(panel).toBeTruthy();
+      // 1600 * 0.5 = 800px
+      expect(panel.style.width).toBe('800px');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: originalWidth });
+    }
+  });
+
+  it('restores remembered settings panel width from localStorage', () => {
+    localStorage.setItem('grove:settings:panel-width', '740');
+
+    try {
+      renderWithProvider();
+      const panel = document.querySelector('[data-settings-panel="true"]') as HTMLElement;
+      expect(panel).toBeTruthy();
+      expect(panel.style.width).toBe('740px');
+    } finally {
+      localStorage.removeItem('grove:settings:panel-width');
+    }
+  });
 });

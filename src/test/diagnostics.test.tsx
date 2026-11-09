@@ -360,4 +360,45 @@ describe('DiagnosticsPage', () => {
 
     window.removeEventListener('grove:panelresizing', resizingSpy);
   });
+
+  it('initializes panel width to 50% of window.innerWidth when no localStorage entry exists', async () => {
+    localStorage.removeItem('grove:diagnostics:panel-width');
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1600 });
+
+    try {
+      await act(async () => {
+        render(
+          <I18nProvider>
+            <DiagnosticsPage />
+          </I18nProvider>,
+        );
+      });
+
+      const panel = screen.getByTestId('diagnostics-panel');
+      // 1600 * 0.5 = 800px
+      expect(panel.style.width).toBe('800px');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: originalWidth });
+    }
+  });
+
+  it('restores remembered panel width from localStorage', async () => {
+    localStorage.setItem('grove:diagnostics:panel-width', '720');
+
+    try {
+      await act(async () => {
+        render(
+          <I18nProvider>
+            <DiagnosticsPage />
+          </I18nProvider>,
+        );
+      });
+
+      const panel = screen.getByTestId('diagnostics-panel');
+      expect(panel.style.width).toBe('720px');
+    } finally {
+      localStorage.removeItem('grove:diagnostics:panel-width');
+    }
+  });
 });
