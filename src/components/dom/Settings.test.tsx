@@ -108,6 +108,22 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(starSlider.value).toBe('1000');
   });
 
+  it('controls star size independently from star density and resets it to the larger default', () => {
+    renderWithProvider();
+
+    const sizeSlider = screen.getByLabelText('Star size') as HTMLInputElement;
+    const densitySlider = screen.getByLabelText('Star count') as HTMLInputElement;
+    expect(sizeSlider.value).toBe('16');
+
+    fireEvent.change(sizeSlider, { target: { value: '12' } });
+    expect(sizeSlider.value).toBe('12');
+    expect(densitySlider.value).toBe('1000');
+    expect(screen.getByText('12x')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText(/Reset to default: Cosmic Star Size/i));
+    expect(sizeSlider.value).toBe('16');
+  });
+
   it('filters settings across all domains in real time via search input', () => {
     renderWithProvider();
 

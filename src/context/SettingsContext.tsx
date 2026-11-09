@@ -14,6 +14,7 @@ export interface GroveSettings {
   themePreset: ThemePreset;
   accentColor: string;
   starCount: number;
+  starSize: number;
   starSpeed: number;
   uiGlassBlur: number;
 
@@ -84,6 +85,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   themePreset: 'deep-space',
   accentColor: '#38bdf8',
   starCount: 1000,
+  starSize: 16,
   starSpeed: 0.5,
   uiGlassBlur: 14,
 

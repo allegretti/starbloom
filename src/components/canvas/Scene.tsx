@@ -281,7 +281,7 @@ function AdaptivePerformanceLoop() {
   return null;
 }
 
-function AdaptiveStars({ starCount, starSpeed }: { starCount: number; starSpeed: number }) {
+function AdaptiveStars({ starCount, starSize, starSpeed }: { starCount: number; starSize: number; starSpeed: number }) {
   const [tier, setTier] = useState<PerformanceTier>(() => getAdaptiveTier());
 
   useGroveEvent<AdaptivePerfMetrics>('grove:adaptiveperf', (detail) => {
@@ -299,7 +299,9 @@ function AdaptiveStars({ starCount, starSpeed }: { starCount: number; starSpeed:
 
   if (effectiveCount <= 0) return null;
 
-  return <Stars radius={300} depth={100} count={effectiveCount} factor={4} saturation={0} fade speed={starSpeed} />;
+  return (
+    <Stars radius={300} depth={100} count={effectiveCount} factor={starSize} saturation={0} fade speed={starSpeed} />
+  );
 }
 
 export default function Scene({ children, ...props }: SceneProps) {
@@ -618,7 +620,9 @@ export default function Scene({ children, ...props }: SceneProps) {
         onChange={handleOrbitChange}
       />
       <AdaptivePerformanceLoop />
-      {settings.starCount > 0 && <AdaptiveStars starCount={settings.starCount} starSpeed={settings.starSpeed} />}
+      {settings.starCount > 0 && (
+        <AdaptiveStars starCount={settings.starCount} starSize={settings.starSize} starSpeed={settings.starSpeed} />
+      )}
       <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>
     </Canvas>
   );

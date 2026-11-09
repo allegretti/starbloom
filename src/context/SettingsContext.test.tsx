@@ -23,6 +23,7 @@ describe('SettingsContext', () => {
     expect(result.current.settings.themePreset).toBe('deep-space');
     expect(result.current.settings.accentColor).toBe('#38bdf8');
     expect(result.current.settings.starCount).toBe(1000);
+    expect(result.current.settings.starSize).toBe(16);
     expect(result.current.settings.repulsionStrength).toBe(40);
     expect(result.current.settings.boxContained).toBe(false);
     expect(result.current.settings.boxSize).toBe(150);
@@ -58,6 +59,19 @@ describe('SettingsContext', () => {
     expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').starCount).toBe(1800);
 
     window.removeEventListener('grove:settingschange', listener);
+  });
+
+  it('updates and persists star size', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.updateSetting('starSize', 12);
+    });
+
+    expect(result.current.settings.starSize).toBe(12);
+    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').starSize).toBe(12);
   });
 
   it('updates multiple settings simultaneously', () => {

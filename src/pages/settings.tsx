@@ -528,6 +528,7 @@ export default function SettingsPage() {
       t('settings.accentColor'),
       t('settings.harmonicPalette'),
       t('settings.glassBlur'),
+      t('settings.starSize'),
       t('settings.starDensity'),
       t('settings.starSpeed'),
       t('settings.viewMode'),
@@ -795,13 +796,14 @@ export default function SettingsPage() {
             )}
 
             {/* =================================================================
-              DOMAIN 1: APPEARANCE, GLASS & COSMOS (6 settings)
+              DOMAIN 1: APPEARANCE, GLASS & COSMOS (8 settings)
              ================================================================= */}
             {showSection('appearance', [
               t('settings.themePreset'),
               t('settings.accentColor'),
               t('settings.harmonicPalette'),
               t('settings.glassBlur'),
+              t('settings.starSize'),
               t('settings.starDensity'),
               t('settings.starSpeed'),
               t('settings.timeFormat'),
@@ -888,6 +890,28 @@ export default function SettingsPage() {
                       value={settings.uiGlassBlur}
                       ariaLabel={t('settings.aria.glassBlur')}
                       onChange={(val) => updateSetting('uiGlassBlur', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(t('settings.starSize'), t('settings.starSizeDesc'), 'star', 'size', 'cosmos') && (
+                  <SettingRow
+                    label={t('settings.starSize')}
+                    description={t('settings.starSizeDesc')}
+                    isModified={isSettingModified(settings, 'starSize')}
+                    onReset={() => resetSingle('starSize')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={1}
+                      max={64}
+                      step={1}
+                      unit='x'
+                      defaultValue={DEFAULT_SETTINGS.starSize}
+                      minLabel={t('settings.studio.scale.subtle')}
+                      maxLabel={t('settings.studio.scale.intense')}
+                      value={settings.starSize}
+                      ariaLabel={t('settings.aria.starSize')}
+                      onChange={(val) => updateSetting('starSize', val)}
                     />
                   </SettingRow>
                 )}
