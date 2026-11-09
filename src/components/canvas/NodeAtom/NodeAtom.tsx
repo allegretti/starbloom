@@ -137,7 +137,7 @@ export default function NodeAtom({
 
   const isAdded = diffState === 'added' || entering;
 
-  const labelDistance = settings?.labelDistance ?? 50;
+  const labelDistance = settings?.labelDistance ?? 35;
   const nearDistance = Math.round(labelDistance * 0.6);
   const farDistance = labelDistance;
   const addedLabelFadeIn = (settings?.addedLabelFadeIn ?? 250) / 1000;

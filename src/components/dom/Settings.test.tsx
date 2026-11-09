@@ -392,7 +392,7 @@ describe('SettingsPage (Grove Studio)', () => {
     const distSlider = screen.getByRole('slider', { name: /label visibility distance/i }) as HTMLInputElement;
     expect(distSlider).toBeTruthy();
     expect(distSlider.disabled).toBe(false);
-    expect(Number(distSlider.value)).toBe(50);
+    expect(Number(distSlider.value)).toBe(35);
 
     // Added node label timing sliders
     const fadeInSlider = screen.getByRole('slider', { name: /added node label fade-in/i }) as HTMLInputElement;

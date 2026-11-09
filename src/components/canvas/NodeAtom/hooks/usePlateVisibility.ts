@@ -27,13 +27,13 @@ export interface UsePlateVisibilityOptions {
 
 /**
  * 3D Global Camera Distance Thresholds (in Three.js world units):
- * In tree framing, overview camera distance is typically >= 40-50.
- * - Distance <= 30: Label is 100% visible (full opacity when zoomed in)
- * - Distance >= 50: Label is hidden (0% opacity in overview / distant view)
- * - Between 30 and 50: Smooth linear fade
+ * In tree framing, overview camera distance is typically >= 25-35.
+ * - Distance <= 21: Label is 100% visible (full opacity when zoomed in)
+ * - Distance >= 35: Label is hidden (0% opacity in overview / distant view)
+ * - Between 21 and 35: Smooth linear fade
  */
-export const DEFAULT_3D_LOD_NEAR = 30;
-export const DEFAULT_3D_LOD_FAR = 50;
+export const DEFAULT_3D_LOD_NEAR = 21;
+export const DEFAULT_3D_LOD_FAR = 35;
 
 /**
  * Computes temporary reveal banner opacity for newly added nodes:

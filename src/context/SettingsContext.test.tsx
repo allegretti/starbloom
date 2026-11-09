@@ -32,7 +32,7 @@ describe('SettingsContext', () => {
     expect(result.current.settings.proportionalSizing).toBe(true);
     expect(result.current.settings.minNodeScale).toBe(0.7);
     expect(result.current.settings.maxNodeScale).toBe(2.2);
-    expect(result.current.settings.labelDistance).toBe(50);
+    expect(result.current.settings.labelDistance).toBe(35);
     expect(result.current.settings.addedLabelFadeIn).toBe(250);
     expect(result.current.settings.addedLabelHold).toBe(1000);
     expect(result.current.settings.addedLabelFadeOut).toBe(1000);

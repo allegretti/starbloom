@@ -111,7 +111,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showDiffHalos: true,
 
   labelMode: 'proximity',
-  labelDistance: 50,
+  labelDistance: 35,
   addedLabelFadeIn: 250,
   addedLabelHold: 1000,
   addedLabelFadeOut: 1000,
@@ -286,6 +286,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(stored);
         if (parsed.labelMode === 'hover') {
           parsed.labelMode = 'proximity';
+        }
+        if (parsed.labelDistance === 50) {
+          parsed.labelDistance = 35;
         }
         setSettings((prev) => ({ ...prev, ...parsed }));
       }
