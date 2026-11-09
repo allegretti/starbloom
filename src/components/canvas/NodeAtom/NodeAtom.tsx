@@ -367,6 +367,9 @@ export default function NodeAtom({
             fadeRef={plateFadeRef}
             textColor={labelColor}
             badge={badge}
+            onClick={handleClick}
+            onPointerOver={handlePointerOver}
+            onPointerOut={handlePointerOut}
           />
 
           <Plate
@@ -377,6 +380,9 @@ export default function NodeAtom({
             fadeRef={plateFadeRef}
             textColor={labelColor}
             badge={badge}
+            onClick={handleClick}
+            onPointerOver={handlePointerOver}
+            onPointerOut={handlePointerOut}
           />
         </>
       )}

@@ -13,8 +13,8 @@ import Plate, {
 // troika text needs fonts/workers: a plain mesh is enough for these tests.
 vi.mock('@react-three/drei', async () => {
   const actual = await vi.importActual<typeof import('@react-three/drei')>('@react-three/drei');
-  const Text = forwardRef<THREE.Mesh>(function Text(_props, ref) {
-    return <mesh ref={ref} />;
+  const Text = forwardRef<THREE.Mesh, Record<string, unknown>>(function Text(props, ref) {
+    return <mesh ref={ref} {...props} />;
   });
   return { ...actual, Text };
 });
@@ -205,6 +205,50 @@ describe('Plate camera offset and perspective scale compensation', () => {
       expect(textMat.depthWrite).toBe(false);
       expect(textMat.depthTest).toBe(false);
     }
+
+    await renderer.unmount();
+  });
+
+  it('triggers onClick when either the plate Box billboard or Text mesh is clicked', async () => {
+    const handleClick = vi.fn();
+    const handleOver = vi.fn();
+    const handleOut = vi.fn();
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <Plate
+        material={material}
+        label='click-me'
+        onClick={handleClick}
+        onPointerOver={handleOver}
+        onPointerOut={handleOut}
+      />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+    });
+
+    const boxMesh = meshes.find((m) => m.renderOrder === PLATE_BOX_RENDER_ORDER);
+    const textMesh = meshes.find((m) => m.renderOrder === PLATE_TEXT_RENDER_ORDER);
+
+    expect(boxMesh).toBeDefined();
+    expect(textMesh).toBeDefined();
+
+    const mockEvent = { delta: 0, clientX: 10, clientY: 10 };
+
+    // Click on Box billboard
+    await ReactThreeTestRenderer.act(async () => {
+      (boxMesh as any).__r3f.handlers.onClick(mockEvent);
+    });
+    expect(handleClick).toHaveBeenCalledTimes(1);
+
+    // Click on Text mesh
+    await ReactThreeTestRenderer.act(async () => {
+      (textMesh as any).__r3f.handlers.onClick(mockEvent);
+    });
+    expect(handleClick).toHaveBeenCalledTimes(2);
 
     await renderer.unmount();
   });

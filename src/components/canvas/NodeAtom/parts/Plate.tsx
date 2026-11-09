@@ -1,6 +1,6 @@
 import { Text, Box } from '@react-three/drei';
 import { useMemo, useRef, useEffect, ReactNode } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 
 interface PlateProps {
@@ -32,6 +32,12 @@ interface PlateProps {
    * while perspective scale compensation keeps its visual size constant.
    */
   cameraOffset?: number;
+  /** Click handler to select the node when clicking on billboard or text */
+  onClick?: (event: ThreeEvent<MouseEvent>) => void;
+  /** Pointer over handler for hover state */
+  onPointerOver?: (event: ThreeEvent<PointerEvent>) => void;
+  /** Pointer out handler for hover state */
+  onPointerOut?: (event: ThreeEvent<PointerEvent>) => void;
 }
 
 /** Label box width for a given text length (also used to place the badge). */
@@ -96,6 +102,9 @@ export default function Plate({
   textColor,
   badge,
   cameraOffset = DEFAULT_PLATE_CAMERA_OFFSET,
+  onClick,
+  onPointerOver,
+  onPointerOut,
 }: PlateProps) {
   const textRef = useRef<TroikaTextMesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
@@ -233,7 +242,10 @@ export default function Plate({
             color={textColor ?? 'white'}
             anchorX='center'
             anchorY='middle'
-            renderOrder={PLATE_TEXT_RENDER_ORDER}>
+            renderOrder={PLATE_TEXT_RENDER_ORDER}
+            onClick={onClick}
+            onPointerOver={onPointerOver}
+            onPointerOut={onPointerOut}>
             {label}
           </Text>
           <Box
@@ -242,6 +254,9 @@ export default function Plate({
             position={[0, 0, -0.25]}
             material={boxMaterial}
             renderOrder={PLATE_BOX_RENDER_ORDER}
+            onClick={onClick}
+            onPointerOver={onPointerOver}
+            onPointerOut={onPointerOut}
           />
           {badge && (
             <group
