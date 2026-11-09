@@ -10,17 +10,22 @@ export interface ComplexityHalosProps {
   isFrozen: () => boolean;
   enabled?: boolean;
   excludedIds?: Set<string>;
+  /**
+   * When false, high cognitive complexity is downgraded to a warning (orange)
+   * instead of an error (red). Defaults to true.
+   */
+  treatHighComplexityAsError?: boolean;
 }
 
 export const COMPLEXITY_COLORS = {
   high: '#f43f5e', // Red / Rose for high cognitive complexity & hotspots
   medium: '#f59e0b', // Amber for moderate complexity
-  low: '#06b6d4', // Cyan for normal analyzed files
 };
 
 /**
  * Instanced 3D notification halos around files with significant cognitive complexity or churn hotspots.
- * Categorizes nodes into high, medium, and low complexity risks with GPU-instanced ring rendering.
+ * Categorizes nodes into high and medium complexity risks with GPU-instanced ring rendering.
+ * Low-complexity files get no ring at all so healthy files never carry a permanent halo.
  */
 export function ComplexityHalos({
   complexityReport,
@@ -29,14 +34,14 @@ export function ComplexityHalos({
   isFrozen,
   enabled = true,
   excludedIds,
+  treatHighComplexityAsError = true,
 }: ComplexityHalosProps) {
-  const { highIds, mediumIds, lowIds } = useMemo(() => {
+  const { highIds, mediumIds } = useMemo(() => {
     const high: string[] = [];
     const medium: string[] = [];
-    const low: string[] = [];
 
     if (!enabled || !complexityReport || !complexityReport.ok) {
-      return { highIds: high, mediumIds: medium, lowIds: low };
+      return { highIds: high, mediumIds: medium };
     }
 
     const threshold = complexityReport.threshold || 15;
@@ -47,17 +52,17 @@ export function ComplexityHalos({
       const fileData = complexityReport.files[nodeId];
       if (!fileData) return;
 
-      if (fileData.cognitiveMax >= threshold || fileData.hotspot >= 25) {
+      if (treatHighComplexityAsError && (fileData.cognitiveMax >= threshold || fileData.hotspot >= 25)) {
         high.push(nodeId);
       } else if (fileData.cognitiveMax >= Math.round(threshold / 2) || fileData.hotspot >= 10) {
         medium.push(nodeId);
-      } else if (fileData.cognitiveSum > 0) {
-        low.push(nodeId);
       }
+      // Low-complexity files intentionally get no halo: only warnings and
+      // errors stay lit so healthy files are not permanently ringed.
     });
 
-    return { highIds: high, mediumIds: medium, lowIds: low };
-  }, [enabled, complexityReport, positions, excludedIds]);
+    return { highIds: high, mediumIds: medium };
+  }, [enabled, complexityReport, positions, excludedIds, treatHighComplexityAsError]);
 
   if (!enabled || !complexityReport || !complexityReport.ok) return null;
 
@@ -83,19 +88,8 @@ export function ComplexityHalos({
           pulse={false}
         />
       )}
-      {lowIds.length > 0 && (
-        <DiffHalos
-          ids={lowIds}
-          color={COMPLEXITY_COLORS.low}
-          positions={positions}
-          scales={scales}
-          isFrozen={isFrozen}
-          pulse={false}
-        />
-      )}
     </group>
   );
 }
 
 export default ComplexityHalos;
-

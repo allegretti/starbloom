@@ -518,6 +518,15 @@ export const de: Messages = {
   'settings.sparklesDesc': 'Partikelfunken ausstoßen, wenn hinzugefügte oder ausgewählte Knoten erscheinen',
   'settings.diffHalos': 'Diff-Halos und Leuchtringe',
   'settings.diffHalosDesc': 'Neon-instanzierte Ringe um geänderte Knoten rendern',
+  'settings.studio.tab.diagnostics': 'Diagnose & Halos',
+  'settings.studio.diagnostics.title': 'Diagnose & Halos',
+  'settings.studio.diagnostics.desc':
+    'Lege fest, wie Sicherheits-, Komplexitäts- und Aktualisierungsdiagnosen den Grove beleuchten.',
+  'settings.studio.group.halos': 'Diagnose-Halos',
+  'settings.treatHighComplexityAsError': 'Hohe kognitive Komplexität als Fehler behandeln',
+  'settings.treatHighComplexityAsErrorDesc':
+    'Wenn aktiviert, zeigen Dateien über dem Komplexitätsschwellenwert einen pulsierenden roten Fehler-Halo; andernfalls einen statischen orangefarbenen Warn-Halo.',
+  'settings.aria.treatHighComplexityAsError': 'Hohe kognitive Komplexität als Fehler behandeln',
   'settings.exportConfig': 'Konfiguration exportieren',
   'settings.exportConfigDesc': 'Deine angepasste Konfiguration in die Zwischenablage kopieren',
   'settings.copiedClipboard': 'In die Zwischenablage kopiert! ✓',

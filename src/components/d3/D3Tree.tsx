@@ -119,8 +119,9 @@ export function D3Tree({
       complexityReport,
       removedIds: removedSet,
       modifiedIds: modifiedSet,
+      treatHighComplexityAsError: settings.treatHighComplexityAsError,
     }),
-    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet],
+    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet, settings.treatHighComplexityAsError],
   );
 
   // Hydration safety: ensure client-only SVG rendering

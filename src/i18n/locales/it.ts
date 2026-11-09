@@ -523,6 +523,15 @@ export const it: Messages = {
   'settings.sparklesDesc': 'Emette scintille particellari quando appaiono nodi aggiunti o selezionati',
   'settings.diffHalos': 'Aloni del diff e anelli luminosi',
   'settings.diffHalosDesc': 'Rendering di anelli neon istanziati attorno ai nodi modificati',
+  'settings.studio.tab.diagnostics': 'Diagnostica e aloni',
+  'settings.studio.diagnostics.title': 'Diagnostica e aloni',
+  'settings.studio.diagnostics.desc':
+    'Scegli come le diagnostiche di sicurezza, complessità e aggiornamento illuminano il grove.',
+  'settings.studio.group.halos': 'Aloni di diagnostica',
+  'settings.treatHighComplexityAsError': 'Considera la complessità cognitiva elevata come errore',
+  'settings.treatHighComplexityAsErrorDesc':
+    'Se attivo, i file oltre la soglia di complessità mostrano un alone di errore rosso pulsante; altrimenti mostrano un alone di avviso arancione statico.',
+  'settings.aria.treatHighComplexityAsError': 'Considera la complessità cognitiva elevata come errore',
   'settings.exportConfig': 'Esporta configurazione',
   'settings.exportConfigDesc': 'Copia la tua configurazione personalizzata negli appunti',
   'settings.copiedClipboard': 'Copiato negli appunti! ✓',

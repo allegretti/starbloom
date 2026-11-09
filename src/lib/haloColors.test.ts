@@ -113,6 +113,38 @@ describe('haloColors & getNodeDiagnosticLevel', () => {
     expect(getNodeDiagnosticLevel('src/heavy.ts', { complexityReport: mockComplexity })).toBe('error');
   });
 
+  it('downgrades high complexity to warning when treatHighComplexityAsError is false', () => {
+    const mockComplexity: ComplexityReport = {
+      ok: true,
+      durationMs: 10,
+      timestamp: Date.now(),
+      threshold: 15,
+      summary: { filesCount: 1, functionsCount: 1, overThresholdCount: 1, avgCognitive: 20, p90Cognitive: 20 },
+      files: {
+        'src/heavy.ts': {
+          ok: true,
+          filename: 'src/heavy.ts',
+          cognitiveMax: 22,
+          cognitiveSum: 22,
+          cyclomaticMax: 5,
+          cyclomaticSum: 5,
+          sloc: 100,
+          functionsCount: 1,
+          churn: 1,
+          hotspot: 5,
+          functions: [],
+        },
+      },
+    };
+
+    expect(
+      getNodeDiagnosticLevel('src/heavy.ts', {
+        complexityReport: mockComplexity,
+        treatHighComplexityAsError: false,
+      }),
+    ).toBe('warning');
+  });
+
   it('detects complexity medium as warning', () => {
     const mockComplexity: ComplexityReport = {
       ok: true,

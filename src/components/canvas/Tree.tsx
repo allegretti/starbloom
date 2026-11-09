@@ -678,8 +678,9 @@ export default function Tree({
       complexityReport,
       removedIds: removedSet,
       modifiedIds: modifiedSet,
+      treatHighComplexityAsError: settings.treatHighComplexityAsError,
     }),
-    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet],
+    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet, settings.treatHighComplexityAsError],
   );
 
   const excludedHaloIds = useMemo(() => {
@@ -1880,6 +1881,7 @@ export default function Tree({
         isFrozen={isFrozen}
         enabled={true}
         excludedIds={excludedHaloIds}
+        treatHighComplexityAsError={settings.treatHighComplexityAsError}
       />
 
       <PresentationMode

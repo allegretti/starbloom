@@ -15,6 +15,11 @@ export interface NodeDiagnosticSources {
   complexityReport?: ComplexityReport | null;
   removedIds?: Set<string> | string[];
   modifiedIds?: Set<string> | string[];
+  /**
+   * Whether high cognitive complexity should be treated as an error (red) or as
+   * a warning (orange). Defaults to true.
+   */
+  treatHighComplexityAsError?: boolean;
 }
 
 /**
@@ -47,8 +52,9 @@ export function getNodeDiagnosticLevel(
     }
   }
 
-  // 1c. Code complexity: over threshold or high hotspot churn
-  if (complexityReport && complexityReport.ok) {
+  // 1c. Code complexity: over threshold or high hotspot churn (only when the
+  // user opted to treat high complexity as an error)
+  if ((sources.treatHighComplexityAsError ?? true) && complexityReport && complexityReport.ok) {
     const fileData = complexityReport.files[nodeId];
     if (fileData) {
       const threshold = complexityReport.threshold || 15;

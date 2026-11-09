@@ -37,7 +37,7 @@ import {
   SettingRow,
 } from '@/components/dom/Settings/SettingsControls';
 
-type StudioTabKey = 'appearance' | 'camera' | 'atoms' | 'physics' | 'choreography';
+type StudioTabKey = 'appearance' | 'camera' | 'atoms' | 'physics' | 'choreography' | 'diagnostics';
 
 const PRESET_KEYS: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
 
@@ -473,6 +473,7 @@ export default function SettingsPage() {
     { key: 'atoms', labelKey: 'settings.studio.tab.atoms', icon: '💎' },
     { key: 'physics', labelKey: 'settings.studio.tab.physics', icon: '⚡' },
     { key: 'choreography', labelKey: 'settings.studio.tab.choreography', icon: '🎬' },
+    { key: 'diagnostics', labelKey: 'settings.studio.tab.diagnostics', icon: '🩺' },
   ];
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -561,6 +562,7 @@ export default function SettingsPage() {
       t('settings.sparkles'),
       t('settings.diffTransition'),
       t('settings.diffStagger'),
+      t('settings.treatHighComplexityAsError'),
       t('settings.exportConfig'),
       t('settings.importConfig'),
       'blur',
@@ -569,6 +571,9 @@ export default function SettingsPage() {
       'diff',
       'json',
       'preset',
+      'diagnostic',
+      'halo',
+      'complexity',
     );
 
   return (
@@ -745,12 +750,12 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* 3. 5-Domain Navigation Tabs (hidden while filtering across all domains) */}
+          {/* 3. 6-Domain Navigation Tabs (hidden while filtering across all domains) */}
           {!isSearching && (
             <div
               role='tablist'
               aria-label={t('settings.title')}
-              className='grid flex-shrink-0 grid-cols-5 gap-1 border-b border-white/[0.08] bg-black/25 p-1.5 max-[480px]:grid-cols-3'>
+              className='flex flex-shrink-0 flex-wrap gap-1 border-b border-white/[0.08] bg-black/25 p-1.5'>
               {TABS.map((tab) => {
                 const selected = activeTab === tab.key;
                 const label = t(tab.labelKey);
@@ -764,7 +769,7 @@ export default function SettingsPage() {
                     title={label}
                     onClick={() => setActiveTab(tab.key)}
                     className={cn(
-                      'flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                      'flex min-h-[48px] flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-2.5 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
                       selected
                         ? 'border-grove-accent/45 bg-grove-accent/15 text-grove-accent shadow-[0_2px_10px_rgb(var(--grove-accent-rgb)/0.14)]'
                         : 'border-transparent bg-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/90',
@@ -772,7 +777,7 @@ export default function SettingsPage() {
                     <span aria-hidden='true' className='text-[13px] leading-none'>
                       {tab.icon}
                     </span>
-                    <span className='line-clamp-2 w-full break-words text-center text-[10px] font-semibold leading-tight'>
+                    <span className='whitespace-nowrap text-center text-[10px] font-semibold leading-tight'>
                       {label}
                     </span>
                   </button>
@@ -2122,6 +2127,54 @@ export default function SettingsPage() {
                       )}
                     </div>
                   </SettingRow>
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 6: DIAGNOSTICS & HALOS
+             ================================================================= */}
+            {showSection('diagnostics', [
+              t('settings.studio.tab.diagnostics'),
+              t('settings.treatHighComplexityAsError'),
+              t('settings.treatHighComplexityAsErrorDesc'),
+              'diagnostic',
+              'halo',
+              'complexity',
+              'cve',
+              'security',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.diagnostics.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.diagnostics.desc')}
+                  </p>
+                </div>
+
+                <SubgroupHeader title={t('settings.studio.group.halos')} />
+
+                {matchesSearch(
+                  t('settings.treatHighComplexityAsError'),
+                  t('settings.treatHighComplexityAsErrorDesc'),
+                  'complexity',
+                  'error',
+                  'halo',
+                ) && (
+                  <SettingRow
+                    label={t('settings.treatHighComplexityAsError')}
+                    description={t('settings.treatHighComplexityAsErrorDesc')}
+                    isModified={isSettingModified(settings, 'treatHighComplexityAsError')}
+                    onReset={() => resetSingle('treatHighComplexityAsError')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.treatHighComplexityAsError}
+                        ariaLabel={t('settings.aria.treatHighComplexityAsError')}
+                        onChange={(checked) => updateSetting('treatHighComplexityAsError', checked)}
+                      />
+                    }
+                  />
                 )}
               </section>
             )}

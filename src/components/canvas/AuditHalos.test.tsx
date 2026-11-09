@@ -118,6 +118,7 @@ describe('AuditHalos', () => {
     expect(SEVERITY_COLORS['critical']).toBe('#ef4444');
     expect(SEVERITY_COLORS['high']).toBe('#f97316');
     expect(SEVERITY_COLORS['moderate']).toBe('#eab308');
-    expect(SEVERITY_COLORS['low']).toBe('#38bdf8');
+    expect(SEVERITY_COLORS['low']).toBe('#a855f7');
+    expect(SEVERITY_COLORS['info']).toBe('#a855f7');
   });
 });

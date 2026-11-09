@@ -528,6 +528,15 @@ export const es: Messages = {
   'settings.sparklesDesc': 'Emitir destellos de partículas cuando aparecen nodos añadidos o seleccionados',
   'settings.diffHalos': 'Halos del diff y anillos de brillo',
   'settings.diffHalosDesc': 'Renderizar anillos neón instanciados alrededor de los nodos modificados',
+  'settings.studio.tab.diagnostics': 'Diagnósticos y halos',
+  'settings.studio.diagnostics.title': 'Diagnósticos y halos',
+  'settings.studio.diagnostics.desc':
+    'Elige cómo los diagnósticos de seguridad, complejidad y actualización iluminan el grove.',
+  'settings.studio.group.halos': 'Halos de diagnóstico',
+  'settings.treatHighComplexityAsError': 'Tratar la alta complejidad cognitiva como error',
+  'settings.treatHighComplexityAsErrorDesc':
+    'Cuando está activado, los archivos por encima del umbral de complejidad muestran un halo de error rojo pulsante; de lo contrario, muestran un halo de advertencia naranja estático.',
+  'settings.aria.treatHighComplexityAsError': 'Tratar la alta complejidad cognitiva como error',
   'settings.exportConfig': 'Exportar configuración',
   'settings.exportConfigDesc': 'Copiar tu configuración personalizada al portapapeles',
   'settings.copiedClipboard': '¡Copiado al portapapeles! ✓',

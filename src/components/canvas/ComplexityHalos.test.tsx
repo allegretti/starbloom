@@ -77,7 +77,7 @@ describe('ComplexityHalos', () => {
     expect(renderer.scene.children).toHaveLength(0);
   });
 
-  it('renders instanced halos for categorized complexity files', async () => {
+  it('renders halos only for warning and error files, never for low-complexity files', async () => {
     const report = createMockReport();
     const positions = new Map<string, THREE.Vector3>([
       ['high-risk.ts', new THREE.Vector3(1, 0, 0)],
@@ -100,7 +100,60 @@ describe('ComplexityHalos', () => {
       />,
     );
 
-    const halosGroup = renderer.scene.children[0];
-    expect(halosGroup).toBeDefined();
+    await renderer.advanceFrames(1, 0.016);
+
+    const instancedMeshes: THREE.InstancedMesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+        instancedMeshes.push(obj as THREE.InstancedMesh);
+      }
+    });
+
+    // high group (core + outer) + medium group (core + outer) = 4 instanced
+    // meshes. The low-complexity file contributes none.
+    expect(instancedMeshes.length).toBe(4);
+    expect(instancedMeshes[0]?.count).toBe(1);
+    expect(instancedMeshes[2]?.count).toBe(1);
+    await renderer.unmount();
+  });
+
+  it('downgrades high complexity to the warning ring when treatHighComplexityAsError is false', async () => {
+    const report = createMockReport();
+    const positions = new Map<string, THREE.Vector3>([
+      ['high-risk.ts', new THREE.Vector3(1, 0, 0)],
+      ['medium-risk.ts', new THREE.Vector3(2, 0, 0)],
+      ['low-risk.ts', new THREE.Vector3(3, 0, 0)],
+    ]);
+    const scales = new Map<string, number>([
+      ['high-risk.ts', 1],
+      ['medium-risk.ts', 1],
+      ['low-risk.ts', 1],
+    ]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <ComplexityHalos
+        complexityReport={report}
+        positions={positions}
+        scales={scales}
+        isFrozen={() => true}
+        enabled={true}
+        treatHighComplexityAsError={false}
+      />,
+    );
+
+    await renderer.advanceFrames(1, 0.016);
+
+    const instancedMeshes: THREE.InstancedMesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+        instancedMeshes.push(obj as THREE.InstancedMesh);
+      }
+    });
+
+    // High-risk is folded into the medium (warning) group, so only one ring
+    // pair remains and it covers both high-risk.ts and medium-risk.ts.
+    expect(instancedMeshes.length).toBe(2);
+    expect(instancedMeshes[0]?.count).toBe(2);
+    await renderer.unmount();
   });
 });

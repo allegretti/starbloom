@@ -16,8 +16,8 @@ export const SEVERITY_COLORS: Record<AuditSeverity, string> = {
   critical: '#ef4444',
   high: '#f97316',
   moderate: '#eab308',
-  low: '#38bdf8',
-  info: '#38bdf8',
+  low: '#a855f7', // Violet: distinct from the selection blue accent
+  info: '#a855f7',
 };
 
 /**
