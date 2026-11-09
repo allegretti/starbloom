@@ -1,7 +1,8 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { forwardRef } from 'react';
+import { forwardRef, useEffect } from 'react';
+import { useThree } from '@react-three/fiber';
 import Tree from './Tree';
 import Camera2D from './Camera2D';
 import type { TechConfig } from '@/config/techIcons';
@@ -44,6 +45,25 @@ const sampleTreeData: Record<string, TechConfig> = {
     scale: 1.2,
   },
 };
+
+function RegisterTestControls({
+  target,
+  onCamera,
+}: {
+  target: THREE.Vector3;
+  onCamera: (camera: THREE.Camera) => void;
+}) {
+  const camera = useThree((state) => state.camera);
+  const set = useThree((state) => state.set);
+
+  useEffect(() => {
+    const controls = { target, object: camera, update: vi.fn() };
+    set((state) => Object.assign({}, state, { controls }));
+    onCamera(camera);
+  }, [camera, onCamera, set, target]);
+
+  return null;
+}
 
 describe('Tree Camera Framing & User Interaction', () => {
   it('dispatches grove:graphmetrics with calculated fitDistance', async () => {
@@ -134,6 +154,45 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.advanceFrames(2, 0.016);
 
     expect(renderer.scene).toBeDefined();
+    await renderer.unmount();
+  });
+
+  it('vertically recenters the universe while either side panel is being resized', async () => {
+    const target = new THREE.Vector3();
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(4, 0.016);
+    target.y += 100;
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+    testCamera.position.y += 100;
+
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    await renderer.advanceFrames(1, 0.016);
+    const manuallyPannedTargetY = target.y;
+    const manuallyPannedCameraY = testCamera.position.y;
+
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
+    });
+    await renderer.advanceFrames(1, 0.016);
+
+    expect(target.y).not.toBe(manuallyPannedTargetY);
+    expect(testCamera.position.y).not.toBe(manuallyPannedCameraY);
+
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
+    });
     await renderer.unmount();
   });
 });

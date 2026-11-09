@@ -268,6 +268,7 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:cameradistance` | `Scene` / `Tree` → `StatusBar`          | `{ distance }`                                              |
 | `grove:camerazoom`     | `StatusBar` → `Scene`                   | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
 | `grove:fitcamera`      | `StatusBar` / `Settings` → `Tree`       | `{ preview?: boolean }` (resets interaction unless preview) |
+| `grove:panelresizing`  | `Settings` / `Diagnostics` → `Tree`     | `{ resizing: boolean }` (recenters the grove vertically while dragging) |
 
 ---
 

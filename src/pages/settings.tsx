@@ -626,16 +626,7 @@ export default function SettingsPage() {
   return (
     <>
       {settings.viewMode === '2d' && <HomeD3Tree />}
-      <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-between px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
-        {/* Left Interactive 3D Preview Floating Badge */}
-        <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
-          <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
-            <span className='h-2 w-2 rounded-full bg-grove-accent shadow-[0_0_8px_var(--grove-accent)]' />
-            <span>{t('settings.livePreview')}</span>
-            <span className='text-[0.7rem] text-white/45'>{t('settings.resizeHint')}</span>
-          </div>
-        </div>
-
+      <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
         {/* Right Frosted Glass Grove Studio Drawer */}
         <aside
           ref={drawerRef}

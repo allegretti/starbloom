@@ -46,10 +46,9 @@ describe('SettingsPage (Grove Studio)', () => {
     );
   };
 
-  it('renders settings studio shell with title, sync status, shortcut hint, and quick profiles bar', () => {
+  it('renders settings studio shell with shortcut hint and quick profiles bar', () => {
     renderWithProvider();
     expect(screen.getByText('Engine & Workspace Settings')).toBeTruthy();
-    expect(screen.getByText('Synced with 3D Canvas')).toBeTruthy();
     expect(screen.getByText('Shortcut: ⌘,')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'General' })).toBeTruthy();
     expect(screen.getByText('Time Format')).toBeTruthy();
@@ -302,9 +301,10 @@ describe('SettingsPage (Grove Studio)', () => {
     window.removeEventListener('grove:previewdiff', previewDiffSpy);
   });
 
-  it('renders live preview badge and resizes drawer on drag and double-click', () => {
+  it('resizes drawer on drag and double-click without a live preview badge', () => {
     renderWithProvider();
-    expect(screen.getByText('Live 3D Preview (Interactive)')).toBeTruthy();
+    expect(screen.queryByText('Live 3D Preview (Interactive)')).toBeNull();
+    expect(screen.getByRole('complementary').parentElement?.className).toContain('justify-end');
     const resizer = screen.getByLabelText('Resize settings drawer width');
     expect(resizer).toBeTruthy();
     expect(resizer.getAttribute('data-settings-resizer')).toBe('true');

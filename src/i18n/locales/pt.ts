@@ -224,8 +224,6 @@ export const pt: Messages = {
   'status.record': 'Gravar vídeo',
   'status.stopRec': 'Parar REC',
   'status.recordLabel': 'Gravar',
-  'status.settingsInfoAria': 'Informações das configurações',
-  'status.settingsInfo': '⚙️ Configurações do motor e do workspace (sincronizadas com o canvas 3D)',
   'status.fitTitle': 'Ajustar o grove à tela (Atalho: F)',
   'status.fit': 'Ajustar à tela',
   'status.cameraNav': 'Navegação de câmera e visualização',
@@ -390,7 +388,6 @@ export const pt: Messages = {
   'inspector.openQualityModal': 'Abrir Painel de Qualidade',
   'inspector.functionsList': 'Funções ({count})',
 
-  'settings.livePreview': 'Prévia 3D ao vivo (interativa)',
   'settings.resizeHint': '— Arraste a borda para redimensionar (clique duplo para redefinir)',
   'settings.resizeAria': 'Redimensionar a largura do painel de configurações',
   'settings.resizeTitle': 'Arraste para redimensionar (clique duplo para redefinir)',

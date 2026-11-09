@@ -248,8 +248,6 @@ export const en = {
   'status.record': 'Record Video',
   'status.stopRec': 'Stop REC',
   'status.recordLabel': 'Record',
-  'status.settingsInfoAria': 'Settings Information',
-  'status.settingsInfo': '⚙️ Engine & Workspace Settings (Synced with 3D Canvas)',
   'status.fitTitle': 'Fit grove to screen (Shortcut: F)',
   'status.fit': 'Fit Screen',
   'status.cameraNav': 'Camera & View Navigation',
@@ -423,7 +421,6 @@ export const en = {
   // ---------------------------------------------------------------------------
   // Settings page
   // ---------------------------------------------------------------------------
-  'settings.livePreview': 'Live 3D Preview (Interactive)',
   'settings.resizeHint': '— Drag border to resize (double-click to reset)',
   'settings.resizeAria': 'Resize settings drawer width',
   'settings.resizeTitle': 'Drag to resize (double-click to reset)',

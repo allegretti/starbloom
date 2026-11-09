@@ -223,8 +223,6 @@ export const de: Messages = {
   'status.record': 'Video aufnehmen',
   'status.stopRec': 'REC stoppen',
   'status.recordLabel': 'Aufnehmen',
-  'status.settingsInfoAria': 'Informationen zu den Einstellungen',
-  'status.settingsInfo': '⚙️ Engine- und Workspace-Einstellungen (mit 3D-Canvas synchronisiert)',
   'status.fitTitle': 'Grove an den Bildschirm anpassen (Tastenkürzel: F)',
   'status.fit': 'An Bildschirm anpassen',
   'status.cameraNav': 'Kamera- und Ansichtsnavigation',
@@ -390,7 +388,6 @@ export const de: Messages = {
   'inspector.openQualityModal': 'Qualitäts-Dashboard öffnen',
   'inspector.functionsList': 'Funktionen ({count})',
 
-  'settings.livePreview': 'Live-3D-Vorschau (interaktiv)',
   'settings.resizeHint': '— Rand ziehen zum Größenändern (Doppelklick zum Zurücksetzen)',
   'settings.resizeAria': 'Breite des Einstellungsbereichs ändern',
   'settings.resizeTitle': 'Zum Größenändern ziehen (Doppelklick zum Zurücksetzen)',

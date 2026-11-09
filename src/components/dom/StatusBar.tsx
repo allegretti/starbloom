@@ -465,14 +465,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             />
           </div>
         )}
-
-        {isSettings && (
-          <div
-            aria-label={t('status.settingsInfoAria')}
-            className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
-            <span className='px-2 py-0.5 text-xs text-white/60'>{t('status.settingsInfo')}</span>
-          </div>
-        )}
       </div>
 
       <div className='flex flex-shrink-0 items-center gap-[0.45rem]'>

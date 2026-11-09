@@ -1004,6 +1004,7 @@ export default function Tree({
   const { rotated, zoomed, moved, resetInteractions } = useInteractions();
   const userInteractedRef = useRef(false);
   const isFittingRef = useRef(false);
+  const isPanelResizingRef = useRef(false);
   const fitDistanceRef = useRef(25);
   const wasFrozenRef = useRef<boolean | null>(null);
 
@@ -1081,6 +1082,10 @@ export default function Tree({
     userInteractedRef.current = false;
     isFittingRef.current = true;
     resetInteractions();
+  });
+
+  useGroveEvent<{ resizing: boolean }>('grove:panelresizing', (detail) => {
+    isPanelResizingRef.current = Boolean(detail?.resizing);
   });
 
   useGroveEvent('grove:usercamerainteraction', () => {
@@ -1292,7 +1297,12 @@ export default function Tree({
     }
 
     // Halt auto-framing if user has interacted, unless we're tracking a selected node
-    if (userInteractedRef.current && !isFittingRef.current && focusPhaseRef.current === 'idle') {
+    if (
+      userInteractedRef.current &&
+      !isFittingRef.current &&
+      focusPhaseRef.current === 'idle' &&
+      !isPanelResizingRef.current
+    ) {
       // If no selected node, return early to halt auto-framing
       if (selectedId === null) return;
       // If a node is selected and user interacted, preserve the current framed view
@@ -1362,6 +1372,22 @@ export default function Tree({
     const centerWorldZ = (minZ + maxZ) / 2;
 
     const target = controls.target as THREE.Vector3;
+
+    if (isPanelResizingRef.current && selectedId === null && focusPhaseRef.current === 'idle') {
+      const verticalShift = centerWorldY - target.y;
+      if (Math.abs(verticalShift) > 0.001) {
+        target.y = centerWorldY;
+        camera.position.y += verticalShift;
+        if (typeof controls.update === 'function') {
+          setProgrammaticCamera(true);
+          try {
+            controls.update();
+          } finally {
+            setProgrammaticCamera(false);
+          }
+        }
+      }
+    }
 
     // Calculate distance/zoom required from the center to comfortably fit all nodes,
     // accounting for orbital rings, text label plates, and depth variations.
