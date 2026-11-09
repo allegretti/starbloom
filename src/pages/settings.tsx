@@ -38,7 +38,16 @@ import {
 } from '@/components/dom/Settings/SettingsControls';
 
 type StudioTabKey =
-  'general' | 'appearance' | 'cosmos' | 'camera' | 'atoms' | 'physics' | 'diagnostics' | 'diff' | 'profiles';
+  | 'general'
+  | 'appearance'
+  | 'cosmos'
+  | 'camera'
+  | 'atoms'
+  | 'physics'
+  | 'diagnostics'
+  | 'diff'
+  | 'profiles'
+  | 'advanced';
 
 type PendingAction =
   { type: 'reset-defaults' | 'reset-ui' | 'reset-all' } | { type: 'profile'; preset: PresetKey } | null;
@@ -486,6 +495,7 @@ export default function SettingsPage() {
     { key: 'diagnostics', labelKey: 'settings.studio.tab.diagnostics', icon: '🩺' },
     { key: 'diff', labelKey: 'settings.studio.tab.diff', icon: '↔' },
     { key: 'profiles', labelKey: 'settings.studio.tab.profiles', icon: '▤' },
+    { key: 'advanced', labelKey: 'settings.studio.tab.advanced', icon: '⌘' },
   ];
 
   const requestPreset = (presetKey: PresetKey) => {
@@ -2279,6 +2289,42 @@ export default function SettingsPage() {
                     {t('settings.resetAllDefaults')}
                   </ActionButton>
                 </div>
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 8: ADVANCED
+             ================================================================= */}
+            {showSection('advanced', [
+              t('settings.studio.tab.advanced'),
+              t('settings.studio.advanced.devMode'),
+              t('settings.studio.advanced.devModeDesc'),
+              'developer',
+              'fps',
+              'stats',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.advanced.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.advanced.desc')}
+                  </p>
+                </div>
+
+                <SettingRow
+                  label={t('settings.studio.advanced.devMode')}
+                  description={t('settings.studio.advanced.devModeDesc')}
+                  isModified={isSettingModified(settings, 'devMode')}
+                  onReset={() => resetSingle('devMode')}
+                  resetTitle={t('settings.studio.resetItem')}
+                  inlineControl={
+                    <ToggleSwitch
+                      checked={settings.devMode}
+                      ariaLabel={t('settings.studio.advanced.devMode')}
+                      onChange={(checked) => updateSetting('devMode', checked)}
+                    />
+                  }
+                />
               </section>
             )}
           </div>
