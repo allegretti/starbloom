@@ -113,6 +113,7 @@ describe('SettingsPage (Grove Studio)', () => {
       'Diagnostics',
       'Diff',
       'Profiles',
+      'Advanced',
     ]);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Diagnostics' }));
@@ -123,6 +124,13 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
     expect(screen.getByRole('heading', { name: 'Profiles' })).toBeTruthy();
     expect(screen.getAllByText('Apply Profile').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Advanced' }));
+    expect(screen.getByRole('heading', { name: 'Advanced' })).toBeTruthy();
+    const devModeSwitch = screen.getByRole('switch', { name: 'Dev mode' });
+    expect(devModeSwitch.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(devModeSwitch);
+    expect(devModeSwitch.getAttribute('aria-checked')).toBe('true');
 
     window.removeEventListener('grove:selectnode', selectNodeSpy);
   });
