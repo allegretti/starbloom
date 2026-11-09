@@ -12,6 +12,7 @@ import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSideb
 import { TimelineIcon } from '@/components/dom/NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { useInspectorPanel } from '@/hooks/useInspectorPanel';
 import { TechConfig } from '@/config/techIcons';
 
 interface PageProps {
@@ -25,7 +26,12 @@ export default function TimelinePage() {
   const [filter, setFilter] = useState<TimelineFilter>({ author: null, query: '' });
   const [scanStatus, setScanStatus] = useState<'loading' | 'ready' | 'error' | 'idle'>('idle');
   const [readySha, setReadySha] = useState<string | null>(null);
-  const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
+  const {
+    item: inspectorItem,
+    exiting: inspectorExiting,
+    open: openInspector,
+    close: closeInspector,
+  } = useInspectorPanel();
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // Sync ref with router query or git branch events
@@ -138,14 +144,20 @@ export default function TimelinePage() {
   });
 
   useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
-    if (detail) setInspectorItem(detail);
+    if (detail) openInspector(detail);
   });
 
   useGroveEvent<{ nodeId: string | null }>('grove:nodeselect', (detail) => {
     if (detail && detail.nodeId === null) {
-      setInspectorItem(null);
+      closeInspector();
     }
   });
+
+  const handleInspectorClose = () => {
+    closeInspector();
+    emit('grove:selectnode', { nodeId: null });
+    emit('grove:nodeselect', { nodeId: null });
+  };
 
   const handleSelectCommit = (sha: string) => {
     setIsPlaying(false);
@@ -244,12 +256,9 @@ export default function TimelinePage() {
         <InspectorSidebar
           item={inspectorItem}
           scanData={scanData}
-          onClose={() => {
-            setInspectorItem(null);
-            emit('grove:selectnode', { nodeId: null });
-            emit('grove:nodeselect', { nodeId: null });
-          }}
-          onSelectScript={(name, command) => setInspectorItem({ type: 'script', name, command })}
+          exiting={inspectorExiting}
+          onClose={handleInspectorClose}
+          onSelectScript={(name, command) => openInspector({ type: 'script', name, command })}
         />
       )}
     </>

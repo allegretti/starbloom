@@ -111,6 +111,7 @@ export interface InspectorSidebarProps {
   onClose: () => void;
   onSelectScript?: (name: string, command?: string) => void;
   scanData?: Record<string, TechConfig>;
+  exiting?: boolean;
 }
 
 // Module-level cache to ensure scanData is immediately available even if InspectorSidebar mounts late
@@ -136,6 +137,7 @@ export default function InspectorSidebar({
   item,
   onClose,
   onSelectScript,
+  exiting = false,
   scanData: initialScanData,
 }: InspectorSidebarProps) {
   const { t } = useTranslation();
@@ -457,7 +459,10 @@ export default function InspectorSidebar({
       data-settings-panel
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] animate-slide-drawer flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]'>
+      className={cn(
+        'fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]',
+        exiting ? 'animate-slide-drawer-out pointer-events-none' : 'animate-slide-drawer',
+      )}>
       <div className='flex flex-col gap-[0.45rem] border-b border-white/[0.08] pb-[0.85rem]'>
         <div className='flex items-center justify-between gap-2'>
           <span

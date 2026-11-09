@@ -28,6 +28,7 @@ const config: Config = {
         'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'slide-down': 'slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'slide-drawer': 'slideDrawerIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'slide-drawer-out': 'slideDrawerOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards',
       },
       keyframes: {
         fadeIn: {
@@ -49,6 +50,10 @@ const config: Config = {
         slideDrawerIn: {
           from: { transform: 'translateX(100%)' },
           to: { transform: 'translateX(0)' },
+        },
+        slideDrawerOut: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(100%)' },
         },
       },
     },

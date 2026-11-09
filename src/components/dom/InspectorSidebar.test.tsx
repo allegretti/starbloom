@@ -515,6 +515,20 @@ describe('InspectorSidebar', () => {
   });
 
   describe('Closing & Escape key', () => {
+    it('uses the drawer exit animation while closing', () => {
+      render(
+        <InspectorSidebar
+          item={{ type: 'script', name: 'dev', command: 'next dev' }}
+          onClose={() => undefined}
+          exiting
+        />,
+      );
+
+      const sidebar = screen.getByTestId('inspector-sidebar');
+      expect(sidebar.classList.contains('animate-slide-drawer-out')).toBe(true);
+      expect(sidebar.classList.contains('pointer-events-none')).toBe(true);
+    });
+
     it('triggers onClose when close button is clicked', () => {
       const onClose = vi.fn();
       render(<InspectorSidebar item={{ type: 'script', name: 'dev', command: 'next dev' }} onClose={onClose} />);

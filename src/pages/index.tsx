@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
-import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
+import InspectorSidebar from '@/components/dom/InspectorSidebar';
+import type { InspectorItem } from '@/components/dom/InspectorSidebar';
 import { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
@@ -8,6 +9,7 @@ import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { useInspectorPanel } from '@/hooks/useInspectorPanel';
 import { TechConfig } from '@/config/techIcons';
 
 interface PageProps {
@@ -21,7 +23,12 @@ interface PageProps {
 export default function Page() {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  const [inspectorItem, setInspectorItem] = useState<InspectorItem | null>(null);
+  const {
+    item: inspectorItem,
+    exiting: inspectorExiting,
+    open: openInspector,
+    close: closeInspector,
+  } = useInspectorPanel();
   const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
 
   useGroveEvent<unknown>('grove:scandata', (raw) => {
@@ -34,23 +41,23 @@ export default function Page() {
   });
 
   useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
-    if (detail) setInspectorItem(detail);
+    if (detail) openInspector(detail);
   });
 
   useGroveEvent<SidebarFile>('grove:fileopen', (detail) => {
-    if (detail) setInspectorItem({ type: 'file', path: detail.path, ref: detail.ref });
+    if (detail) openInspector({ type: 'file', path: detail.path, ref: detail.ref });
   });
 
-  useGroveEvent('grove:branchchange', () => setInspectorItem(null));
+  useGroveEvent('grove:branchchange', () => closeInspector());
 
   useGroveEvent<{ nodeId: string | null }>('grove:nodeselect', (detail) => {
     if (detail && detail.nodeId === null) {
-      setInspectorItem(null);
+      closeInspector();
     }
   });
 
   const handleClose = () => {
-    setInspectorItem(null);
+    closeInspector();
     emit('grove:selectnode', { nodeId: null });
     emit('grove:nodeselect', { nodeId: null });
   };
@@ -77,8 +84,9 @@ export default function Page() {
         <InspectorSidebar
           item={inspectorItem}
           scanData={scanData}
+          exiting={inspectorExiting}
           onClose={handleClose}
-          onSelectScript={(name, command) => setInspectorItem({ type: 'script', name, command })}
+          onSelectScript={(name, command) => openInspector({ type: 'script', name, command })}
         />
       )}
     </div>
