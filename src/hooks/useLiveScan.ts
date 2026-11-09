@@ -105,7 +105,7 @@ export function useLiveScan(port: number = 3042) {
           const data = JSON.parse(event.data) as LiveScanPayload;
           if (data && data.type === 'scan-updated' && data.data) {
             setLastScan(data.data);
-            emit('grove:livescandata', data);
+            emit('grove:livescandata', data.data);
           }
         } catch {
           // Ignora mensagens não-JSON

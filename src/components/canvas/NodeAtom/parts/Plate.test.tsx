@@ -5,6 +5,7 @@ import { forwardRef } from 'react';
 import Plate, {
   computePerspectiveCompensatedScale,
   DEFAULT_PLATE_CAMERA_OFFSET,
+  plateWidth,
   PLATE_BOX_RENDER_ORDER,
   PLATE_TEXT_RENDER_ORDER,
   PLATE_BADGE_RENDER_ORDER,
@@ -24,6 +25,12 @@ const badge = <group name='badge-content' />;
 
 const badgeGroup = (renderer: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>) =>
   renderer.scene.instance.getObjectByName('badge-content')?.parent as THREE.Object3D;
+
+describe('plateWidth', () => {
+  it('uses the minimum width when the label is missing', () => {
+    expect(plateWidth(undefined)).toBe(0.5);
+  });
+});
 
 describe('Plate badge', () => {
   it('is not rendered without a badge', async () => {

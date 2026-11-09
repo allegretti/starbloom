@@ -41,7 +41,7 @@ interface PlateProps {
 }
 
 /** Label box width for a given text length (also used to place the badge). */
-export const plateWidth = (label: string): number => 0.5 * label.length + 0.5;
+export const plateWidth = (label?: string): number => 0.5 * (label?.length ?? 0) + 0.5;
 const PLATE_HEIGHT = 1.25;
 /** A badge is visible once its plate is more than half faded in. */
 const BADGE_VISIBLE_OPACITY = 0.5;
@@ -95,7 +95,7 @@ const sharedCamPos = new THREE.Vector3();
 
 export default function Plate({
   material,
-  label,
+  label = '',
   position = [0, 0, 0],
   opacityRef,
   fadeRef,
