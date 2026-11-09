@@ -80,11 +80,11 @@ describe('Plate badge', () => {
 describe('computePerspectiveCompensatedScale', () => {
   it('calculates the exact perspective scale reduction so that apparent visual size remains constant', () => {
     const distance = 25;
-    const offset = 0.75;
+    const offset = 1.5;
     const scale = computePerspectiveCompensatedScale(distance, offset);
 
-    // Exact scale: (25 - 0.75) / 25 = 24.25 / 25 = 0.97
-    expect(scale).toBeCloseTo(0.97, 5);
+    // Exact scale: (25 - 1.5) / 25 = 23.5 / 25 = 0.94
+    expect(scale).toBeCloseTo(0.94, 5);
 
     // Verify apparent visual size invariance: Scale_new / (Distance - offset) === 1 / Distance
     const apparentSizeNew = scale / (distance - offset);

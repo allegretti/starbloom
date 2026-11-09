@@ -41,10 +41,11 @@ const PLATE_HEIGHT = 1.25;
 const BADGE_VISIBLE_OPACITY = 0.5;
 
 /**
- * Default small forward offset towards the camera along the billboard normal (+Z).
- * Moves the text plate slightly away from the atom center and in front of orbital rings/halos.
+ * Default forward offset towards the camera along the billboard normal (+Z).
+ * Moves the text plate away from the atom center and in front of orbital rings/halos,
+ * preventing clipping with halos when viewing the node from steep or inclined angles.
  */
-export const DEFAULT_PLATE_CAMERA_OFFSET = 0.75;
+export const DEFAULT_PLATE_CAMERA_OFFSET = 1.5;
 
 /**
  * Calculates the exact perspective scale reduction factor needed so that an object
