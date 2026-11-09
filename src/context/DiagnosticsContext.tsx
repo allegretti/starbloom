@@ -105,25 +105,28 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
     }
   }, []);
 
-  const fetchOutdatedReport = useCallback(async (fresh = false, signal?: AbortSignal): Promise<OutdatedReport | null> => {
-    try {
-      setLoading((prev) => ({ ...prev, outdated: true }));
-      const res = await fetch(`/api/package/outdated${fresh ? '?fresh=true' : ''}`, { signal });
-      if (!res.ok || signal?.aborted) {
+  const fetchOutdatedReport = useCallback(
+    async (fresh = false, signal?: AbortSignal): Promise<OutdatedReport | null> => {
+      try {
+        setLoading((prev) => ({ ...prev, outdated: true }));
+        const res = await fetch(`/api/package/outdated${fresh ? '?fresh=true' : ''}`, { signal });
+        if (!res.ok || signal?.aborted) {
+          setLoading((prev) => ({ ...prev, outdated: false }));
+          return null;
+        }
+        const data: OutdatedReport = await res.json();
+        if (signal?.aborted) return null;
+        setOutdatedReport(data);
+        emit('grove:outdatedreport', data);
+        setLoading((prev) => ({ ...prev, outdated: false }));
+        return data;
+      } catch {
         setLoading((prev) => ({ ...prev, outdated: false }));
         return null;
       }
-      const data: OutdatedReport = await res.json();
-      if (signal?.aborted) return null;
-      setOutdatedReport(data);
-      emit('grove:outdatedreport', data);
-      setLoading((prev) => ({ ...prev, outdated: false }));
-      return data;
-    } catch {
-      setLoading((prev) => ({ ...prev, outdated: false }));
-      return null;
-    }
-  }, []);
+    },
+    [],
+  );
 
   const fetchComplexityReport = useCallback(
     async (fresh = false, signal?: AbortSignal): Promise<ComplexityReport | null> => {
@@ -150,11 +153,7 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
 
   const refetchAll = useCallback(
     async (fresh = false) => {
-      await Promise.allSettled([
-        fetchAuditReport(fresh),
-        fetchOutdatedReport(fresh),
-        fetchComplexityReport(fresh),
-      ]);
+      await Promise.allSettled([fetchAuditReport(fresh), fetchOutdatedReport(fresh), fetchComplexityReport(fresh)]);
     },
     [fetchAuditReport, fetchOutdatedReport, fetchComplexityReport],
   );

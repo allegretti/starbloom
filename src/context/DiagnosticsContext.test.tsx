@@ -74,7 +74,7 @@ describe('DiagnosticsContext', () => {
   });
 
   it('allows dismissing initial loader manually', async () => {
-    let hookResult: { current: ReturnType<typeof useDiagnostics> };
+    let hookResult!: { current: ReturnType<typeof useDiagnostics> };
     await act(async () => {
       const rendered = renderHook(() => useDiagnostics(), {
         wrapper: DiagnosticsProvider,

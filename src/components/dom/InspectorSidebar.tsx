@@ -1205,9 +1205,7 @@ export default function InspectorSidebar({
                         <div className='flex items-center gap-1.5'>
                           <Badge
                             bg={
-                              fileComplexity.cognitiveMax >= 15
-                                ? 'rgba(244, 63, 94, 0.2)'
-                                : 'rgba(6, 182, 212, 0.15)'
+                              fileComplexity.cognitiveMax >= 15 ? 'rgba(244, 63, 94, 0.2)' : 'rgba(6, 182, 212, 0.15)'
                             }
                             color={fileComplexity.cognitiveMax >= 15 ? '#fb7185' : '#22d3ee'}>
                             {t('quality.maxComplexity', { score: fileComplexity.cognitiveMax })}
@@ -1220,15 +1218,11 @@ export default function InspectorSidebar({
 
                       <div className='grid grid-cols-2 gap-2 text-[0.73rem] font-mono'>
                         <div className='rounded bg-black/30 p-2'>
-                          <span className='text-[0.65rem] text-slate-500 uppercase'>
-                            {t('inspector.cognitiveSum')}
-                          </span>
+                          <span className='text-[0.65rem] text-slate-500 uppercase'>{t('inspector.cognitiveSum')}</span>
                           <p className='font-bold text-white'>{fileComplexity.cognitiveSum}</p>
                         </div>
                         <div className='rounded bg-black/30 p-2'>
-                          <span className='text-[0.65rem] text-slate-500 uppercase'>
-                            {t('inspector.churnCommits')}
-                          </span>
+                          <span className='text-[0.65rem] text-slate-500 uppercase'>{t('inspector.churnCommits')}</span>
                           <p className='font-bold text-white'>
                             {t('quality.commits', { count: fileComplexity.churn })}
                           </p>
@@ -1375,11 +1369,7 @@ export default function InspectorSidebar({
         <>
           <div className='flex flex-wrap items-center gap-[0.45rem]'>
             <Badge
-              bg={
-                item.id === 'deps' || item.id === 'devDeps'
-                  ? 'rgba(56, 189, 248, 0.15)'
-                  : 'rgba(16, 185, 129, 0.15)'
-              }
+              bg={item.id === 'deps' || item.id === 'devDeps' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(16, 185, 129, 0.15)'}
               color={item.id === 'deps' || item.id === 'devDeps' ? '#38bdf8' : '#34d399'}>
               {item.id === 'devDeps'
                 ? t('common.devDependencies')
