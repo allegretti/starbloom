@@ -11,6 +11,8 @@ import { Minimap } from '@/components/dom/Minimap';
 import { TimeMachineDock } from '@/components/dom/TimeMachine';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
+import { DiagnosticsProvider } from '@/context/DiagnosticsContext';
+import { AppLoader } from '@/components/dom/AppLoader';
 import { I18nProvider } from '@/i18n/I18nContext';
 import { recordNavigation } from '@/lib/navigationHistory';
 import '@/styles/index.css';
@@ -122,12 +124,15 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
       <Header title={pageProps.title} />
       <SettingsProvider>
         <InteractionProvider>
-          <AppShell Comp={Comp} pageProps={pageProps} layoutRef={ref} />
-          <AppHeader />
-          <StatusBar />
-          <Minimap />
-          <TimeMachineDock />
-          <SpotlightSearch />
+          <DiagnosticsProvider>
+            <AppShell Comp={Comp} pageProps={pageProps} layoutRef={ref} />
+            <AppHeader />
+            <StatusBar />
+            <Minimap />
+            <TimeMachineDock />
+            <SpotlightSearch />
+            <AppLoader />
+          </DiagnosticsProvider>
         </InteractionProvider>
       </SettingsProvider>
     </I18nProvider>

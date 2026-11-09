@@ -11,6 +11,7 @@ import { CameraZoomControls } from './StatusBar/CameraZoomControls';
 import { requestFit, requestZoomStep } from './StatusBar/camera';
 import type { ScreenshotOptions } from './StatusBar/CaptureControls';
 import { useSettings } from '@/context/SettingsContext';
+import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { useTimeouts } from '@/hooks/useTimeouts';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
@@ -77,58 +78,26 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   });
 
-  const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
-  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
-  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
+  const diag = useDiagnostics();
+  const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(null);
+  const [internalComplexityReport, setInternalComplexityReport] = useState<ComplexityReport | null>(null);
+  const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(null);
+
+  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+    if (detail) setInternalAuditReport(detail);
+  });
+  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+    if (detail) setInternalComplexityReport(detail);
+  });
+  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+    if (detail) setInternalOutdatedReport(detail);
+  });
+
+  const auditReport = diag.auditReport ?? internalAuditReport;
+  const complexityReport = diag.complexityReport ?? internalComplexityReport;
+  const outdatedReport = diag.outdatedReport ?? internalOutdatedReport;
 
   const { schedule } = useTimeouts();
-
-  const fetchAuditReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
-    try {
-      const res = await fetch(`/api/audit/report${fresh ? '?fresh=true' : ''}`, { signal });
-      if (!res.ok || signal?.aborted) return;
-      const data: AuditReport = await res.json();
-      if (signal?.aborted) return;
-      setAuditReport(data);
-      emit('grove:auditreport', data);
-    } catch {
-      // Network failures and cancellations are silent: the badge stays empty.
-    }
-  }, []);
-
-  const fetchOutdatedReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
-    try {
-      const res = await fetch(`/api/package/outdated${fresh ? '?fresh=true' : ''}`, { signal });
-      if (!res.ok || signal?.aborted) return;
-      const data: OutdatedReport = await res.json();
-      if (signal?.aborted) return;
-      setOutdatedReport(data);
-      emit('grove:outdatedreport', data);
-    } catch {
-      // Network failures and cancellations are silent
-    }
-  }, []);
-
-  const fetchComplexityReport = useCallback(async (fresh = false, signal?: AbortSignal) => {
-    try {
-      const res = await fetch(`/api/analysis/complexity${fresh ? '?fresh=true' : ''}`, { signal });
-      if (!res.ok || signal?.aborted) return;
-      const data: ComplexityReport = await res.json();
-      if (signal?.aborted) return;
-      setComplexityReport(data);
-      emit('grove:complexityreport', data);
-    } catch {
-      // Network failures and cancellations are silent
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchAuditReport(false, controller.signal);
-    fetchOutdatedReport(false, controller.signal);
-    fetchComplexityReport(false, controller.signal);
-    return () => controller.abort();
-  }, [fetchAuditReport, fetchOutdatedReport, fetchComplexityReport]);
 
   const triggerScreenshot = useCallback(
     (options?: ScreenshotOptions) => {
@@ -177,14 +146,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       setToastMessage(t('status.toastVideoFailed', { error: detail?.error || t('common.unknownError') }));
     }
     schedule('toast', () => setToastMessage(null), 3500);
-  });
-
-  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
-    if (detail) setOutdatedReport(detail);
-  });
-
-  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
-    if (detail) setComplexityReport(detail);
   });
 
   useGroveEvent('grove:openauditmodal', () => {

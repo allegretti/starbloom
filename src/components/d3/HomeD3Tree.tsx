@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTreeData } from '@/hooks/useTreeData';
+import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { D3Tree } from './D3Tree';
 
 /**
@@ -8,10 +9,20 @@ import { D3Tree } from './D3Tree';
  */
 export function HomeD3Tree() {
   const { activeData, activeDiff, handleNodeClick } = useTreeData();
+  const { auditReport, outdatedReport, complexityReport } = useDiagnostics();
 
   if (!activeData) return null;
 
-  return <D3Tree data={activeData} diff={activeDiff} onNodeClick={handleNodeClick} />;
+  return (
+    <D3Tree
+      data={activeData}
+      diff={activeDiff}
+      onNodeClick={handleNodeClick}
+      auditReport={auditReport}
+      outdatedReport={outdatedReport}
+      complexityReport={complexityReport}
+    />
+  );
 }
 
 export default HomeD3Tree;

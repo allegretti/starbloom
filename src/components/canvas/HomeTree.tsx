@@ -1,5 +1,6 @@
 import Tree from '@/components/canvas/Tree';
 import { useTreeData } from '@/hooks/useTreeData';
+import { useDiagnostics } from '@/context/DiagnosticsContext';
 
 /**
  * Canvas-side tree for the grove visualization (3D and Isometric views).
@@ -9,11 +10,22 @@ import { useTreeData } from '@/hooks/useTreeData';
  */
 export function HomeTree() {
   const { activeData, activeDiff, handleNodeClick } = useTreeData();
+  const { auditReport, outdatedReport, complexityReport } = useDiagnostics();
 
   if (!activeData) return null;
 
   return (
-    <Tree scale={0.5} positionY={-4} data={activeData} onNodeClick={handleNodeClick} diff={activeDiff} author={null} />
+    <Tree
+      scale={0.5}
+      positionY={-4}
+      data={activeData}
+      onNodeClick={handleNodeClick}
+      diff={activeDiff}
+      author={null}
+      auditReport={auditReport}
+      outdatedReport={outdatedReport}
+      complexityReport={complexityReport}
+    />
   );
 }
 

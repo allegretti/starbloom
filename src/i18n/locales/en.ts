@@ -38,6 +38,19 @@ export const en = {
   'common.itemsCount': '{count} items',
 
   // ---------------------------------------------------------------------------
+  // Initial App Loader
+  // ---------------------------------------------------------------------------
+  'loader.title': 'Node Grove',
+  'loader.subtitle': 'Initializing 3D Atomic Grove & Project Diagnostics',
+  'loader.stepScan': 'Project structure & files',
+  'loader.stepAudit': 'Security vulnerability audit',
+  'loader.stepOutdated': 'Outdated package upgrades',
+  'loader.stepComplexity': 'Code complexity hotspots',
+  'loader.stepPreparing': 'Preparing 3D environment...',
+  'loader.ready': 'Ready!',
+  'loader.skip': 'Skip to Grove →',
+
+  // ---------------------------------------------------------------------------
   // Navigation / header
   // ---------------------------------------------------------------------------
   'nav.project': 'Project',

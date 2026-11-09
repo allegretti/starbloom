@@ -28,6 +28,19 @@ export const it: Messages = {
   'common.itemsCount_other': '{count} elementi',
   'common.itemsCount': '{count} elementi',
 
+  // ---------------------------------------------------------------------------
+  // Initial App Loader
+  // ---------------------------------------------------------------------------
+  'loader.title': 'Node Grove',
+  'loader.subtitle': 'Inizializzazione del Grove atomico 3D e diagnostica',
+  'loader.stepScan': 'Struttura e file del progetto',
+  'loader.stepAudit': 'Audit sulle vulnerabilità di sicurezza',
+  'loader.stepOutdated': 'Aggiornamenti dei pacchetti obsoleti',
+  'loader.stepComplexity': 'Punti critici di complessità del codice',
+  'loader.stepPreparing': 'Preparazione dell\'ambiente 3D...',
+  'loader.ready': 'Pronto!',
+  'loader.skip': 'Salta al Grove →',
+
   'nav.project': 'Progetto',
   'nav.timeline': 'Cronologia',
   'nav.timelineRequiresGit': 'La Cronologia richiede un repository Git',

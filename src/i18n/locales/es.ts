@@ -28,6 +28,19 @@ export const es: Messages = {
   'common.itemsCount_other': '{count} elementos',
   'common.itemsCount': '{count} elementos',
 
+  // ---------------------------------------------------------------------------
+  // Initial App Loader
+  // ---------------------------------------------------------------------------
+  'loader.title': 'Node Grove',
+  'loader.subtitle': 'Inicializando Grove Atómico 3D y Diagnóstico del Proyecto',
+  'loader.stepScan': 'Estructura y archivos del proyecto',
+  'loader.stepAudit': 'Auditoría de vulnerabilidades de seguridad',
+  'loader.stepOutdated': 'Actualizaciones de paquetes obsoletos',
+  'loader.stepComplexity': 'Hotspots de complejidad de código',
+  'loader.stepPreparing': 'Preparando entorno 3D...',
+  'loader.ready': '¡Listo!',
+  'loader.skip': 'Saltar al Grove →',
+
   'nav.project': 'Proyecto',
   'nav.timeline': 'Línea de Tiempo',
   'nav.timelineRequiresGit': 'La Línea de Tiempo requiere un repositorio Git',

@@ -24,9 +24,21 @@ export interface D3TreeProps {
   onNodeClick?: (id: string) => void;
   className?: string;
   style?: React.CSSProperties;
+  auditReport?: AuditReport | null;
+  outdatedReport?: OutdatedReport | null;
+  complexityReport?: ComplexityReport | null;
 }
 
-export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProps) {
+export function D3Tree({
+  data,
+  diff,
+  onNodeClick,
+  className,
+  style,
+  auditReport: auditReportProp,
+  outdatedReport: outdatedReportProp,
+  complexityReport: complexityReportProp,
+}: D3TreeProps) {
   const { settings, updateSetting } = useSettings();
   const [mounted, setMounted] = useState(false);
   const [dimensions, setDimensions] = useState({ width: 1200, height: 800 });
@@ -61,18 +73,27 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
     maxNodeScale: settings.maxNodeScale ?? 2.2,
   });
 
-  const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
-  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
-  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+  const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
+  const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
+
+  const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(
+    outdatedReportProp ?? null,
+  );
+  const outdatedReport = outdatedReportProp !== undefined ? outdatedReportProp : internalOutdatedReport;
+
+  const [internalComplexityReport, setInternalComplexityReport] = useState<ComplexityReport | null>(
+    complexityReportProp ?? null,
+  );
+  const complexityReport = complexityReportProp !== undefined ? complexityReportProp : internalComplexityReport;
 
   useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
-    if (detail) setAuditReport(detail);
+    if (detail) setInternalAuditReport(detail);
   });
   useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
-    if (detail) setOutdatedReport(detail);
+    if (detail) setInternalOutdatedReport(detail);
   });
   useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
-    if (detail) setComplexityReport(detail);
+    if (detail) setInternalComplexityReport(detail);
   });
 
   const removedSet = useMemo(() => {
