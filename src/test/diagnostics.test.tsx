@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import DiagnosticsPage from '@/pages/diagnostics';
 import { I18nProvider } from '@/i18n/I18nContext';
@@ -197,6 +197,151 @@ describe('DiagnosticsPage', () => {
     expect(screen.getByText('CVE-2019-10744')).toBeDefined();
   });
 
+  it('keeps tab labels unbroken and exposes right-aligned icon-only report actions', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    const toolbar = screen.getByTestId('diagnostics-toolbar');
+    for (const tab of ['tab-security', 'tab-quality', 'tab-outdated']) {
+      const button = screen.getByTestId(tab);
+      expect(button.className).toContain('whitespace-nowrap');
+      expect(toolbar.contains(button)).toBe(true);
+    }
+
+    const copyButton = screen.getByTestId('diagnostics-copy-report');
+    const downloadButton = screen.getByTestId('diagnostics-download-report');
+    expect(screen.getByTestId('tab-security').parentElement).toBe(screen.getByTestId('tab-quality').parentElement);
+    expect(screen.getByTestId('tab-outdated').parentElement?.contains(copyButton)).toBe(true);
+    expect(screen.getByTestId('tab-outdated').parentElement?.contains(downloadButton)).toBe(true);
+    expect(copyButton.textContent).toBe('');
+    expect(downloadButton.textContent).toBe('');
+    expect(copyButton.getAttribute('aria-label')).toBe('Copy');
+    expect(downloadButton.getAttribute('aria-label')).toBe('Download');
+    expect(copyButton.hasAttribute('disabled')).toBe(false);
+    expect(downloadButton.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('copies the complete diagnostics report as Markdown', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('diagnostics-copy-report'));
+    });
+
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(writeText.mock.calls[0]?.[0]).toContain('# Node Grove Diagnostics Report');
+    expect(writeText.mock.calls[0]?.[0]).toContain('## Security CVEs');
+    expect(writeText.mock.calls[0]?.[0]).toContain('## Code Quality');
+    expect(writeText.mock.calls[0]?.[0]).toContain('## Outdated Packages');
+    expect(screen.getByRole('status').textContent).toBe('Diagnostics report copied.');
+  });
+
+  it('downloads the complete diagnostics report as a Markdown file', async () => {
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:diagnostics-report');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+    const clickedDownloads: HTMLAnchorElement[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clickedDownloads.push(this);
+    });
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('diagnostics-download-report'));
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    const reportBlob = createObjectURL.mock.calls[0]?.[0];
+    const reportContent = await new Promise<string>((resolve, reject) => {
+      if (!reportBlob) {
+        reject(new Error('Expected the report download to create a Blob'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') resolve(reader.result);
+        else reject(new Error('Expected the report Blob to contain text'));
+      };
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(reportBlob);
+    });
+    expect(reportContent).toContain('## Security CVEs');
+    expect(reportContent).toContain('## Code Quality');
+    expect(reportContent).toContain('## Outdated Packages');
+    expect(clickedDownloads).toHaveLength(1);
+    expect(clickedDownloads[0]?.download).toMatch(/^node-grove-diagnostics-\d{4}-\d{2}-\d{2}\.md$/);
+    expect(screen.getByRole('status').textContent).toBe('Diagnostics report downloaded.');
+  });
+
+  it('disables report actions while a rescan is in progress', async () => {
+    const pendingResponse = new Promise<Response>(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.includes('fresh=true')) return pendingResponse;
+        if (url.includes('/api/package/outdated')) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve(mockOutdatedReport) });
+        }
+        if (url.includes('/api/analysis/complexity')) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve(mockComplexityReport) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockReport) });
+      }),
+    );
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('diagnostics-rescan-button'));
+    });
+
+    expect(screen.getByTestId('diagnostics-copy-report').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByTestId('diagnostics-download-report').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('focuses a security package in the 3D scene when its card is selected', async () => {
+    const selectNodeSpy = vi.fn();
+    window.addEventListener('grove:selectnode', selectNodeSpy);
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <DiagnosticsPage />
+        </I18nProvider>,
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('audit-package-lodash'));
+
+    expect(selectNodeSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: { nodeId: 'lodash' } }));
+    expect(screen.queryByText('Focus 3D')).toBeNull();
+    window.removeEventListener('grove:selectnode', selectNodeSpy);
+  });
+
   it('filters packages by search query', async () => {
     await act(async () => {
       render(
@@ -258,6 +403,8 @@ describe('DiagnosticsPage', () => {
   });
 
   it('switches between security and outdated tabs and renders outdated packages', async () => {
+    const selectNodeSpy = vi.fn();
+    window.addEventListener('grove:selectnode', selectNodeSpy);
     await act(async () => {
       render(
         <I18nProvider>
@@ -281,14 +428,24 @@ describe('DiagnosticsPage', () => {
     expect(screen.getByText('18.2.0')).toBeDefined();
     expect(screen.getByText('19.0.0')).toBeDefined();
 
+    fireEvent.click(screen.getByTestId('outdated-package-react'));
+    expect(selectNodeSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: { nodeId: 'react' } }));
+    selectNodeSpy.mockClear();
+
+    fireEvent.click(within(screen.getByTestId('outdated-package-react')).getByText('Copy update command'));
+    expect(selectNodeSpy).not.toHaveBeenCalled();
+
     // Filter by search
     const searchInput = screen.getByPlaceholderText(/search outdated dependencies/i);
     fireEvent.change(searchInput, { target: { value: 'react' } });
     expect(screen.getByText('react')).toBeDefined();
     expect(screen.queryByText('zustand')).toBeNull();
+    window.removeEventListener('grove:selectnode', selectNodeSpy);
   });
 
   it('switches to quality tab and displays complexity metrics and files', async () => {
+    const selectNodeSpy = vi.fn();
+    window.addEventListener('grove:selectnode', selectNodeSpy);
     await act(async () => {
       render(
         <I18nProvider>
@@ -314,6 +471,9 @@ describe('DiagnosticsPage', () => {
       fireEvent.click(fileCard);
     });
 
+    expect(selectNodeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: { nodeId: 'src/lib/heavyFunction.ts' } }),
+    );
     expect(screen.getByText('computeHeavyLogic')).toBeDefined();
     expect(screen.getByText('helperFunction')).toBeDefined();
 
@@ -321,6 +481,7 @@ describe('DiagnosticsPage', () => {
     const searchInput = screen.getByPlaceholderText(/filter by file or function name/i);
     fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
     expect(screen.queryByText('src/lib/heavyFunction.ts')).toBeNull();
+    window.removeEventListener('grove:selectnode', selectNodeSpy);
   });
 
   it('emits grove:panelresizing event during resizer drag', async () => {

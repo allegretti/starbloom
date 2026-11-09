@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
 import type { OutdatedReport, OutdatedPackageInfo, UpdateType } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import { formatDiagnosticsReportMarkdown } from '@/lib/diagnosticsMarkdown';
 
 function getShieldClasses(severity?: string): string {
   switch (severity) {
@@ -106,7 +107,8 @@ export default function DiagnosticsPage() {
 
   // Audit state
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [reportActionMessage, setReportActionMessage] = useState('');
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
 
@@ -415,6 +417,47 @@ export default function DiagnosticsPage() {
     emit('grove:selectnode', { nodeId });
   };
 
+  const getDiagnosticsMarkdown = () =>
+    formatDiagnosticsReportMarkdown({ auditReport, complexityReport, outdatedReport });
+
+  const handleCopyReport = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API is unavailable');
+      await navigator.clipboard.writeText(getDiagnosticsMarkdown());
+      setReportActionMessage(t('diagnostics.reportCopied'));
+    } catch {
+      setReportActionMessage(t('diagnostics.reportCopyFailed'));
+    }
+  };
+
+  const handleDownloadReport = () => {
+    let objectUrl: string | null = null;
+    let link: HTMLAnchorElement | null = null;
+    try {
+      const report = getDiagnosticsMarkdown();
+      const blob = new Blob([report], { type: 'text/markdown;charset=utf-8' });
+      objectUrl = URL.createObjectURL(blob);
+      link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `node-grove-diagnostics-${new Date().toISOString().slice(0, 10)}.md`;
+      document.body.appendChild(link);
+      link.click();
+      setReportActionMessage(t('diagnostics.reportDownloaded'));
+    } catch {
+      setReportActionMessage(t('diagnostics.reportDownloadFailed'));
+    } finally {
+      link?.remove();
+      const urlToRevoke = objectUrl;
+      if (urlToRevoke) window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 1000);
+    }
+  };
+
+  const handleCardKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, nodeId: string) => {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    handleFocusNode(nodeId);
+  };
+
   return (
     <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
       {/* 3D background hint */}
@@ -542,81 +585,137 @@ export default function DiagnosticsPage() {
           </div>
         </div>
 
-        {/* Navigation Tabs (Security CVEs vs Outdated Dependencies) */}
-        <div className='flex items-center gap-2 border-b border-white/[0.08] bg-slate-950/70 px-5 py-2'>
-          <button
-            type='button'
-            onClick={() => {
-              setActiveTab('security');
-              setSearch('');
-            }}
-            data-testid='tab-security'
-            className={cn(
-              'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold transition-all',
-              activeTab === 'security'
-                ? 'bg-white/10 text-white shadow-sm border border-white/15'
-                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
-            )}>
-            <span>🛡️</span>
-            <span>{t('outdated.tabSecurity')}</span>
-            <span
+        {/* Navigation Tabs and report actions */}
+        <div
+          data-testid='diagnostics-toolbar'
+          className='flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-white/[0.08] bg-slate-950/70 px-3 py-2 sm:px-5'>
+          <div className='flex min-w-0 flex-wrap items-center justify-start gap-2'>
+            <button
+              type='button'
+              onClick={() => {
+                setActiveTab('security');
+                setSearch('');
+              }}
+              data-testid='tab-security'
               className={cn(
-                'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
-                summary.total > 0 ? 'bg-red-500/25 text-red-300 font-bold' : 'bg-white/10 text-slate-400',
+                'flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 text-left text-xs font-semibold transition-all',
+                activeTab === 'security'
+                  ? 'bg-white/10 text-white shadow-sm border border-white/15'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
               )}>
-              {summary.total}
-            </span>
-          </button>
+              <span>🛡️</span>
+              <span className='whitespace-nowrap'>{t('outdated.tabSecurity')}</span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
+                  summary.total > 0 ? 'bg-red-500/25 text-red-300 font-bold' : 'bg-white/10 text-slate-400',
+                )}>
+                {summary.total}
+              </span>
+            </button>
 
-          <button
-            type='button'
-            onClick={() => {
-              setActiveTab('quality');
-              setSearch('');
-            }}
-            data-testid='tab-quality'
-            className={cn(
-              'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold transition-all',
-              activeTab === 'quality'
-                ? 'bg-white/10 text-white shadow-sm border border-white/15'
-                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
-            )}>
-            <span>🧠</span>
-            <span>{t('quality.tabTitle')}</span>
-            <span
+            <button
+              type='button'
+              onClick={() => {
+                setActiveTab('quality');
+                setSearch('');
+              }}
+              data-testid='tab-quality'
               className={cn(
-                'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
-                (complexityReport?.summary?.overThresholdCount ?? 0) > 0
-                  ? 'bg-rose-500/25 text-rose-300 font-bold'
-                  : 'bg-white/10 text-slate-400',
+                'flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 text-left text-xs font-semibold transition-all',
+                activeTab === 'quality'
+                  ? 'bg-white/10 text-white shadow-sm border border-white/15'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
               )}>
-              {complexityReport?.summary?.overThresholdCount ?? 0}
-            </span>
-          </button>
+              <span>🧠</span>
+              <span className='whitespace-nowrap'>{t('quality.tabTitle')}</span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
+                  (complexityReport?.summary?.overThresholdCount ?? 0) > 0
+                    ? 'bg-rose-500/25 text-rose-300 font-bold'
+                    : 'bg-white/10 text-slate-400',
+                )}>
+                {complexityReport?.summary?.overThresholdCount ?? 0}
+              </span>
+            </button>
+          </div>
 
-          <button
-            type='button'
-            onClick={() => {
-              setActiveTab('outdated');
-              setSearch('');
-            }}
-            data-testid='tab-outdated'
-            className={cn(
-              'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold transition-all',
-              activeTab === 'outdated'
-                ? 'bg-white/10 text-white shadow-sm border border-white/15'
-                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
-            )}>
-            <span>📦</span>
-            <span>{t('outdated.tabTitle')}</span>
-            <span
+          <div className='flex min-w-max flex-1 items-center justify-between gap-2'>
+            <button
+              type='button'
+              onClick={() => {
+                setActiveTab('outdated');
+                setSearch('');
+              }}
+              data-testid='tab-outdated'
               className={cn(
-                'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
-                outdatedSummary.total > 0 ? 'bg-amber-500/25 text-amber-300 font-bold' : 'bg-white/10 text-slate-400',
+                'flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1 text-left text-xs font-semibold transition-all',
+                activeTab === 'outdated'
+                  ? 'bg-white/10 text-white shadow-sm border border-white/15'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-slate-200 border border-transparent',
               )}>
-              {outdatedSummary.total}
+              <span>📦</span>
+              <span className='whitespace-nowrap'>{t('outdated.tabTitle')}</span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-0.2 font-mono text-[10.5px]',
+                  outdatedSummary.total > 0 ? 'bg-amber-500/25 text-amber-300 font-bold' : 'bg-white/10 text-slate-400',
+                )}>
+                {outdatedSummary.total}
+              </span>
+            </button>
+
+            <div className='flex items-center justify-end gap-1.5'>
+              <button
+                type='button'
+                onClick={() => void handleCopyReport()}
+                disabled={loading}
+                title={t('diagnostics.copyReportTitle')}
+                aria-label={t('diagnostics.copyReport')}
+                data-testid='diagnostics-copy-report'
+                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/10 hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-40'>
+                <svg
+                  width='15'
+                  height='15'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='1.8'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  aria-hidden='true'>
+                  <rect x='8' y='8' width='13' height='13' rx='2' />
+                  <path d='M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3' />
+                </svg>
+              </button>
+              <button
+                type='button'
+                onClick={handleDownloadReport}
+                disabled={loading}
+                title={t('diagnostics.downloadReportTitle')}
+                aria-label={t('diagnostics.downloadReport')}
+                data-testid='diagnostics-download-report'
+                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/10 hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-40'>
+                <svg
+                  width='15'
+                  height='15'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='1.8'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  aria-hidden='true'>
+                  <path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' />
+                  <path d='m7 10 5 5 5-5M12 15V3' />
+                </svg>
+              </button>
+            </div>
+            <span className='sr-only absolute' role='status' aria-live='polite'>
+              {reportActionMessage}
             </span>
-          </button>
+          </div>
         </div>
 
         {activeTab === 'security' && (
@@ -736,8 +835,13 @@ export default function DiagnosticsPage() {
                     <div
                       key={pkg.packageName}
                       data-testid={`audit-package-${pkg.packageName}`}
+                      role='group'
+                      tabIndex={0}
+                      aria-label={t('diagnostics.focusNodeLabel', { name: pkg.packageName })}
+                      onClick={() => handleFocusNode(pkg.packageName)}
+                      onKeyDown={(event) => handleCardKeyDown(event, pkg.packageName)}
                       className={cn(
-                        'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
+                        'flex cursor-pointer flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400',
                         getCardBorderClass(pkg.highestSeverity),
                       )}>
                       {/* Package title row */}
@@ -755,24 +859,6 @@ export default function DiagnosticsPage() {
                             {severityLabel(pkg.highestSeverity)}
                           </span>
                         </div>
-
-                        <button
-                          type='button'
-                          onClick={() => handleFocusNode(pkg.packageName)}
-                          title={t('audit.focusTitle', { name: pkg.packageName })}
-                          className='inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'>
-                          <svg
-                            width='12'
-                            height='12'
-                            viewBox='0 0 24 24'
-                            fill='none'
-                            stroke='currentColor'
-                            strokeWidth='2'>
-                            <circle cx='12' cy='12' r='10' />
-                            <circle cx='12' cy='12' r='3' />
-                          </svg>
-                          <span>{t('audit.focus')}</span>
-                        </button>
                       </div>
 
                       {/* Advisories */}
@@ -786,6 +872,7 @@ export default function DiagnosticsPage() {
                                   href={adv.url}
                                   target='_blank'
                                   rel='noopener noreferrer'
+                                  onClick={(event) => event.stopPropagation()}
                                   className='flex-shrink-0 text-sky-400 hover:text-sky-300 text-[0.72rem] font-medium inline-flex items-center gap-1'>
                                   <span>GHSA</span>
                                   <svg
@@ -973,8 +1060,13 @@ export default function DiagnosticsPage() {
                       <div
                         key={file.filename}
                         data-testid={`quality-file-${file.filename}`}
+                        role='group'
+                        tabIndex={0}
+                        aria-label={t('diagnostics.focusNodeLabel', { name: file.filename })}
+                        onClick={() => handleFocusNode(file.filename)}
+                        onKeyDown={(event) => handleCardKeyDown(event, file.filename)}
                         className={cn(
-                          'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
+                          'flex cursor-pointer flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400',
                           isCritical
                             ? 'border-rose-500/35 hover:border-rose-500/60'
                             : isModerate
@@ -993,25 +1085,6 @@ export default function DiagnosticsPage() {
                             });
                           }}>
                           <div className='flex items-center gap-2.5'>
-                            <button
-                              type='button'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleFocusNode(file.filename);
-                              }}
-                              title={t('quality.focus3d')}
-                              className='flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-300'>
-                              <svg
-                                width='12'
-                                height='12'
-                                viewBox='0 0 24 24'
-                                fill='none'
-                                stroke='currentColor'
-                                strokeWidth='2'>
-                                <path d='M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' />
-                                <path d='M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' />
-                              </svg>
-                            </button>
                             <span className='font-mono text-sm font-semibold text-white'>{file.filename}</span>
                           </div>
 
@@ -1242,8 +1315,13 @@ export default function DiagnosticsPage() {
                       <div
                         key={pkg.packageName}
                         data-testid={`outdated-package-${pkg.packageName}`}
+                        role='group'
+                        tabIndex={0}
+                        aria-label={t('diagnostics.focusNodeLabel', { name: pkg.packageName })}
+                        onClick={() => handleFocusNode(pkg.packageName)}
+                        onKeyDown={(event) => handleCardKeyDown(event, pkg.packageName)}
                         className={cn(
-                          'flex flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150',
+                          'flex cursor-pointer flex-col gap-3 rounded-xl border bg-slate-900/60 p-4 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400',
                           getUpdateCardBorderClass(pkg.updateType),
                         )}>
                         {/* Package title & versions row */}
@@ -1271,7 +1349,8 @@ export default function DiagnosticsPage() {
                           <div className='flex items-center gap-2'>
                             <button
                               type='button'
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.stopPropagation();
                                 const cmd = `yarn add ${pkg.packageName}@latest`;
                                 navigator.clipboard?.writeText(cmd);
                                 setCopiedPkg(pkg.packageName);
@@ -1279,24 +1358,6 @@ export default function DiagnosticsPage() {
                               }}
                               className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-white'>
                               <span>{isCopied ? t('outdated.copied') : t('outdated.copyCommand')}</span>
-                            </button>
-
-                            <button
-                              type='button'
-                              onClick={() => handleFocusNode(pkg.packageName)}
-                              title={t('outdated.focusNode')}
-                              className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[0.72rem] font-medium text-slate-300 transition-all hover:border-emerald-400/40 hover:bg-emerald-500/15 hover:text-white'>
-                              <svg
-                                width='12'
-                                height='12'
-                                viewBox='0 0 24 24'
-                                fill='none'
-                                stroke='currentColor'
-                                strokeWidth='2'>
-                                <circle cx='12' cy='12' r='10' />
-                                <circle cx='12' cy='12' r='3' />
-                              </svg>
-                              <span>{t('outdated.focusNode')}</span>
                             </button>
                           </div>
                         </div>
