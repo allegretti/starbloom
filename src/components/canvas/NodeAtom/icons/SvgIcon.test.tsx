@@ -13,6 +13,9 @@ import {
   sandwichRoundedGeometry,
   processSvgData,
 } from './SvgIcon';
+import JavaScriptIcon from './JavaScriptIcon';
+import PrettierIcon from './PrettierIcon';
+import JestIcon from './JestIcon';
 import { ColorTheme } from '../types';
 
 describe('SvgIcon material and geometry caching', () => {
@@ -120,5 +123,30 @@ describe('SvgIcon material and geometry caching', () => {
     );
     expect(rendererHex).toBeDefined();
     await rendererHex.unmount();
+  });
+
+  it('renders JavaScriptIcon, PrettierIcon and JestIcon with their configured sandwich variants', async () => {
+    const dummyTheme: ColorTheme = {
+      primary: '#f7df1e',
+      textBackground: '#000000',
+    };
+
+    const jsRenderer = await ReactThreeTestRenderer.create(
+      <JavaScriptIcon theme={dummyTheme} onClick={() => undefined} />,
+    );
+    expect(jsRenderer).toBeDefined();
+    await jsRenderer.unmount();
+
+    const prettierRenderer = await ReactThreeTestRenderer.create(
+      <PrettierIcon theme={dummyTheme} onClick={() => undefined} />,
+    );
+    expect(prettierRenderer).toBeDefined();
+    await prettierRenderer.unmount();
+
+    const jestRenderer = await ReactThreeTestRenderer.create(
+      <JestIcon theme={dummyTheme} onClick={() => undefined} />,
+    );
+    expect(jestRenderer).toBeDefined();
+    await jestRenderer.unmount();
   });
 });
