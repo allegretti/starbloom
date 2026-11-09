@@ -28,9 +28,10 @@ export function CrateStackIcon({ position = [0, 0, 0], scale = 1, onClick }: Ico
   const targetScaleRef = useRef(1);
 
   useFrame((_, delta) => {
+    if (Math.abs(hoverScaleRef.current - targetScaleRef.current) <= 0.0005) return;
     hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, Math.min(delta * 8, 1));
     if (groupRef.current) {
-      groupRef.current.scale.setScalar(hoverScaleRef.current * scale);
+      groupRef.current.scale.setScalar(hoverScaleRef.current * (typeof scale === 'number' ? scale : 1));
     }
   });
 

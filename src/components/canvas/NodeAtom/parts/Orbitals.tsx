@@ -11,7 +11,9 @@ interface OrbitalsProps {
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
 }
 
-export default function Orbitals({ material, primaryColor, hovered = false, diffState }: OrbitalsProps) {
+const sharedOrbitalGeometry = new THREE.TorusGeometry(3, 0.15, 16, 128);
+
+export default function Orbitals({ material, hovered = false, diffState }: OrbitalsProps) {
   const { settings } = useSettings();
   const ring1Ref = React.useRef<THREE.Mesh>(null);
   const ring2Ref = React.useRef<THREE.Mesh>(null);
@@ -39,22 +41,13 @@ export default function Orbitals({ material, primaryColor, hovered = false, diff
   return (
     <>
       <group rotation={[0, 0, Math.PI / 2]}>
-        <mesh ref={ring1Ref} scale={[1, 0.4, 1]}>
-          <torusGeometry args={[3, 0.15, 16, 128]} />
-          <primitive object={material} attach='material' />
-        </mesh>
+        <mesh ref={ring1Ref} geometry={sharedOrbitalGeometry} material={material} scale={[1, 0.4, 1]} />
       </group>
       <group rotation={[Math.PI / 4, Math.PI / 8, 0]}>
-        <mesh ref={ring2Ref} scale={[1, 0.4, 1]}>
-          <torusGeometry args={[3, 0.15, 16, 128]} />
-          <primitive object={material} attach='material' />
-        </mesh>
+        <mesh ref={ring2Ref} geometry={sharedOrbitalGeometry} material={material} scale={[1, 0.4, 1]} />
       </group>
       <group rotation={[0, Math.PI / 4, -Math.PI / 8]}>
-        <mesh ref={ring3Ref} scale={[1, 0.4, 1]}>
-          <torusGeometry args={[3, 0.15, 16, 128]} />
-          <primitive object={material} attach='material' />
-        </mesh>
+        <mesh ref={ring3Ref} geometry={sharedOrbitalGeometry} material={material} scale={[1, 0.4, 1]} />
       </group>
     </>
   );

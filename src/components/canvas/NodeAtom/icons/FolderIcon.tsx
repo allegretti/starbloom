@@ -97,17 +97,28 @@ export function FolderIcon({
 
   useFrame((_, delta) => {
     const isHovered = hovered || isPointerOverRef.current;
-    targetScaleRef.current = isHovered ? 1.08 : 1;
+    const targetScale = isHovered ? 1.08 : 1;
+    const targetSheetsY = isHovered ? 0.22 : 0;
+    const targetFlapRot = isFlat ? 0 : isHovered ? -0.2 : -0.1;
+
+    // Fast path when folder animation has settled
+    if (
+      Math.abs(hoverScaleRef.current - targetScale) <= 0.0005 &&
+      Math.abs(sheetsYRef.current - targetSheetsY) <= 0.0005 &&
+      Math.abs(flapRotRef.current - targetFlapRot) <= 0.0005
+    ) {
+      return;
+    }
+
+    targetScaleRef.current = targetScale;
 
     // Smooth hover scale
     hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, Math.min(delta * 8, 1));
 
     // Sheets peek out smoothly when hovered
-    const targetSheetsY = isHovered ? 0.22 : 0;
     sheetsYRef.current = THREE.MathUtils.lerp(sheetsYRef.current, targetSheetsY, Math.min(delta * 10, 1));
 
     // Flap tilts forward slightly when hovered
-    const targetFlapRot = isFlat ? 0 : isHovered ? -0.2 : -0.1;
     flapRotRef.current = THREE.MathUtils.lerp(flapRotRef.current, targetFlapRot, Math.min(delta * 8, 1));
 
     if (groupRef.current) {

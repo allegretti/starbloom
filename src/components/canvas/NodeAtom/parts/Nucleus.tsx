@@ -8,7 +8,9 @@ interface NucleusProps {
   hovered?: boolean;
 }
 
-export default function Nucleus({ material, primaryColor, hovered = false }: NucleusProps) {
+const sharedNucleusGeometry = new THREE.SphereGeometry(0.55, 64, 64);
+
+export default function Nucleus({ material, hovered = false }: NucleusProps) {
   const meshRef = React.useRef<THREE.Mesh>(null);
 
   useFrame(({ clock }) => {
@@ -20,10 +22,5 @@ export default function Nucleus({ material, primaryColor, hovered = false }: Nuc
     }
   });
 
-  return (
-    <mesh ref={meshRef}>
-      <sphereGeometry args={[0.55, 64, 64]} />
-      <primitive object={material} attach='material' />
-    </mesh>
-  );
+  return <mesh ref={meshRef} geometry={sharedNucleusGeometry} material={material} />;
 }
