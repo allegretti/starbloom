@@ -195,20 +195,17 @@ export default function SettingsPage() {
     const effective = window.innerWidth > 640 && widthPx > 0 ? widthPx + 12 : 0;
     document.documentElement.style.setProperty('--grove-settings-width', `${effective}px`);
     emit('grove:settingslayout', { width: effective });
+    emit('grove:panellayout', { width: effective });
   }, []);
 
-  // Re-frame camera on mount and restore full viewport on unmount
+  // Restore full viewport on unmount
   useEffect(() => {
-    const timer = setTimeout(() => {
-      emit('grove:fitcamera', { preview: true });
-    }, 60);
     return () => {
-      clearTimeout(timer);
       document.documentElement.style.setProperty('--grove-settings-width', '0px');
       emit('grove:settingslayout', { width: 0 });
+      emit('grove:panellayout', { width: 0 });
       emit('grove:previewdiff', { active: false });
       emit('grove:selectnode', { nodeId: null });
-      emit('grove:fitcamera', { preview: true });
     };
   }, []);
 

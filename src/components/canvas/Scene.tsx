@@ -19,6 +19,7 @@ import {
   type PerformanceTier,
   type AdaptivePerfMetrics,
 } from '@/lib/adaptivePerformance';
+import { prefersReducedMotion } from '@/lib/motion';
 
 export interface ThemeVisualConfig {
   bg: string;
@@ -79,9 +80,25 @@ export const THEME_CONFIGS: Record<ThemePreset, ThemeVisualConfig> = {
   },
 };
 
+/**
+ * Smooth cubic ease-in-out curve.
+ * Starts slow, reaches maximum acceleration/velocity at midpoint (t = 0.5),
+ * and smoothly decelerates until settling.
+ */
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number }) {
   const { camera, size } = useThree();
   const [offsetWidth, setOffsetWidth] = useState(0);
+
+  const currentOffsetRef = useRef(0);
+  const startOffsetRef = useRef(0);
+  const targetOffsetRef = useRef(0);
+  const animStartTimeRef = useRef(0);
+  const isAnimatingRef = useRef(false);
+  const isResizingRef = useRef(false);
 
   useEffect(() => {
     const readCssVar = () => {
@@ -100,22 +117,99 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
       }
     };
 
+    const handleResizing = (e: Event) => {
+      const detail = (e as CustomEvent<{ resizing?: boolean }>).detail;
+      isResizingRef.current = Boolean(detail?.resizing);
+    };
+
     window.addEventListener('grove:settingslayout', handleLayout);
-    return () => window.removeEventListener('grove:settingslayout', handleLayout);
+    window.addEventListener('grove:panellayout', handleLayout);
+    window.addEventListener('grove:panelresizing', handleResizing);
+    return () => {
+      window.removeEventListener('grove:settingslayout', handleLayout);
+      window.removeEventListener('grove:panellayout', handleLayout);
+      window.removeEventListener('grove:panelresizing', handleResizing);
+    };
   }, []);
 
+  // Update animation target whenever offsetWidth or viewport size changes
+  useEffect(() => {
+    const target =
+      offsetWidth > 0 && size.width > offsetWidth + 100
+        ? Math.round(offsetWidth / 2)
+        : 0;
+
+    if (Math.abs(targetOffsetRef.current - target) > 0.5) {
+      startOffsetRef.current = currentOffsetRef.current;
+      targetOffsetRef.current = target;
+
+      if (isResizingRef.current || prefersReducedMotion()) {
+        // Immediate tracking during user pointer drag or reduced motion
+        currentOffsetRef.current = target;
+        isAnimatingRef.current = false;
+      } else {
+        // Smooth ease-in-out transition for navigation and toggle
+        animStartTimeRef.current = performance.now();
+        isAnimatingRef.current = true;
+      }
+    }
+  }, [offsetWidth, size.width]);
+
+  useFrame(() => {
+    if (!camera) return;
+    const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+
+    let needsUpdate = false;
+
+    if (isResizingRef.current) {
+      if (currentOffsetRef.current !== targetOffsetRef.current) {
+        currentOffsetRef.current = targetOffsetRef.current;
+        needsUpdate = true;
+      }
+    } else if (isAnimatingRef.current) {
+      const elapsed = (performance.now() - animStartTimeRef.current) / 1000;
+      const duration = 0.55; // 550ms ease-in-out glide
+
+      if (elapsed >= duration) {
+        currentOffsetRef.current = targetOffsetRef.current;
+        isAnimatingRef.current = false;
+        needsUpdate = true;
+      } else {
+        const progress = Math.max(0, Math.min(1, elapsed / duration));
+        const eased = easeInOutCubic(progress);
+        currentOffsetRef.current =
+          startOffsetRef.current + (targetOffsetRef.current - startOffsetRef.current) * eased;
+        needsUpdate = true;
+      }
+    }
+
+    if (needsUpdate) {
+      const cur = currentOffsetRef.current;
+      if (cur > 0.5 && size.width > cur * 2 + 100 && typeof anyCam.setViewOffset === 'function') {
+        anyCam.setViewOffset(size.width, size.height, cur, 0, size.width, size.height);
+      } else if (typeof anyCam.clearViewOffset === 'function') {
+        anyCam.clearViewOffset();
+      }
+      if (typeof anyCam.updateProjectionMatrix === 'function') {
+        anyCam.updateProjectionMatrix();
+      }
+    }
+  });
+
+  // Re-apply projection matrix when viewMode or fov changes
   useEffect(() => {
     if (!camera) return;
     const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
-    if (offsetWidth > 0 && size.width > offsetWidth + 100 && typeof anyCam.setViewOffset === 'function') {
-      anyCam.setViewOffset(size.width, size.height, Math.round(offsetWidth / 2), 0, size.width, size.height);
+    const cur = currentOffsetRef.current;
+    if (cur > 0.5 && size.width > cur * 2 + 100 && typeof anyCam.setViewOffset === 'function') {
+      anyCam.setViewOffset(size.width, size.height, cur, 0, size.width, size.height);
     } else if (typeof anyCam.clearViewOffset === 'function') {
       anyCam.clearViewOffset();
     }
     if (typeof anyCam.updateProjectionMatrix === 'function') {
       anyCam.updateProjectionMatrix();
     }
-  }, [camera, size.width, size.height, offsetWidth, viewMode, fov]);
+  }, [camera, size.width, size.height, viewMode, fov]);
 
   return null;
 }

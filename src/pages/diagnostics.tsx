@@ -149,6 +149,26 @@ export default function DiagnosticsPage() {
     }
   }, []);
 
+  const syncLayoutWidth = useCallback((widthPx: number) => {
+    if (typeof window === 'undefined') return;
+    const effective = window.innerWidth > 640 && widthPx > 0 ? widthPx + 12 : 0;
+    document.documentElement.style.setProperty('--grove-settings-width', `${effective}px`);
+    emit('grove:settingslayout', { width: effective });
+    emit('grove:panellayout', { width: effective });
+  }, []);
+
+  useEffect(() => {
+    syncLayoutWidth(panelWidth);
+  }, [panelWidth, syncLayoutWidth]);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.style.setProperty('--grove-settings-width', '0px');
+      emit('grove:settingslayout', { width: 0 });
+      emit('grove:panellayout', { width: 0 });
+    };
+  }, []);
+
   // Fetch reports on mount
   const fetchReport = useCallback(async (fresh = false) => {
     try {
@@ -250,6 +270,7 @@ export default function DiagnosticsPage() {
       const maxW = Math.max(minW, window.innerWidth - 60);
       const nextWidth = Math.max(minW, Math.min(maxW, dragStartRef.current.startWidth + delta));
       setPanelWidth(nextWidth);
+      syncLayoutWidth(nextWidth);
     };
 
     const handlePointerUp = () => {
@@ -269,11 +290,12 @@ export default function DiagnosticsPage() {
       window.removeEventListener('pointerup', handlePointerUp);
       emit('grove:panelresizing', { resizing: false });
     };
-  }, [isDragging]);
+  }, [isDragging, syncLayoutWidth]);
 
   const handleDoubleClickResizer = () => {
     const default50 = Math.round(window.innerWidth * 0.5);
     setPanelWidth(default50);
+    syncLayoutWidth(default50);
     try {
       localStorage.setItem('grove:diagnostics:panel-width', String(default50));
     } catch {
