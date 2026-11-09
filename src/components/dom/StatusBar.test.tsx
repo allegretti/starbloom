@@ -90,8 +90,10 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('performance-stats-panel').closest('footer')).toBeNull();
     const statsGraph = screen.getByTestId('statsjs-container').querySelector<HTMLElement>('.grove-stats-graph');
     expect(statsGraph).toBeTruthy();
-    expect(statsGraph?.style.width).toBe('80px');
-    expect(statsGraph?.style.height).toBe('48px');
+    await waitFor(() => {
+      expect(statsGraph?.style.width).toBe('80px');
+      expect(statsGraph?.style.height).toBe('48px');
+    });
 
     const panel = screen.getByTestId('performance-stats-panel');
     vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({

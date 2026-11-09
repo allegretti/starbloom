@@ -142,22 +142,55 @@ function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
   };
 
   useEffect(() => {
-    const graph = statsContainerRef.current?.querySelector<HTMLElement>('.grove-stats-graph');
-    if (!graph) return;
+    const container = statsContainerRef.current;
+    if (!container) return;
 
-    Object.assign(graph.style, {
-      position: 'relative',
-      top: 'auto',
-      left: 'auto',
-      right: 'auto',
-      bottom: 'auto',
-      zIndex: '1',
-      opacity: '1',
-      width: '80px',
-      height: '48px',
-      margin: '0 auto',
-      flex: '0 0 80px',
+    const patchGraph = (el: HTMLElement) => {
+      Object.assign(el.style, {
+        position: 'relative',
+        top: 'auto',
+        left: 'auto',
+        right: 'auto',
+        bottom: 'auto',
+        zIndex: '1',
+        opacity: '1',
+        width: '80px',
+        height: '48px',
+        margin: '0 auto',
+        flex: '0 0 80px',
+      });
+    };
+
+    // Stats.js injects its DOM node asynchronously via parent.appendChild — use a
+    // MutationObserver so the patch fires precisely when the element is added,
+    // regardless of timing. A one-shot rAF fallback covers any edge case where
+    // the node is already present before the observer connects.
+    const tryPatch = () => {
+      const graph = container.querySelector<HTMLElement>('.grove-stats-graph');
+      if (graph) patchGraph(graph);
+    };
+
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of Array.from(mutation.addedNodes)) {
+          if (node instanceof HTMLElement) {
+            if (node.classList.contains('grove-stats-graph')) {
+              patchGraph(node);
+            } else {
+              const inner = node.querySelector<HTMLElement>('.grove-stats-graph');
+              if (inner) patchGraph(inner);
+            }
+          }
+        }
+      }
     });
+
+    observer.observe(container, { childList: true, subtree: true });
+
+    // Fallback: if the element was already injected before the observer connected
+    requestAnimationFrame(tryPatch);
+
+    return () => observer.disconnect();
   }, []);
 
   return (
