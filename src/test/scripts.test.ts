@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { isSameOriginRequest, isJsonRequest } from '../../server/requestGuard.mjs';
 import { isIgnoredPath, parseGitignore, toRegex } from '../../scripts/gitignore.mjs';
 import {
@@ -11,7 +14,7 @@ import {
   isConfigFile,
   detectFolderTech,
 } from '../../scripts/configFilePatterns.mjs';
-import { buildRootTreeFromGitFiles } from '../../scripts/scanProject.mjs';
+import { buildRootTreeFromGitFiles, scanProject } from '../../scripts/scanProject.mjs';
 
 describe('requestGuard', () => {
   it('accepts JSON content types only', () => {
@@ -198,5 +201,33 @@ describe('buildRootTreeFromGitFiles', () => {
     const { execFileSync } = await import('node:child_process');
     const output = execFileSync('node', ['scripts/auditSecrets.mjs'], { encoding: 'utf8' });
     expect(output).toContain('Security Audit Passed');
+  });
+});
+
+describe('scanProject package labels', () => {
+  it('preserves the real package name as label instead of catalog or prettified tech label', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'grove-scan-labels-'));
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          react: '^18.0.0',
+          'react-dom': '^18.0.0',
+        },
+        devDependencies: {
+          'eslint-config-next': '^13.0.0',
+          '@types/node': '^20.0.0',
+        },
+      }),
+    );
+    const data = await scanProject(root);
+    expect(data['eslint-config-next']?.label).toBe('eslint-config-next');
+    expect(data['react']?.label).toBe('react');
+    expect(data['react-dom']?.label).toBe('react-dom');
+    expect(data['@types/node']?.label).toBe('@types/node');
+    // Also verify icons/colors are still assigned properly
+    expect(data['eslint-config-next']?.icon).toBe('eslint');
+    expect(data['react']?.icon).toBe('react');
+    rmSync(root, { recursive: true, force: true });
   });
 });

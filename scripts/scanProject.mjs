@@ -151,13 +151,9 @@ function styleForPackage(name) {
 
 function nodeForPackage(name, kind) {
   const style = styleForPackage(name);
-  let label = style.label;
-  if (!label) {
-    label = name.startsWith('@types/') ? `Types ${prettifyName(name.slice('@types/'.length))}` : prettifyName(name);
-  }
   return {
     ...style,
-    label,
+    label: name,
     kind,
   };
 }
