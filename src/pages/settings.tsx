@@ -1587,6 +1587,38 @@ export default function SettingsPage() {
                 )}
 
                 {matchesSearch(
+                  t('settings.connectionLineWidth'),
+                  t('settings.connectionLineWidthDesc'),
+                  'lines',
+                  'width',
+                  'thickness',
+                  'stroke',
+                ) && (
+                  <SettingRow
+                    label={t('settings.connectionLineWidth')}
+                    description={t('settings.connectionLineWidthDesc')}
+                    indented
+                    disabled={!settings.showLines}
+                    disabledHint={<span>{t('settings.studio.connectionsDisabledHint')}</span>}
+                    isModified={isSettingModified(settings, 'connectionLineWidth')}
+                    onReset={() => resetSingle('connectionLineWidth')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.01}
+                      max={0.08}
+                      step={0.005}
+                      disabled={!settings.showLines}
+                      defaultValue={DEFAULT_SETTINGS.connectionLineWidth}
+                      minLabel={t('settings.studio.scale.subtle')}
+                      maxLabel={t('settings.studio.scale.intense')}
+                      value={settings.connectionLineWidth}
+                      ariaLabel={t('settings.aria.connectionLineWidth')}
+                      onChange={(val) => updateSetting('connectionLineWidth', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
                   t('settings.connectionLineColor'),
                   t('settings.connectionLineColorDesc'),
                   'lines',

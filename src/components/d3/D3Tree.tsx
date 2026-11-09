@@ -435,6 +435,9 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
 
               const isGhost = src.diffState === 'removed' || tgt.diffState === 'removed';
               const isAdded = src.diffState === 'added' || tgt.diffState === 'added';
+              const isParentLink = selectedNodeId ? link.target === selectedNodeId : false;
+              const baseWidth = (settings.connectionLineWidth ?? 0.025) > 0.1 ? settings.connectionLineWidth : 1.2;
+              const strokeWidth = isParentLink ? baseWidth * 2 : baseWidth;
 
               return (
                 <line
@@ -444,6 +447,7 @@ export function D3Tree({ data, diff, onNodeClick, className, style }: D3TreeProp
                   x2={tgt.x}
                   y2={tgt.y}
                   stroke={isAdded ? '#10b981' : isGhost ? '#ef4444' : settings.connectionLineColor || '#ffffff'}
+                  strokeWidth={strokeWidth}
                   strokeOpacity={isGhost ? 0.35 : (settings.connectionLineIntensity ?? 0.35)}
                   strokeDasharray={isGhost ? '4 3' : undefined}
                 />

@@ -58,6 +58,7 @@ export interface GroveSettings {
   showLines: boolean;
   connectionLineIntensity: number;
   connectionLineColor: string;
+  connectionLineWidth: number;
   showArchitectureMesh: boolean;
   architectureMeshIntensity: number;
   badgeMode: BadgeMode;
@@ -118,6 +119,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showLines: true,
   connectionLineIntensity: 0.35,
   connectionLineColor: '#ffffff',
+  connectionLineWidth: 0.025,
   showArchitectureMesh: false,
   architectureMeshIntensity: 0.1,
   badgeMode: 'full',

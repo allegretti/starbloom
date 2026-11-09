@@ -173,8 +173,8 @@ const lineQuaternion = new THREE.Quaternion();
 
 // Shared module-level geometries and materials for connection lines to avoid
 // redundant allocations and keep draw calls minimal across ~90 links.
-export const defaultCylinderGeometry = new THREE.CylinderGeometry(0.04, 0.04, 1, 8, 1, true);
-export const highlightedCylinderGeometry = new THREE.CylinderGeometry(0.055, 0.055, 1, 8, 1, true);
+export const defaultCylinderGeometry = new THREE.CylinderGeometry(0.025, 0.025, 1, 8, 1, true);
+export const highlightedCylinderGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 8, 1, true);
 
 export const defaultLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 });
 export const addedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#34d399', transparent: true, opacity: 0.75 });
@@ -192,15 +192,29 @@ export function DynamicConnectionLine({
   positions,
   isFrozen,
   diffState = 'default',
+  widthMultiplier = 1,
+  lineWidth,
 }: {
   sourceId: string;
   targetId: string;
   positions: Map<string, THREE.Vector3>;
   isFrozen: () => boolean;
   diffState?: 'added' | 'modified' | 'spotlight' | 'dimmed' | 'default';
+  widthMultiplier?: number;
+  lineWidth?: number;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const syncedRef = useRef(false);
+  const lastWidthMultiplierRef = useRef(widthMultiplier);
+  const lastLineWidthRef = useRef(lineWidth);
+
+  useEffect(() => {
+    if (lastWidthMultiplierRef.current !== widthMultiplier || lastLineWidthRef.current !== lineWidth) {
+      lastWidthMultiplierRef.current = widthMultiplier;
+      lastLineWidthRef.current = lineWidth;
+      syncedRef.current = false;
+    }
+  }, [widthMultiplier, lineWidth]);
 
   useFrame(() => {
     if (isFrozen() && syncedRef.current) return;
@@ -217,12 +231,14 @@ export function DynamicConnectionLine({
     lineQuaternion.setFromUnitVectors(lineUp, lineDirection.normalize());
     meshRef.current.quaternion.copy(lineQuaternion);
 
-    meshRef.current.scale.set(1, distance, 1);
+    const baseRadius = lineWidth ?? 0.025;
+    const scaleFactor = (baseRadius / 0.025) * widthMultiplier;
+    meshRef.current.scale.set(scaleFactor, distance, scaleFactor);
     syncedRef.current = true;
   });
 
   const geometry =
-    diffState === 'added' || diffState === 'modified' || diffState === 'spotlight'
+    diffState === 'spotlight' || (diffState !== 'default' && diffState !== 'dimmed' && widthMultiplier <= 1)
       ? highlightedCylinderGeometry
       : defaultCylinderGeometry;
 
@@ -963,21 +979,6 @@ export default function Tree({
     return map;
   }, [effectiveLayoutData, sizeBounds, settings.minNodeScale, settings.maxNodeScale, settings.proportionalSizing]);
 
-  // Direct neighbors (parent and children) for 3D spotlight highlighting
-  const selectedNeighborIds = useMemo(() => {
-    if (!selectedId) return EMPTY_IDS;
-    const neighbors: string[] = [];
-    for (let i = 0; i < links.length; i++) {
-      const l = links[i]!;
-      if (l.source === selectedId) {
-        neighbors.push(l.target);
-      } else if (l.target === selectedId) {
-        neighbors.push(l.source);
-      }
-    }
-    return neighbors;
-  }, [selectedId, links]);
-
   const { rotated, zoomed, moved, resetInteractions } = useInteractions();
   const userInteractedRef = useRef(false);
   const isFittingRef = useRef(false);
@@ -1665,18 +1666,10 @@ export default function Tree({
         visibleLinks.map((link) => {
           const isAddedLink = addedSet.has(link.target);
           const isModifiedLink = modifiedSet.has(link.target);
-          const isSpotlightLink = selectedId ? link.source === selectedId || link.target === selectedId : false;
-          const isDimmed = selectedId ? !isSpotlightLink : false;
+          const isParentLink = selectedId ? link.target === selectedId : false;
 
-          const diffState = isSpotlightLink
-            ? 'spotlight'
-            : isDimmed
-              ? 'dimmed'
-              : isAddedLink
-                ? 'added'
-                : isModifiedLink
-                  ? 'modified'
-                  : 'default';
+          const diffState = isAddedLink ? 'added' : isModifiedLink ? 'modified' : 'default';
+          const widthMultiplier = isParentLink ? 2 : 1;
 
           return (
             <DynamicConnectionLine
@@ -1686,6 +1679,8 @@ export default function Tree({
               positions={positions}
               isFrozen={isFrozen}
               diffState={diffState}
+              widthMultiplier={widthMultiplier}
+              lineWidth={settings.connectionLineWidth}
             />
           );
         })}
@@ -1787,16 +1782,6 @@ export default function Tree({
             isFrozen={isFrozen}
             pulse
           />
-          {selectedNeighborIds.length > 0 && (
-            <DiffHalos
-              ids={selectedNeighborIds}
-              color={settings.accentColor}
-              positions={positions}
-              scales={nodeScales}
-              isFrozen={isFrozen}
-              pulse={false}
-            />
-          )}
           <pointLight
             position={[
               positions.get(selectedId)!.x,

@@ -142,4 +142,33 @@ describe('DynamicConnectionLine', () => {
 
     await renderer.unmount();
   });
+
+  it('doubles width scale for parent link while keeping default material', async () => {
+    const positions = new Map<string, THREE.Vector3>([
+      ['parent', new THREE.Vector3(0, 0, 0)],
+      ['child', new THREE.Vector3(0, 5, 0)],
+    ]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <DynamicConnectionLine
+        sourceId='parent'
+        targetId='child'
+        positions={positions}
+        isFrozen={() => false}
+        diffState='default'
+        widthMultiplier={2}
+        lineWidth={0.025}
+      />,
+    );
+
+    await renderer.advanceFrames(2, 0.016);
+
+    const mesh = renderer.scene.children[0]?.instance as THREE.Mesh;
+    expect(mesh).toBeDefined();
+    expect(mesh.material).toBe(defaultLinkMaterial);
+    expect(mesh.scale.x).toBe(2);
+    expect(mesh.scale.z).toBe(2);
+
+    await renderer.unmount();
+  });
 });

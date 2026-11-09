@@ -63,6 +63,29 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     await renderer.unmount();
   });
 
+  it('does not select child or parent nodes with halos and only targets selected node', async () => {
+    const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} selectedNodeId='react' />);
+    await renderer.advanceFrames(3, 0.016);
+
+    const instancedMeshes: THREE.InstancedMesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+        instancedMeshes.push(obj as THREE.InstancedMesh);
+      }
+    });
+
+    const cyanHalos = instancedMeshes.filter(
+      (mesh) => mesh.material instanceof THREE.MeshBasicMaterial && mesh.material.color.getHexString() === '38bdf8',
+    );
+
+    expect(cyanHalos.length).toBeGreaterThan(0);
+    for (const halo of cyanHalos) {
+      expect(halo.count).toBe(1);
+    }
+
+    await renderer.unmount();
+  });
+
   it('dispatches grove:nodeselect when receiving grove:selectnode event', async () => {
     const events: Array<string | null> = [];
     const listener = (e: Event) => {
