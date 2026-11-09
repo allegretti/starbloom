@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { VIRTUAL_ORTHO_CONSTANT } from '@/components/canvas/Scene';
 import type { LabelMode } from '@/context/SettingsContext';
@@ -120,6 +120,14 @@ export function selectCloserPlate(
   return cameraLocalZ > margin ? 'front' : 'back';
 }
 
+// Shared module-level scratch objects to avoid per-node allocations
+const sharedInvMatrix = new THREE.Matrix4();
+const sharedCameraLocal = new THREE.Vector3();
+const sharedWorldPos = new THREE.Vector3();
+const sharedCamWorldPos = new THREE.Vector3();
+let lastCamMatrixTime = -1;
+let lastUpdatedCamera: THREE.Camera | null = null;
+
 /**
  * Decide which plate (front/back) is on the camera's side of the node and
  * expose the smoothed opacities as REFS.
@@ -160,24 +168,42 @@ export function usePlateVisibility({
     }
   }, [isAdded]);
 
-  const invMatrix = useMemo(() => new THREE.Matrix4(), []);
-  const cameraLocal = useMemo(() => new THREE.Vector3(), []);
-  const scratchWorldPos = useMemo(() => new THREE.Vector3(), []);
-  const scratchCamWorldPos = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     const group = groupRef.current;
     if (!group) return;
 
-    // 1. Force recalculation of world matrices across all ancestor groups and camera.
-    // updateParents=true guarantees that any nested translations, rotations, or scale
-    // changes from parent groups are fully propagated to matrixWorld.
-    group.updateWorldMatrix(true, false);
-    camera.updateWorldMatrix(true, false);
+    const totalLifecycle = addedFadeIn + addedHold + addedFadeOut;
+    if (addedElapsedRef.current >= 0 && addedElapsedRef.current <= totalLifecycle) {
+      addedElapsedRef.current += delta;
+    }
 
-    // 2. Read global world coordinates directly from the updated matrixWorld.
-    scratchWorldPos.setFromMatrixPosition(group.matrixWorld);
-    scratchCamWorldPos.setFromMatrixPosition(camera.matrixWorld);
+    // Fast path for hidden mode when not selected: LOD is strictly 0 without any matrix math
+    if (labelMode === 'hidden' && !selected) {
+      targetFrontOpacityRef.current = 0;
+      targetBackOpacityRef.current = 0;
+      if (frontOpacityRef.current <= 0.0005 && backOpacityRef.current <= 0.0005) {
+        frontOpacityRef.current = 0;
+        backOpacityRef.current = 0;
+        return;
+      }
+      const t = 1 - Math.exp(-5 * delta);
+      frontOpacityRef.current += (0 - frontOpacityRef.current) * t;
+      backOpacityRef.current += (0 - backOpacityRef.current) * t;
+      return;
+    }
+
+    // 1. Update camera world matrix at most once per frame across all nodes
+    const elapsedTime = clock.elapsedTime;
+    if (lastCamMatrixTime !== elapsedTime || lastUpdatedCamera !== camera) {
+      camera.updateWorldMatrix(true, false);
+      sharedCamWorldPos.setFromMatrixPosition(camera.matrixWorld);
+      lastCamMatrixTime = elapsedTime;
+      lastUpdatedCamera = camera;
+    }
+
+    // 2. Read node world position (update parent chain only if needed)
+    group.updateWorldMatrix(true, false);
+    sharedWorldPos.setFromMatrixPosition(group.matrixWorld);
 
     // 3. True global Euclidean distance (or virtual orthographic distance if ortho camera)
     const isOrtho =
@@ -186,15 +212,7 @@ export function usePlateVisibility({
     const dist = isOrtho
       ? VIRTUAL_ORTHO_CONSTANT /
         ((camera as THREE.OrthographicCamera).zoom > 0 ? (camera as THREE.OrthographicCamera).zoom : 20)
-      : scratchCamWorldPos.distanceTo(scratchWorldPos);
-
-    if (addedElapsedRef.current >= 0) {
-      addedElapsedRef.current += delta;
-      const totalLifecycle = addedFadeIn + addedHold + addedFadeOut;
-      if (addedElapsedRef.current > totalLifecycle + 1) {
-        addedElapsedRef.current = totalLifecycle + 1;
-      }
-    }
+      : sharedCamWorldPos.distanceTo(sharedWorldPos);
 
     const distanceLod = computeLabelLod({
       distance: dist,
@@ -207,27 +225,36 @@ export function usePlateVisibility({
     });
 
     const addedFactor =
-      labelMode === 'hidden'
-        ? 0
-        : isAdded && addedElapsedRef.current >= 0
-          ? computeAddedLabelOpacity(addedElapsedRef.current, addedFadeIn, addedHold, addedFadeOut)
-          : 0;
+      isAdded && addedElapsedRef.current >= 0 && addedElapsedRef.current <= totalLifecycle
+        ? computeAddedLabelOpacity(addedElapsedRef.current, addedFadeIn, addedHold, addedFadeOut)
+        : 0;
 
-    const lod = labelMode === 'hidden' ? (selected ? 1 : 0) : Math.max(distanceLod, addedFactor);
+    const lod = Math.max(distanceLod, addedFactor);
 
-    // 4. Map camera global position into node's local coordinate space to select front vs back plate
-    invMatrix.copy(group.matrixWorld).invert();
-    cameraLocal.copy(scratchCamWorldPos).applyMatrix4(invMatrix);
+    // 4. Only invert the 4x4 world matrix when the label actually has non-zero target visibility
+    if (lod > 0.0005) {
+      sharedInvMatrix.copy(group.matrixWorld).invert();
+      sharedCameraLocal.copy(sharedCamWorldPos).applyMatrix4(sharedInvMatrix);
+      closerPlateRef.current = selectCloserPlate(closerPlateRef.current, sharedCameraLocal.z);
+      targetFrontOpacityRef.current = (closerPlateRef.current === 'front' ? 1 : 0) * lod;
+      targetBackOpacityRef.current = (closerPlateRef.current === 'back' ? 1 : 0) * lod;
+    } else {
+      targetFrontOpacityRef.current = 0;
+      targetBackOpacityRef.current = 0;
+    }
 
-    closerPlateRef.current = selectCloserPlate(closerPlateRef.current, cameraLocal.z);
-
-    targetFrontOpacityRef.current = (closerPlateRef.current === 'front' ? 1 : 0) * lod;
-    targetBackOpacityRef.current = (closerPlateRef.current === 'back' ? 1 : 0) * lod;
+    const frontDiff = targetFrontOpacityRef.current - frontOpacityRef.current;
+    const backDiff = targetBackOpacityRef.current - backOpacityRef.current;
+    if (Math.abs(frontDiff) <= 0.0005 && Math.abs(backDiff) <= 0.0005) {
+      frontOpacityRef.current = targetFrontOpacityRef.current;
+      backOpacityRef.current = targetBackOpacityRef.current;
+      return;
+    }
 
     // Frame-rate independent lerp (~200ms): 1 - exp(-5 * delta).
     const t = 1 - Math.exp(-5 * delta);
-    frontOpacityRef.current += (targetFrontOpacityRef.current - frontOpacityRef.current) * t;
-    backOpacityRef.current += (targetBackOpacityRef.current - backOpacityRef.current) * t;
+    frontOpacityRef.current += frontDiff * t;
+    backOpacityRef.current += backDiff * t;
   });
 
   return { frontOpacityRef, backOpacityRef };

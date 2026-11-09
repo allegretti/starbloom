@@ -1,5 +1,5 @@
-import { Text, Box } from '@react-three/drei';
-import { useMemo, useRef, useEffect, ReactNode } from 'react';
+import { Text } from '@react-three/drei';
+import { useMemo, useRef, useEffect, useState, ReactNode } from 'react';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -86,10 +86,12 @@ export function computePerspectiveCompensatedScale(distance: number, offset: num
 type TroikaTextMesh = THREE.Mesh & { fillOpacity: number };
 
 /**
- * Shared objects for billboard and perspective compensation calculations.
- * Using shared instances avoids per-frame allocations.
+ * Shared objects and unit box geometry for billboard and perspective compensation calculations.
+ * Using shared instances avoids per-plate VBO and per-frame object allocations.
  */
+const sharedPlateBoxGeometry = new THREE.BoxGeometry(1, 1, 1);
 const sharedParentQuat = new THREE.Quaternion();
+const sharedInvParentQuat = new THREE.Quaternion();
 const sharedParentPos = new THREE.Vector3();
 const sharedCamPos = new THREE.Vector3();
 
@@ -114,6 +116,13 @@ export default function Plate({
   // Last opacity we actually pushed to the GPU; -1 forces a first-frame apply.
   const appliedOpacityRef = useRef<number>(-1);
 
+  // Lazily mount Troika <Text> only once this plate has non-zero opacity.
+  // Back plates start at opacity 0 and remain at 0 unless the camera orbits behind the node,
+  // avoiding 50% of Troika SDF text layout & shader allocations during tree assembly.
+  const initialVisible = (opacityRef ? opacityRef.current : 1) * (fadeRef ? fadeRef.current : 1) > 0.001;
+  const [textMounted, setTextMounted] = useState<boolean>(initialVisible);
+  const textMountedRef = useRef<boolean>(initialVisible);
+
   // Plate materials are cached and shared by every node with the same theme, so
   // writing `opacity` on the shared instance would fade unrelated atoms too. A
   // diffing node gets its own clone (bounded: only nodes taking part in a diff)
@@ -127,32 +136,28 @@ export default function Plate({
     [boxMaterial, fading],
   );
 
-  // Use a stable memoized inverse quaternion to avoid per-frame allocations
-  const invParentQuat = useMemo(() => new THREE.Quaternion(), []);
-
-  useEffect(() => {
-    // Cleanup: reset shared state on unmount
-    return () => {
-      sharedParentQuat.set(0, 0, 0, 1);
-      sharedParentPos.set(0, 0, 0);
-      sharedCamPos.set(0, 0, 0);
-    };
-  }, []);
-
   useFrame(({ camera }) => {
     // Read the live opacity and push it to the GPU only when it changed.
     const visibility = opacityRef ? opacityRef.current : 1;
     const fade = fadeRef ? fadeRef.current : 1;
     const opacity = visibility * fade;
+    const visible = opacity > 0.001;
 
-    // The clone is private, so mirror the shared material's hover colour.
-    if (fading) {
+    if (visible && !textMountedRef.current) {
+      textMountedRef.current = true;
+      setTextMounted(true);
+      // Force opacity sync on next frame once <Text> ref attaches
+      appliedOpacityRef.current = -1;
+    }
+
+    // The clone is private, so mirror the shared material's hover colour when visible.
+    if (fading && visible) {
       (boxMaterial as THREE.MeshStandardMaterial).color.copy((material as THREE.MeshStandardMaterial).color);
     }
 
-    if (opacity !== appliedOpacityRef.current) {
+    const text = textRef.current;
+    if (Math.abs(opacity - appliedOpacityRef.current) > 0.0005 || (visible && text && !text.visible)) {
       appliedOpacityRef.current = opacity;
-      const visible = opacity > 0.001;
 
       const box = boxRef.current;
       if (box) {
@@ -175,7 +180,6 @@ export default function Plate({
         badgeRef.current.renderOrder = PLATE_BADGE_RENDER_ORDER;
       }
 
-      const text = textRef.current;
       if (text) {
         text.visible = visible;
         text.renderOrder = PLATE_TEXT_RENDER_ORDER;
@@ -190,14 +194,17 @@ export default function Plate({
       }
     }
 
+    // Skip all matrix, quaternion, and distance math when the plate is completely hidden.
+    if (!visible) return;
+
     // Face the camera in world space, compensating for parent rotation
     const billboard = billboardRef.current;
     if (!billboard) return;
     const parent = billboard.parent;
     if (parent) {
       parent.getWorldQuaternion(sharedParentQuat);
-      invParentQuat.copy(sharedParentQuat).invert();
-      billboard.quaternion.copy(invParentQuat).multiply(camera.quaternion);
+      sharedInvParentQuat.copy(sharedParentQuat).invert();
+      billboard.quaternion.copy(sharedInvParentQuat).multiply(camera.quaternion);
     } else {
       billboard.quaternion.copy(camera.quaternion);
     }
@@ -211,16 +218,16 @@ export default function Plate({
 
       let scaleFactor = 1;
       if (!isOrtho && cameraOffset > 0) {
-        if (typeof parent?.getWorldPosition === 'function') {
-          parent.getWorldPosition(sharedParentPos);
+        if (parent?.matrixWorld) {
+          sharedParentPos.setFromMatrixPosition(parent.matrixWorld);
         } else if (parent?.position) {
           sharedParentPos.copy(parent.position);
-        } else if (typeof billboard.getWorldPosition === 'function') {
-          billboard.getWorldPosition(sharedParentPos);
+        } else {
+          sharedParentPos.setFromMatrixPosition(billboard.matrixWorld);
         }
 
-        if (typeof camera.getWorldPosition === 'function') {
-          camera.getWorldPosition(sharedCamPos);
+        if (camera.matrixWorld) {
+          sharedCamPos.setFromMatrixPosition(camera.matrixWorld);
         } else if (camera.position) {
           sharedCamPos.copy(camera.position);
         }
@@ -233,24 +240,29 @@ export default function Plate({
     }
   });
 
+  const width = plateWidth(label);
+
   return (
     <group position={position}>
       <group ref={billboardRef}>
         <group ref={contentRef} position={[0, 0, cameraOffset]}>
-          <Text
-            ref={textRef}
-            color={textColor ?? 'white'}
-            anchorX='center'
-            anchorY='middle'
-            renderOrder={PLATE_TEXT_RENDER_ORDER}
-            onClick={onClick}
-            onPointerOver={onPointerOver}
-            onPointerOut={onPointerOut}>
-            {label}
-          </Text>
-          <Box
+          {textMounted && (
+            <Text
+              ref={textRef}
+              color={textColor ?? 'white'}
+              anchorX='center'
+              anchorY='middle'
+              renderOrder={PLATE_TEXT_RENDER_ORDER}
+              onClick={onClick}
+              onPointerOver={onPointerOver}
+              onPointerOut={onPointerOut}>
+              {label}
+            </Text>
+          )}
+          <mesh
             ref={boxRef}
-            args={[plateWidth(label), PLATE_HEIGHT, 0.25]}
+            geometry={sharedPlateBoxGeometry}
+            scale={[width, PLATE_HEIGHT, 0.25]}
             position={[0, 0, -0.25]}
             material={boxMaterial}
             renderOrder={PLATE_BOX_RENDER_ORDER}
@@ -261,7 +273,7 @@ export default function Plate({
           {badge && (
             <group
               ref={badgeRef}
-              position={[plateWidth(label) / 2, PLATE_HEIGHT / 2, 0.3]}
+              position={[width / 2, PLATE_HEIGHT / 2, 0.3]}
               visible={false}
               renderOrder={PLATE_BADGE_RENDER_ORDER}>
               {badge}
