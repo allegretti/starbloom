@@ -662,6 +662,33 @@ describe('InspectorSidebar', () => {
       window.removeEventListener('grove:selectnode', selectNodeSpy);
     });
 
+    it('uses the selected folder scan so diff-only children are listed', () => {
+      render(
+        <InspectorSidebar
+          item={{
+            ...aggregatorItem,
+            id: 'src/config',
+            label: 'config',
+            scanData: {
+              src: { kind: 'folder', label: 'src', icon: 'folder', color: '#10b981' },
+              'src/config': { kind: 'folder', label: 'config', icon: 'folder', color: '#10b981' },
+              'src/config/current.ts': { kind: 'file', label: 'current.ts', icon: null, color: '#fff' },
+              'src/config/removed.ts': { kind: 'file', label: 'removed.ts', icon: null, color: '#fff' },
+            },
+          }}
+          scanData={{
+            src: { kind: 'folder', label: 'src', icon: 'folder', color: '#10b981' },
+            'src/config': { kind: 'folder', label: 'config', icon: 'folder', color: '#10b981' },
+          }}
+          onClose={() => undefined}
+        />,
+      );
+
+      expect(screen.getByTestId('child-node-src/config/current.ts')).toBeTruthy();
+      expect(screen.getByTestId('child-node-src/config/removed.ts')).toBeTruthy();
+      expect(screen.queryByText('No children found')).toBeNull();
+    });
+
     it('renders devDeps aggregator with packages count and selectable package children', async () => {
       const devDepsItem = {
         type: 'aggregator' as const,

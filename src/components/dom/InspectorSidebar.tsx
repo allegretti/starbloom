@@ -17,7 +17,14 @@ export type InspectorItem =
   | { type: 'package'; name: string; kind: 'dep' | 'devDep'; version?: string; label?: string }
   | { type: 'script'; name: string; command?: string }
   | { type: 'scripts-group'; scripts: Record<string, string> }
-  | { type: 'aggregator'; id: string; label: string; kind: 'folder' | 'group'; ref?: string };
+  | {
+      type: 'aggregator';
+      id: string;
+      label: string;
+      kind: 'folder' | 'group';
+      ref?: string;
+      scanData?: Record<string, TechConfig>;
+    };
 
 function formatBytes(bytes?: number): string {
   if (bytes === undefined || bytes === null || isNaN(bytes)) return '-';
@@ -322,12 +329,14 @@ export default function InspectorSidebar({
     return null;
   }, [item]);
 
+  const hierarchyScanData = item.type === 'aggregator' ? (item.scanData ?? scanData) : scanData;
+
   const hierarchyInfo = useMemo(() => {
-    if (!currentItemId || !scanData || Object.keys(scanData).length === 0) {
+    if (!currentItemId || !hierarchyScanData || Object.keys(hierarchyScanData).length === 0) {
       return { parentId: null, parentLabel: null, children: [] };
     }
-    return getNodeHierarchyInfo(currentItemId, scanData);
-  }, [currentItemId, scanData]);
+    return getNodeHierarchyInfo(currentItemId, hierarchyScanData);
+  }, [currentItemId, hierarchyScanData]);
 
   const filteredChildren = useMemo(() => {
     if (!aggregatorFilter.trim()) return hierarchyInfo.children;
@@ -338,7 +347,7 @@ export default function InspectorSidebar({
   const handleNavigateToNode = (targetId: string) => {
     emit('grove:selectnode', { nodeId: targetId });
     emit('grove:nodeselect', { nodeId: targetId });
-    const targetConfig = scanData[targetId];
+    const targetConfig = hierarchyScanData[targetId];
     if (targetConfig) {
       if (targetConfig.kind === 'dep' || targetConfig.kind === 'devDep') {
         emit('grove:inspect', {

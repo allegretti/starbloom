@@ -24,7 +24,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
-import { diffScans } from '@/lib/gitDiff';
+import { diffScans, getDiffLayoutData } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
@@ -593,13 +593,7 @@ export default function Tree({
   // Current data + the base-only nodes that are still visible during diff.
   const rawLayoutData = useMemo(() => {
     if (!diff || removedIds.length === 0) return data;
-    const merged: Record<string, TechConfig> = { ...data };
-    for (let i = 0; i < removedIds.length; i++) {
-      const id = removedIds[i]!;
-      const config = diff.base[id];
-      if (config) merged[id] = config;
-    }
-    return merged;
+    return getDiffLayoutData(diff.base, data, diff.baseRef);
   }, [data, diff, removedIds]);
 
   const architectureLinks = useMemo(() => buildArchitectureLinks(rawLayoutData), [rawLayoutData]);

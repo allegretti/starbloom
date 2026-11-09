@@ -4,6 +4,7 @@ import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import type { AuthorInfo } from '@/components/canvas/UserParticles';
 import { useSettings } from '@/context/SettingsContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { getDiffLayoutData } from '@/lib/gitDiff';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
 type Scan = Record<string, TechConfig>;
@@ -126,12 +127,14 @@ export function TimelineTree() {
         label: config.label,
       });
     } else if (config.kind === 'folder' || config.kind === 'group') {
+      const hierarchyData = diff ? getDiffLayoutData(diff.base, current.scan, diff.baseRef) : current.scan;
       emit('grove:inspect', {
         type: 'aggregator',
         id,
         label: config.label || id,
         kind: config.kind,
         ref: current.sha,
+        scanData: hierarchyData,
       });
     }
   };

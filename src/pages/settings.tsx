@@ -37,7 +37,8 @@ import {
   SettingRow,
 } from '@/components/dom/Settings/SettingsControls';
 
-type StudioTabKey = 'appearance' | 'camera' | 'atoms' | 'physics' | 'choreography' | 'diagnostics';
+type StudioTabKey =
+  'general' | 'appearance' | 'cosmos' | 'camera' | 'atoms' | 'physics' | 'choreography' | 'diagnostics';
 
 const PRESET_KEYS: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
 
@@ -127,7 +128,7 @@ export default function SettingsPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleClose]);
 
-  const [activeTab, setActiveTab] = useState<StudioTabKey>('appearance');
+  const [activeTab, setActiveTab] = useState<StudioTabKey>('general');
   const [searchQuery, setSearchQuery] = useState('');
   const [copied, setCopied] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
@@ -468,7 +469,9 @@ export default function SettingsPage() {
   const modifiedCount = useMemo(() => countModifiedFromDefault(settings), [settings]);
 
   const TABS: { key: StudioTabKey; labelKey: MessageKey; icon: string }[] = [
+    { key: 'general', labelKey: 'settings.studio.tab.general', icon: '⚙' },
     { key: 'appearance', labelKey: 'settings.studio.tab.appearance', icon: '✦' },
+    { key: 'cosmos', labelKey: 'settings.studio.tab.cosmos', icon: '✧' },
     { key: 'camera', labelKey: 'settings.studio.tab.camera', icon: '🎥' },
     { key: 'atoms', labelKey: 'settings.studio.tab.atoms', icon: '💎' },
     { key: 'physics', labelKey: 'settings.studio.tab.physics', icon: '⚡' },
@@ -717,7 +720,7 @@ export default function SettingsPage() {
             </div>
 
             {/* 1-Click Quick Presets Strip */}
-            <div className='flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+            <div data-testid='quick-profiles-strip' className='flex flex-wrap items-center gap-1.5 py-0.5'>
               <span className='flex-shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-white/40'>
                 {t('settings.studio.profilesLabel')}:
               </span>
@@ -751,7 +754,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* 3. 6-Domain Navigation Tabs (hidden while filtering across all domains) */}
+          {/* 3. Studio Domain Navigation Tabs (hidden while filtering across all domains) */}
           {!isSearching && (
             <div
               role='tablist'
@@ -796,25 +799,64 @@ export default function SettingsPage() {
             )}
 
             {/* =================================================================
-              DOMAIN 1: APPEARANCE, GLASS & COSMOS (8 settings)
+              DOMAIN 1: GENERAL
+             ================================================================= */}
+            {showSection('general', [
+              t('settings.timeFormat'),
+              t('settings.timeFormatDesc'),
+              'time',
+              '12h',
+              '24h',
+              'clock',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.general.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.general.desc')}
+                  </p>
+                </div>
+
+                {matchesSearch(
+                  t('settings.timeFormat'),
+                  t('settings.timeFormatDesc'),
+                  'time',
+                  '12h',
+                  '24h',
+                  'clock',
+                ) && (
+                  <SettingRow
+                    label={t('settings.timeFormat')}
+                    description={t('settings.timeFormatDesc')}
+                    isModified={isSettingModified(settings, 'timeFormat')}
+                    onReset={() => resetSingle('timeFormat')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<TimeFormat>
+                      value={settings.timeFormat}
+                      onChange={(val) => updateSetting('timeFormat', val)}
+                      options={[
+                        { label: t('settings.timeFormat.auto'), value: 'auto' },
+                        { label: '12h (AM/PM)', value: '12h' },
+                        { label: '24h', value: '24h' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 2: APPEARANCE
              ================================================================= */}
             {showSection('appearance', [
               t('settings.themePreset'),
               t('settings.accentColor'),
               t('settings.harmonicPalette'),
               t('settings.glassBlur'),
-              t('settings.starSize'),
-              t('settings.starDensity'),
-              t('settings.starSpeed'),
-              t('settings.timeFormat'),
               'theme',
               'blur',
-              'star',
               'color',
               'glass',
-              'time',
-              '12h',
-              '24h',
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='border-b border-white/[0.07] pb-2'>
@@ -893,6 +935,27 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
                 )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 3: COSMOS
+             ================================================================= */}
+            {showSection('cosmos', [
+              t('settings.starSize'),
+              t('settings.starDensity'),
+              t('settings.starSpeed'),
+              'star',
+              'size',
+              'cosmos',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.cosmos.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.cosmos.desc')}
+                  </p>
+                </div>
 
                 {matchesSearch(t('settings.starSize'), t('settings.starSizeDesc'), 'star', 'size', 'cosmos') && (
                   <SettingRow
@@ -959,37 +1022,11 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
                 )}
-
-                {matchesSearch(
-                  t('settings.timeFormat'),
-                  t('settings.timeFormatDesc'),
-                  'time',
-                  '12h',
-                  '24h',
-                  'clock',
-                ) && (
-                  <SettingRow
-                    label={t('settings.timeFormat')}
-                    description={t('settings.timeFormatDesc')}
-                    isModified={isSettingModified(settings, 'timeFormat')}
-                    onReset={() => resetSingle('timeFormat')}
-                    resetTitle={t('settings.studio.resetItem')}>
-                    <SegmentedControl<TimeFormat>
-                      value={settings.timeFormat}
-                      onChange={(val) => updateSetting('timeFormat', val)}
-                      options={[
-                        { label: t('settings.timeFormat.auto'), value: 'auto' },
-                        { label: '12h (AM/PM)', value: '12h' },
-                        { label: '24h', value: '24h' },
-                      ]}
-                    />
-                  </SettingRow>
-                )}
               </section>
             )}
 
             {/* =================================================================
-              DOMAIN 2: CAMERA & NAVIGATION (3 settings + Live Flight Test)
+              DOMAIN 4: CAMERA & NAVIGATION (3 settings + Live Flight Test)
              ================================================================= */}
             {showSection('camera', [
               t('settings.viewMode'),

@@ -51,18 +51,36 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(screen.getByText('Engine & Workspace Settings')).toBeTruthy();
     expect(screen.getByText('Synced with 3D Canvas')).toBeTruthy();
     expect(screen.getByText('Shortcut: ⌘,')).toBeTruthy();
-    expect(screen.getByText('Appearance, Glass & Cosmos')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'General' })).toBeTruthy();
+    expect(screen.getByText('Time Format')).toBeTruthy();
     expect(screen.getByText('Default Balanced')).toBeTruthy();
     expect(screen.getByText('Gource Heritage')).toBeTruthy();
   });
 
-  it('navigates between the 5 cohesive studio domains and triggers automatic Node Zoom on Atoms tab', () => {
+  it('wraps quick profile buttons instead of overflowing horizontally', () => {
+    renderWithProvider();
+
+    const profilesStrip = screen.getByTestId('quick-profiles-strip');
+    expect(profilesStrip.className).toContain('flex-wrap');
+    expect(profilesStrip.className).not.toContain('overflow-x-auto');
+  });
+
+  it('navigates between studio domains and triggers automatic Node Zoom on Atoms tab', () => {
     const selectNodeSpy = vi.fn();
     window.addEventListener('grove:selectnode', selectNodeSpy);
 
     renderWithProvider();
 
-    // 1. Camera & View
+    // General, Appearance and Cosmos are separate domains.
+    expect(screen.getByRole('tab', { name: 'General' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Appearance' }));
+    expect(screen.getByText('Theme Preset')).toBeTruthy();
+    expect(screen.queryByText('Cosmic Star Size')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
+    expect(screen.getByText('Cosmic Star Size')).toBeTruthy();
+    expect(screen.getByText('Cosmic Star Field Density')).toBeTruthy();
+
+    // Camera & View
     fireEvent.click(screen.getByRole('tab', { name: /Camera & View/i }));
     expect(screen.getByText('Camera & View Projection')).toBeTruthy();
 
@@ -94,6 +112,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
   it('updates slider controls, shows modified indicator, and supports single-item reset (↺)', () => {
     renderWithProvider();
+    fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
 
     const starSlider = screen.getByLabelText('Star count') as HTMLInputElement;
     fireEvent.change(starSlider, { target: { value: '2200' } });
@@ -110,6 +129,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
   it('controls star size independently from star density and resets it to the larger default', () => {
     renderWithProvider();
+    fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
 
     const sizeSlider = screen.getByLabelText('Star size') as HTMLInputElement;
     const densitySlider = screen.getByLabelText('Star count') as HTMLInputElement;
@@ -135,7 +155,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
     // Clear search
     fireEvent.click(screen.getByLabelText('Clear search'));
-    expect(screen.getByText('Appearance, Glass & Cosmos')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'General' })).toBeTruthy();
   });
 
   it('updates connection toggles and shows contextual parent-child state for mesh glow', () => {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TechConfig } from '@/config/techIcons';
 import { useLiveScan } from '@/hooks/useLiveScan';
 import type { TreeDiff } from '@/components/canvas/Tree';
-import { diffScans } from '@/lib/gitDiff';
+import { diffScans, getDiffLayoutData } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
 import type { TimeMachineCommitDetail, TimeMachineScanDetail } from '@/components/dom/TimeMachine';
@@ -329,12 +329,15 @@ export function useTreeData(): UseTreeDataResult {
       emit('grove:inspect', { type: 'file', path: 'package.json', ref: currentRef });
       emit<SidebarFile>('grove:fileopen', { path: 'package.json', ref: currentRef });
     } else if (config.kind === 'folder' || config.kind === 'group') {
+      const hierarchyData =
+        activeData && activeDiff ? getDiffLayoutData(activeDiff.base, activeData, activeDiff.baseRef) : activeData;
       emit('grove:inspect', {
         type: 'aggregator',
         id,
         label: config.label || id,
         kind: config.kind,
         ref: currentRef,
+        ...(hierarchyData ? { scanData: hierarchyData } : {}),
       });
     }
   };

@@ -46,3 +46,18 @@ export function diffScans(
 
   return { baseRef, added, removed, modified };
 }
+
+/** Returns the current scan with removed base nodes still visible as diff ghosts. */
+export function getDiffLayoutData(
+  base: Record<string, TechConfig>,
+  current: Record<string, TechConfig>,
+  baseRef: string,
+): Record<string, TechConfig> {
+  const { removed } = diffScans(base, current, baseRef);
+  const layoutData = { ...current };
+  removed.forEach((id) => {
+    const config = base[id];
+    if (config) layoutData[id] = config;
+  });
+  return layoutData;
+}
