@@ -5,6 +5,9 @@ import { forwardRef } from 'react';
 import Plate, {
   computePerspectiveCompensatedScale,
   DEFAULT_PLATE_CAMERA_OFFSET,
+  PLATE_BOX_RENDER_ORDER,
+  PLATE_TEXT_RENDER_ORDER,
+  PLATE_BADGE_RENDER_ORDER,
 } from './Plate';
 
 // troika text needs fonts/workers: a plain mesh is enough for these tests.
@@ -144,6 +147,33 @@ describe('Plate camera offset and perspective scale compensation', () => {
     const contentGroup = box.parent as THREE.Group;
     expect(contentGroup.scale.x).toBeGreaterThan(0);
     expect(contentGroup.scale.x).toBeLessThanOrEqual(1);
+
+    await renderer.unmount();
+  });
+
+  it('assigns renderOrder higher than halos (10 for box, 11 for text, 12 for badge) to prevent halo occlusion', async () => {
+    const opacityRef = { current: 1 };
+    const renderer = await ReactThreeTestRenderer.create(
+      <Plate material={material} label='ordered' opacityRef={opacityRef} badge={badge} />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+
+    const meshes: THREE.Mesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) meshes.push(obj as THREE.Mesh);
+    });
+
+    const boxMesh = meshes.find((m) => m.renderOrder === PLATE_BOX_RENDER_ORDER);
+    const textMesh = meshes.find((m) => m.renderOrder === PLATE_TEXT_RENDER_ORDER);
+
+    expect(boxMesh).toBeDefined();
+    expect(textMesh).toBeDefined();
+    expect(PLATE_BOX_RENDER_ORDER).toBeGreaterThan(2); // DiffHalos use renderOrder 1 and 2
+    expect(PLATE_TEXT_RENDER_ORDER).toBeGreaterThan(PLATE_BOX_RENDER_ORDER);
+
+    const badgeObj = renderer.scene.instance.getObjectByName('badge-content');
+    expect(badgeObj?.parent?.renderOrder).toBe(PLATE_BADGE_RENDER_ORDER);
+    expect(PLATE_BADGE_RENDER_ORDER).toBeGreaterThan(PLATE_BOX_RENDER_ORDER);
 
     await renderer.unmount();
   });

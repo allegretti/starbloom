@@ -48,6 +48,16 @@ const BADGE_VISIBLE_OPACITY = 0.5;
 export const DEFAULT_PLATE_CAMERA_OFFSET = 1.5;
 
 /**
+ * Render order layers:
+ * Halos use renderOrder 1 (outer) and 2 (core).
+ * To ensure billboard text plates are never occluded by halos and always render on top,
+ * we assign plate elements higher render orders: box (10), text (11), badge (12).
+ */
+export const PLATE_BOX_RENDER_ORDER = 10;
+export const PLATE_TEXT_RENDER_ORDER = 11;
+export const PLATE_BADGE_RENDER_ORDER = 12;
+
+/**
  * Calculates the exact perspective scale reduction factor needed so that an object
  * shifted towards the camera by `offset` preserves its apparent visual size on screen.
  *
@@ -138,6 +148,7 @@ export default function Plate({
       const box = boxRef.current;
       if (box) {
         box.visible = visible;
+        box.renderOrder = PLATE_BOX_RENDER_ORDER;
         const boxMat = box.material as THREE.Material;
         boxMat.transparent = true;
         // Transparent billboards must not write depth or they flicker as the
@@ -148,11 +159,15 @@ export default function Plate({
 
       // Materials of the badge icon are shared, so toggle visibility instead of
       // fading: it follows the plate crossfade at its midpoint.
-      if (badgeRef.current) badgeRef.current.visible = opacity > BADGE_VISIBLE_OPACITY;
+      if (badgeRef.current) {
+        badgeRef.current.visible = opacity > BADGE_VISIBLE_OPACITY;
+        badgeRef.current.renderOrder = PLATE_BADGE_RENDER_ORDER;
+      }
 
       const text = textRef.current;
       if (text) {
         text.visible = visible;
+        text.renderOrder = PLATE_TEXT_RENDER_ORDER;
         // troika reads `fillOpacity` on every render (onBeforeRender) and feeds
         // it to the fill alpha uniform, so no text.sync()/re-layout is needed.
         text.fillOpacity = opacity;
@@ -210,7 +225,12 @@ export default function Plate({
     <group position={position}>
       <group ref={billboardRef}>
         <group ref={contentRef} position={[0, 0, cameraOffset]}>
-          <Text ref={textRef} color={textColor ?? 'white'} anchorX='center' anchorY='middle'>
+          <Text
+            ref={textRef}
+            color={textColor ?? 'white'}
+            anchorX='center'
+            anchorY='middle'
+            renderOrder={PLATE_TEXT_RENDER_ORDER}>
             {label}
           </Text>
           <Box
@@ -218,9 +238,14 @@ export default function Plate({
             args={[plateWidth(label), PLATE_HEIGHT, 0.25]}
             position={[0, 0, -0.25]}
             material={boxMaterial}
+            renderOrder={PLATE_BOX_RENDER_ORDER}
           />
           {badge && (
-            <group ref={badgeRef} position={[plateWidth(label) / 2, PLATE_HEIGHT / 2, 0.3]} visible={false}>
+            <group
+              ref={badgeRef}
+              position={[plateWidth(label) / 2, PLATE_HEIGHT / 2, 0.3]}
+              visible={false}
+              renderOrder={PLATE_BADGE_RENDER_ORDER}>
               {badge}
             </group>
           )}
