@@ -420,7 +420,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
     const assemblySlider = screen.getByRole('slider', { name: /tree assembly delay/i }) as HTMLInputElement;
     expect(assemblySlider).toBeTruthy();
-    expect(Number(assemblySlider.value)).toBe(80);
+    expect(Number(assemblySlider.value)).toBe(160);
   });
 
   it('initializes settings panel width to 50% of window.innerWidth when no localStorage entry exists', () => {

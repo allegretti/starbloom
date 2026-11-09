@@ -240,7 +240,7 @@ const KIND_PRIORITY: Record<string, number> = {
 
 const REVEAL_INITIAL = 25;
 const REVEAL_BATCH_SIZE = 20;
-const REVEAL_DELAY_MS = 80;
+const REVEAL_DELAY_MS = 160;
 
 // Auto-freeze tuning: physics sleeps once max node velocity stays below
 // SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~0.75s at 60fps).

@@ -106,7 +106,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   cinematicFlightDuration: 2.0,
   diffTransitionDuration: 0.45,
   diffStaggerMs: 300,
-  assemblyDelay: 80,
+  assemblyDelay: 160,
   showSparkles: true,
   showDiffHalos: true,
 
