@@ -26,6 +26,12 @@ interface PlateProps {
    * is the visible one.
    */
   badge?: ReactNode;
+  /**
+   * Small offset towards the camera along the billboard normal (+Z).
+   * Moves the text plate slightly in front of orbital rings and halos,
+   * while perspective scale compensation keeps its visual size constant.
+   */
+  cameraOffset?: number;
 }
 
 /** Label box width for a given text length (also used to place the badge). */
@@ -34,17 +40,41 @@ const PLATE_HEIGHT = 1.25;
 /** A badge is visible once its plate is more than half faded in. */
 const BADGE_VISIBLE_OPACITY = 0.5;
 
+/**
+ * Default small forward offset towards the camera along the billboard normal (+Z).
+ * Moves the text plate slightly away from the atom center and in front of orbital rings/halos.
+ */
+export const DEFAULT_PLATE_CAMERA_OFFSET = 0.75;
+
+/**
+ * Calculates the exact perspective scale reduction factor needed so that an object
+ * shifted towards the camera by `offset` preserves its apparent visual size on screen.
+ *
+ * Perspective projection formula:
+ * Apparent angular size is proportional to (Scale / Distance).
+ * When shifted towards the camera by `offset`:
+ *   Distance' = Distance - offset
+ * To keep apparent size constant:
+ *   Scale' / (Distance - offset) = Scale / Distance
+ *   Scale' = Scale * (Distance - offset) / Distance = Scale * (1 - offset / Distance)
+ */
+export function computePerspectiveCompensatedScale(distance: number, offset: number): number {
+  if (!Number.isFinite(distance) || distance <= offset || distance <= 0) {
+    return 1;
+  }
+  return (distance - offset) / distance;
+}
+
 /** troika's Text mesh exposes `fillOpacity`, applied from its material uniform. */
 type TroikaTextMesh = THREE.Mesh & { fillOpacity: number };
 
 /**
- * Shared quaternion for billboard calculations.
- * Using a single shared instance avoids per-frame allocations but requires
- * careful ordering since callbacks run sequentially in a single thread.
- * The quaternion is read immediately after computation, so concurrent access
- * is not a practical issue, but we reset it after use to minimize stale data.
+ * Shared objects for billboard and perspective compensation calculations.
+ * Using shared instances avoids per-frame allocations.
  */
 const sharedParentQuat = new THREE.Quaternion();
+const sharedParentPos = new THREE.Vector3();
+const sharedCamPos = new THREE.Vector3();
 
 export default function Plate({
   material,
@@ -54,10 +84,12 @@ export default function Plate({
   fadeRef,
   textColor,
   badge,
+  cameraOffset = DEFAULT_PLATE_CAMERA_OFFSET,
 }: PlateProps) {
   const textRef = useRef<TroikaTextMesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
   const billboardRef = useRef<THREE.Group>(null);
+  const contentRef = useRef<THREE.Group>(null);
   const badgeRef = useRef<THREE.Group>(null);
   // Last opacity we actually pushed to the GPU; -1 forces a first-frame apply.
   const appliedOpacityRef = useRef<number>(-1);
@@ -79,9 +111,11 @@ export default function Plate({
   const invParentQuat = useMemo(() => new THREE.Quaternion(), []);
 
   useEffect(() => {
-    // Cleanup: reset shared quaternion state on unmount
+    // Cleanup: reset shared state on unmount
     return () => {
       sharedParentQuat.set(0, 0, 0, 1);
+      sharedParentPos.set(0, 0, 0);
+      sharedCamPos.set(0, 0, 0);
     };
   }, []);
 
@@ -139,25 +173,57 @@ export default function Plate({
     } else {
       billboard.quaternion.copy(camera.quaternion);
     }
+
+    // In perspective projection, an object shifted closer to the camera by cameraOffset
+    // appears larger by factor D / (D - cameraOffset).
+    // To ensure the plate does not visually grow, scale it down by (D - cameraOffset) / D.
+    if (contentRef.current) {
+      const isOrtho =
+        'isOrthographicCamera' in camera && Boolean((camera as THREE.OrthographicCamera).isOrthographicCamera);
+
+      let scaleFactor = 1;
+      if (!isOrtho && cameraOffset > 0) {
+        if (typeof parent?.getWorldPosition === 'function') {
+          parent.getWorldPosition(sharedParentPos);
+        } else if (parent?.position) {
+          sharedParentPos.copy(parent.position);
+        } else if (typeof billboard.getWorldPosition === 'function') {
+          billboard.getWorldPosition(sharedParentPos);
+        }
+
+        if (typeof camera.getWorldPosition === 'function') {
+          camera.getWorldPosition(sharedCamPos);
+        } else if (camera.position) {
+          sharedCamPos.copy(camera.position);
+        }
+
+        const dist = sharedCamPos.distanceTo(sharedParentPos);
+        scaleFactor = computePerspectiveCompensatedScale(dist, cameraOffset);
+      }
+
+      contentRef.current.scale.setScalar(scaleFactor);
+    }
   });
 
   return (
     <group position={position}>
       <group ref={billboardRef}>
-        <Text ref={textRef} color={textColor ?? 'white'} anchorX='center' anchorY='middle'>
-          {label}
-        </Text>
-        <Box
-          ref={boxRef}
-          args={[plateWidth(label), PLATE_HEIGHT, 0.25]}
-          position={[0, 0, -0.25]}
-          material={boxMaterial}
-        />
-        {badge && (
-          <group ref={badgeRef} position={[plateWidth(label) / 2, PLATE_HEIGHT / 2, 0.3]} visible={false}>
-            {badge}
-          </group>
-        )}
+        <group ref={contentRef} position={[0, 0, cameraOffset]}>
+          <Text ref={textRef} color={textColor ?? 'white'} anchorX='center' anchorY='middle'>
+            {label}
+          </Text>
+          <Box
+            ref={boxRef}
+            args={[plateWidth(label), PLATE_HEIGHT, 0.25]}
+            position={[0, 0, -0.25]}
+            material={boxMaterial}
+          />
+          {badge && (
+            <group ref={badgeRef} position={[plateWidth(label) / 2, PLATE_HEIGHT / 2, 0.3]} visible={false}>
+              {badge}
+            </group>
+          )}
+        </group>
       </group>
     </group>
   );

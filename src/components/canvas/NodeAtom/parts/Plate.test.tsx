@@ -2,7 +2,10 @@ import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { forwardRef } from 'react';
-import Plate from './Plate';
+import Plate, {
+  computePerspectiveCompensatedScale,
+  DEFAULT_PLATE_CAMERA_OFFSET,
+} from './Plate';
 
 // troika text needs fonts/workers: a plain mesh is enough for these tests.
 vi.mock('@react-three/drei', async () => {
@@ -70,6 +73,78 @@ describe('Plate badge', () => {
     );
     await renderer.advanceFrames(1, 0.016);
     expect(badgeGroup(renderer).visible).toBe(false);
+    await renderer.unmount();
+  });
+});
+
+describe('computePerspectiveCompensatedScale', () => {
+  it('calculates the exact perspective scale reduction so that apparent visual size remains constant', () => {
+    const distance = 25;
+    const offset = 0.75;
+    const scale = computePerspectiveCompensatedScale(distance, offset);
+
+    // Exact scale: (25 - 0.75) / 25 = 24.25 / 25 = 0.97
+    expect(scale).toBeCloseTo(0.97, 5);
+
+    // Verify apparent visual size invariance: Scale_new / (Distance - offset) === 1 / Distance
+    const apparentSizeNew = scale / (distance - offset);
+    const apparentSizeOriginal = 1 / distance;
+    expect(apparentSizeNew).toBeCloseTo(apparentSizeOriginal, 6);
+  });
+
+  it('calculates expected scale for different camera distances', () => {
+    // Zoomed in (distance = 20): (20 - 1.0) / 20 = 0.95
+    expect(computePerspectiveCompensatedScale(20, 1.0)).toBeCloseTo(0.95, 5);
+
+    // Overview (distance = 50): (50 - 1.0) / 50 = 0.98
+    expect(computePerspectiveCompensatedScale(50, 1.0)).toBeCloseTo(0.98, 5);
+  });
+
+  it('safely falls back to 1 for edge cases (zero offset, non-finite, or distance <= offset)', () => {
+    expect(computePerspectiveCompensatedScale(25, 0)).toBe(1);
+    expect(computePerspectiveCompensatedScale(0.5, 0.75)).toBe(1);
+    expect(computePerspectiveCompensatedScale(-10, 0.75)).toBe(1);
+    expect(computePerspectiveCompensatedScale(NaN, 0.75)).toBe(1);
+    expect(computePerspectiveCompensatedScale(Infinity, 0.75)).toBe(1);
+  });
+});
+
+describe('Plate camera offset and perspective scale compensation', () => {
+  it('places content at DEFAULT_PLATE_CAMERA_OFFSET along +Z towards camera', async () => {
+    const renderer = await ReactThreeTestRenderer.create(<Plate material={material} label='test-offset' />);
+    const box = renderer.scene.instance.getObjectByProperty('type', 'Mesh') as THREE.Mesh;
+    expect(box).toBeDefined();
+
+    // Box is child of content group which is child of billboard group
+    const contentGroup = box.parent as THREE.Group;
+    expect(contentGroup).toBeDefined();
+    expect(contentGroup.position.z).toBe(DEFAULT_PLATE_CAMERA_OFFSET);
+
+    await renderer.unmount();
+  });
+
+  it('accepts a custom cameraOffset prop', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <Plate material={material} label='custom-offset' cameraOffset={1.2} />,
+    );
+    const box = renderer.scene.instance.getObjectByProperty('type', 'Mesh') as THREE.Mesh;
+    const contentGroup = box.parent as THREE.Group;
+    expect(contentGroup.position.z).toBe(1.2);
+
+    await renderer.unmount();
+  });
+
+  it('adjusts scale in useFrame to prevent visual enlargement', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <Plate material={material} label='compensated' cameraOffset={0.75} />,
+    );
+    await renderer.advanceFrames(2, 0.016);
+
+    const box = renderer.scene.instance.getObjectByProperty('type', 'Mesh') as THREE.Mesh;
+    const contentGroup = box.parent as THREE.Group;
+    expect(contentGroup.scale.x).toBeGreaterThan(0);
+    expect(contentGroup.scale.x).toBeLessThanOrEqual(1);
+
     await renderer.unmount();
   });
 });
