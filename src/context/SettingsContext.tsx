@@ -206,6 +206,47 @@ export const SETTINGS_PRESETS: Record<
 };
 
 const STORAGE_KEY = 'grove:settings:v1';
+const PROFILE_STORAGE_KEY = 'grove:settings:profile:v1';
+type ProfileState = { baseline: PresetKey; customizedKeys: (keyof GroveSettings)[] };
+
+function settingsMatch(a: unknown, b: unknown): boolean {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 0.0001;
+  if (typeof a === 'string' && typeof b === 'string') return a.toLowerCase() === b.toLowerCase();
+  return a === b;
+}
+
+function getPresetSettings(presetKey: PresetKey): GroveSettings {
+  return { ...DEFAULT_SETTINGS, ...SETTINGS_PRESETS[presetKey].settings };
+}
+
+function getCustomizedKeys(settings: GroveSettings, baseline: PresetKey): (keyof GroveSettings)[] {
+  const baselineSettings = getPresetSettings(baseline);
+  return (Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[]).filter(
+    (key) => !settingsMatch(settings[key], baselineSettings[key]),
+  );
+}
+
+function findClosestPreset(settings: GroveSettings): PresetKey {
+  return PRESET_ORDER.reduce((closest, candidate) => {
+    const candidateSettings = getPresetSettings(candidate);
+    const closestSettings = getPresetSettings(closest);
+    const candidateDistance = (Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[]).filter(
+      (key) => !settingsMatch(settings[key], candidateSettings[key]),
+    ).length;
+    const closestDistance = (Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[]).filter(
+      (key) => !settingsMatch(settings[key], closestSettings[key]),
+    ).length;
+    return candidateDistance < closestDistance ? candidate : closest;
+  }, 'default');
+}
+
+function saveProfileState(profileState: ProfileState): void {
+  try {
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profileState));
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
 
 export function hexToRgbTriplet(hex: string): string {
   const clean = hex.trim().replace(/^#/, '');
@@ -267,8 +308,8 @@ interface SettingsContextValue {
   settings: GroveSettings;
   updateSetting: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => void;
   updateMultiple: (partial: Partial<GroveSettings>) => void;
-  applyPreset: (presetKey: PresetKey) => void;
-  resetDefaults: () => void;
+  applyPreset: (presetKey: PresetKey, mode?: 'merge' | 'replace') => void;
+  resetDefaults: (persist?: boolean) => void;
   exportJson: () => string;
   importJson: (jsonString: string) => boolean;
 }
@@ -285,6 +326,7 @@ export const SettingsContext = createContext<SettingsContextValue>({
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<GroveSettings>(DEFAULT_SETTINGS);
+  const [profileState, setProfileState] = useState<ProfileState>({ baseline: 'default', customizedKeys: [] });
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -298,7 +340,37 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         if (parsed.labelDistance === 50) {
           parsed.labelDistance = 35;
         }
-        setSettings((prev) => ({ ...prev, ...parsed }));
+        const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
+        setSettings(loadedSettings);
+        const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+        let nextProfile: ProfileState | null = null;
+        if (storedProfile) {
+          try {
+            const parsedProfile = JSON.parse(storedProfile) as Partial<ProfileState>;
+            if (
+              typeof parsedProfile.baseline === 'string' &&
+              PRESET_ORDER.includes(parsedProfile.baseline as PresetKey) &&
+              Array.isArray(parsedProfile.customizedKeys)
+            ) {
+              const validKeys = new Set(Object.keys(DEFAULT_SETTINGS));
+              nextProfile = {
+                baseline: parsedProfile.baseline as PresetKey,
+                customizedKeys: parsedProfile.customizedKeys.filter(
+                  (key): key is keyof GroveSettings => typeof key === 'string' && validKeys.has(key),
+                ),
+              };
+            }
+          } catch {
+            nextProfile = null;
+          }
+        }
+        nextProfile ??= {
+          baseline: findClosestPreset(loadedSettings),
+          customizedKeys: [],
+        };
+        nextProfile.customizedKeys = getCustomizedKeys(loadedSettings, nextProfile.baseline);
+        setProfileState(nextProfile);
+        saveProfileState(nextProfile);
       }
     } catch {
       // Ignore storage parse errors
@@ -325,49 +397,72 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     emit('grove:settingschange', newSettings);
   }, []);
 
+  const updateProfileState = useCallback(
+    (nextSettings: GroveSettings, baseline = profileState.baseline) => {
+      const nextProfile = { baseline, customizedKeys: getCustomizedKeys(nextSettings, baseline) };
+      setProfileState(nextProfile);
+      saveProfileState(nextProfile);
+    },
+    [profileState.baseline],
+  );
+
   const updateSetting = useCallback(
     <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => {
       setSettings((prev) => {
         const next = { ...prev, [key]: value };
+        updateProfileState(next);
         persistAndNotify(next);
         return next;
       });
     },
-    [persistAndNotify],
+    [persistAndNotify, updateProfileState],
   );
 
   const updateMultiple = useCallback(
     (partial: Partial<GroveSettings>) => {
       setSettings((prev) => {
         const next = { ...prev, ...partial };
+        updateProfileState(next);
         persistAndNotify(next);
         return next;
       });
     },
-    [persistAndNotify],
+    [persistAndNotify, updateProfileState],
   );
 
   const applyPreset = useCallback(
-    (presetKey: PresetKey) => {
+    (presetKey: PresetKey, mode: 'merge' | 'replace' = 'replace') => {
       const target = SETTINGS_PRESETS[presetKey];
       if (!target) return;
       setSettings((prev) => {
-        const next: GroveSettings = {
-          ...DEFAULT_SETTINGS,
-          ...target.settings,
-          showArchitectureMesh: target.settings.showArchitectureMesh ?? prev.showArchitectureMesh ?? false,
-        };
+        const baseline = getPresetSettings(presetKey);
+        const customizedKeys = mode === 'merge' ? profileState.customizedKeys : [];
+        const next: GroveSettings = { ...baseline };
+        for (const key of customizedKeys) Object.assign(next, { [key]: prev[key] });
+        updateProfileState(next, presetKey);
         persistAndNotify(next);
         return next;
       });
     },
-    [persistAndNotify],
+    [persistAndNotify, profileState.customizedKeys, updateProfileState],
   );
 
-  const resetDefaults = useCallback(() => {
-    setSettings(DEFAULT_SETTINGS);
-    persistAndNotify(DEFAULT_SETTINGS);
-  }, [persistAndNotify]);
+  const resetDefaults = useCallback(
+    (persist = true) => {
+      setSettings({ ...DEFAULT_SETTINGS });
+      const defaultProfile: ProfileState = { baseline: 'default', customizedKeys: [] };
+      setProfileState(defaultProfile);
+      if (persist) {
+        saveProfileState(defaultProfile);
+        persistAndNotify(DEFAULT_SETTINGS);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PROFILE_STORAGE_KEY);
+        emit('grove:settingschange', DEFAULT_SETTINGS);
+      }
+    },
+    [persistAndNotify],
+  );
 
   const exportJson = useCallback(() => {
     return JSON.stringify(settings, null, 2);
@@ -380,6 +475,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         if (typeof parsed !== 'object' || parsed === null) return false;
         setSettings((prev) => {
           const next = { ...prev, ...parsed };
+          updateProfileState(next);
           persistAndNotify(next);
           return next;
         });
@@ -388,7 +484,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         return false;
       }
     },
-    [persistAndNotify],
+    [persistAndNotify, updateProfileState],
   );
 
   return (

@@ -116,6 +116,34 @@ describe('SettingsContext', () => {
     expect(result.current.settings.showArchitectureMesh).toBe(false);
   });
 
+  it('merges customized keys over another preset and preserves their baseline across reloads', () => {
+    const first = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      first.result.current.applyPreset('ultra');
+    });
+    act(() => {
+      first.result.current.updateSetting('starCount', 2000);
+    });
+    first.unmount();
+
+    const second = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+    act(() => {
+      second.result.current.applyPreset('performance', 'merge');
+    });
+
+    expect(second.result.current.settings.starCount).toBe(2000);
+    expect(second.result.current.settings.starSpeed).toBe(0.2);
+    expect(JSON.parse(localStorage.getItem('grove:settings:profile:v1') || '{}')).toEqual({
+      baseline: 'performance',
+      customizedKeys: ['starCount'],
+    });
+  });
+
   it('resets to defaults', () => {
     const { result } = renderHook(() => useSettings(), {
       wrapper: SettingsProvider,
@@ -130,6 +158,20 @@ describe('SettingsContext', () => {
       result.current.resetDefaults();
     });
     expect(result.current.settings.starCount).toBe(DEFAULT_SETTINGS.starCount);
+  });
+
+  it('can reset settings in memory without repopulating cleared local storage', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+    act(() => {
+      result.current.updateSetting('starCount', 2900);
+      result.current.resetDefaults(false);
+    });
+
+    expect(result.current.settings.starCount).toBe(DEFAULT_SETTINGS.starCount);
+    expect(localStorage.getItem('grove:settings:v1')).toBeNull();
+    expect(localStorage.getItem('grove:settings:profile:v1')).toBeNull();
   });
 
   it('exports and imports JSON configuration', () => {

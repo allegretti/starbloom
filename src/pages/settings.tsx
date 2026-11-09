@@ -38,7 +38,10 @@ import {
 } from '@/components/dom/Settings/SettingsControls';
 
 type StudioTabKey =
-  'general' | 'appearance' | 'cosmos' | 'camera' | 'atoms' | 'physics' | 'choreography' | 'diagnostics';
+  'general' | 'appearance' | 'cosmos' | 'camera' | 'atoms' | 'physics' | 'diagnostics' | 'diff' | 'profiles';
+
+type PendingAction =
+  { type: 'reset-defaults' | 'reset-ui' | 'reset-all' } | { type: 'profile'; preset: PresetKey } | null;
 
 const PRESET_KEYS: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
 
@@ -95,7 +98,7 @@ interface PageProps {
 }
 
 export default function SettingsPage() {
-  const { t } = useTranslation();
+  const { t, resetLocale } = useTranslation();
   let router: ReturnType<typeof useRouter> | null = null;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -104,6 +107,7 @@ export default function SettingsPage() {
     router = null;
   }
   const { settings, updateSetting, applyPreset, resetDefaults, exportJson, importJson } = useSettings();
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
   const handleClose = useCallback(() => {
     const target = getPreviousPath('/settings');
@@ -121,12 +125,16 @@ export default function SettingsPage() {
       if (tag === 'input' || tag === 'textarea') return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        handleClose();
+        if (pendingAction) {
+          setPendingAction(null);
+        } else {
+          handleClose();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleClose]);
+  }, [handleClose, pendingAction]);
 
   const [activeTab, setActiveTab] = useState<StudioTabKey>('general');
   const [searchQuery, setSearchQuery] = useState('');
@@ -475,9 +483,44 @@ export default function SettingsPage() {
     { key: 'camera', labelKey: 'settings.studio.tab.camera', icon: '🎥' },
     { key: 'atoms', labelKey: 'settings.studio.tab.atoms', icon: '💎' },
     { key: 'physics', labelKey: 'settings.studio.tab.physics', icon: '⚡' },
-    { key: 'choreography', labelKey: 'settings.studio.tab.choreography', icon: '🎬' },
     { key: 'diagnostics', labelKey: 'settings.studio.tab.diagnostics', icon: '🩺' },
+    { key: 'diff', labelKey: 'settings.studio.tab.diff', icon: '↔' },
+    { key: 'profiles', labelKey: 'settings.studio.tab.profiles', icon: '▤' },
   ];
+
+  const requestPreset = (presetKey: PresetKey) => {
+    if (activePreset === 'custom') {
+      setPendingAction({ type: 'profile', preset: presetKey });
+      return;
+    }
+    applyPreset(presetKey, 'replace');
+    pulsePhysics(0.6);
+  };
+
+  const confirmPendingAction = (profileMode: 'merge' | 'replace' = 'merge') => {
+    if (!pendingAction) return;
+    if (pendingAction.type === 'profile') {
+      applyPreset(pendingAction.preset, profileMode);
+      pulsePhysics(0.6);
+    } else if (pendingAction.type === 'reset-defaults') {
+      resetDefaults();
+      pulsePhysics(0.5);
+    } else if (pendingAction.type === 'reset-ui') {
+      for (const key of ['grove:settings:panel-width', 'grove:diagnostics:panel-width']) {
+        localStorage.removeItem(key);
+      }
+      resetLocale();
+      resetDefaults(false);
+      const initialWidth = Math.round(window.innerWidth * 0.5);
+      setPanelWidth(Math.max(360, Math.min(window.innerWidth - 60, initialWidth)));
+      pulsePhysics(0.5);
+    } else {
+      localStorage.clear();
+      resetDefaults(false);
+      pulsePhysics(0.5);
+    }
+    setPendingAction(null);
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
@@ -646,12 +689,7 @@ export default function SettingsPage() {
             </div>
 
             <div className='flex items-center gap-2'>
-              <ActionButton
-                variant='danger'
-                onClick={() => {
-                  resetDefaults();
-                  pulsePhysics(0.5);
-                }}>
+              <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-defaults' })}>
                 {t('settings.resetDefaults')}
                 {modifiedCount > 0 && (
                   <span className='rounded-full bg-red-500/25 px-1.5 py-0 font-mono text-[10px] text-red-200'>
@@ -730,10 +768,7 @@ export default function SettingsPage() {
                   <button
                     key={pKey}
                     type='button'
-                    onClick={() => {
-                      applyPreset(pKey);
-                      pulsePhysics(0.6);
-                    }}
+                    onClick={() => requestPreset(pKey)}
                     title={t(`settings.preset.${pKey}.desc` as MessageKey)}
                     aria-pressed={isCurrent}
                     className={cn(
@@ -1041,7 +1076,7 @@ export default function SettingsPage() {
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='border-b border-white/[0.07] pb-2'>
-                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.camera.title')}</h2>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.tab.camera')}</h2>
                   <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.camera.desc')}</p>
                 </div>
 
@@ -1987,30 +2022,71 @@ export default function SettingsPage() {
             )}
 
             {/* =================================================================
-              DOMAIN 5: DIFF CHOREOGRAPHY, PARTICLES & BACKUP (4 settings + JSON)
+              DOMAIN 5: DIAGNOSTICS
              ================================================================= */}
-            {showSection('choreography', [
+            {showSection('diagnostics', [
+              t('settings.studio.tab.diagnostics'),
+              t('settings.treatHighComplexityAsError'),
+              t('settings.treatHighComplexityAsErrorDesc'),
+              'diagnostic',
+              'halo',
+              'complexity',
+              'cve',
+              'security',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.diagnostics.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.diagnostics.desc')}
+                  </p>
+                </div>
+
+                <SubgroupHeader title={t('settings.studio.group.halos')} />
+
+                {matchesSearch(
+                  t('settings.treatHighComplexityAsError'),
+                  t('settings.treatHighComplexityAsErrorDesc'),
+                  'complexity',
+                  'error',
+                  'halo',
+                ) && (
+                  <SettingRow
+                    label={t('settings.treatHighComplexityAsError')}
+                    description={t('settings.treatHighComplexityAsErrorDesc')}
+                    isModified={isSettingModified(settings, 'treatHighComplexityAsError')}
+                    onReset={() => resetSingle('treatHighComplexityAsError')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.treatHighComplexityAsError}
+                        ariaLabel={t('settings.aria.treatHighComplexityAsError')}
+                        onChange={(checked) => updateSetting('treatHighComplexityAsError', checked)}
+                      />
+                    }
+                  />
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 6: DIFF
+             ================================================================= */}
+            {showSection('diff', [
               t('settings.diffHalos'),
               t('settings.sparkles'),
               t('settings.diffTransition'),
               t('settings.diffStagger'),
-              t('settings.exportConfig'),
-              t('settings.importConfig'),
               'diff',
               'sparkle',
               'stagger',
-              'preset',
-              'json',
-              'backup',
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
                   <div className='min-w-[200px] flex-1'>
-                    <h2 className='m-0 text-[0.95rem] font-bold text-white'>
-                      {t('settings.studio.choreography.title')}
-                    </h2>
+                    <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.diff.title')}</h2>
                     <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
-                      {t('settings.studio.choreography.desc')}
+                      {t('settings.studio.diff.desc')}
                     </p>
                   </div>
 
@@ -2018,8 +2094,6 @@ export default function SettingsPage() {
                     {isSimulatingDiff ? t('settings.studio.simulatingDiff') : t('settings.studio.simulateDiff')}
                   </ActionButton>
                 </div>
-
-                <SubgroupHeader title={t('settings.studio.group.diffFx')} />
 
                 {matchesSearch(t('settings.diffHalos'), t('settings.diffHalosDesc'), 'diff', 'halo') && (
                   <SettingRow
@@ -2103,8 +2177,29 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
                 )}
+              </section>
+            )}
 
-                <SubgroupHeader title={t('settings.studio.group.backup')} />
+            {/* =================================================================
+              DOMAIN 7: PROFILES
+             ================================================================= */}
+            {showSection('profiles', [
+              t('settings.exportConfig'),
+              t('settings.importConfig'),
+              t('settings.studio.tab.profiles'),
+              'preset',
+              'profile',
+              'json',
+              'backup',
+              'reset',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.profiles.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.profiles.desc')}
+                  </p>
+                </div>
 
                 {/* Full Descriptive Preset Cards */}
                 {matchesSearch('preset', 'gource', 'performance', 'ultra', 'minimal') && (
@@ -2128,12 +2223,7 @@ export default function SettingsPage() {
                               {t(`settings.preset.${key}.desc` as MessageKey)}
                             </p>
                           </div>
-                          <ActionButton
-                            variant={isActive ? 'accent' : 'ghost'}
-                            onClick={() => {
-                              applyPreset(key);
-                              pulsePhysics(0.6);
-                            }}>
+                          <ActionButton variant={isActive ? 'accent' : 'ghost'} onClick={() => requestPreset(key)}>
                             {t('settings.applyProfile')}
                           </ActionButton>
                         </div>
@@ -2189,59 +2279,66 @@ export default function SettingsPage() {
                     </div>
                   </SettingRow>
                 )}
-              </section>
-            )}
 
-            {/* =================================================================
-              DOMAIN 6: DIAGNOSTICS & HALOS
-             ================================================================= */}
-            {showSection('diagnostics', [
-              t('settings.studio.tab.diagnostics'),
-              t('settings.treatHighComplexityAsError'),
-              t('settings.treatHighComplexityAsErrorDesc'),
-              'diagnostic',
-              'halo',
-              'complexity',
-              'cve',
-              'security',
-            ]) && (
-              <section className='flex flex-col gap-3'>
-                <div className='border-b border-white/[0.07] pb-2'>
-                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.diagnostics.title')}</h2>
-                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
-                    {t('settings.studio.diagnostics.desc')}
-                  </p>
+                <div className='mt-2 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3'>
+                  <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-ui' })}>
+                    {t('settings.resetUiDefaults')}
+                  </ActionButton>
+                  <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-all' })}>
+                    {t('settings.resetAllDefaults')}
+                  </ActionButton>
                 </div>
-
-                <SubgroupHeader title={t('settings.studio.group.halos')} />
-
-                {matchesSearch(
-                  t('settings.treatHighComplexityAsError'),
-                  t('settings.treatHighComplexityAsErrorDesc'),
-                  'complexity',
-                  'error',
-                  'halo',
-                ) && (
-                  <SettingRow
-                    label={t('settings.treatHighComplexityAsError')}
-                    description={t('settings.treatHighComplexityAsErrorDesc')}
-                    isModified={isSettingModified(settings, 'treatHighComplexityAsError')}
-                    onReset={() => resetSingle('treatHighComplexityAsError')}
-                    resetTitle={t('settings.studio.resetItem')}
-                    inlineControl={
-                      <ToggleSwitch
-                        checked={settings.treatHighComplexityAsError}
-                        ariaLabel={t('settings.aria.treatHighComplexityAsError')}
-                        onChange={(checked) => updateSetting('treatHighComplexityAsError', checked)}
-                      />
-                    }
-                  />
-                )}
               </section>
             )}
           </div>
         </aside>
       </div>
+      {pendingAction && (
+        <div
+          className='fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm'
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPendingAction(null);
+          }}>
+          <div
+            role={pendingAction.type === 'profile' ? 'dialog' : 'alertdialog'}
+            aria-modal='true'
+            aria-labelledby='settings-confirm-title'
+            aria-describedby='settings-confirm-description'
+            className='w-full max-w-md rounded-2xl border border-white/15 bg-slate-950/95 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)]'>
+            <h2 id='settings-confirm-title' className='m-0 text-base font-bold text-white'>
+              {pendingAction.type === 'profile'
+                ? t('settings.profileConflict.title')
+                : t(`settings.confirm.${pendingAction.type}.title` as MessageKey)}
+            </h2>
+            <p id='settings-confirm-description' className='mb-0 mt-2 text-sm leading-relaxed text-white/65'>
+              {pendingAction.type === 'profile'
+                ? t('settings.profileConflict.desc', {
+                    profile: t(`settings.preset.${pendingAction.preset}.name` as MessageKey),
+                  })
+                : t(`settings.confirm.${pendingAction.type}.desc` as MessageKey)}
+            </p>
+            <div className='mt-5 flex flex-wrap justify-end gap-2'>
+              <ActionButton variant='ghost' onClick={() => setPendingAction(null)}>
+                {t('settings.confirm.cancel')}
+              </ActionButton>
+              {pendingAction.type === 'profile' ? (
+                <>
+                  <ActionButton variant='accent' onClick={() => confirmPendingAction('merge')}>
+                    {t('settings.profileConflict.merge')}
+                  </ActionButton>
+                  <ActionButton variant='danger' onClick={() => confirmPendingAction('replace')}>
+                    {t('settings.profileConflict.replace')}
+                  </ActionButton>
+                </>
+              ) : (
+                <ActionButton variant='danger' onClick={() => confirmPendingAction()}>
+                  {t('settings.confirm.proceed')}
+                </ActionButton>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

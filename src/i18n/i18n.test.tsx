@@ -4,7 +4,7 @@ import { I18nProvider, useTranslation } from './I18nContext';
 import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY, detectLocale, isLocale, readStoredLocale, translate } from './index';
 
 function Probe() {
-  const { locale, setLocale, t } = useTranslation();
+  const { locale, setLocale, resetLocale, t } = useTranslation();
   return (
     <div>
       <span data-testid='locale'>{locale}</span>
@@ -14,6 +14,9 @@ function Probe() {
       <span data-testid='file'>{t('inspector.filesCount', { count: 1 })}</span>
       <button type='button' onClick={() => setLocale('de')}>
         switch
+      </button>
+      <button type='button' onClick={resetLocale}>
+        reset
       </button>
     </div>
   );
@@ -119,5 +122,23 @@ describe('I18nProvider', () => {
 
     await waitFor(() => expect(screen.getByTestId('project').textContent).toBe('Proyecto'));
     expect(screen.getByTestId('locale').textContent).toBe('es');
+  });
+
+  it('resets to the browser locale without persisting an explicit choice', async () => {
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'de');
+
+    render(
+      <I18nProvider>
+        <Probe />
+      </I18nProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('locale').textContent).toBe('de'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'reset' }));
+
+    await waitFor(() => expect(screen.getByTestId('locale').textContent).toBe('pt'));
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+    languages.mockRestore();
   });
 });

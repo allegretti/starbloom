@@ -65,7 +65,7 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(profilesStrip.className).not.toContain('overflow-x-auto');
   });
 
-  it('navigates between studio domains and triggers automatic Node Zoom on Atoms tab', () => {
+  it('navigates the renamed studio domains and triggers automatic Node Zoom on Planets', () => {
     const selectNodeSpy = vi.fn();
     window.addEventListener('grove:selectnode', selectNodeSpy);
 
@@ -80,13 +80,13 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(screen.getByText('Cosmic Star Size')).toBeTruthy();
     expect(screen.getByText('Cosmic Star Field Density')).toBeTruthy();
 
-    // Camera & View
-    fireEvent.click(screen.getByRole('tab', { name: /Camera & View/i }));
-    expect(screen.getByText('Camera & View Projection')).toBeTruthy();
+    // View
+    fireEvent.click(screen.getByRole('tab', { name: 'View' }));
+    expect(screen.getByRole('heading', { name: 'View' })).toBeTruthy();
 
-    // 2. Atoms, Icons & Labels -> automatically triggers Node Zoom
-    fireEvent.click(screen.getByRole('tab', { name: /Atoms, Icons & Labels/i }));
-    expect(screen.getByText('Atoms, 3D Icons & Labels')).toBeTruthy();
+    // Planets automatically triggers Node Zoom
+    fireEvent.click(screen.getByRole('tab', { name: 'Planets' }));
+    expect(screen.getByRole('heading', { name: 'Planets' })).toBeTruthy();
     expect(screen.getByText(/Zoomed on Node/i)).toBeTruthy();
     expect(selectNodeSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -94,18 +94,36 @@ describe('SettingsPage (Grove Studio)', () => {
       }),
     );
 
-    // 3. Structure & Physics -> restores overview (nodeId: null)
-    fireEvent.click(screen.getByRole('tab', { name: /Structure & Physics/i }));
-    expect(screen.getByText('Network Structure & Force Physics')).toBeTruthy();
+    // Physics restores overview (nodeId: null)
+    fireEvent.click(screen.getByRole('tab', { name: 'Physics' }));
+    expect(screen.getByRole('heading', { name: 'Physics' })).toBeTruthy();
     expect(selectNodeSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         detail: { nodeId: null },
       }),
     );
 
-    // 4. Diff, FX & Backup
-    fireEvent.click(screen.getByRole('tab', { name: /Diff, FX & Backup/i }));
-    expect(screen.getByText('Diff Choreography, Particles & Backup')).toBeTruthy();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
+      'General',
+      'Appearance',
+      'Cosmos',
+      'View',
+      'Planets',
+      'Physics',
+      'Diagnostics',
+      'Diff',
+      'Profiles',
+    ]);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Diagnostics' }));
+    expect(screen.getByRole('heading', { name: 'Diagnostics' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
+    expect(screen.getByRole('heading', { name: 'Diff' })).toBeTruthy();
+    expect(screen.queryByText('Apply Profile')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
+    expect(screen.getByRole('heading', { name: 'Profiles' })).toBeTruthy();
+    expect(screen.getAllByText('Apply Profile').length).toBeGreaterThan(0);
 
     window.removeEventListener('grove:selectnode', selectNodeSpy);
   });
@@ -160,7 +178,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
   it('updates connection toggles and shows contextual parent-child state for mesh glow', () => {
     renderWithProvider();
-    fireEvent.click(screen.getByRole('tab', { name: /Structure & Physics/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Physics' }));
 
     const linesToggle = screen.getByLabelText('Show connection lines');
     expect(linesToggle.getAttribute('aria-checked')).toBe('true');
@@ -181,9 +199,68 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(physicsControl.pulsePhysics).toHaveBeenCalled();
   });
 
-  it('wakes physics with kinetic pulse and replays bloom from Structure & Physics tab', () => {
+  it('asks how to handle custom settings before applying a profile and merges only custom overrides', () => {
     renderWithProvider();
-    fireEvent.click(screen.getByRole('tab', { name: /Structure & Physics/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
+    fireEvent.change(screen.getByLabelText('Star count'), { target: { value: '2200' } });
+
+    fireEvent.click(screen.getByText('Performance 60fps'));
+    expect(screen.getByRole('dialog', { name: 'Custom settings are active' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Merge & apply' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((screen.getByLabelText('Star count') as HTMLInputElement).value).toBe('2200');
+    expect((screen.getByLabelText('Star speed') as HTMLInputElement).value).toBe('0.2');
+  });
+
+  it('lets the user replace all custom settings with the selected profile', () => {
+    renderWithProvider();
+    fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
+    fireEvent.change(screen.getByLabelText('Star count'), { target: { value: '2200' } });
+
+    fireEvent.click(screen.getByText('Performance 60fps'));
+    fireEvent.click(screen.getByRole('button', { name: 'Replace everything' }));
+
+    expect((screen.getByLabelText('Star count') as HTMLInputElement).value).toBe('250');
+    expect((screen.getByLabelText('Star speed') as HTMLInputElement).value).toBe('0.2');
+  });
+
+  it('confirms header and UI resets, removes only UI preferences, and clears all storage on full reset', () => {
+    renderWithProvider();
+    localStorage.setItem('grove:settings:panel-width', '700');
+    localStorage.setItem('grove:diagnostics:panel-width', '700');
+    localStorage.setItem('unrelated-key', 'keep');
+    fireEvent.change(screen.getByLabelText('Filter settings (e.g. blur, fov, spring, diff)...'), {
+      target: { value: 'star' },
+    });
+    fireEvent.change(screen.getByLabelText('Star count'), { target: { value: '2200' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset Defaults/ }));
+    expect(screen.getByRole('alertdialog', { name: 'Reset settings to defaults?' })).toBeTruthy();
+    expect((screen.getByLabelText('Star count') as HTMLInputElement).value).toBe('2200');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.click(screen.getByLabelText('Clear search'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset UI Defaults' }));
+    expect(screen.getByRole('alertdialog', { name: 'Reset UI defaults?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }));
+    expect(localStorage.getItem('grove:settings:v1')).toBeNull();
+    expect(localStorage.getItem('grove:settings:profile:v1')).toBeNull();
+    expect(localStorage.getItem('grove:settings:panel-width')).toBeNull();
+    expect(localStorage.getItem('grove:diagnostics:panel-width')).toBeNull();
+    expect(localStorage.getItem('unrelated-key')).toBe('keep');
+
+    localStorage.setItem('another-key', 'clear');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset All Defaults' }));
+    expect(screen.getByRole('alertdialog', { name: 'Clear all local storage?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }));
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('wakes physics with kinetic pulse and replays bloom from Physics tab', () => {
+    renderWithProvider();
+    fireEvent.click(screen.getByRole('tab', { name: 'Physics' }));
 
     fireEvent.click(screen.getByText('Wake Physics Now ⚡'));
     expect(physicsControl.pulsePhysics).toHaveBeenCalled();
@@ -192,12 +269,12 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(physicsControl.replaySprout).toHaveBeenCalled();
   });
 
-  it('triggers live diff choreography simulation and handles JSON import validation', () => {
+  it('triggers live diff simulation and handles JSON import validation from Profiles', () => {
     const previewDiffSpy = vi.fn();
     window.addEventListener('grove:previewdiff', previewDiffSpy);
 
     renderWithProvider();
-    fireEvent.click(screen.getByRole('tab', { name: /Diff, FX & Backup/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
 
     fireEvent.click(screen.getByText('Simulate Diff ▶'));
     expect(previewDiffSpy).toHaveBeenCalledWith(
@@ -206,6 +283,7 @@ describe('SettingsPage (Grove Studio)', () => {
       }),
     );
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
     const textarea = screen.getByPlaceholderText(/themePreset/);
     const applyJsonButton = screen.getByText('Apply Imported JSON');
 
@@ -390,7 +468,7 @@ describe('SettingsPage (Grove Studio)', () => {
     renderWithProvider();
 
     // Navigate to Atoms tab
-    const atomsTab = screen.getByRole('tab', { name: /atoms/i });
+    const atomsTab = screen.getByRole('tab', { name: 'Planets' });
     fireEvent.click(atomsTab);
 
     // Proportional sizing switch should be ON by default
@@ -421,7 +499,7 @@ describe('SettingsPage (Grove Studio)', () => {
     renderWithProvider();
 
     // Navigate to Atoms tab
-    const atomsTab = screen.getByRole('tab', { name: /atoms/i });
+    const atomsTab = screen.getByRole('tab', { name: 'Planets' });
     fireEvent.click(atomsTab);
 
     // Label distance slider should be enabled by default (in proximity mode)
