@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useMemo } from 'react';
+import { memo, useRef, useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Sparkles, Text, Box } from '@react-three/drei';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
@@ -22,7 +22,22 @@ const DIFF_TEXT_COLOR = {
   modified: '#fcd34d',
 } as const;
 
-export default function NodeAtom({
+// Shared singleton geometry & material for raycast hitboxes.
+// Setting `visible: false` on the material causes WebGLRenderer to skip sorting and
+// drawing the hitbox mesh completely (0 draw calls), while THREE.Raycaster still
+// raycasts against the mesh normally.
+const sharedHitboxGeometry = new THREE.BoxGeometry(1, 1, 1);
+const sharedHitboxMaterial = new THREE.MeshBasicMaterial({
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  colorWrite: false,
+  visible: false,
+});
+const sharedSimpleBadgeGeo = new THREE.CircleGeometry(0.5, 16);
+
+function NodeAtomComponent({
+  nodeId,
   label,
   theme,
   position = [0, 0, 0],
@@ -30,6 +45,9 @@ export default function NodeAtom({
   onClickHandler,
   onPointerOver,
   onPointerOut,
+  onNodeClick,
+  onNodePointerOver,
+  onNodePointerOut,
   primaryColor,
   textBgColor,
   Icon,
@@ -39,7 +57,6 @@ export default function NodeAtom({
   entering = false,
   exiting = false,
   selected = false,
-  kind,
   iconStyle,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
@@ -219,12 +236,14 @@ export default function NodeAtom({
     e?.stopPropagation?.();
     setHovered(true);
     onPointerOver?.(e);
+    if (nodeId !== undefined) onNodePointerOver?.(nodeId, e);
     updateMaterialsOnHover(frontPlateMaterial, backPlateMaterial, materials.hoverStates, materials.defaultStates, true);
   };
   const handlePointerOut = (e?: ThreeEvent<PointerEvent>) => {
     e?.stopPropagation?.();
     setHovered(false);
     onPointerOut?.(e);
+    if (nodeId !== undefined) onNodePointerOut?.(nodeId, e);
     updateMaterialsOnHover(
       frontPlateMaterial,
       backPlateMaterial,
@@ -257,7 +276,8 @@ export default function NodeAtom({
     if (e && typeof e.delta === 'number' && e.delta > 5) {
       return;
     }
-    onClickHandler(e);
+    onClickHandler?.(e);
+    if (nodeId !== undefined) onNodeClick?.(nodeId, e);
   };
 
   // Use typed position to avoid TypeScript error
@@ -320,8 +340,7 @@ export default function NodeAtom({
   const badgeContent = BadgeIcon ? (
     isSimpleBadge ? (
       <group position={[0, 0, 0.1]} scale={0.4}>
-        <mesh>
-          <circleGeometry args={[0.5, 16]} />
+        <mesh geometry={sharedSimpleBadgeGeo}>
           <meshBasicMaterial color={settings?.accentColor ?? '#38bdf8'} />
         </mesh>
       </group>
@@ -342,24 +361,21 @@ export default function NodeAtom({
     ) : undefined;
 
   const isLabelVisible = settings?.labelMode === 'hidden' ? selected : true;
+  const hitboxScale = effectiveScale * 3;
 
   return (
     <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
       {/* Hit box com eventos de mouse integrados */}
       <mesh
         name='hitbox'
+        geometry={sharedHitboxGeometry}
+        material={sharedHitboxMaterial}
+        scale={[hitboxScale, hitboxScale, hitboxScale]}
         position={[0, 0, 0]}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
-        onClick={handleClick}>
-        <boxGeometry args={[effectiveScale * 3, effectiveScale * 3, effectiveScale * 3]} />
-        <meshBasicMaterial
-          color={kind === 'folder' || kind === 'group' ? '#22c55e' : '#34d399'}
-          transparent
-          opacity={0}
-          depthWrite={false}
-        />
-      </mesh>
+        onClick={handleClick}
+      />
 
       {isLabelVisible && (
         <>
@@ -424,3 +440,6 @@ export default function NodeAtom({
     </group>
   );
 }
+
+export const NodeAtom = memo(NodeAtomComponent);
+export default NodeAtom;

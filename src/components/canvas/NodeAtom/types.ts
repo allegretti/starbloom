@@ -27,13 +27,17 @@ export interface IconComponentProps {
 }
 
 export interface NodeAtomProps {
+  nodeId?: string;
   label: string;
   theme?: ColorTheme;
   position?: [number, number, number];
   scale?: number;
-  onClickHandler: (event?: ThreeEvent<MouseEvent>) => void;
+  onClickHandler?: (event?: ThreeEvent<MouseEvent>) => void;
   onPointerOver?: (event?: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (event?: ThreeEvent<PointerEvent>) => void;
+  onNodeClick?: (nodeId: string, event?: ThreeEvent<MouseEvent>) => void;
+  onNodePointerOver?: (nodeId: string, event?: ThreeEvent<PointerEvent>) => void;
+  onNodePointerOut?: (nodeId: string, event?: ThreeEvent<PointerEvent>) => void;
   primaryColor?: string;
   textBgColor?: string;
   kind?: 'dep' | 'devDep' | 'group' | 'config' | 'folder' | 'file';

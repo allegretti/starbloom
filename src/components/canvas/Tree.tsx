@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 'react';
+import { memo, useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 'react';
 import { useFrame, useThree, GroupProps, ThreeEvent } from '@react-three/fiber';
 
 import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
@@ -187,7 +187,7 @@ export const spotlightLinkMaterial = new THREE.MeshBasicMaterial({
 });
 export const dimmedLinkMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1 });
 
-export function DynamicConnectionLine({
+export const DynamicConnectionLine = memo(function DynamicConnectionLine({
   sourceId,
   targetId,
   positions,
@@ -255,7 +255,7 @@ export function DynamicConnectionLine({
             : defaultLinkMaterial;
 
   return <mesh ref={meshRef} geometry={geometry} material={material} />;
-}
+});
 
 // Progressive reveal tuning: first batch appears immediately, then a new
 // batch every 300ms until all nodes are mounted (~2.7s for ~90 nodes).
@@ -410,63 +410,77 @@ export default function Tree({
     [recordPointerDown],
   );
 
-  const handleAtomClick = (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
-    // 1. Ignora cliques com coordenadas na faixa do painel de settings à direita
-    if (typeof window !== 'undefined') {
-      const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
-      const settingsWidth = parseFloat(settingsWidthStr) || 0;
-      const clientX = event?.clientX ?? (event?.nativeEvent as MouseEvent)?.clientX;
-      if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
-        return;
-      }
-    }
-    // 2. Ignora cliques com target sobreposto em botões, links, abas ou painéis DOM
-    const nativeTarget = (event?.nativeEvent as MouseEvent)?.target as HTMLElement | null;
-    if (
-      nativeTarget?.closest?.(
-        'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
-      )
-    ) {
-      return;
-    }
-    // 3. Ignora cliques decorrentes de arrasto de mouse / rotação de câmera (orbit gesture)
-    if (event) {
-      // 3a. Distância percorrida pelo ponteiro registrada pelo R3F entre pointerdown e click
-      if (typeof event.delta === 'number' && event.delta > 5) {
-        return;
-      }
-      // 3b. Distância euclidiana calculada a partir das coordenadas registradas no pointerdown
-      const clientX = event.clientX ?? (event.nativeEvent as MouseEvent)?.clientX;
-      const clientY = event.clientY ?? (event.nativeEvent as MouseEvent)?.clientY;
-      if (clientX !== undefined && clientY !== undefined && pointerDownInfoRef.current.time > 0) {
-        const dx = clientX - pointerDownInfoRef.current.clientX;
-        const dy = clientY - pointerDownInfoRef.current.clientY;
-        if (Math.hypot(dx, dy) > 5) {
+  const onNodeClickRef = useRef(onNodeClick);
+  onNodeClickRef.current = onNodeClick;
+
+  const handleAtomPointerOver = useCallback((nodeId: string) => {
+    setHoveredNodeId(nodeId);
+  }, []);
+
+  const handleAtomPointerOut = useCallback((nodeId: string) => {
+    setHoveredNodeId((curr) => (curr === nodeId ? null : curr));
+  }, []);
+
+  const handleAtomClick = useCallback(
+    (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
+      // 1. Ignora cliques com coordenadas na faixa do painel de settings à direita
+      if (typeof window !== 'undefined') {
+        const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
+        const settingsWidth = parseFloat(settingsWidthStr) || 0;
+        const clientX = event?.clientX ?? (event?.nativeEvent as MouseEvent)?.clientX;
+        if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
           return;
         }
       }
-    }
-    // 3c. Rotação ou deslocamento angular significativo da câmera decorrente de arrasto manual
-    if (!isProgrammaticCameraActive() && camera && pointerDownInfoRef.current.time > 0) {
-      const quatAngle = camera.quaternion.angleTo(pointerDownInfoRef.current.camQuat);
-      if (quatAngle > 0.05) {
+      // 2. Ignora cliques com target sobreposto em botões, links, abas ou painéis DOM
+      const nativeTarget = (event?.nativeEvent as MouseEvent)?.target as HTMLElement | null;
+      if (
+        nativeTarget?.closest?.(
+          'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
+        )
+      ) {
         return;
       }
-    }
+      // 3. Ignora cliques decorrentes de arrasto de mouse / rotação de câmera (orbit gesture)
+      if (event) {
+        // 3a. Distância percorrida pelo ponteiro registrada pelo R3F entre pointerdown e click
+        if (typeof event.delta === 'number' && event.delta > 5) {
+          return;
+        }
+        // 3b. Distância euclidiana calculada a partir das coordenadas registradas no pointerdown
+        const clientX = event.clientX ?? (event.nativeEvent as MouseEvent)?.clientX;
+        const clientY = event.clientY ?? (event.nativeEvent as MouseEvent)?.clientY;
+        if (clientX !== undefined && clientY !== undefined && pointerDownInfoRef.current.time > 0) {
+          const dx = clientX - pointerDownInfoRef.current.clientX;
+          const dy = clientY - pointerDownInfoRef.current.clientY;
+          if (Math.hypot(dx, dy) > 5) {
+            return;
+          }
+        }
+      }
+      // 3c. Rotação ou deslocamento angular significativo da câmera decorrente de arrasto manual
+      if (!isProgrammaticCameraActive() && camera && pointerDownInfoRef.current.time > 0) {
+        const quatAngle = camera.quaternion.angleTo(pointerDownInfoRef.current.camQuat);
+        if (quatAngle > 0.05) {
+          return;
+        }
+      }
 
-    if (isPresentationActiveRef.current) {
-      setIsPresentationActive(false);
-      emit('grove:presentationtoggle', { active: false });
-    }
+      if (isPresentationActiveRef.current) {
+        setIsPresentationActive(false);
+        emit('grove:presentationtoggle', { active: false });
+      }
 
-    const currentSelectedId = selectedIdRef.current;
-    const nextId = currentSelectedId === nodeId ? null : nodeId;
-    selectedIdRef.current = nextId;
-    handleSelect(nextId);
-    if (nextId !== null) {
-      onNodeClick?.(nodeId);
-    }
-  };
+      const currentSelectedId = selectedIdRef.current;
+      const nextId = currentSelectedId === nodeId ? null : nodeId;
+      selectedIdRef.current = nextId;
+      handleSelect(nextId);
+      if (nextId !== null) {
+        onNodeClickRef.current?.(nodeId);
+      }
+    },
+    [camera, handleSelect],
+  );
 
   const handlePointerMissed = useCallback(
     (event?: MouseEvent | PointerEvent) => {
@@ -1761,18 +1775,19 @@ export default function Tree({
             isFrozen={isFrozen}
             exiting={isExiting}>
             <NodeAtom
+              nodeId={node.id}
               kind={config.kind}
               label={config.label}
               scale={nodeScale}
-              onClickHandler={(event) => handleAtomClick(node.id, event)}
-              onPointerOver={() => setHoveredNodeId(node.id)}
-              onPointerOut={() => setHoveredNodeId((curr) => (curr === node.id ? null : curr))}
+              onNodeClick={handleAtomClick}
+              onNodePointerOver={handleAtomPointerOver}
+              onNodePointerOut={handleAtomPointerOut}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
               BadgeIcon={BadgeIcon}
               diffState={isAdded ? 'added' : isRemoved ? 'removed' : isModified ? 'modified' : 'unchanged'}
-              entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
+              entering={isAdded || !revealAll || isSprouting}
               exiting={isExiting}
               selected={node.id === selectedId}
             />
