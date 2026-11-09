@@ -1458,14 +1458,6 @@ export default function InspectorSidebar({
           </div>
         </>
       )}
-
-      <button
-        type='button'
-        onClick={onClose}
-        aria-label={t('inspector.backAria')}
-        className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'>
-        {t('inspector.back')}
-      </button>
     </aside>
   );
 }

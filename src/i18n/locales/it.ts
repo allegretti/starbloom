@@ -308,7 +308,7 @@ export const it: Messages = {
   'inspector.runThisScript': 'Esegui questo script',
   'inspector.vectorSvg': 'SVG vettoriale',
   'inspector.image': 'Immagine',
-  'inspector.backToParent': 'Torna a {label}',
+  'inspector.backToParent': 'Vai a {label}',
   'inspector.loadingFile': 'Caricamento delle informazioni del file...',
   'inspector.openInEditorTitle': 'Apri questo file in VS Code o nell’editor predefinito del sistema',
   'inspector.openingEditor': '⏳ Apertura nell’editor...',

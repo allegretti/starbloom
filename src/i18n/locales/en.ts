@@ -339,7 +339,7 @@ export const en = {
   'inspector.runThisScript': 'Run this script',
   'inspector.vectorSvg': 'Vector SVG',
   'inspector.image': 'Image',
-  'inspector.backToParent': 'Back to {label}',
+  'inspector.backToParent': 'Go to {label}',
   'inspector.loadingFile': 'Loading file information...',
   'inspector.openInEditorTitle': 'Open this file in VS Code or the system default editor',
   'inspector.openingEditor': '⏳ Opening in editor...',

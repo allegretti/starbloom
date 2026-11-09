@@ -1025,11 +1025,8 @@ export default function Tree({
       userInteractedRef.current = false;
       isFittingRef.current = false;
     } else if (prev !== null) {
-      flightStartTarget.current.copy(controls.target as THREE.Vector3);
-      flightStartCamPos.current.copy(camera.position);
-      focusProgressRef.current = 0;
-      focusPhaseRef.current = 'flying-to-overview';
-      userInteractedRef.current = false;
+      focusPhaseRef.current = 'idle';
+      userInteractedRef.current = true;
       isFittingRef.current = false;
     }
   }, [selectedId, controls, camera]);

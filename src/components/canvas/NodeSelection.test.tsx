@@ -328,4 +328,43 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     expect(onNodeSelect).toHaveBeenCalledWith(null);
     await renderer.unmount();
   });
+
+  it('does not fly camera back to overview or move camera when node is deselected', async () => {
+    let capturedCamera: THREE.Camera | null = null;
+    function CameraCapture() {
+      // @ts-ignore
+      const cam = useThree((s) => s.camera);
+      capturedCamera = cam;
+      return null;
+    }
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <CameraCapture />
+        <Tree data={mockData} selectedNodeId='react' />
+      </>,
+    );
+    await renderer.advanceFrames(25, 0.05);
+
+    expect(capturedCamera).not.toBeNull();
+    const posAtSelection = (capturedCamera as unknown as THREE.Camera).position.clone();
+
+    // Deselect node by setting selectedNodeId to null
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(
+        new CustomEvent('grove:selectnode', {
+          detail: { nodeId: null },
+        }),
+      );
+    });
+
+    // Advance 30 frames (which previously would trigger flying-to-overview lerp)
+    await renderer.advanceFrames(30, 0.05);
+
+    const posAfterDeselect = (capturedCamera as unknown as THREE.Camera).position;
+    // Camera position should stay stationary, not fly to overview
+    expect(posAfterDeselect.distanceTo(posAtSelection)).toBeLessThan(0.01);
+
+    await renderer.unmount();
+  });
 });

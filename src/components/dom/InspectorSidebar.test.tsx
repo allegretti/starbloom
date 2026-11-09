@@ -523,12 +523,11 @@ describe('InspectorSidebar', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('triggers onClose when Back to project button is clicked', () => {
+    it('does not render the Back to project button at the bottom', () => {
       const onClose = vi.fn();
       render(<InspectorSidebar item={{ type: 'script', name: 'dev', command: 'next dev' }} onClose={onClose} />);
 
-      fireEvent.click(screen.getByLabelText('Back to project'));
-      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(screen.queryByLabelText('Back to project')).toBeNull();
     });
 
     it('triggers onClose when pressing Escape key', () => {
