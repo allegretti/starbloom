@@ -257,6 +257,7 @@ export default function TimelinePage() {
           item={inspectorItem}
           scanData={scanData}
           exiting={inspectorExiting}
+          color='orange'
           onClose={handleInspectorClose}
           onSelectScript={(name, command) => openInspector({ type: 'script', name, command })}
         />

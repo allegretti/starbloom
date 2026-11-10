@@ -11,6 +11,8 @@ import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { cn } from '@/lib/cn';
+import { StudioPanel } from '@/components/dom/StudioPanel';
+import type { StudioPanelColor } from '@/components/dom/StudioPanel';
 
 export type InspectorItem =
   | { type: 'file'; path: string; ref: string }
@@ -159,6 +161,8 @@ export interface InspectorSidebarProps {
   scanData?: Record<string, TechConfig>;
   /** When true, plays the drawer exit animation instead of the entry one. */
   exiting?: boolean;
+  /** Accent colour for the resize handle (blue for Project, orange for Timeline). */
+  color?: StudioPanelColor;
 }
 
 // Module-level cache to ensure scanData is immediately available even if InspectorSidebar mounts late
@@ -186,13 +190,11 @@ export default function InspectorSidebar({
   onSelectScript,
   scanData: initialScanData,
   exiting = false,
+  color = 'blue',
 }: InspectorSidebarProps) {
   const { t } = useTranslation();
   const { complexityReport: contextComplexityReport } = useDiagnostics();
   const { settings } = useSettings();
-
-  // --- Panel Element Ref (event isolation from the 3D canvas) ---
-  const panelRef = useRef<HTMLElement | null>(null);
 
   // --- Package Mode State ---
   const [packageInfo, setPackageInfo] = useState<PackageInfoData | null>(null);
@@ -260,24 +262,6 @@ export default function InspectorSidebar({
     };
     window.addEventListener('grove:complexityreport', handleComplexity);
     return () => window.removeEventListener('grove:complexityreport', handleComplexity);
-  }, []);
-
-  // Strict event isolation: scroll/pointer interactions inside the inspector must
-  // never reach the 3D canvas behind it (otherwise scrolling the panel zooms).
-  useEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    const stopBubble = (e: Event) => e.stopPropagation();
-    el.addEventListener('wheel', stopBubble, { passive: true });
-    el.addEventListener('pointerdown', stopBubble);
-    el.addEventListener('mousedown', stopBubble);
-    el.addEventListener('touchstart', stopBubble);
-    return () => {
-      el.removeEventListener('wheel', stopBubble);
-      el.removeEventListener('pointerdown', stopBubble);
-      el.removeEventListener('mousedown', stopBubble);
-      el.removeEventListener('touchstart', stopBubble);
-    };
   }, []);
 
   // --- Scan Data State for Architecture Mesh & Hierarchy ---
@@ -587,15 +571,15 @@ export default function InspectorSidebar({
   };
 
   return (
-    <aside
-      ref={panelRef}
-      data-testid='inspector-sidebar'
-      data-settings-panel
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
+    <StudioPanel
+      storageKey='grove:project:panel-width'
+      color={color}
+      defaultWidthRatio={0.33}
+      variant='sidebar'
+      dataTestId='inspector-sidebar'
+      dataSettingsPanel
       className={cn(
-        'fixed top-[50px] bottom-[38px] right-0 z-[95] flex w-[380px] max-w-[calc(100vw-20px)] flex-col gap-4 overflow-x-hidden overflow-y-auto border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]',
+        'gap-4 border-l border-white/[0.08] bg-[#0a0e1a]/95 p-5 font-sans text-slate-200 shadow-[-8px_0_32px_rgba(0,0,0,0.6)] backdrop-blur-[20px] [scrollbar-width:thin]',
         exiting ? 'animate-slide-drawer-out pointer-events-none' : 'animate-slide-drawer',
       )}>
       <div className='flex flex-col gap-[0.45rem] border-b border-white/[0.08] pb-[0.85rem]'>
@@ -1379,7 +1363,7 @@ export default function InspectorSidebar({
                   {fileComplexity && (
                     <div
                       data-testid='file-complexity-card'
-                      className='flex flex-col gap-2.5 rounded-[10px] border border-cyan-500/25 bg-white/[0.03] p-[0.9rem]'>
+                      className='order-last flex flex-col gap-2.5 rounded-[10px] border border-cyan-500/25 bg-white/[0.03] p-[0.9rem]'>
                       {diagnosticLevel !== 'none' && fileDiagnostics.length > 0 && (
                         <div
                           data-testid='file-diagnostic-alerts'
@@ -1690,6 +1674,6 @@ export default function InspectorSidebar({
           </div>
         </>
       )}
-    </aside>
+    </StudioPanel>
   );
 }
