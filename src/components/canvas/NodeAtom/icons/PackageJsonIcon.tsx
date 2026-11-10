@@ -106,11 +106,7 @@ export function PackageJsonIcon({ position = [0, 0, 0], scale = 1, onClick, hove
   });
 
   return (
-    <group
-      ref={groupRef}
-      position={position}
-      scale={scale}
-      {...(onClick ? { onClick: () => onClick() } : undefined)}>
+    <group ref={groupRef} position={position} scale={scale} {...(onClick ? { onClick: () => onClick() } : undefined)}>
       {/* Crate body */}
       <mesh geometry={crateGeometry} material={woodMaterial} />
 

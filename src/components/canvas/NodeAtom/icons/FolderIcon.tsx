@@ -134,11 +134,7 @@ export function FolderIcon({
   });
 
   return (
-    <group
-      ref={groupRef}
-      position={position}
-      scale={scale}
-      {...(onClick ? { onClick: () => onClick() } : undefined)}>
+    <group ref={groupRef} position={position} scale={scale} {...(onClick ? { onClick: () => onClick() } : undefined)}>
       {/* Back Cover: Main backing */}
       <mesh geometry={backCoverGeometry} material={materials.bodyMaterial} position={[0, 0, -0.05]} />
 

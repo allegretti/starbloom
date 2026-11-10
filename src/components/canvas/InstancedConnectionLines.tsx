@@ -152,4 +152,3 @@ export const InstancedConnectionLines = memo(function InstancedConnectionLines({
 });
 
 export default InstancedConnectionLines;
-

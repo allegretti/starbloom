@@ -764,12 +764,7 @@ export default function Tree({
   const revealDelay = settings.fastPhysics
     ? Math.min(settings.assemblyDelay ?? REVEAL_DELAY_MS, 16)
     : (settings.assemblyDelay ?? REVEAL_DELAY_MS);
-  const revealedCount = useProgressiveCount(
-    nodesArray.length,
-    effectiveInitialCount,
-    effectiveBatchSize,
-    revealDelay,
-  );
+  const revealedCount = useProgressiveCount(nodesArray.length, effectiveInitialCount, effectiveBatchSize, revealDelay);
   const revealedIds = useMemo(() => {
     if (revealAll) return null;
     return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
@@ -1772,11 +1767,7 @@ export default function Tree({
   });
 
   return (
-    <group
-      position={[0, positionY, 0]}
-      scale={scale}
-      onPointerMissed={handlePointerMissed}
-      {...props}>
+    <group position={[0, positionY, 0]} scale={scale} onPointerMissed={handlePointerMissed} {...props}>
       {settings.showLines && (
         <InstancedConnectionLines
           links={visibleLinks}

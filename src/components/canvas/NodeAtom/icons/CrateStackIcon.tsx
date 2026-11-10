@@ -36,11 +36,7 @@ export function CrateStackIcon({ position = [0, 0, 0], scale = 1, onClick, hover
   });
 
   return (
-    <group
-      ref={groupRef}
-      position={position}
-      scale={scale}
-      {...(onClick ? { onClick: () => onClick() } : undefined)}>
+    <group ref={groupRef} position={position} scale={scale} {...(onClick ? { onClick: () => onClick() } : undefined)}>
       {crates.map((crate, i) => (
         <group key={i} position={[0, crate.y, 0]} rotation={[0, crate.rotY, 0]}>
           <mesh geometry={crateGeo} material={i % 2 === 0 ? woodMat : woodDarkMat} />
