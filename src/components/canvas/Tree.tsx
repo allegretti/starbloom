@@ -78,6 +78,8 @@ interface TreeProps extends GroupProps {
 }
 
 const EMPTY_IDS: string[] = [];
+const EMPTY_SET: Set<string> = new Set();
+const noopRaycast = () => {};
 const scratchDir = new THREE.Vector3();
 
 /**
@@ -94,77 +96,76 @@ function broadcastCameraDistance(distance: number): void {
   emit('grove:cameradistance', { distance });
 }
 
-function PhysicsNode({
+interface PhysicsNodeState {
+  group: THREE.Group;
+  parentId?: string;
+  exiting: boolean;
+  synced: boolean;
+  exitProgress: number;
+  exitFrom: THREE.Vector3;
+}
+
+const PhysicsNode = memo(function PhysicsNode({
   nodeId,
   parentId,
-  positions,
-  isFrozen,
   exiting = false,
+  registryRef,
   children,
 }: {
   nodeId: string;
   parentId?: string;
-  positions: Map<string, THREE.Vector3>;
-  isFrozen: () => boolean;
   exiting?: boolean;
+  registryRef: React.MutableRefObject<Map<string, PhysicsNodeState>>;
   children: ReactNode;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  // Position must be applied at least once even if physics is already frozen
-  // (nodes can mount after the layout settles, e.g. a late diff entrance).
-  const syncedRef = useRef(false);
-  const exitProgressRef = useRef(0);
-  const exitFromRef = useRef(new THREE.Vector3());
+  const stateRef = useRef<PhysicsNodeState | null>(null);
 
-  useFrame((_, delta) => {
+  useEffect(() => {
     const group = groupRef.current;
     if (!group) return;
+    const registry = registryRef.current;
+    const entry: PhysicsNodeState = {
+      group,
+      parentId,
+      exiting,
+      synced: false,
+      exitProgress: 0,
+      exitFrom: new THREE.Vector3(),
+    };
+    stateRef.current = entry;
+    registry.set(nodeId, entry);
+    return () => {
+      registry.delete(nodeId);
+      stateRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodeId, registryRef]);
 
-    const pos = positions.get(nodeId);
-    if (!pos) return;
-
-    if (exiting) {
-      if (exitProgressRef.current === 0) exitFromRef.current.copy(group.position);
-      exitProgressRef.current = Math.min(1, exitProgressRef.current + delta / DIFF_TRANSITION_S);
-
-      // Fade out and shrink while drifting back to parent (or root fallback).
-      const target = (parentId ? positions.get(parentId) : undefined) ?? positions.get('root');
-      const t = exitProgressRef.current * exitProgressRef.current;
-      group.position.set(
-        exitFromRef.current.x + ((target?.x ?? 0) - exitFromRef.current.x) * t,
-        exitFromRef.current.y + ((target?.y ?? 0) - exitFromRef.current.y) * t,
-        exitFromRef.current.z + ((target?.z ?? 0) - exitFromRef.current.z) * t,
-      );
-      const s = Math.max(0.0001, 1 - t);
-      group.scale.set(s, s, s);
-      return;
+  useEffect(() => {
+    const entry = stateRef.current;
+    if (!entry) return;
+    if (entry.parentId !== parentId) {
+      entry.parentId = parentId;
+      entry.synced = false;
     }
-
-    if (isFrozen() && syncedRef.current) return;
-
-    group.position.set(pos.x, pos.y, pos.z);
-    syncedRef.current = true;
-
-    if (parentId) {
-      const parentPos = positions.get(parentId);
-      if (parentPos) {
-        const dx = pos.x - parentPos.x;
-        const dz = pos.z - parentPos.z;
-        const targetYaw = Math.atan2(dx, dz);
-        const current = group.rotation.y;
-        let diff = targetYaw - current;
-        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        group.rotation.y = current + diff * 0.08;
+    if (entry.exiting !== exiting) {
+      entry.exiting = exiting;
+      if (exiting) {
+        entry.exitProgress = 0;
+      } else {
+        entry.synced = false;
+        entry.group.scale.set(1, 1, 1);
       }
     }
-  });
+  }, [parentId, exiting]);
 
   return (
     <group ref={groupRef} position={[0, 0, 0]}>
       {children}
     </group>
   );
-}
+});
 
 // Reusable scratch objects for per-frame line updates (avoids ~3 allocations
 // per link per frame — GC pressure with ~90 links at 60fps).
@@ -403,13 +404,6 @@ export default function Tree({
     window.addEventListener('pointerdown', handleNativePointerDown, { passive: true });
     return () => window.removeEventListener('pointerdown', handleNativePointerDown);
   }, [recordPointerDown]);
-
-  const handleGroupPointerDown = useCallback(
-    (e: ThreeEvent<PointerEvent>) => {
-      recordPointerDown(e.clientX, e.clientY);
-    },
-    [recordPointerDown],
-  );
 
   const onNodeClickRef = useRef(onNodeClick);
   onNodeClickRef.current = onNodeClick;
@@ -693,13 +687,15 @@ export default function Tree({
   );
 
   const excludedHaloIds = useMemo(() => {
+    const hoverStatus = hoveredNodeId ? getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources) : 'none';
+    const hasHoverDiagnostic = Boolean(hoveredNodeId && hoverStatus !== 'none');
+    if (!selectedId && !hasHoverDiagnostic) {
+      return EMPTY_SET;
+    }
     const set = new Set<string>();
     if (selectedId) set.add(selectedId);
-    if (hoveredNodeId) {
-      const hoverStatus = getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources);
-      if (hoverStatus !== 'none') {
-        set.add(hoveredNodeId);
-      }
+    if (hoveredNodeId && hasHoverDiagnostic) {
+      set.add(hoveredNodeId);
     }
     return set;
   }, [selectedId, hoveredNodeId, diagnosticSources]);
@@ -807,6 +803,7 @@ export default function Tree({
 
   const settleCounterRef = useRef(0);
   const activeFramesRef = useRef(0);
+  const physicsRegistryRef = useRef<Map<string, PhysicsNodeState>>(new Map());
 
   const handleUnfreeze = useCallback(() => {
     activeFramesRef.current = 0;
@@ -924,9 +921,59 @@ export default function Tree({
 
   // Auto-freeze physics once the layout settles (max velocity below epsilon
   // or average kinetic energy drops below threshold) to stop O(N²) simulation cost.
+  // Also synchronizes all registered PhysicsNode transforms in a single pass.
   useFrame((_, delta) => {
-    if (isFrozen()) return;
-    update(delta);
+    const frozen = isFrozen();
+    if (!frozen) {
+      update(delta);
+    }
+
+    // Update all registered PhysicsNode transforms in a single pass
+    const registry = physicsRegistryRef.current;
+    if (registry.size > 0) {
+      const rootPos = positions.get('root');
+      registry.forEach((entry, nodeId) => {
+        const pos = positions.get(nodeId);
+        if (!pos) return;
+        const { group, parentId, exiting } = entry;
+
+        if (exiting) {
+          if (entry.exitProgress === 0) entry.exitFrom.copy(group.position);
+          entry.exitProgress = Math.min(1, entry.exitProgress + delta / DIFF_TRANSITION_S);
+
+          const target = (parentId ? positions.get(parentId) : undefined) ?? rootPos;
+          const t = entry.exitProgress * entry.exitProgress;
+          group.position.set(
+            entry.exitFrom.x + ((target?.x ?? 0) - entry.exitFrom.x) * t,
+            entry.exitFrom.y + ((target?.y ?? 0) - entry.exitFrom.y) * t,
+            entry.exitFrom.z + ((target?.z ?? 0) - entry.exitFrom.z) * t,
+          );
+          const s = Math.max(0.0001, 1 - t);
+          group.scale.set(s, s, s);
+          return;
+        }
+
+        if (frozen && entry.synced) return;
+
+        group.position.set(pos.x, pos.y, pos.z);
+        entry.synced = true;
+
+        if (parentId) {
+          const parentPos = positions.get(parentId);
+          if (parentPos) {
+            const dx = pos.x - parentPos.x;
+            const dz = pos.z - parentPos.z;
+            const targetYaw = Math.atan2(dx, dz);
+            const current = group.rotation.y;
+            let diffAngle = targetYaw - current;
+            diffAngle = Math.atan2(Math.sin(diffAngle), Math.cos(diffAngle));
+            group.rotation.y = current + diffAngle * 0.08;
+          }
+        }
+      });
+    }
+
+    if (frozen) return;
 
     // Never freeze mid-playback or while progressive reveal is ongoing: wait
     // for all nodes to sprout and find their place.
@@ -1729,7 +1776,6 @@ export default function Tree({
     <group
       position={[0, positionY, 0]}
       scale={scale}
-      onPointerDown={handleGroupPointerDown}
       onPointerMissed={handlePointerMissed}
       {...props}>
       {settings.showLines && (
@@ -1773,9 +1819,8 @@ export default function Tree({
             key={node.id}
             nodeId={node.id}
             parentId={parentOf.get(node.id)}
-            positions={positions}
-            isFrozen={isFrozen}
-            exiting={isExiting}>
+            exiting={isExiting}
+            registryRef={physicsRegistryRef}>
             <NodeAtom
               nodeId={node.id}
               kind={config.kind}
@@ -1951,6 +1996,7 @@ export default function Tree({
         name='scene-void-backdrop'
         scale={800}
         renderOrder={-1000}
+        raycast={noopRaycast}
         onClick={(e) => {
           e.stopPropagation();
           if (typeof e.delta === 'number' && e.delta > 5) return;

@@ -5,26 +5,28 @@ interface PlateColorStates {
   backPlate: string;
 }
 
+type PlateMaterial = THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
+
 /**
  * Update plate material colors based on hover state.
  *
  * Mutates the given materials in place (no allocations), swapping between the
  * hover and default color sets. Used by NodeAtom on pointer over/out.
  *
- * @param plateMaterial - Front plate material (MeshStandardMaterial)
- * @param backPlateMaterial - Back plate material (MeshStandardMaterial)
+ * @param plateMaterial - Front plate material
+ * @param backPlateMaterial - Back plate material
  * @param hoverStates - Colors applied while hovered
  * @param defaultStates - Colors applied while not hovered
  * @param hovered - Whether the atom is currently hovered
  */
 export function updateMaterialsOnHover(
-  plateMaterial: THREE.MeshStandardMaterial,
-  backPlateMaterial: THREE.MeshStandardMaterial,
+  plateMaterial: PlateMaterial,
+  backPlateMaterial: PlateMaterial,
   hoverStates: PlateColorStates,
   defaultStates: PlateColorStates,
   hovered: boolean,
 ) {
-  const setColor = (material: THREE.MeshStandardMaterial, color: string) => {
+  const setColor = (material: PlateMaterial, color: string) => {
     material.color.set(color);
   };
 

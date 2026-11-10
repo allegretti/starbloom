@@ -235,32 +235,32 @@ function NodeAtomComponent({
   });
 
   // Each node owns its plate materials. They are mutated per frame (opacity)
-  // and on hover (color); the theme-cached factory material is shared across
-  // nodes, so mutating it directly would make nodes fight over the same values.
-  const frontPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  // and on hover (color); using lightweight unlit MeshBasicMaterial avoids
+  // compiling and running 2 PBR lighting shaders per node for flat 2D plates.
+  const frontPlateMaterialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   if (!frontPlateMaterialRef.current) {
-    const mat = materials.plateMaterial.clone();
-    mat.transparent = true;
-    mat.depthWrite = false;
-    mat.depthTest = false;
-    if (isRemoved) {
-      mat.wireframe = true;
-      mat.opacity = 0.55;
-    }
+    const mat = new THREE.MeshBasicMaterial({
+      color: materials.defaultStates.frontPlate,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      wireframe: isRemoved,
+      opacity: isRemoved ? 0.55 : 1,
+    });
     frontPlateMaterialRef.current = mat;
   }
   const frontPlateMaterial = frontPlateMaterialRef.current!;
 
-  const backPlateMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const backPlateMaterialRef = useRef<THREE.MeshBasicMaterial | null>(null);
   if (!backPlateMaterialRef.current) {
-    const mat = materials.backPlateMaterial.clone();
-    mat.transparent = true;
-    mat.opacity = isRemoved ? 0.55 : 1;
-    mat.depthWrite = false;
-    mat.depthTest = false;
-    if (isRemoved) {
-      mat.wireframe = true;
-    }
+    const mat = new THREE.MeshBasicMaterial({
+      color: materials.defaultStates.backPlate,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      wireframe: isRemoved,
+      opacity: isRemoved ? 0.55 : 0,
+    });
     backPlateMaterialRef.current = mat;
   }
   const backPlateMaterial = backPlateMaterialRef.current!;
