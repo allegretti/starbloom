@@ -26,6 +26,7 @@ import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { SettingsIcon } from '@/components/dom/NavIcons';
 import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
+import { StudioPanel } from '@/components/dom/StudioPanel';
 import type { MessageKey } from '@/i18n';
 import type { TechConfig } from '@/config/techIcons';
 import type { GraphMetricsDetail } from '@/components/dom/StatusBar';
@@ -161,76 +162,13 @@ export default function SettingsPage() {
   const [exemplarIndex, setExemplarIndex] = useState(0);
   const flightToggleIndexRef = useRef(0);
 
-  // Resizable split panel width (defaults to 50% of screen width)
-  const [panelWidth, setPanelWidth] = useState<number>(640);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: 640 });
-  const drawerRef = useRef<HTMLDivElement>(null);
-
-  // Strict event isolation inside settings drawer so scrolling or interacting with settings never manipulates 3D canvas
-  useEffect(() => {
-    const el = drawerRef.current;
-    if (!el) return;
-    const stopBubble = (e: Event) => {
-      // Allow pointer events on the resize handle to propagate so drag logic can handle them
-      if ((e.target as HTMLElement | null)?.closest?.('[data-settings-resizer="true"]')) {
-        return;
-      }
-      e.stopPropagation();
-    };
-    el.addEventListener('wheel', stopBubble, { passive: true });
-    el.addEventListener('pointerdown', stopBubble);
-    el.addEventListener('mousedown', stopBubble);
-    el.addEventListener('touchstart', stopBubble);
-    return () => {
-      el.removeEventListener('wheel', stopBubble);
-      el.removeEventListener('pointerdown', stopBubble);
-      el.removeEventListener('mousedown', stopBubble);
-      el.removeEventListener('touchstart', stopBubble);
-    };
-  }, []);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('grove:settings:panel-width');
-      if (stored) {
-        const val = parseInt(stored, 10);
-        if (!isNaN(val) && val >= 360 && val <= window.innerWidth - 60) {
-          setPanelWidth(val);
-          return;
-        }
-      }
-      if (typeof window !== 'undefined') {
-        const initial = Math.round(window.innerWidth * 0.5);
-        setPanelWidth(Math.max(360, Math.min(window.innerWidth - 60, initial)));
-      }
-    } catch {
-      // Ignore storage read errors
-    }
-  }, []);
-
-  const syncLayoutWidth = useCallback((widthPx: number) => {
-    if (typeof window === 'undefined') return;
-    const effective = window.innerWidth > 640 && widthPx > 0 ? widthPx + 12 : 0;
-    document.documentElement.style.setProperty('--grove-settings-width', `${effective}px`);
-    emit('grove:settingslayout', { width: effective });
-    emit('grove:panellayout', { width: effective });
-  }, []);
-
-  // Restore full viewport on unmount
+  // Page-specific cleanup when leaving Settings (panel layout is handled by StudioPanel).
   useEffect(() => {
     return () => {
-      document.documentElement.style.setProperty('--grove-settings-width', '0px');
-      emit('grove:settingslayout', { width: 0 });
-      emit('grove:panellayout', { width: 0 });
       emit('grove:previewdiff', { active: false });
       emit('grove:selectnode', { nodeId: null });
     };
   }, []);
-
-  useEffect(() => {
-    syncLayoutWidth(panelWidth);
-  }, [panelWidth, syncLayoutWidth]);
 
   // Listen to graph scan data so Node Zoom & Flight Test pick rich real nodes from the user's project
   useGroveEvent<Record<string, TechConfig>>('grove:scandata', (detail) => {
@@ -337,80 +275,6 @@ export default function SettingsPage() {
       staggerMs: settings.diffStaggerMs,
       transitionSec: settings.diffTransitionDuration,
     });
-  };
-
-  const resizerRef = useRef<HTMLDivElement>(null);
-  const panelWidthRef = useRef(panelWidth);
-  useEffect(() => {
-    panelWidthRef.current = panelWidth;
-  }, [panelWidth]);
-
-  useEffect(() => {
-    const el = resizerRef.current;
-    if (!el) return;
-
-    const handleNativePointerDown = (e: PointerEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      emit('grove:panelresizing', { resizing: true });
-      setIsDragging(true);
-      dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
-    };
-
-    el.addEventListener('pointerdown', handleNativePointerDown);
-    return () => {
-      el.removeEventListener('pointerdown', handleNativePointerDown);
-    };
-  }, []);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    emit('grove:panelresizing', { resizing: true });
-    setIsDragging(true);
-    dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
-  };
-
-  useEffect(() => {
-    if (!isDragging) return;
-
-    const handlePointerMove = (e: PointerEvent) => {
-      const delta = dragStartRef.current.startX - e.clientX;
-      const minW = 360;
-      const maxW = Math.max(minW, window.innerWidth - 60);
-      const nextWidth = Math.max(minW, Math.min(maxW, dragStartRef.current.startWidth + delta));
-      setPanelWidth(nextWidth);
-      syncLayoutWidth(nextWidth);
-    };
-
-    const handlePointerUp = () => {
-      setIsDragging(false);
-      emit('grove:panelresizing', { resizing: false });
-      try {
-        localStorage.setItem('grove:settings:panel-width', String(panelWidthRef.current));
-      } catch {
-        // Ignore quota errors
-      }
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      emit('grove:panelresizing', { resizing: false });
-    };
-  }, [isDragging, syncLayoutWidth]);
-
-  const handleDoubleClickResizer = () => {
-    const default50 = typeof window !== 'undefined' ? Math.round(window.innerWidth * 0.5) : 640;
-    setPanelWidth(default50);
-    syncLayoutWidth(default50);
-    try {
-      localStorage.setItem('grove:settings:panel-width', String(default50));
-    } catch {
-      // Ignore quota errors
-    }
   };
 
   const handlePhysicsChange = <K extends keyof GroveSettings>(key: K, value: GroveSettings[K], pulse = 0.45) => {
@@ -522,8 +386,7 @@ export default function SettingsPage() {
       }
       resetLocale();
       resetDefaults(false);
-      const initialWidth = Math.round(window.innerWidth * 0.5);
-      setPanelWidth(Math.max(360, Math.min(window.innerWidth - 60, initialWidth)));
+      emit('grove:panelwidthreset');
       pulsePhysics(0.5);
     } else {
       localStorage.clear();
@@ -643,36 +506,12 @@ export default function SettingsPage() {
       {settings.viewMode === '2d' && <HomeD3Tree />}
       <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
         {/* Right Frosted Glass Grove Studio Drawer */}
-        <aside
-          ref={drawerRef}
-          data-settings-panel='true'
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            width: `${panelWidth}px`,
-            transition: isDragging ? 'none' : 'width 0.16s ease',
-          }}
-          className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] max-md:!w-full max-md:max-w-full'>
-          {/* Drag Handle on Left Edge */}
-          <div
-            ref={resizerRef}
-            data-settings-resizer='true'
-            onPointerDown={handlePointerDown}
-            onDoubleClick={handleDoubleClickResizer}
-            title={t('settings.resizeTitle')}
-            aria-label={t('settings.resizeAria')}
-            className={cn(
-              'group absolute bottom-0 left-0 top-0 z-20 flex w-3 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-grove-accent/20 max-md:hidden',
-              isDragging ? 'bg-grove-accent/35' : 'bg-transparent',
-            )}>
-            <div
-              className={cn(
-                'h-9 w-[3px] rounded-sm transition-colors duration-150 group-hover:bg-grove-accent',
-                isDragging ? 'bg-grove-accent' : 'bg-white/20',
-              )}
-            />
-          </div>
-
+        <StudioPanel
+          storageKey='grove:settings:panel-width'
+          color='purple'
+          defaultWidthRatio={0.5}
+          dataSettingsPanel
+          className='border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
           {/* 1. Studio Top Header */}
           <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-4 py-3'>
             <div className='flex min-w-0 items-center gap-3'>
@@ -2399,7 +2238,6 @@ export default function SettingsPage() {
                     </div>
                   </SettingRow>
                 )}
-
               </section>
             )}
 
@@ -2448,7 +2286,7 @@ export default function SettingsPage() {
               </section>
             )}
           </div>
-        </aside>
+        </StudioPanel>
       </div>
       {pendingAction && (
         <div

@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import HomeTree from '@/components/canvas/HomeTree';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/groveEvents';
 import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
+import { StudioPanel } from '@/components/dom/StudioPanel';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
 import type { OutdatedReport, OutdatedPackageInfo, UpdateType } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
@@ -85,12 +86,6 @@ export default function DiagnosticsPage() {
     router = null;
   }
 
-  // Resizable split panel width (defaults to 50% of screen width)
-  const [panelWidth, setPanelWidth] = useState<number>(760);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef<{ startX: number; startWidth: number }>({ startX: 0, startWidth: 760 });
-  const drawerRef = useRef<HTMLDivElement>(null);
-
   // Diagnostics Tab state (Security vs Quality vs Outdated)
   const tabQuery = router?.query?.['tab'];
   const initialTab =
@@ -121,55 +116,6 @@ export default function DiagnosticsPage() {
   const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
   const [outdatedFilter, setOutdatedFilter] = useState<'all' | UpdateType>('all');
   const [copiedPkg, setCopiedPkg] = useState<string | null>(null);
-
-  // Prevent wheel event propagation to 3D canvas
-  useEffect(() => {
-    const el = drawerRef.current;
-    if (!el) return;
-    const stopWheel = (e: Event) => e.stopPropagation();
-    el.addEventListener('wheel', stopWheel, { passive: true });
-    return () => el.removeEventListener('wheel', stopWheel);
-  }, []);
-
-  // Compute 50% width default on mount
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('grove:diagnostics:panel-width');
-      if (stored) {
-        const val = parseInt(stored, 10);
-        if (!isNaN(val) && val >= 360 && val <= window.innerWidth - 60) {
-          setPanelWidth(val);
-          return;
-        }
-      }
-      if (typeof window !== 'undefined') {
-        const initial = Math.round(window.innerWidth * 0.5);
-        setPanelWidth(Math.max(360, Math.min(window.innerWidth - 60, initial)));
-      }
-    } catch {
-      // Ignore localStorage read errors
-    }
-  }, []);
-
-  const syncLayoutWidth = useCallback((widthPx: number) => {
-    if (typeof window === 'undefined') return;
-    const effective = window.innerWidth > 640 && widthPx > 0 ? widthPx + 12 : 0;
-    document.documentElement.style.setProperty('--grove-settings-width', `${effective}px`);
-    emit('grove:settingslayout', { width: effective });
-    emit('grove:panellayout', { width: effective });
-  }, []);
-
-  useEffect(() => {
-    syncLayoutWidth(panelWidth);
-  }, [panelWidth, syncLayoutWidth]);
-
-  useEffect(() => {
-    return () => {
-      document.documentElement.style.setProperty('--grove-settings-width', '0px');
-      emit('grove:settingslayout', { width: 0 });
-      emit('grove:panellayout', { width: 0 });
-    };
-  }, []);
 
   // Fetch reports on mount
   const fetchReport = useCallback(async (fresh = false) => {
@@ -229,81 +175,6 @@ export default function DiagnosticsPage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleClose]);
-
-  // Drag resizing logic
-  const resizerRef = useRef<HTMLDivElement>(null);
-  const panelWidthRef = useRef(panelWidth);
-  useEffect(() => {
-    panelWidthRef.current = panelWidth;
-  }, [panelWidth]);
-
-  useEffect(() => {
-    const el = resizerRef.current;
-    if (!el) return;
-
-    const handleNativePointerDown = (e: PointerEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      emit('grove:panelresizing', { resizing: true });
-      setIsDragging(true);
-      dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
-    };
-
-    el.addEventListener('pointerdown', handleNativePointerDown);
-    return () => {
-      el.removeEventListener('pointerdown', handleNativePointerDown);
-    };
-  }, []);
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    emit('grove:panelresizing', { resizing: true });
-    setIsDragging(true);
-    dragStartRef.current = { startX: e.clientX, startWidth: panelWidthRef.current };
-  };
-
-  useEffect(() => {
-    if (!isDragging) return;
-
-    const handlePointerMove = (e: PointerEvent) => {
-      const delta = dragStartRef.current.startX - e.clientX;
-      const minW = 360;
-      const maxW = Math.max(minW, window.innerWidth - 60);
-      const nextWidth = Math.max(minW, Math.min(maxW, dragStartRef.current.startWidth + delta));
-      setPanelWidth(nextWidth);
-      syncLayoutWidth(nextWidth);
-    };
-
-    const handlePointerUp = () => {
-      setIsDragging(false);
-      emit('grove:panelresizing', { resizing: false });
-      try {
-        localStorage.setItem('grove:diagnostics:panel-width', String(panelWidthRef.current));
-      } catch {
-        // Ignore storage errors
-      }
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      emit('grove:panelresizing', { resizing: false });
-    };
-  }, [isDragging, syncLayoutWidth]);
-
-  const handleDoubleClickResizer = () => {
-    const default50 = Math.round(window.innerWidth * 0.5);
-    setPanelWidth(default50);
-    syncLayoutWidth(default50);
-    try {
-      localStorage.setItem('grove:diagnostics:panel-width', String(default50));
-    } catch {
-      // Ignore storage errors
-    }
-  };
 
   const summary = useMemo(
     () =>
@@ -469,36 +340,13 @@ export default function DiagnosticsPage() {
         </div>
       </div>
 
-      {/* Resizable 70% Diagnostics Drawer */}
-      <aside
-        ref={drawerRef}
-        data-testid='diagnostics-panel'
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: `${panelWidth}px`,
-          transition: isDragging ? 'none' : 'width 0.16s ease',
-        }}
-        className='pointer-events-auto relative flex h-full max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px] max-md:!w-full max-md:max-w-full'>
-        {/* Left Drag Handle */}
-        <div
-          ref={resizerRef}
-          onPointerDown={handlePointerDown}
-          onDoubleClick={handleDoubleClickResizer}
-          title={t('settings.resizeTitle')}
-          aria-label={t('settings.resizeAria')}
-          className={cn(
-            'group absolute bottom-0 left-0 top-0 z-20 flex w-2.5 cursor-col-resize select-none items-center justify-center transition-colors duration-150 hover:bg-emerald-500/20 max-md:hidden',
-            isDragging ? 'bg-emerald-500/35' : 'bg-transparent',
-          )}>
-          <div
-            className={cn(
-              'h-9 w-[3px] rounded-sm transition-colors duration-150 group-hover:bg-emerald-400',
-              isDragging ? 'bg-emerald-400' : 'bg-white/20',
-            )}
-          />
-        </div>
-
+      {/* Resizable Diagnostics Drawer */}
+      <StudioPanel
+        storageKey='grove:diagnostics:panel-width'
+        color='green'
+        defaultWidthRatio={0.5}
+        dataTestId='diagnostics-panel'
+        className='border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px]'>
         {/* 1. Header */}
         <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-5 py-3.5'>
           <div className='flex items-center gap-3'>
@@ -1391,7 +1239,7 @@ export default function DiagnosticsPage() {
             </div>
           </>
         )}
-      </aside>
+      </StudioPanel>
     </div>
   );
 }
