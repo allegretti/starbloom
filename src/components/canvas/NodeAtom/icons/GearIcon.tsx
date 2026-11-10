@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
 
-const TEETH = 6;
+const TEETH = 8;
 const BODY_RADIUS = 1.5;
 const BODY_DEPTH = 0.4;
 const TOOTH_LENGTH = 0.8;
