@@ -420,8 +420,11 @@ function NodeAtomComponent({
   const isLabelVisible = settings?.labelMode === 'hidden' ? selected : true;
   const hitboxScale = effectiveScale * 3;
 
+  // The tiny start scale only belongs to an *active* entrance/exit. Deriving it
+  // from `animateIn` collapsed every atom on any unrelated re-render (e.g.
+  // changing node size in Settings) once its entrance had already finished.
   return (
-    <group ref={groupRef} key={'atom'} position={position} scale={scale * (animateIn ? 0.0001 : 1)}>
+    <group ref={groupRef} key={'atom'} position={position} scale={scale * (activeRef.current ? 0.0001 : 1)}>
       {/* Hit box com eventos de mouse integrados */}
       <mesh
         name='hitbox'

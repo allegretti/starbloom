@@ -1824,7 +1824,7 @@ export default function Tree({
               Icon={Icon ?? DefaultIcon}
               BadgeIcon={BadgeIcon}
               diffState={isAdded ? 'added' : isRemoved ? 'removed' : isModified ? 'modified' : 'unchanged'}
-              entering={isAdded || !revealAll || isSprouting}
+              entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
               selected={node.id === selectedId}
             />

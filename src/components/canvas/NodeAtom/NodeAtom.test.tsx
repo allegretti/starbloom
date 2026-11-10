@@ -1,7 +1,7 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import NodeAtom from './NodeAtom';
 import type { IconComponentProps } from './types';
 
@@ -104,6 +104,31 @@ describe('NodeAtom', () => {
     const badgeMesh = textMeshes.find((m) => m.userData['children'] === '~');
     expect(badgeMesh).toBeDefined();
     expect(badgeMesh?.userData['color']).toBe('#fbbf24');
+    await renderer.unmount();
+  });
+
+  it('keeps its requested scale when re-rendered after a finished entrance', async () => {
+    let setScaleExternal: (value: number) => void = () => undefined;
+
+    function Harness() {
+      const [currentScale, setCurrentScale] = useState(1);
+      setScaleExternal = setCurrentScale;
+      // `entering` stays true here: the Tree keeps it set while progressive
+      // reveal is still running, so unrelated re-renders must not collapse it.
+      return <NodeAtom label='scaled-pkg' onClickHandler={() => undefined} Icon={Icon} entering scale={currentScale} />;
+    }
+
+    const renderer = await ReactThreeTestRenderer.create(<Harness />);
+    await renderer.advanceFrames(30, 0.05);
+
+    const atomGroup = all(renderer.scene.instance, 'hitbox')[0]?.parent as THREE.Object3D;
+    expect(atomGroup).toBeDefined();
+    expect(atomGroup.scale.x).toBeCloseTo(1, 2);
+
+    await ReactThreeTestRenderer.act(async () => setScaleExternal(2));
+    await renderer.advanceFrames(1, 0.016);
+
+    expect(atomGroup.scale.x).toBeCloseTo(2, 2);
     await renderer.unmount();
   });
 
