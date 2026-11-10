@@ -80,6 +80,10 @@ export interface GroveSettings {
   treatHighComplexityAsError: boolean;
   devMode: boolean;
 
+  // Auto Quality (real-time FPS optimizer)
+  autoQuality: boolean;
+  autoQualityTargetFps: number;
+
   // Large Repo & Game-Engine Optimizations
   lodMode: LodMode;
   virtualizeLabels: boolean;
@@ -146,6 +150,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showTimelineAvatar: true,
   treatHighComplexityAsError: true,
   devMode: false,
+  autoQuality: false,
+  autoQualityTargetFps: 30,
   lodMode: 'off',
   virtualizeLabels: false,
   fastPhysics: false,
