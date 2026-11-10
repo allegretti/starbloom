@@ -571,7 +571,8 @@ export default function Scene({ children, ...props }: SceneProps) {
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
     <Canvas
-      gl={{ preserveDrawingBuffer: true, antialias: true }}
+      dpr={[1, 2]}
+      gl={{ preserveDrawingBuffer: false, antialias: true, powerPreference: 'high-performance' }}
       onPointerMissed={handleCanvasPointerMissed}
       {...props}
       style={{
