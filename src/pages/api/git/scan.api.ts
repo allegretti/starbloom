@@ -6,8 +6,24 @@ import { parseGitignore, isIgnoredPath } from '../../../../scripts/gitignore.mjs
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { LOCKFILES } from '@/lib/treeGraph';
 import { generateHarmonicChildColor } from '@/lib/colorHarmony';
-import { scanFileImports } from '@/lib/architectureMesh';
+import { extractImportSpecifiers, resolveImportTarget } from '@/lib/architectureMesh';
 import { findTechForPackage, findTechForFile, findTechForFolder } from '@/config/techCatalog';
+
+// Module-level caches to avoid re-reading and regex-parsing unchanged files across scans
+const worktreeFileCache = new Map<string, { mtimeMs: number; size: number; specifiers: string[] }>();
+const blobSpecifiersCache = new Map<string, string[]>();
+
+function resolveSpecifiersToKnownNodes(filePath: string, specifiers: string[], knownNodes: Set<string>): string[] {
+  const resolvedTargets = new Set<string>();
+  for (let i = 0; i < specifiers.length; i++) {
+    const spec = specifiers[i]!;
+    const resolved = resolveImportTarget(filePath, spec, knownNodes);
+    if (resolved && resolved.target !== filePath) {
+      resolvedTargets.add(resolved.target);
+    }
+  }
+  return Array.from(resolvedTargets).sort();
+}
 
 export type ScanResponse =
   | {
@@ -451,6 +467,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     try {
       const fileHashMap = new Map<string, string>();
       const fileSizeMap = new Map<string, number>();
+      const fileMtimeMap = new Map<string, number>();
       let trackedFiles: string[] = [];
 
       if (effectiveRef === 'WORKTREE') {
@@ -503,6 +520,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           try {
             const st = statSync(join(projectPath, file));
             fileSizeMap.set(file, st.size);
+            fileMtimeMap.set(file, st.mtimeMs);
           } catch {
             // Ignore inaccessible or deleted file
           }
@@ -660,26 +678,58 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           if (effectiveRef === 'WORKTREE') {
             for (const file of codeFiles) {
               try {
-                const content = readFileSync(join(projectPath, file), 'utf8');
-                const resolved = scanFileImports(file, content, knownNodes);
+                const absPath = join(projectPath, file);
+                const mtimeMs = fileMtimeMap.get(file);
+                const size = fileSizeMap.get(file);
+                const cached = mtimeMs !== undefined ? worktreeFileCache.get(absPath) : undefined;
+                let specifiers: string[];
+                if (cached && cached.mtimeMs === mtimeMs && cached.size === size) {
+                  specifiers = cached.specifiers;
+                } else {
+                  const content = readFileSync(absPath, 'utf8');
+                  specifiers = extractImportSpecifiers(content);
+                  if (mtimeMs !== undefined && size !== undefined) {
+                    worktreeFileCache.set(absPath, { mtimeMs, size, specifiers });
+                  }
+                }
+                const resolved = resolveSpecifiersToKnownNodes(file, specifiers, knownNodes);
                 if (resolved.length > 0 && scan[file]) {
                   scan[file].imports = resolved;
                 }
               } catch {}
             }
           } else {
-            const blobList = codeFiles
-              .map((f) => ({ path: f, sha: fileHashMap.get(f) ?? '' }))
-              .filter((item) => Boolean(item.sha));
-            const blobMap = await readBlobsBatch(projectPath, blobList);
-            blobMap.forEach((content, file) => {
-              try {
-                const resolved = scanFileImports(file, content, knownNodes);
+            const uncachedBlobs: { path: string; sha: string }[] = [];
+            for (const file of codeFiles) {
+              const sha = fileHashMap.get(file);
+              if (!sha) continue;
+              const cachedSpecs = blobSpecifiersCache.get(sha);
+              if (cachedSpecs) {
+                const resolved = resolveSpecifiersToKnownNodes(file, cachedSpecs, knownNodes);
                 if (resolved.length > 0 && scan[file]) {
                   scan[file].imports = resolved;
                 }
-              } catch {}
-            });
+              } else {
+                uncachedBlobs.push({ path: file, sha });
+              }
+            }
+
+            if (uncachedBlobs.length > 0) {
+              const blobMap = await readBlobsBatch(projectPath, uncachedBlobs);
+              blobMap.forEach((content, file) => {
+                try {
+                  const sha = fileHashMap.get(file);
+                  const specifiers = extractImportSpecifiers(content);
+                  if (sha) {
+                    blobSpecifiersCache.set(sha, specifiers);
+                  }
+                  const resolved = resolveSpecifiersToKnownNodes(file, specifiers, knownNodes);
+                  if (resolved.length > 0 && scan[file]) {
+                    scan[file].imports = resolved;
+                  }
+                } catch {}
+              });
+            }
           }
         }
       } catch {}
