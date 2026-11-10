@@ -58,7 +58,7 @@ export function GearIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: Ic
   });
 
   return (
-    <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+    <group ref={groupRef} position={position} scale={scale} {...(onClick ? { onClick } : undefined)}>
       <mesh geometry={bodyGeo} material={bodyMat} rotation={[Math.PI / 2, 0, 0]} />
       {teeth.map((tooth) => (
         <mesh

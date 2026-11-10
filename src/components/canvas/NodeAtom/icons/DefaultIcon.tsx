@@ -61,7 +61,7 @@ export function DefaultIcon({
       material={material}
       position={position}
       scale={meshScale}
-      onClick={onClick}
+      {...(onClick ? { onClick } : undefined)}
     />
   );
 }

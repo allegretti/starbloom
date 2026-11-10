@@ -84,9 +84,13 @@ export default function IconBase({
       ref={groupRef}
       position={position}
       scale={scale}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-      onClick={handleClick}>
+      {...(onClick
+        ? {
+            onPointerOver: handlePointerOver,
+            onPointerOut: handlePointerOut,
+            onClick: handleClick,
+          }
+        : undefined)}>
       {children}
     </group>
   );

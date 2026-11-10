@@ -89,53 +89,28 @@ const strapPositions = [
 // Nail positions on corners
 const nailPositions: [number, number, number][] = cornerPositions.map(([x, y, z]) => [x * 0.95, y, z * 0.95]);
 
-export function PackageJsonIcon({ position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
+export function PackageJsonIcon({ position = [0, 0, 0], scale = 1, onClick, hovered = false }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
-  const targetScaleRef = useRef(1);
-  const clickAnimRef = useRef(0);
 
   // Animation
-  useFrame(({ clock }) => {
-    // Gentle hover scale animation
-    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, 0.1);
+  useFrame(() => {
+    const targetScale = hovered ? 1.05 : 1;
+    if (Math.abs(hoverScaleRef.current - targetScale) <= 0.0005) return;
+
+    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScale, 0.1);
 
     if (groupRef.current) {
       groupRef.current.scale.setScalar(hoverScaleRef.current * scale);
     }
-
-    // Click animation
-    if (clickAnimRef.current > 0) {
-      clickAnimRef.current -= clock.getDelta();
-      if (clickAnimRef.current < 0) clickAnimRef.current = 0;
-    }
   });
-
-  const handlePointerOver = () => {
-    targetScaleRef.current = 1.05;
-  };
-
-  const handlePointerOut = () => {
-    targetScaleRef.current = 1;
-  };
-
-  const handleClick = () => {
-    targetScaleRef.current = 1.1;
-    clickAnimRef.current = 0.15;
-    setTimeout(() => {
-      targetScaleRef.current = 1.05;
-    }, 100);
-    onClick?.();
-  };
 
   return (
     <group
       ref={groupRef}
       position={position}
       scale={scale}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-      onClick={handleClick}>
+      {...(onClick ? { onClick: () => onClick() } : undefined)}>
       {/* Crate body */}
       <mesh geometry={crateGeometry} material={woodMaterial} />
 

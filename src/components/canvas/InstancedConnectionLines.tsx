@@ -25,6 +25,7 @@ const scratchMatrix = new THREE.Matrix4();
 const scratchColor = new THREE.Color();
 const addedColor = new THREE.Color('#34d399');
 const modifiedColor = new THREE.Color('#fbbf24');
+const noopRaycast = () => {};
 
 export const InstancedConnectionLines = memo(function InstancedConnectionLines({
   links,
@@ -145,8 +146,10 @@ export const InstancedConnectionLines = memo(function InstancedConnectionLines({
       ref={meshRef}
       args={[sharedCylinderGeometry, material, capacity]}
       frustumCulled={false}
+      raycast={noopRaycast}
     />
   );
 });
 
 export default InstancedConnectionLines;
+

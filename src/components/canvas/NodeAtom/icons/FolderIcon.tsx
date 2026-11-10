@@ -76,7 +76,6 @@ export function FolderIcon({
   const isWireframe = iconStyle === 'wireframe';
   const isFlat = iconStyle === 'flat';
 
-  const isPointerOverRef = useRef(false);
   const hoverScaleRef = useRef(1);
   const targetScaleRef = useRef(1);
   const sheetsYRef = useRef(0);
@@ -96,7 +95,7 @@ export function FolderIcon({
   }, [materials, isWireframe, hq]);
 
   useFrame((_, delta) => {
-    const isHovered = hovered || isPointerOverRef.current;
+    const isHovered = hovered;
     const targetScale = isHovered ? 1.08 : 1;
     const targetSheetsY = isHovered ? 0.22 : 0;
     const targetFlapRot = isFlat ? 0 : isHovered ? -0.2 : -0.1;
@@ -134,26 +133,12 @@ export function FolderIcon({
     }
   });
 
-  const handlePointerOver = () => {
-    isPointerOverRef.current = true;
-  };
-
-  const handlePointerOut = () => {
-    isPointerOverRef.current = false;
-  };
-
-  const handleClick = () => {
-    onClick?.();
-  };
-
   return (
     <group
       ref={groupRef}
       position={position}
       scale={scale}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-      onClick={handleClick}>
+      {...(onClick ? { onClick: () => onClick() } : undefined)}>
       {/* Back Cover: Main backing */}
       <mesh geometry={backCoverGeometry} material={materials.bodyMaterial} position={[0, 0, -0.05]} />
 

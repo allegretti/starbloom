@@ -22,38 +22,25 @@ const crates = [
   { y: 1.3, rotY: 0.12 },
 ];
 
-export function CrateStackIcon({ position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
+export function CrateStackIcon({ position = [0, 0, 0], scale = 1, onClick, hovered = false }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
-  const targetScaleRef = useRef(1);
 
   useFrame((_, delta) => {
-    if (Math.abs(hoverScaleRef.current - targetScaleRef.current) <= 0.0005) return;
-    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScaleRef.current, Math.min(delta * 8, 1));
+    const targetScale = hovered ? 1.05 : 1;
+    if (Math.abs(hoverScaleRef.current - targetScale) <= 0.0005) return;
+    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScale, Math.min(delta * 8, 1));
     if (groupRef.current) {
       groupRef.current.scale.setScalar(hoverScaleRef.current * (typeof scale === 'number' ? scale : 1));
     }
   });
-
-  const handlePointerOver = () => {
-    targetScaleRef.current = 1.05;
-  };
-  const handlePointerOut = () => {
-    targetScaleRef.current = 1;
-  };
-  const handleClick = () => {
-    targetScaleRef.current = 1.05;
-    onClick?.();
-  };
 
   return (
     <group
       ref={groupRef}
       position={position}
       scale={scale}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-      onClick={handleClick}>
+      {...(onClick ? { onClick: () => onClick() } : undefined)}>
       {crates.map((crate, i) => (
         <group key={i} position={[0, crate.y, 0]} rotation={[0, crate.rotY, 0]}>
           <mesh geometry={crateGeo} material={i % 2 === 0 ? woodMat : woodDarkMat} />

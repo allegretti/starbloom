@@ -26,6 +26,7 @@ const scratchStart = new THREE.Vector3();
 const scratchEnd = new THREE.Vector3();
 const scratchCurrent = new THREE.Vector3();
 const scratchNext = new THREE.Vector3();
+const noopRaycast = () => {};
 
 export function ArchitectureMesh({
   links,
@@ -199,7 +200,7 @@ export function ArchitectureMesh({
   if (!enabled || activeLinks.length === 0) return null;
 
   return (
-    <lineSegments ref={lineSegmentsRef} material={material} frustumCulled={false}>
+    <lineSegments ref={lineSegmentsRef} material={material} frustumCulled={false} raycast={noopRaycast}>
       <bufferGeometry ref={geometryRef} />
     </lineSegments>
   );

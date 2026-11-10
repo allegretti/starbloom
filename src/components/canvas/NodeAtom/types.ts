@@ -18,7 +18,7 @@ export interface IconComponentProps {
   theme: ColorTheme;
   position?: [number, number, number];
   scale?: number;
-  onClick: (event?: ThreeEvent<MouseEvent>) => void;
+  onClick?: (event?: ThreeEvent<MouseEvent>) => void;
   animation?: IconAnimationConfig;
   hovered?: boolean;
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';

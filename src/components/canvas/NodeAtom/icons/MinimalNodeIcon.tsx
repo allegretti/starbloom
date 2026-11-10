@@ -76,7 +76,7 @@ export function MinimalNodeIcon({
       scale={numScale}
       geometry={geometry}
       material={material}
-      onClick={onClick}
+      {...(onClick ? { onClick } : undefined)}
     />
   );
 }

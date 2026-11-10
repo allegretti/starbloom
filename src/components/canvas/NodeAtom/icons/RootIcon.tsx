@@ -24,7 +24,7 @@ export function RootIcon({ position = [0, 0, 0], scale = 1, onClick }: IconCompo
   });
 
   return (
-    <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+    <group ref={groupRef} position={position} scale={scale} {...(onClick ? { onClick } : undefined)}>
       <mesh geometry={bodyGeo} material={bodyMat} />
       <lineSegments geometry={edgeGeo} material={edgeMat} />
     </group>

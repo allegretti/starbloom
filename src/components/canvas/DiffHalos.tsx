@@ -13,6 +13,7 @@ const MAX_DIFF_INSTANCES = 256;
 const MAX_HALO_SCALE = 1.6;
 const CORE_RADIUS = 4.6;
 const OUTER_RADIUS = 5.4;
+const noopRaycast = () => {};
 
 interface DiffHalosProps {
   ids: string[];
@@ -144,12 +145,14 @@ export function DiffHalos({ ids, color, positions, scales, isFrozen, pulse = fal
         args={[ringGeometry, coreMaterial, MAX_DIFF_INSTANCES]}
         frustumCulled={false}
         renderOrder={2}
+        raycast={noopRaycast}
       />
       <instancedMesh
         ref={outerRef}
         args={[ringGeometry, outerMaterial, MAX_DIFF_INSTANCES]}
         frustumCulled={false}
         renderOrder={1}
+        raycast={noopRaycast}
       />
     </>
   );
