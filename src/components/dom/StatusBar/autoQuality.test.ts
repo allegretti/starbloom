@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, GroveSettings } from '@/context/SettingsContext';
-import { findNextRelaxation, getFpsState } from './autoQuality';
+import { findNextRelaxation, getFpsState, useFpsSampler } from './autoQuality';
 
 /** Every feature already in its cheapest state. */
 const RELAXED: Partial<GroveSettings> = {
@@ -40,6 +41,42 @@ describe('getFpsState', () => {
     expect(getFpsState(0, 30)).toBe('idle');
     expect(getFpsState(Number.NaN, 30)).toBe('idle');
     expect(getFpsState(60, 0)).toBe('idle');
+  });
+});
+
+describe('useFpsSampler', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns 0 while inactive', () => {
+    const { result } = renderHook(() => useFpsSampler(false));
+    expect(result.current).toBe(0);
+  });
+
+  it('measures the frame rate while active', () => {
+    let nextFrame: FrameRequestCallback | null = null;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      nextFrame = callback;
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+
+    const { result } = renderHook(() => useFpsSampler(true));
+
+    act(() => {
+      let timestamp = 0;
+      for (let frame = 0; frame < 40; frame++) {
+        const callback = nextFrame;
+        if (!callback) break;
+        nextFrame = null;
+        callback(timestamp);
+        timestamp += 1000 / 60;
+      }
+    });
+
+    expect(result.current).toBeGreaterThan(50);
+    expect(result.current).toBeLessThan(70);
   });
 });
 
