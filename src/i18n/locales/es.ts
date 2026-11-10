@@ -535,6 +535,8 @@ export const es: Messages = {
     'Velocidad vectorial explosiva inicial dada a los nodos recién brotados (efecto de floración de Gource)',
   'settings.assemblyDelay': 'Retardo de Montaje del Árbol',
   'settings.assemblyDelayDesc': 'Retardo entre lotes de nodos durante el montaje inicial del árbol',
+  'settings.assemblyBatchSize': 'Tamaño de Lote de Montaje',
+  'settings.assemblyBatchSizeDesc': 'Número de nodos revelados por lote durante el montaje inicial del árbol',
   'settings.autoFreeze': 'Congelar automáticamente al estabilizarse',
   'settings.autoFreezeDesc':
     'Detener el cálculo físico cuando todas las velocidades de los nodos caigan por debajo del umbral (preserva 60fps)',
@@ -605,6 +607,7 @@ export const es: Messages = {
   'settings.aria.centerForce': 'Fuerza de gravedad central',
   'settings.aria.sprout': 'Impulso de brote',
   'settings.aria.assemblyDelay': 'Retardo de montaje del árbol',
+  'settings.aria.assemblyBatchSize': 'Tamaño de lote de montaje',
   'settings.aria.autoFreeze': 'Congelar la física automáticamente',
   'settings.aria.boxContained': 'Contener en caja',
   'settings.aria.boxSize': 'Tamaño de la caja',

@@ -48,6 +48,7 @@ export interface GroveSettings {
   diffTransitionDuration: number;
   diffStaggerMs: number;
   assemblyDelay: number;
+  assemblyBatchSize: number;
   showSparkles: boolean;
   showDiffHalos: boolean;
 
@@ -120,6 +121,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   diffTransitionDuration: 0.45,
   diffStaggerMs: 300,
   assemblyDelay: 50,
+  assemblyBatchSize: 5,
   showSparkles: true,
   showDiffHalos: true,
 

@@ -759,8 +759,8 @@ export default function Tree({
   // Text/SVG-heavy atoms over time instead of all at once at startup. During a
   // diff the playback owns the choreography, so reveal everything.
   const revealAll = diff !== null;
-  const effectiveBatchSize = settings.fastPhysics ? 80 : REVEAL_BATCH_SIZE;
-  const effectiveInitialCount = settings.fastPhysics ? 60 : REVEAL_BATCH_SIZE;
+  const effectiveBatchSize = settings.fastPhysics ? 80 : (settings.assemblyBatchSize ?? REVEAL_BATCH_SIZE);
+  const effectiveInitialCount = settings.fastPhysics ? 60 : (settings.assemblyBatchSize ?? REVEAL_BATCH_SIZE);
   const revealDelay = settings.fastPhysics
     ? Math.min(settings.assemblyDelay ?? REVEAL_DELAY_MS, 16)
     : (settings.assemblyDelay ?? REVEAL_DELAY_MS);

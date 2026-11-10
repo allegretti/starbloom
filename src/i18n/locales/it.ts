@@ -529,6 +529,8 @@ export const it: Messages = {
     'Velocità vettoriale esplosiva iniziale assegnata ai nodi appena germogliati (effetto fioritura Gource)',
   'settings.assemblyDelay': "Ritardo di Montaggio dell'Albero",
   'settings.assemblyDelayDesc': "Ritardo tra gruppi di nodi durante il montaggio iniziale dell'albero",
+  'settings.assemblyBatchSize': 'Dimensione del Lotto di Montaggio',
+  'settings.assemblyBatchSizeDesc': "Numero di nodi rivelati per lotto durante il montaggio iniziale dell'albero",
   'settings.autoFreeze': 'Congelamento automatico a stabilizzazione',
   'settings.autoFreezeDesc':
     'Interrompi il calcolo fisico quando tutte le velocità dei nodi scendono sotto la soglia (preserva 60fps)',
@@ -600,6 +602,7 @@ export const it: Messages = {
   'settings.aria.centerForce': 'Forza di gravità centrale',
   'settings.aria.sprout': 'Impulso di germinazione',
   'settings.aria.assemblyDelay': "Ritardo di montaggio dell'albero",
+  'settings.aria.assemblyBatchSize': 'Dimensione del lotto di montaggio',
   'settings.aria.autoFreeze': 'Congelamento automatico della fisica',
   'settings.aria.boxContained': 'Contieni in scatola',
   'settings.aria.boxSize': 'Dimensione scatola',

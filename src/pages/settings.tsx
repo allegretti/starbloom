@@ -617,6 +617,7 @@ export default function SettingsPage() {
       t('settings.damping'),
       t('settings.sprout'),
       t('settings.assemblyDelay'),
+      t('settings.assemblyBatchSize'),
       t('settings.autoFreeze'),
       t('settings.fastPhysics'),
       t('settings.diffHalos'),
@@ -2004,16 +2005,44 @@ export default function SettingsPage() {
                     onReset={() => resetSingle('assemblyDelay')}
                     resetTitle={t('settings.studio.resetItem')}>
                     <SliderControl
-                      min={0}
+                      min={10}
                       max={500}
                       step={10}
                       unit='ms'
                       defaultValue={DEFAULT_SETTINGS.assemblyDelay}
-                      minLabel='0ms'
+                      minLabel='10ms'
                       maxLabel='500ms'
                       value={settings.assemblyDelay}
                       ariaLabel={t('settings.aria.assemblyDelay')}
-                      onChange={(val) => updateSetting('assemblyDelay', val)}
+                      onChange={(val) => handlePhysicsChange('assemblyDelay', val, 0)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.assemblyBatchSize'),
+                  t('settings.assemblyBatchSizeDesc'),
+                  'assembly',
+                  'batch',
+                  'reveal',
+                ) && (
+                  <SettingRow
+                    label={t('settings.assemblyBatchSize')}
+                    description={t('settings.assemblyBatchSizeDesc')}
+                    isModified={isSettingModified(settings, 'assemblyBatchSize')}
+                    onReset={() => resetSingle('assemblyBatchSize')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={1}
+                      max={20}
+                      step={1}
+                      unit=''
+                      defaultValue={DEFAULT_SETTINGS.assemblyBatchSize}
+                      minLabel='1'
+                      maxLabel='20'
+                      value={settings.assemblyBatchSize}
+                      ariaLabel={t('settings.aria.assemblyBatchSize')}
+                      onChange={(val) => updateSetting('assemblyBatchSize', val)}
                     />
                   </SettingRow>
                 )}
