@@ -38,6 +38,8 @@ interface PlateProps {
   onPointerOver?: (event: ThreeEvent<PointerEvent>) => void;
   /** Pointer out handler for hover state */
   onPointerOut?: (event: ThreeEvent<PointerEvent>) => void;
+  /** When true, omits pointer raycast handlers on plate meshes so only the atom hitbox is raycasted */
+  disableRaycast?: boolean;
 }
 
 /** Label box width for a given text length (also used to place the badge). */
@@ -94,6 +96,8 @@ const sharedParentQuat = new THREE.Quaternion();
 const sharedInvParentQuat = new THREE.Quaternion();
 const sharedParentPos = new THREE.Vector3();
 const sharedCamPos = new THREE.Vector3();
+const noopRaycast = () => {};
+const defaultMeshRaycast = THREE.Mesh.prototype.raycast;
 
 export default function Plate({
   material,
@@ -107,6 +111,7 @@ export default function Plate({
   onClick,
   onPointerOver,
   onPointerOut,
+  disableRaycast = false,
 }: PlateProps) {
   const textRef = useRef<TroikaTextMesh | null>(null);
   const boxRef = useRef<THREE.Mesh | null>(null);
@@ -162,6 +167,7 @@ export default function Plate({
       const box = boxRef.current;
       if (box) {
         box.visible = visible;
+        box.raycast = visible ? defaultMeshRaycast : noopRaycast;
         box.renderOrder = PLATE_BOX_RENDER_ORDER;
         const boxMat = box.material as THREE.Material;
         boxMat.transparent = true;
@@ -182,6 +188,7 @@ export default function Plate({
 
       if (text) {
         text.visible = visible;
+        text.raycast = visible ? defaultMeshRaycast : noopRaycast;
         text.renderOrder = PLATE_TEXT_RENDER_ORDER;
         // troika reads `fillOpacity` on every render (onBeforeRender) and feeds
         // it to the fill alpha uniform, so no text.sync()/re-layout is needed.
@@ -253,9 +260,9 @@ export default function Plate({
               anchorX='center'
               anchorY='middle'
               renderOrder={PLATE_TEXT_RENDER_ORDER}
-              onClick={onClick}
-              onPointerOver={onPointerOver}
-              onPointerOut={onPointerOut}>
+              onClick={disableRaycast ? undefined : onClick}
+              onPointerOver={disableRaycast ? undefined : onPointerOver}
+              onPointerOut={disableRaycast ? undefined : onPointerOut}>
               {label}
             </Text>
           )}
@@ -266,9 +273,9 @@ export default function Plate({
             position={[0, 0, -0.25]}
             material={boxMaterial}
             renderOrder={PLATE_BOX_RENDER_ORDER}
-            onClick={onClick}
-            onPointerOver={onPointerOver}
-            onPointerOut={onPointerOut}
+            onClick={disableRaycast ? undefined : onClick}
+            onPointerOver={disableRaycast ? undefined : onPointerOver}
+            onPointerOut={disableRaycast ? undefined : onPointerOut}
           />
           {badge && (
             <group
