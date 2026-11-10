@@ -9,6 +9,7 @@ import {
   GroveSettings,
   ThemePreset,
   IconStyle,
+  LodMode,
   LabelMode,
   BadgeMode,
   ViewMode,
@@ -598,6 +599,8 @@ export default function SettingsPage() {
       t('settings.hqMaterials'),
       t('settings.rotateOrbitals'),
       t('settings.iconInheritance'),
+      t('settings.lodMode'),
+      t('settings.virtualizeLabels'),
       t('settings.labelVisibility'),
       t('settings.labelDistance'),
       t('settings.addedLabelFadeIn'),
@@ -615,6 +618,7 @@ export default function SettingsPage() {
       t('settings.sprout'),
       t('settings.assemblyDelay'),
       t('settings.autoFreeze'),
+      t('settings.fastPhysics'),
       t('settings.diffHalos'),
       t('settings.sparkles'),
       t('settings.diffTransition'),
@@ -1206,6 +1210,8 @@ export default function SettingsPage() {
               t('settings.hqMaterials'),
               t('settings.rotateOrbitals'),
               t('settings.iconInheritance'),
+              t('settings.lodMode'),
+              t('settings.virtualizeLabels'),
               t('settings.labelVisibility'),
               t('settings.labelDistance'),
               t('settings.addedLabelFadeIn'),
@@ -1218,6 +1224,10 @@ export default function SettingsPage() {
               'badge',
               'pbr',
               'orbital',
+              'lod',
+              'sprite',
+              'impostor',
+              'virtual',
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
@@ -1420,6 +1430,33 @@ export default function SettingsPage() {
                   />
                 )}
 
+                {matchesSearch(
+                  t('settings.lodMode'),
+                  t('settings.lodModeDesc'),
+                  'lod',
+                  'sprite',
+                  'impostor',
+                  'distance',
+                  'performance',
+                ) && (
+                  <SettingRow
+                    label={t('settings.lodMode')}
+                    description={t('settings.lodModeDesc')}
+                    isModified={isSettingModified(settings, 'lodMode')}
+                    onReset={() => resetSingle('lodMode')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<LodMode>
+                      value={settings.lodMode}
+                      onChange={(val) => updateSetting('lodMode', val)}
+                      options={[
+                        { label: t('settings.lodMode.off'), value: 'off' },
+                        { label: t('settings.lodMode.balanced'), value: 'balanced' },
+                        { label: t('settings.lodMode.aggressive'), value: 'aggressive' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+
                 <SubgroupHeader title={t('settings.studio.group.plates')} />
 
                 {matchesSearch(t('settings.labelVisibility'), t('settings.labelVisibilityDesc'), 'label', 'text') && (
@@ -1578,6 +1615,31 @@ export default function SettingsPage() {
                     />
                   </SettingRow>
                 )}
+
+                {matchesSearch(
+                  t('settings.virtualizeLabels'),
+                  t('settings.virtualizeLabelsDesc'),
+                  'virtual',
+                  'label',
+                  'text',
+                  'troika',
+                  'performance',
+                ) && (
+                  <SettingRow
+                    label={t('settings.virtualizeLabels')}
+                    description={t('settings.virtualizeLabelsDesc')}
+                    isModified={isSettingModified(settings, 'virtualizeLabels')}
+                    onReset={() => resetSingle('virtualizeLabels')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.virtualizeLabels}
+                        ariaLabel={t('settings.aria.virtualizeLabels')}
+                        onChange={(checked) => updateSetting('virtualizeLabels', checked)}
+                      />
+                    }
+                  />
+                )}
               </section>
             )}
 
@@ -1595,9 +1657,12 @@ export default function SettingsPage() {
               t('settings.damping'),
               t('settings.sprout'),
               t('settings.autoFreeze'),
+              t('settings.fastPhysics'),
               t('settings.boxContained'),
               t('settings.boxSize'),
               'physics',
+              'cluster',
+              'prewarm',
               'spring',
               'mesh',
               'lines',
@@ -1965,6 +2030,31 @@ export default function SettingsPage() {
                         checked={settings.autoFreeze}
                         ariaLabel={t('settings.aria.autoFreeze')}
                         onChange={(checked) => handlePhysicsChange('autoFreeze', checked, checked ? 0 : 0.4)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.fastPhysics'),
+                  t('settings.fastPhysicsDesc'),
+                  'fast',
+                  'physics',
+                  'cluster',
+                  'sleep',
+                  'prewarm',
+                ) && (
+                  <SettingRow
+                    label={t('settings.fastPhysics')}
+                    description={t('settings.fastPhysicsDesc')}
+                    isModified={isSettingModified(settings, 'fastPhysics')}
+                    onReset={() => resetSingle('fastPhysics', true)}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.fastPhysics}
+                        ariaLabel={t('settings.aria.fastPhysics')}
+                        onChange={(checked) => handlePhysicsChange('fastPhysics', checked, 0.35)}
                       />
                     }
                   />

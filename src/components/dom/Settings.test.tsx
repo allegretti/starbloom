@@ -545,6 +545,31 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(Number(assemblySlider.value)).toBe(160);
   });
 
+  it('renders LOD & Impostor Sprites, Label Virtualization, and Fast Physics controls', () => {
+    renderWithProvider();
+
+    // Navigate to Planets (atoms) tab
+    fireEvent.click(screen.getByRole('tab', { name: 'Planets' }));
+
+    // LOD & Impostor Sprites segmented control
+    expect(screen.getByText('Geometric Distance LOD & 2D Impostors')).toBeTruthy();
+    const balancedBtn = screen.getByRole('button', { name: 'Balanced' });
+    fireEvent.click(balancedBtn);
+
+    // Label Virtualization switch
+    const virtualizeSwitch = screen.getByRole('switch', { name: /lazy label plate virtualization/i });
+    expect(virtualizeSwitch.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(virtualizeSwitch);
+    expect(virtualizeSwitch.getAttribute('aria-checked')).toBe('true');
+
+    // Navigate to Physics tab
+    fireEvent.click(screen.getByRole('tab', { name: /physics/i }));
+    const fastPhysicsSwitch = screen.getByRole('switch', { name: /fast physics broadphase/i });
+    expect(fastPhysicsSwitch.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(fastPhysicsSwitch);
+    expect(fastPhysicsSwitch.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('initializes settings panel width to 50% of window.innerWidth when no localStorage entry exists', () => {
     localStorage.removeItem('grove:settings:panel-width');
     const originalWidth = window.innerWidth;
