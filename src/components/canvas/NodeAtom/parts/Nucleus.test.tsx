@@ -18,8 +18,8 @@ describe('Nucleus', () => {
     expect(mesh.type).toBe('Mesh');
     expect(geometry.type).toBe('SphereGeometry');
     expect(geometry.parameters.radius).toBe(0.55);
-    expect(geometry.parameters.widthSegments).toBe(64);
-    expect(geometry.parameters.heightSegments).toBe(64);
+    expect(geometry.parameters.widthSegments).toBe(16);
+    expect(geometry.parameters.heightSegments).toBe(16);
     expect(mesh.material).toBe(material);
 
     await renderer.unmount();

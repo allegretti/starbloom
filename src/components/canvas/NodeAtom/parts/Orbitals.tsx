@@ -11,7 +11,7 @@ interface OrbitalsProps {
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
 }
 
-const sharedOrbitalGeometry = new THREE.TorusGeometry(3, 0.15, 16, 128);
+const sharedOrbitalGeometry = new THREE.TorusGeometry(3, 0.15, 8, 48);
 
 export default function Orbitals({ material, hovered = false, diffState }: OrbitalsProps) {
   const { settings } = useSettings();

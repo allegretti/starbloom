@@ -124,7 +124,7 @@ export const sandwichCircleGeometry = new THREE.CylinderGeometry(
   SANDWICH_CIRCLE_RADIUS,
   SANDWICH_CIRCLE_RADIUS,
   SANDWICH_CIRCLE_HEIGHT,
-  64,
+  32,
 );
 
 export const sandwichBoxGeometry = new THREE.BoxGeometry(SANDWICH_BOX_SIZE, SANDWICH_BOX_SIZE, SANDWICH_BOX_HEIGHT);
@@ -225,7 +225,8 @@ export function processSvgData(data: { paths: THREE.ShapePath[] }, shapeGap = 0)
     bevelThickness: 0.035,
     bevelSize: 0.025,
     bevelOffset: 0,
-    bevelSegments: 2,
+    bevelSegments: 1,
+    curveSegments: 5,
   };
 
   const layerZStep = shapeGap > 0 ? shapeGap : 0.04;
@@ -363,10 +364,12 @@ export function SvgIcon({
     return layer.zOffset - centerOffset;
   };
 
+  const clickGroupProps = onClick ? { onClick } : undefined;
+
   // At medium LOD (lodLevel === 1), render a single-sided front mesh without sandwich backing or duplicate back/cross layers
   if (lodLevel >= 1) {
     return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+      <group ref={groupRef} position={position} scale={scale} {...clickGroupProps}>
         {renderedLayers.map((layer, i) => (
           <mesh
             key={`lod1_${i}`}
@@ -380,7 +383,7 @@ export function SvgIcon({
   }
 
   const renderSandwich = (backing: ReactNode) => (
-    <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+    <group ref={groupRef} position={position} scale={scale} {...clickGroupProps}>
       {renderedLayers.map((layer, i) => (
         <mesh
           key={`f${i}`}
@@ -404,7 +407,7 @@ export function SvgIcon({
 
   if (iconStyle === 'wireframe') {
     return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+      <group ref={groupRef} position={position} scale={scale} {...clickGroupProps}>
         {renderedLayers.map((layer, i) => (
           <mesh
             key={`wf${i}`}
@@ -419,7 +422,7 @@ export function SvgIcon({
 
   if (iconStyle === 'extrude') {
     return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+      <group ref={groupRef} position={position} scale={scale} {...clickGroupProps}>
         {renderedLayers.map((layer, i) => (
           <mesh
             key={`ex${i}`}
@@ -439,7 +442,7 @@ export function SvgIcon({
       typeof scale === 'number' ? scale * 0.08 : 0.08,
     ];
     return (
-      <group ref={groupRef} position={position} scale={flatScale} onClick={onClick}>
+      <group ref={groupRef} position={position} scale={flatScale} {...clickGroupProps}>
         {renderedLayers.map((layer, i) => (
           <mesh
             key={`fl${i}`}
@@ -476,7 +479,7 @@ export function SvgIcon({
 
   if (variant === 'cross') {
     return (
-      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+      <group ref={groupRef} position={position} scale={scale} {...clickGroupProps}>
         {renderedLayers.map((layer, i) => (
           <mesh
             key={`c0_${i}`}
@@ -508,7 +511,7 @@ export function SvgIcon({
   }
 
   return (
-    <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+    <group ref={groupRef} position={position} scale={scale} {...clickGroupProps}>
       {renderedLayers.map((layer, i) => (
         <mesh
           key={`d_${i}`}

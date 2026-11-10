@@ -8,7 +8,7 @@ interface NucleusProps {
   hovered?: boolean;
 }
 
-const sharedNucleusGeometry = new THREE.SphereGeometry(0.55, 64, 64);
+const sharedNucleusGeometry = new THREE.SphereGeometry(0.55, 16, 16);
 
 export default function Nucleus({ material, hovered = false }: NucleusProps) {
   const meshRef = React.useRef<THREE.Mesh>(null);
