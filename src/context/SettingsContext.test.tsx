@@ -50,10 +50,39 @@ describe('SettingsContext', () => {
     const { result } = renderHook(() => useSettings(), {
       wrapper: SettingsProvider,
     });
+    expect(result.current.settings.labelMode).toBe('proximity');
     expect(result.current.settings.showAutoQualityStatusBar).toBe(true);
     expect(result.current.settings.autoQualityDegradationTolerance).toBe(80);
     expect(result.current.settings.autoQualityRestorationTolerance).toBe(110);
     expect(result.current.settings.autoQualityObservationSeconds).toBe(5);
+  });
+
+  it('migrates the legacy "Show All" label default to "Default (By Zoom)"', () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ labelMode: 'always' }));
+
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    expect(result.current.settings.labelMode).toBe('proximity');
+    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').labelMode).toBe('proximity');
+    expect(JSON.parse(localStorage.getItem('grove:settings:profile:v1') || '{}').customizedKeys).not.toContain(
+      'labelMode',
+    );
+  });
+
+  it('keeps an explicitly customized "Show All" label mode', () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ labelMode: 'always' }));
+    localStorage.setItem(
+      'grove:settings:profile:v1',
+      JSON.stringify({ baseline: 'default', customizedKeys: ['labelMode'] }),
+    );
+
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    expect(result.current.settings.labelMode).toBe('always');
   });
 
   it('updates a single setting and dispatches event', () => {

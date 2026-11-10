@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StatusBar, { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar';
 import * as physicsControl from '@/components/canvas/physicsControl';
 import { SettingsProvider } from '@/context/SettingsContext';

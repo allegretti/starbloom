@@ -365,46 +365,65 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.labelMode === 'hover') {
-          parsed.labelMode = 'proximity';
-        }
-        if (parsed.labelDistance === 50) {
-          parsed.labelDistance = 35;
-        }
-        const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
-        setSettings(loadedSettings);
-        const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
-        let nextProfile: ProfileState | null = null;
-        if (storedProfile) {
-          try {
-            const parsedProfile = JSON.parse(storedProfile) as Partial<ProfileState>;
-            if (
-              typeof parsedProfile.baseline === 'string' &&
-              PRESET_ORDER.includes(parsedProfile.baseline as PresetKey) &&
-              Array.isArray(parsedProfile.customizedKeys)
-            ) {
-              const validKeys = new Set(Object.keys(DEFAULT_SETTINGS));
-              nextProfile = {
-                baseline: parsedProfile.baseline as PresetKey,
-                customizedKeys: parsedProfile.customizedKeys.filter(
-                  (key): key is keyof GroveSettings => typeof key === 'string' && validKeys.has(key),
-                ),
-              };
-            }
-          } catch {
-            nextProfile = null;
+      if (!stored) return;
+
+      const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+      let nextProfile: ProfileState | null = null;
+      if (storedProfile) {
+        try {
+          const parsedProfile = JSON.parse(storedProfile) as Partial<ProfileState>;
+          if (
+            typeof parsedProfile.baseline === 'string' &&
+            PRESET_ORDER.includes(parsedProfile.baseline as PresetKey) &&
+            Array.isArray(parsedProfile.customizedKeys)
+          ) {
+            const validKeys = new Set(Object.keys(DEFAULT_SETTINGS));
+            nextProfile = {
+              baseline: parsedProfile.baseline as PresetKey,
+              customizedKeys: parsedProfile.customizedKeys.filter(
+                (key): key is keyof GroveSettings => typeof key === 'string' && validKeys.has(key),
+              ),
+            };
           }
+        } catch {
+          nextProfile = null;
         }
-        nextProfile ??= {
-          baseline: findClosestPreset(loadedSettings),
-          customizedKeys: [],
-        };
-        nextProfile.customizedKeys = getCustomizedKeys(loadedSettings, nextProfile.baseline);
-        setProfileState(nextProfile);
-        saveProfileState(nextProfile);
       }
+
+      const parsed = JSON.parse(stored);
+      let migrated = false;
+      if (parsed.labelMode === 'hover') {
+        parsed.labelMode = 'proximity';
+        migrated = true;
+      }
+      // Versions before the "Default (By Zoom)" mode existed defaulted to
+      // "Show All". Adopt the new default for those settings unless the profile
+      // records a deliberate label-mode customization.
+      if (parsed.labelMode === 'always' && !(nextProfile?.customizedKeys ?? []).includes('labelMode')) {
+        parsed.labelMode = 'proximity';
+        migrated = true;
+      }
+      if (parsed.labelDistance === 50) {
+        parsed.labelDistance = 35;
+        migrated = true;
+      }
+
+      const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      setSettings(loadedSettings);
+      if (migrated) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loadedSettings));
+        } catch {
+          // Keep the in-memory migration even if storage is unavailable.
+        }
+      }
+      nextProfile ??= {
+        baseline: findClosestPreset(loadedSettings),
+        customizedKeys: [],
+      };
+      nextProfile.customizedKeys = getCustomizedKeys(loadedSettings, nextProfile.baseline);
+      setProfileState(nextProfile);
+      saveProfileState(nextProfile);
     } catch {
       // Ignore storage parse errors
     }
