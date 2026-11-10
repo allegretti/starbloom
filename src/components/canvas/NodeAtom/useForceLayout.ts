@@ -29,6 +29,7 @@ interface ForceLayoutConfig {
   activeIds?: Set<string> | null;
   boxContained?: boolean;
   boxSize?: number;
+  fastPhysics?: boolean;
 }
 
 export interface ForceLayoutResult {
@@ -66,6 +67,7 @@ export function useForceLayout(
     activeIds: activeIdsProp = null,
     boxContained = false,
     boxSize = 150,
+    fastPhysics = false,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -167,10 +169,108 @@ export function useForceLayout(
     isFrozenRef.current = false;
     settledFramesRef.current.clear();
     prevVelocitiesRef.current.clear();
+
+    // Pre-warm layout off-screen when fastPhysics is enabled so nodes start near equilibrium
+    if (fastPhysics && nodesArray.length > 2) {
+      const prewarmPosList: THREE.Vector3[] = [];
+      const prewarmForceList: THREE.Vector3[] = [];
+      for (let i = 0; i < nodesArray.length; i++) {
+        const id = nodesArray[i]!.id;
+        prewarmPosList.push(positionsRef.current.get(id)!);
+        prewarmForceList.push(forcesRef.current.get(id)!);
+      }
+      const prewarmCutoff = 38 * Math.pow(scaleFactor, 0.25);
+      const prewarmCutoffSq = prewarmCutoff * prewarmCutoff;
+      const restScale = springRestLength / 5;
+      const stiffScale = springStrength / 0.5;
+
+      for (let step = 0; step < 22; step++) {
+        for (let i = 0; i < prewarmForceList.length; i++) {
+          prewarmForceList[i]!.set(0, 0, 0);
+        }
+        for (let i = 0; i < prewarmPosList.length; i++) {
+          const pI = prewarmPosList[i]!;
+          const fI = prewarmForceList[i]!;
+          const ix = pI.x;
+          const iy = pI.y;
+          const iz = pI.z;
+          let fix = fI.x;
+          let fiy = fI.y;
+          let fiz = fI.z;
+          for (let j = i + 1; j < prewarmPosList.length; j++) {
+            const pJ = prewarmPosList[j]!;
+            const dx = ix - pJ.x;
+            if (dx > prewarmCutoff || dx < -prewarmCutoff) continue;
+            const dz = iz - pJ.z;
+            if (dz > prewarmCutoff || dz < -prewarmCutoff) continue;
+            const dy = iy - pJ.y;
+            const lenSq = dx * dx + dy * dy + dz * dz;
+            if (lenSq > 0 && lenSq < prewarmCutoffSq) {
+              const len = Math.sqrt(lenSq);
+              const dist = len > effectiveMinDist ? len : effectiveMinDist;
+              const scalar = effectiveRepulsion / (dist * dist * len);
+              const fx = dx * scalar;
+              const fy = dy * scalar;
+              const fz = dz * scalar;
+              fix += fx;
+              fiy += fy;
+              fiz += fz;
+              const fJ = prewarmForceList[j]!;
+              fJ.x -= fx;
+              fJ.y -= fy;
+              fJ.z -= fz;
+            }
+          }
+          fI.x = fix;
+          fI.y = fiy;
+          fI.z = fiz;
+        }
+        for (let idx = 0; idx < links.length; idx++) {
+          const link = links[idx]!;
+          const posS = positionsRef.current.get(link.source);
+          const posT = positionsRef.current.get(link.target);
+          const fS = forcesRef.current.get(link.source);
+          const fT = forcesRef.current.get(link.target);
+          if (!posS || !posT || !fS || !fT) continue;
+          sharedDir.subVectors(posT, posS);
+          const dist = Math.max(sharedDir.length(), 0.1);
+          sharedDir.normalize();
+          const restLen = link.restLength !== undefined ? link.restLength * restScale : springRestLength;
+          const stiff = link.stiffness !== undefined ? link.stiffness * stiffScale : springStrength;
+          sharedForce.copy(sharedDir).multiplyScalar(stiff * (dist - restLen));
+          fS.add(sharedForce);
+          fT.sub(sharedForce);
+        }
+        for (let idx = 0; idx < nodesArray.length; idx++) {
+          const node = nodesArray[idx]!;
+          if (node.fixed) continue;
+          const pos = prewarmPosList[idx]!;
+          const f = prewarmForceList[idx]!;
+          const vel = velocitiesRef.current.get(node.id)!;
+          f.x -= effectiveCenterForce * pos.x;
+          f.z -= effectiveCenterForce * pos.z;
+          const yTarget = (node.yTarget ?? (node.kind === 'devDep' ? -8 : 8)) * Math.pow(scaleFactor, 0.5);
+          f.y -= effectiveYCenterForce * (pos.y - yTarget);
+          const degree = nodeDegrees.get(node.id) ?? 1;
+          const mass = 1.0 + 0.35 * Math.max(0, degree - 1);
+          vel.addScaledVector(f, DT / mass);
+          vel.multiplyScalar(damping * 0.85);
+          const speed = vel.length();
+          if (speed > MAX_SPEED * 2.2) vel.multiplyScalar((MAX_SPEED * 2.2) / speed);
+          pos.addScaledVector(vel, DT);
+        }
+      }
+      for (let idx = 0; idx < nodesArray.length; idx++) {
+        const node = nodesArray[idx]!;
+        velocitiesRef.current.get(node.id)?.set(0, 0, 0);
+        forcesRef.current.get(node.id)?.set(0, 0, 0);
+      }
+    }
   }
 
   const activePosListRef = useRef<THREE.Vector3[]>([]);
   const activeForceListRef = useRef<THREE.Vector3[]>([]);
+  const activeSleepListRef = useRef<boolean[]>([]);
 
   const update = (_delta: number) => {
     if (isFrozenRef.current) return;
@@ -225,6 +325,8 @@ export function useForceLayout(
 
     const activePosList = activePosListRef.current;
     const activeForceList = activeForceListRef.current;
+    const activeSleepList = activeSleepListRef.current;
+    const settleThreshold = fastPhysics ? 8 : 20;
     let activeCount = 0;
 
     for (let idx = 0; idx < nodesArray.length; idx++) {
@@ -237,14 +339,20 @@ export function useForceLayout(
       if (p && f) {
         activePosList[activeCount] = p;
         activeForceList[activeCount] = f;
+        activeSleepList[activeCount] = fastPhysics && (settledFramesRef.current.get(id) ?? 0) >= settleThreshold;
         activeCount++;
       }
     }
+
+    // Long-range broadphase spatial cutoff: skip Math.sqrt for distant node pairs where 1/d² repulsion is negligible
+    const maxDist = (fastPhysics ? 38 : 65) * Math.pow(scaleFactor, 0.25);
+    const maxDistSq = maxDist * maxDist;
 
     // 1. Repulsion — push apart (flat array indexing + scalar math, zero Map/Set lookups in O(N²) loop)
     for (let i = 0; i < activeCount; i++) {
       const posI = activePosList[i]!;
       const fI = activeForceList[i]!;
+      const sleepI = activeSleepList[i];
       const ix = posI.x;
       const iy = posI.y;
       const iz = posI.z;
@@ -253,13 +361,17 @@ export function useForceLayout(
       let fiz = fI.z;
 
       for (let j = i + 1; j < activeCount; j++) {
+        // When fastPhysics is active, two sleeping cluster nodes skip pairwise repulsion
+        if (sleepI && activeSleepList[j]) continue;
+
         const posJ = activePosList[j]!;
-        const fJ = activeForceList[j]!;
         const dx = ix - posJ.x;
-        const dy = iy - posJ.y;
+        if (dx > maxDist || dx < -maxDist) continue;
         const dz = iz - posJ.z;
+        if (dz > maxDist || dz < -maxDist) continue;
+        const dy = iy - posJ.y;
         const lenSq = dx * dx + dy * dy + dz * dz;
-        if (lenSq > 0) {
+        if (lenSq > 0 && lenSq < maxDistSq) {
           const len = Math.sqrt(lenSq);
           const dist = len > effectiveMinDist ? len : effectiveMinDist;
           const scalar = effectiveRepulsion / (dist * dist * len);
@@ -269,6 +381,7 @@ export function useForceLayout(
           fix += fx;
           fiy += fy;
           fiz += fz;
+          const fJ = activeForceList[j]!;
           fJ.x -= fx;
           fJ.y -= fy;
           fJ.z -= fz;
@@ -371,15 +484,16 @@ export function useForceLayout(
         hasChildren &&
         children!.every((childId) => {
           if (activeIds && !activeIds.has(childId)) return true;
-          return (settledFramesRef.current.get(childId) ?? 0) >= 20;
+          return (settledFramesRef.current.get(childId) ?? 0) >= settleThreshold;
         });
 
       const currentSettleFrames = settledFramesRef.current.get(node.id) ?? 0;
-      const isSelfSettled = currentSettleFrames >= 20;
+      const isSelfSettled = currentSettleFrames >= settleThreshold;
+      const equilibriumForceSq = fastPhysics ? 0.85 : 0.25;
 
       // When a node and all its children have settled, freeze velocity if forces are near equilibrium
       if (isSelfSettled && (!hasChildren || allChildrenSettled)) {
-        if (f.lengthSq() < 0.25) {
+        if (f.lengthSq() < equilibriumForceSq) {
           vel.set(0, 0, 0);
           f.set(0, 0, 0);
           continue;

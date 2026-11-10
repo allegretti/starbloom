@@ -243,4 +243,40 @@ describe('useForceLayout blooming & sprouting', () => {
     expect(c1Vel.length()).toBeLessThan(0.02);
     expect(c2Vel.length()).toBeLessThan(0.02);
   });
+
+  it('pre-warms positions off-screen and sleeps clusters early when fastPhysics is enabled', () => {
+    const nodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root' }],
+      ['child-1', { id: 'child-1', label: 'child-1', parentId: 'root' }],
+      ['child-2', { id: 'child-2', label: 'child-2', parentId: 'root' }],
+      ['child-3', { id: 'child-3', label: 'child-3', parentId: 'root' }],
+    ]);
+    const links: ForceLink[] = [
+      { source: 'root', target: 'child-1' },
+      { source: 'root', target: 'child-2' },
+      { source: 'root', target: 'child-3' },
+    ];
+
+    const { result } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        fastPhysics: true,
+        repulsionStrength: 5,
+        springStrength: 0.3,
+        damping: 0.85,
+      }),
+    );
+
+    const rootPos = result.current.positions.get('root')!;
+    const c1Pos = result.current.positions.get('child-1')!;
+    // Pre-warming separates child-1 from root before the very first frame
+    expect(c1Pos.distanceTo(rootPos)).toBeGreaterThan(0.5);
+
+    act(() => {
+      for (let f = 0; f < 60; f++) {
+        result.current.update(0.016);
+      }
+    });
+
+    expect(result.current.velocities.get('child-1')!.length()).toBeLessThan(0.05);
+  });
 });
