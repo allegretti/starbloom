@@ -20,6 +20,22 @@ vi.mock('@react-three/drei', async () => {
   return { ...actual, Text, Sparkles, Billboard };
 });
 
+vi.mock('@/context/SettingsContext', async () => {
+  const actual = await vi.importActual<typeof import('@/context/SettingsContext')>('@/context/SettingsContext');
+  return {
+    ...actual,
+    useSettings: () => ({
+      settings: { ...actual.DEFAULT_SETTINGS, assemblyDelay: 0, fastPhysics: false },
+      updateSetting: () => {},
+      updateMultiple: () => {},
+      applyPreset: () => {},
+      resetDefaults: () => {},
+      exportJson: () => '{}',
+      importJson: () => true,
+    }),
+  };
+});
+
 const mockData: Record<string, TechConfig> = {
   root: {
     label: 'my-project',
