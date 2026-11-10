@@ -172,6 +172,7 @@ export const es: Messages = {
   'status.autoQualityTarget': 'FPS objetivo',
   'status.autoQualityTargetTitle': 'Fotogramas objetivo para auto-calidad',
   'status.autoQualityApplied': 'Auto-calidad relajó: {feature}',
+  'status.autoQualityRestored': 'Auto-calidad restauró: {feature}',
   'status.autoQualityFeatureMesh': 'malla de arquitectura',
   'status.autoQualityFeatureDiffHalos': 'halos de diff',
   'status.autoQualityFeatureSparkles': 'destellos',
@@ -472,6 +473,19 @@ export const es: Messages = {
   'settings.timeFormat': 'Formato de hora',
   'settings.timeFormatDesc': 'Elija el formato de 12 horas (AM/PM) o 24 horas para las marcas de tiempo',
   'settings.timeFormat.auto': 'Automático (Idioma)',
+  'settings.autoQualityStatusBar': 'Auto-calidad en la barra de estado',
+  'settings.autoQualityStatusBarDesc':
+    'Muestra el optimizador de FPS en la barra de estado. Ocultarlo desactiva la Auto-calidad.',
+  'settings.autoQualityDegradationTolerance': 'Tolerancia de degradación de Auto-calidad',
+  'settings.autoQualityDegradationToleranceDesc':
+    'Relaja una función cuando el promedio móvil de FPS cae por debajo de este porcentaje del objetivo.',
+  'settings.autoQualityRestorationTolerance': 'Tolerancia de restauración de Auto-calidad',
+  'settings.autoQualityRestorationToleranceDesc':
+    'Restaura una función cuando los FPS se mantienen por encima de este porcentaje del objetivo durante toda la ventana de observación.',
+  'settings.autoQualityObservationSeconds': 'Ventana de observación de Auto-calidad',
+  'settings.autoQualityObservationSecondsDesc':
+    'Segundos que los FPS deben mantenerse estables antes de restaurar otra función.',
+  'settings.autoQualityToleranceDisabledHint': 'Activa la Auto-calidad para ajustar estas tolerancias',
   'settings.viewMode': 'Modo de visualización',
   'settings.viewModeDesc': 'Perspectiva 3D (predeterminada) | Ortográfica 2D | Isométrica',
   'settings.d3NodeStyle': 'Estilo de Presentación de Nodos 2D',
@@ -612,6 +626,10 @@ export const es: Messages = {
   'settings.aria.maxNodeScale': 'Escala máxima del nodo',
   'settings.aria.iconInheritance': 'Herencia de iconos',
   'settings.aria.harmonicPalette': 'Paleta de colores armónica',
+  'settings.aria.autoQualityStatusBar': 'Mostrar Auto-calidad en la barra de estado',
+  'settings.aria.autoQualityDegradationTolerance': 'Tolerancia de degradación de Auto-calidad',
+  'settings.aria.autoQualityRestorationTolerance': 'Tolerancia de restauración de Auto-calidad',
+  'settings.aria.autoQualityObservationSeconds': 'Ventana de observación de Auto-calidad',
   'settings.aria.labelDistance': 'Distancia de los rótulos',
   'settings.aria.addedLabelFadeIn': 'Duración de aparición del rótulo de nodos añadidos',
   'settings.aria.addedLabelHold': 'Tiempo de permanencia del rótulo de nodos añadidos',

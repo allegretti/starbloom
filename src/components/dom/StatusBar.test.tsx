@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StatusBar, { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar';
 import * as physicsControl from '@/components/canvas/physicsControl';
 import { SettingsProvider } from '@/context/SettingsContext';
@@ -111,6 +111,120 @@ describe('StatusBar', () => {
     await flushAsyncUpdates();
 
     expect(screen.queryByTestId('auto-quality-control')).toBeNull();
+  });
+
+  it('hides the auto-quality control when the status bar setting is off', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ showAutoQualityStatusBar: false }));
+    render(
+      <SettingsProvider>
+        <StatusBar />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    expect(screen.queryByTestId('auto-quality-control')).toBeNull();
+  });
+
+  it('relaxes quality when auto-quality sees sustained low FPS', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      localStorage.setItem(
+        'grove:settings:v1',
+        JSON.stringify({
+          autoQuality: true,
+          autoQualityTargetFps: 60,
+          autoQualityDegradationTolerance: 80,
+          showArchitectureMesh: true,
+        }),
+      );
+
+      let nextFrame: FrameRequestCallback | null = null;
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        nextFrame = callback;
+        return 1;
+      });
+      vi.stubGlobal('cancelAnimationFrame', () => undefined);
+
+      render(
+        <SettingsProvider>
+          <StatusBar />
+        </SettingsProvider>,
+      );
+
+      act(() => {
+        let timestamp = 0;
+        for (let frame = 0; frame < 50; frame++) {
+          const callback = nextFrame;
+          if (!callback) break;
+          nextFrame = null;
+          callback(timestamp);
+          timestamp += 50;
+          vi.advanceTimersByTime(50);
+        }
+      });
+
+      const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+      expect(stored.showArchitectureMesh).toBe(false);
+      expect(screen.getByRole('status').textContent).toBe('Auto-quality relaxed: architecture mesh');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('restores quality when FPS stays well above the target through the observation window', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      localStorage.setItem(
+        'grove:settings:v1',
+        JSON.stringify({
+          autoQuality: true,
+          autoQualityTargetFps: 30,
+          autoQualityRestorationTolerance: 110,
+          autoQualityObservationSeconds: 5,
+          showSparkles: false,
+        }),
+      );
+      localStorage.setItem(
+        'grove:auto-quality:stack:v1',
+        JSON.stringify([{ stepId: 'sparkles', applied: { showSparkles: false }, previous: { showSparkles: true } }]),
+      );
+
+      let nextFrame: FrameRequestCallback | null = null;
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        nextFrame = callback;
+        return 1;
+      });
+      vi.stubGlobal('cancelAnimationFrame', () => undefined);
+
+      render(
+        <SettingsProvider>
+          <StatusBar />
+        </SettingsProvider>,
+      );
+
+      act(() => {
+        let timestamp = 0;
+        for (let frame = 0; frame < 380; frame++) {
+          const callback = nextFrame;
+          if (!callback) break;
+          nextFrame = null;
+          callback(timestamp);
+          timestamp += 1000 / 60;
+          vi.advanceTimersByTime(17);
+        }
+      });
+
+      const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+      expect(stored.showSparkles).toBe(true);
+      expect(screen.getByRole('status').textContent).toBe('Auto-quality restored: sparkles');
+      expect(JSON.parse(localStorage.getItem('grove:auto-quality:stack:v1') || '[]')).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('only shows the FPS control in dev mode and opens the performance panel', async () => {

@@ -10,7 +10,14 @@ import { ProjectTools } from './StatusBar/ProjectTools';
 import { CaptureControls } from './StatusBar/CaptureControls';
 import { CameraZoomControls } from './StatusBar/CameraZoomControls';
 import { AutoQualityControl } from './StatusBar/AutoQualityControl';
-import { findNextRelaxation, getFpsState, useFpsSampler } from './StatusBar/autoQuality';
+import {
+  AUTO_QUALITY_STACK_STORAGE_KEY,
+  evaluateAutoQuality,
+  getFpsState,
+  parseRestorationStack,
+  useFpsMonitor,
+  type RelaxationRecord,
+} from './StatusBar/autoQuality';
 import { requestFit, requestZoomStep } from './StatusBar/camera';
 import type { ScreenshotOptions } from './StatusBar/CaptureControls';
 import { useSettings } from '@/context/SettingsContext';
@@ -275,12 +282,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const [isPerformancePanelOpen, setIsPerformancePanelOpen] = useState(false);
 
   // Auto-quality is a 3D-only feature: the 2D D3 tree has its own renderer.
+  // Hiding the control from the status bar also turns the optimizer off.
   const is2dScene = settings.viewMode === '2d';
-  const autoQualityActive = settings.autoQuality && !is2dScene;
+  const autoQualityActive = settings.autoQuality && settings.showAutoQualityStatusBar && !is2dScene;
   // Keep the FPS readout live even when Auto-quality is off: the counter is also
   // used by dev mode and lets the user decide whether to turn the optimizer on.
-  const fps = useFpsSampler(settings.devMode || !is2dScene);
-  const fpsState = getFpsState(fps, settings.autoQualityTargetFps);
+  const { fps, history: fpsHistory } = useFpsMonitor(settings.devMode || !is2dScene);
+  const fpsState = getFpsState(fps, settings.autoQualityTargetFps, settings.autoQualityDegradationTolerance);
 
   const { isRecording, durationSec, startRecording, stopRecording } = useVideoRecorder();
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
@@ -324,21 +332,58 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   const { schedule } = useTimeouts();
 
-  // Auto-quality: when the measured frame rate stays below 80% of the target,
-  // relax the next expensive feature. The 4 s cooldown lets the previous change
-  // take effect before the next step, avoiding a full cascade in one burst.
-  const lastRelaxationRef = React.useRef(0);
+  // Auto-quality: a bidirectional optimizer. It relaxes one feature when the
+  // moving average drops below the degradation tolerance and restores the most
+  // recently relaxed feature once FPS stays above the restoration tolerance for
+  // the whole observation window. The cooldown lets each change settle before
+  // the next decision, avoiding a full cascade in one burst.
+  const restorationStackRef = React.useRef<RelaxationRecord[]>([]);
+  const lastAutoQualityActionRef = React.useRef(0);
+
+  // Restore the relaxation stack persisted by a previous session so quality can
+  // still be upgraded after a reload (settings themselves are persisted too).
   useEffect(() => {
-    if (!autoQualityActive || fpsState !== 'red') return;
-    const now = Date.now();
-    if (now - lastRelaxationRef.current < 4000) return;
-    const relaxation = findNextRelaxation(settings);
-    if (!relaxation) return;
-    lastRelaxationRef.current = now;
-    updateMultiple(relaxation.changes);
-    setToastMessage(t('status.autoQualityApplied', { feature: t(relaxation.step.featureKey) }));
+    try {
+      const stored = localStorage.getItem(AUTO_QUALITY_STACK_STORAGE_KEY);
+      if (!stored) return;
+      restorationStackRef.current = parseRestorationStack(JSON.parse(stored));
+    } catch {
+      // Ignore unreadable or malformed persisted stacks.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!autoQualityActive) return;
+
+    const action = evaluateAutoQuality({
+      history: fpsHistory,
+      settings,
+      stack: restorationStackRef.current,
+      now: Date.now(),
+      lastActionAt: lastAutoQualityActionRef.current,
+    });
+    if (!action) return;
+
+    lastAutoQualityActionRef.current = Date.now();
+    if (action.kind === 'degrade') {
+      restorationStackRef.current = [...restorationStackRef.current, action.record];
+    } else {
+      restorationStackRef.current = restorationStackRef.current.slice(0, action.index);
+    }
+    try {
+      localStorage.setItem(AUTO_QUALITY_STACK_STORAGE_KEY, JSON.stringify(restorationStackRef.current));
+    } catch {
+      // Persistence is best-effort; the in-memory stack keeps working.
+    }
+
+    updateMultiple(action.changes);
+    setToastMessage(
+      t(action.kind === 'degrade' ? 'status.autoQualityApplied' : 'status.autoQualityRestored', {
+        feature: t(action.step.featureKey),
+      }),
+    );
     schedule('toast', () => setToastMessage(null), 3000);
-  }, [autoQualityActive, fpsState, settings, updateMultiple, t, schedule]);
+  }, [autoQualityActive, fpsHistory, settings, updateMultiple, t, schedule]);
 
   const triggerScreenshot = useCallback(
     (options?: ScreenshotOptions) => {
@@ -619,7 +664,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             onNavigate={handleDiagnosticsNavigate}
           />
 
-          {!is2dScene && (
+          {!is2dScene && settings.showAutoQualityStatusBar && (
             <AutoQualityControl
               enabled={settings.autoQuality}
               targetFps={settings.autoQualityTargetFps}

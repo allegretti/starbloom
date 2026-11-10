@@ -170,6 +170,7 @@ export const pt: Messages = {
   'status.autoQualityTarget': 'FPS alvo',
   'status.autoQualityTargetTitle': 'Taxa de quadros alvo para auto-quality',
   'status.autoQualityApplied': 'Auto-quality relaxou: {feature}',
+  'status.autoQualityRestored': 'Auto-quality restaurou: {feature}',
   'status.autoQualityFeatureMesh': 'malha de arquitetura',
   'status.autoQualityFeatureDiffHalos': 'halos de diff',
   'status.autoQualityFeatureSparkles': 'faíscas',
@@ -470,6 +471,19 @@ export const pt: Messages = {
   'settings.timeFormat': 'Formato de Hora',
   'settings.timeFormatDesc': 'Escolha a exibição de horário em 12h (AM/PM) ou 24h para os timestamps',
   'settings.timeFormat.auto': 'Automático (Idioma)',
+  'settings.autoQualityStatusBar': 'Auto-quality na barra de status',
+  'settings.autoQualityStatusBarDesc':
+    'Mostra o otimizador de FPS na barra de status. Ocultá-lo desativa o Auto-quality.',
+  'settings.autoQualityDegradationTolerance': 'Tolerância de degradação do Auto-quality',
+  'settings.autoQualityDegradationToleranceDesc':
+    'Relaxa um recurso quando a média móvel de FPS fica abaixo desta porcentagem do alvo.',
+  'settings.autoQualityRestorationTolerance': 'Tolerância de restauração do Auto-quality',
+  'settings.autoQualityRestorationToleranceDesc':
+    'Restaura um recurso quando o FPS permanece acima desta porcentagem do alvo durante toda a janela de observação.',
+  'settings.autoQualityObservationSeconds': 'Janela de observação do Auto-quality',
+  'settings.autoQualityObservationSecondsDesc':
+    'Segundos que o FPS deve permanecer estável antes de restaurar outro recurso.',
+  'settings.autoQualityToleranceDisabledHint': 'Ative o Auto-quality para ajustar estas tolerâncias',
   'settings.viewMode': 'Modo de visualização',
   'settings.viewModeDesc': 'Perspectiva 3D (padrão) | Ortográfica 2D | Isométrica',
   'settings.d3NodeStyle': 'Estilo de Apresentação dos Nós 2D',
@@ -610,6 +624,10 @@ export const pt: Messages = {
   'settings.aria.maxNodeScale': 'Escala máxima do nó',
   'settings.aria.iconInheritance': 'Herança de ícones',
   'settings.aria.harmonicPalette': 'Paleta de cores harmônica',
+  'settings.aria.autoQualityStatusBar': 'Mostrar Auto-quality na barra de status',
+  'settings.aria.autoQualityDegradationTolerance': 'Tolerância de degradação do Auto-quality',
+  'settings.aria.autoQualityRestorationTolerance': 'Tolerância de restauração do Auto-quality',
+  'settings.aria.autoQualityObservationSeconds': 'Janela de observação do Auto-quality',
   'settings.aria.labelDistance': 'Distância dos rótulos',
   'settings.aria.addedLabelFadeIn': 'Duração de fade-in do rótulo de nós adicionados',
   'settings.aria.addedLabelHold': 'Tempo de permanência do rótulo de nós adicionados',

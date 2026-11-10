@@ -170,6 +170,7 @@ export const de: Messages = {
   'status.autoQualityTarget': 'Ziel-FPS',
   'status.autoQualityTargetTitle': 'Zielbildrate für Auto-Qualität',
   'status.autoQualityApplied': 'Auto-Qualität reduziert: {feature}',
+  'status.autoQualityRestored': 'Auto-Qualität wiederhergestellt: {feature}',
   'status.autoQualityFeatureMesh': 'Architektur-Mesh',
   'status.autoQualityFeatureDiffHalos': 'Diff-Halos',
   'status.autoQualityFeatureSparkles': 'Funken',
@@ -467,6 +468,19 @@ export const de: Messages = {
   'settings.timeFormat': 'Zeitformat',
   'settings.timeFormatDesc': 'Wählen Sie das 12-Stunden- (AM/PM) oder 24-Stunden-Format für Zeitstempel',
   'settings.timeFormat.auto': 'Automatisch (Sprache)',
+  'settings.autoQualityStatusBar': 'Auto-Qualität in der Statusleiste',
+  'settings.autoQualityStatusBarDesc':
+    'Zeigt den FPS-Optimierer in der Statusleiste. Ausblenden schaltet die Auto-Qualität aus.',
+  'settings.autoQualityDegradationTolerance': 'Auto-Qualität: Verschlechterungstoleranz',
+  'settings.autoQualityDegradationToleranceDesc':
+    'Reduziert eine Funktion, wenn der gleitende FPS-Durchschnitt unter diesen Prozentsatz des Ziels fällt.',
+  'settings.autoQualityRestorationTolerance': 'Auto-Qualität: Wiederherstellungstoleranz',
+  'settings.autoQualityRestorationToleranceDesc':
+    'Stellt eine Funktion wieder her, wenn die FPS während des gesamten Beobachtungsfensters über diesem Prozentsatz des Ziels bleiben.',
+  'settings.autoQualityObservationSeconds': 'Auto-Qualität: Beobachtungsfenster',
+  'settings.autoQualityObservationSecondsDesc':
+    'Sekunden, die die FPS stabil bleiben müssen, bevor eine weitere Funktion wiederhergestellt wird.',
+  'settings.autoQualityToleranceDisabledHint': 'Aktiviere die Auto-Qualität, um diese Toleranzen anzupassen',
   'settings.viewMode': 'Ansichtsmodus',
   'settings.viewModeDesc': '3D-Perspektive (Standard) | 2D-Orthografisch | Isometrisch',
   'settings.d3NodeStyle': '2D-Knoten-Darstellungsstil',
@@ -604,6 +618,10 @@ export const de: Messages = {
   'settings.aria.maxNodeScale': 'Maximale Knotenskalierung',
   'settings.aria.iconInheritance': 'Symbolvererbung',
   'settings.aria.harmonicPalette': 'Harmonische Farbpalette',
+  'settings.aria.autoQualityStatusBar': 'Auto-Qualität in der Statusleiste anzeigen',
+  'settings.aria.autoQualityDegradationTolerance': 'Verschlechterungstoleranz der Auto-Qualität',
+  'settings.aria.autoQualityRestorationTolerance': 'Wiederherstellungstoleranz der Auto-Qualität',
+  'settings.aria.autoQualityObservationSeconds': 'Beobachtungsfenster der Auto-Qualität',
   'settings.aria.labelDistance': 'Beschriftungsabstand',
   'settings.aria.addedLabelFadeIn': 'Einblenddauer der Beschriftung neuer Knoten',
   'settings.aria.addedLabelHold': 'Verweildauer der Beschriftung neuer Knoten',

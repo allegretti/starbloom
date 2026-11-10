@@ -82,7 +82,14 @@ export interface GroveSettings {
 
   // Auto Quality (real-time FPS optimizer)
   autoQuality: boolean;
+  showAutoQualityStatusBar: boolean;
   autoQualityTargetFps: number;
+  /** Percentage of the target below which a feature is relaxed. */
+  autoQualityDegradationTolerance: number;
+  /** Percentage of the target above which a feature is restored. */
+  autoQualityRestorationTolerance: number;
+  /** Seconds FPS must stay stable before restoring the next feature. */
+  autoQualityObservationSeconds: number;
 
   // Large Repo & Game-Engine Optimizations
   lodMode: LodMode;
@@ -151,7 +158,11 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   treatHighComplexityAsError: true,
   devMode: false,
   autoQuality: false,
+  showAutoQualityStatusBar: true,
   autoQualityTargetFps: 30,
+  autoQualityDegradationTolerance: 80,
+  autoQualityRestorationTolerance: 110,
+  autoQualityObservationSeconds: 5,
   lodMode: 'off',
   virtualizeLabels: false,
   fastPhysics: false,

@@ -203,7 +203,7 @@ Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
 ### Settings context
 
-The **SettingsProvider** (via `context/SettingsContext.tsx`) provides 8 persistent configuration categories stored in `localStorage`:
+The **SettingsProvider** (via `context/SettingsContext.tsx`) provides 9 persistent configuration categories stored in `localStorage`:
 
 1. **Theme & Cosmos** — color palette, accent color, starfield density/speed, background blur
 2. **Camera & View** — camera projection (2D/3D), field of view, damping, framing margin
@@ -212,7 +212,8 @@ The **SettingsProvider** (via `context/SettingsContext.tsx`) provides 8 persiste
 5. **Architecture & Mesh** — architecture mesh visibility, arc intensity, link filtering
 6. **Physics Simulation** — repulsion, spring strength, damping, centering, auto-freeze thresholds
 7. **Diff & Animation** — cinematic camera flight, diff transitions, stagger timings, sparkles
-8. **Presets & Backup** — quick profiles, reset defaults, and JSON export/import
+8. **Auto Quality** — status-bar visibility, target FPS, degradation/restoration tolerances, observation window
+9. **Presets & Backup** — quick profiles, reset defaults, and JSON export/import
 
 Settings values persist to `localStorage` under `node-grove-settings` and support export/import for sharing between sessions.
 

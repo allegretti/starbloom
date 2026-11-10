@@ -64,6 +64,46 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(profilesStrip.className).not.toContain('overflow-x-auto');
   });
 
+  it('adds auto-quality visibility and tolerance controls after Time Format', () => {
+    renderWithProvider();
+
+    const general = screen.getByRole('heading', { name: 'General' }).closest('section');
+    const generalText = general?.textContent ?? '';
+    expect(generalText.indexOf('Time Format')).toBeGreaterThanOrEqual(0);
+    expect(generalText.indexOf('Time Format')).toBeLessThan(generalText.indexOf('Auto-quality in Status Bar'));
+
+    const visibility = screen.getByLabelText('Show auto-quality in the status bar');
+    expect(visibility.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(visibility);
+    expect(visibility.getAttribute('aria-checked')).toBe('false');
+
+    const degradation = screen.getByLabelText('Auto-quality degradation tolerance') as HTMLInputElement;
+    expect(degradation.disabled).toBe(true);
+    expect((screen.getByLabelText('Auto-quality restoration tolerance') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Auto-quality observation window') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText('Turn on Auto-quality to adjust these tolerances')).toBeTruthy();
+  });
+
+  it('enables and updates the auto-quality tolerances when the optimizer is on', () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ autoQuality: true }));
+    renderWithProvider();
+
+    const degradation = screen.getByLabelText('Auto-quality degradation tolerance') as HTMLInputElement;
+    const restoration = screen.getByLabelText('Auto-quality restoration tolerance') as HTMLInputElement;
+    const observation = screen.getByLabelText('Auto-quality observation window') as HTMLInputElement;
+    expect(degradation.disabled).toBe(false);
+    expect(restoration.disabled).toBe(false);
+    expect(observation.disabled).toBe(false);
+
+    fireEvent.change(degradation, { target: { value: '90' } });
+    expect(degradation.value).toBe('90');
+    expect(screen.getByText('90%')).toBeTruthy();
+
+    fireEvent.change(observation, { target: { value: '8' } });
+    expect(observation.value).toBe('8');
+    expect(screen.getByText('8s')).toBeTruthy();
+  });
+
   it('navigates the renamed studio domains and triggers automatic Node Zoom on Planets', () => {
     const selectNodeSpy = vi.fn();
     window.addEventListener('grove:selectnode', selectNodeSpy);

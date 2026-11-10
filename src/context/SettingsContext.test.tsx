@@ -46,6 +46,16 @@ describe('SettingsContext', () => {
     expect(result.current.settings.devMode).toBe(false);
   });
 
+  it('provides auto-quality defaults (visible, 80%/110%, 5 s observation)', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+    expect(result.current.settings.showAutoQualityStatusBar).toBe(true);
+    expect(result.current.settings.autoQualityDegradationTolerance).toBe(80);
+    expect(result.current.settings.autoQualityRestorationTolerance).toBe(110);
+    expect(result.current.settings.autoQualityObservationSeconds).toBe(5);
+  });
+
   it('updates a single setting and dispatches event', () => {
     const listener = vi.fn();
     window.addEventListener('grove:settingschange', listener);
