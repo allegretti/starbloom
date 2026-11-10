@@ -466,7 +466,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         emit('grove:timelinehistorytoggle');
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
-        emit('grove:minimaptoggle');
+        if (settings.viewMode === '2d') {
+          emit('grove:navigatortoggle');
+        } else if (isTimeline) {
+          emit('grove:minimaptoggle');
+        }
       } else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         const next = !settings.showArchitectureMesh;
@@ -489,7 +493,15 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stopRecording, updateSetting, triggerScreenshot, isTimeline, router, settings.showArchitectureMesh]);
+  }, [
+    stopRecording,
+    updateSetting,
+    triggerScreenshot,
+    isTimeline,
+    router,
+    settings.showArchitectureMesh,
+    settings.viewMode,
+  ]);
 
   const auditErrors = (auditReport?.summary?.critical ?? 0) + (auditReport?.summary?.high ?? 0);
   const auditWarnings = (auditReport?.summary?.moderate ?? 0) + (auditReport?.summary?.low ?? 0);

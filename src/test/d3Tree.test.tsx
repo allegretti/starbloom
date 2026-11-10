@@ -102,6 +102,31 @@ describe('D3Tree', () => {
     }).not.toThrow();
   });
 
+  it('broadcasts navigator data and handles navigator pan', () => {
+    const nodesSpy = vi.fn();
+    const viewportSpy = vi.fn();
+    window.addEventListener('grove:navigatornodes', nodesSpy);
+    window.addEventListener('grove:navigatorviewport', viewportSpy);
+
+    renderWithProviders(<D3Tree data={mockData} />);
+
+    expect(nodesSpy).toHaveBeenCalled();
+    expect(viewportSpy).toHaveBeenCalled();
+
+    const lastCall = nodesSpy.mock.calls[nodesSpy.mock.calls.length - 1];
+    const detail = (lastCall?.[0] as CustomEvent<{ nodes: unknown[] }> | undefined)?.detail;
+    expect(detail?.nodes.length).toBe(4);
+
+    expect(() => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent('grove:navigatorpan', { detail: { x: 0, y: 0 } }));
+      });
+    }).not.toThrow();
+
+    window.removeEventListener('grove:navigatornodes', nodesSpy);
+    window.removeEventListener('grove:navigatorviewport', viewportSpy);
+  });
+
   it('node click emits selectnode with source: tree', () => {
     const selectNodeSpy = vi.fn();
     window.addEventListener('grove:selectnode', selectNodeSpy);

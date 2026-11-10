@@ -686,13 +686,11 @@ describe('StatusBar', () => {
     const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
     const meshBtn = screen.getByTestId('architecture-mesh-button');
     const weightBtn = screen.getByTestId('proportional-sizing-button');
-    const radarBtn = screen.getByTestId('radar-minimap-button');
     expect(meshBtn).toBeDefined();
     expect(weightBtn).toBeDefined();
-    expect(radarBtn).toBeDefined();
-    // Verify Weight is placed between Mesh and Radar
+    expect(screen.queryByTestId('navigator-button')).toBeNull();
+    // Verify Weight is placed after Mesh
     expect(meshBtn.compareDocumentPosition(weightBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(weightBtn.compareDocumentPosition(radarBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
@@ -715,6 +713,29 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     expect(screen.queryByTestId('proportional-sizing-button')).toBeNull();
+  });
+
+  it('shows the 2D navigator switch only in 2D mode', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    const navigatorSpy = vi.fn();
+    window.addEventListener('grove:navigatortoggle', navigatorSpy);
+
+    render(
+      <SettingsProvider>
+        <StatusBar pathname='/' />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    const navBtn = screen.getByTestId('navigator-button');
+    expect(navBtn).toBeTruthy();
+    // Auto-quality is 3D-only, so it must not render in the 2D view.
+    expect(screen.queryByTestId('auto-quality-control')).toBeNull();
+
+    fireEvent.click(navBtn);
+    expect(navigatorSpy).toHaveBeenCalled();
+
+    window.removeEventListener('grove:navigatortoggle', navigatorSpy);
   });
 
   it('toggles proportional sizing when clicking the proportional-sizing-button', async () => {

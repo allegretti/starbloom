@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/dom/AppHeader';
 import { StatusBar } from '@/components/dom/StatusBar';
 import { SpotlightSearch } from '@/components/dom/SpotlightSearch';
 import { Minimap } from '@/components/dom/Minimap';
+import { Navigator } from '@/components/dom/Navigator';
 import { TimeMachineDock } from '@/components/dom/TimeMachine';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
@@ -47,6 +48,28 @@ function AppShell({
       )}
     </Layout>
   );
+}
+
+/**
+ * Route-aware spatial overlays.
+ *
+ * The radar Minimap is a 3D aid and stays on the timeline; the Project and
+ * Settings pages use the 2D {@link Navigator} when their D3 tree is mounted.
+ * Project 3D has no radar anymore, as the tree has no spatial radar metaphor.
+ */
+function AppOverlays() {
+  const { settings } = useSettings();
+  let router: ReturnType<typeof useRouter> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    router = useRouter();
+  } catch {
+    router = null;
+  }
+
+  if (settings.viewMode === '2d') return <Navigator />;
+  if (router?.pathname === '/timeline') return <Minimap />;
+  return null;
 }
 
 /**
@@ -128,7 +151,7 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
             <AppShell Comp={Comp} pageProps={pageProps} layoutRef={ref} />
             <AppHeader />
             <StatusBar />
-            <Minimap />
+            <AppOverlays />
             <TimeMachineDock />
             <SpotlightSearch />
             <AppLoader />

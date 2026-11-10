@@ -17,6 +17,11 @@ import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from 
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import type {
+  NavigatorNodesDetail,
+  NavigatorPanDetail,
+  NavigatorViewportDetail,
+} from '@/components/dom/Navigator/types';
 
 export interface D3TreeProps {
   data: Record<string, TechConfig>;
@@ -58,6 +63,8 @@ export function D3Tree({
     y: 400,
     k: 1,
   });
+  const transformRef = useRef(transform);
+  transformRef.current = transform;
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
 
   const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'deluxe';
@@ -244,6 +251,47 @@ export function D3Tree({
     });
   }, [nodes.length, links.length, isSettled]);
 
+  // Feed the 2D Navigator with a throttled silhouette of the force layout.
+  const lastNavigatorEmitRef = useRef(0);
+  useEffect(() => {
+    if (nodes.length === 0 || dimensions.width <= 0 || dimensions.height <= 0) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (!isSettled && now - lastNavigatorEmitRef.current < 200) return;
+    lastNavigatorEmitRef.current = now;
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const payloadNodes = nodes.map((node) => {
+      const x = node.x ?? 0;
+      const y = node.y ?? 0;
+      minX = Math.min(minX, x - node.radius);
+      maxX = Math.max(maxX, x + node.radius);
+      minY = Math.min(minY, y - node.radius);
+      maxY = Math.max(maxY, y + node.radius);
+      return { id: node.id, x, y, radius: node.radius, color: node.config.color };
+    });
+
+    emit<NavigatorNodesDetail>('grove:navigatornodes', {
+      nodes: payloadNodes,
+      bounds: { minX, maxX, minY, maxY },
+      viewport: { width: dimensions.width, height: dimensions.height },
+    });
+  }, [nodes, dimensions, isSettled]);
+
+  // Keep the Navigator viewport rectangle in sync with the D3 zoom transform.
+  useEffect(() => {
+    if (dimensions.width <= 0 || dimensions.height <= 0) return;
+    emit<NavigatorViewportDetail>('grove:navigatorviewport', {
+      x: transform.x,
+      y: transform.y,
+      k: transform.k,
+      width: dimensions.width,
+      height: dimensions.height,
+    });
+  }, [transform, dimensions]);
+
   // Fit camera callback: calculates bounding box and animates transform
   const handleFit = useCallback(
     (animate = true) => {
@@ -338,6 +386,16 @@ export function D3Tree({
       svgElement.transition().duration(300).call(zoomBehavior.scaleTo, targetScale);
       return;
     }
+  });
+
+  // Listen to grove:navigatorpan from the 2D Navigator thumbnail
+  useGroveEvent<NavigatorPanDetail>('grove:navigatorpan', (detail) => {
+    if (!detail || !svgRef.current || !zoomBehaviorRef.current) return;
+    const { k } = transformRef.current;
+    if (!(k > 0)) return;
+    const targetX = dimensions.width / 2 - detail.x * k;
+    const targetY = dimensions.height / 2 - detail.y * k;
+    select(svgRef.current).call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(k));
   });
 
   // Listen to grove:togglemesh from ProjectTools button or keyboard shortcut A
