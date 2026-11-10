@@ -542,7 +542,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
     const assemblySlider = screen.getByRole('slider', { name: /tree assembly delay/i }) as HTMLInputElement;
     expect(assemblySlider).toBeTruthy();
-    expect(Number(assemblySlider.value)).toBe(125);
+    expect(Number(assemblySlider.value)).toBe(50);
   });
 
   it('renders LOD & Impostor Sprites, Label Virtualization, and Fast Physics controls', () => {

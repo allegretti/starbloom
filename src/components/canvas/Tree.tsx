@@ -272,7 +272,8 @@ const KIND_PRIORITY: Record<string, number> = {
   config: 5,
 };
 
-const REVEAL_DELAY_MS = 125;
+const REVEAL_BATCH_SIZE = 5;
+const REVEAL_DELAY_MS = 100;
 
 // Auto-freeze tuning: physics sleeps once max node velocity stays below
 // SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~0.75s at 60fps).
@@ -758,8 +759,8 @@ export default function Tree({
   // Text/SVG-heavy atoms over time instead of all at once at startup. During a
   // diff the playback owns the choreography, so reveal everything.
   const revealAll = diff !== null;
-  const effectiveBatchSize = 1;
-  const effectiveInitialCount = settings.fastPhysics ? 10 : 1;
+  const effectiveBatchSize = settings.fastPhysics ? 80 : REVEAL_BATCH_SIZE;
+  const effectiveInitialCount = settings.fastPhysics ? 60 : REVEAL_BATCH_SIZE;
   const revealDelay = settings.fastPhysics
     ? Math.min(settings.assemblyDelay ?? REVEAL_DELAY_MS, 16)
     : (settings.assemblyDelay ?? REVEAL_DELAY_MS);
