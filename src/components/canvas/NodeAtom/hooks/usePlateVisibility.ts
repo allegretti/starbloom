@@ -1,14 +1,20 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { VIRTUAL_ORTHO_CONSTANT } from '@/components/canvas/Scene';
-import type { LabelMode } from '@/context/SettingsContext';
+import type { LabelMode, LodMode } from '@/context/SettingsContext';
+
+export type GeometricLodLevel = 0 | 1 | 2;
 
 export interface PlateVisibility {
   /** Smoothed opacity (0-1) for the front plate. Read per frame by <Plate>. */
   frontOpacityRef: React.MutableRefObject<number>;
   /** Smoothed opacity (0-1) for the back plate. Read per frame by <Plate>. */
   backOpacityRef: React.MutableRefObject<number>;
+  /** Discrete geometric LOD tier: 0 = full 3D, 1 = simplified 3D, 2 = 2D billboard impostor */
+  lodLevel: GeometricLodLevel;
+  /** Whether <Plate> components should be mounted in the React tree (for virtualizeLabels) */
+  platesMounted: boolean;
 }
 
 export interface UsePlateVisibilityOptions {
@@ -23,6 +29,10 @@ export interface UsePlateVisibilityOptions {
   addedFadeIn?: number;
   addedHold?: number;
   addedFadeOut?: number;
+  lodMode?: LodMode;
+  virtualizeLabels?: boolean;
+  isStructuralAnchor?: boolean;
+  cullOffscreenUpdates?: boolean;
 }
 
 /**
@@ -120,11 +130,46 @@ export function selectCloserPlate(
   return cameraLocalZ > margin ? 'front' : 'back';
 }
 
+const LOD_HYSTERESIS = 2.5;
+
+/**
+ * Computes discrete geometric LOD tier (0 = full 3D, 1 = simplified 3D, 2 = 2D impostor sprite)
+ * with hysteresis to prevent popping when the camera hovers near a distance threshold.
+ */
+export function computeGeometricLodLevel(
+  distance: number,
+  lodMode: LodMode = 'off',
+  currentLevel: GeometricLodLevel = 0,
+  isPriority = false,
+): GeometricLodLevel {
+  if (lodMode === 'off' || isPriority || !Number.isFinite(distance)) return 0;
+
+  const midThreshold = lodMode === 'aggressive' ? 26 : 45;
+  const farThreshold = lodMode === 'aggressive' ? 50 : 85;
+
+  if (currentLevel === 0) {
+    if (distance > farThreshold + LOD_HYSTERESIS) return 2;
+    if (distance > midThreshold + LOD_HYSTERESIS) return 1;
+    return 0;
+  }
+  if (currentLevel === 1) {
+    if (distance < midThreshold - LOD_HYSTERESIS) return 0;
+    if (distance > farThreshold + LOD_HYSTERESIS) return 2;
+    return 1;
+  }
+  // currentLevel === 2
+  if (distance < midThreshold - LOD_HYSTERESIS) return 0;
+  if (distance < farThreshold - LOD_HYSTERESIS) return 1;
+  return 2;
+}
+
 // Shared module-level scratch objects to avoid per-node allocations
 const sharedInvMatrix = new THREE.Matrix4();
 const sharedCameraLocal = new THREE.Vector3();
 const sharedWorldPos = new THREE.Vector3();
 const sharedCamWorldPos = new THREE.Vector3();
+const sharedProjScreenMatrix = new THREE.Matrix4();
+const sharedFrustum = new THREE.Frustum();
 let lastCamMatrixTime = -1;
 let lastUpdatedCamera: THREE.Camera | null = null;
 
@@ -147,17 +192,45 @@ export function usePlateVisibility({
   addedFadeIn = 0.25,
   addedHold = 1.0,
   addedFadeOut = 1.0,
+  lodMode = 'off',
+  virtualizeLabels = false,
+  isStructuralAnchor = false,
+  cullOffscreenUpdates = true,
 }: UsePlateVisibilityOptions): PlateVisibility {
+  const isPriority = Boolean(selected || hovered || isDiff || isStructuralAnchor);
+  const initialMountPlates = !virtualizeLabels || isPriority;
+
   // Current (smoothed) opacities, applied by <Plate> each frame.
-  const frontOpacityRef = useRef(1);
+  const frontOpacityRef = useRef(initialMountPlates ? 1 : 0);
   const backOpacityRef = useRef(0);
 
   // Target opacities derived from which plate is closer to the camera and LOD.
-  const targetFrontOpacityRef = useRef(1);
+  const targetFrontOpacityRef = useRef(initialMountPlates ? 1 : 0);
   const targetBackOpacityRef = useRef(0);
 
   // Which plate is currently considered visible.
   const closerPlateRef = useRef<'front' | 'back'>('front');
+
+  const [lodLevel, setLodLevel] = useState<GeometricLodLevel>(0);
+  const lodLevelRef = useRef<GeometricLodLevel>(0);
+
+  const [platesMounted, setPlatesMounted] = useState<boolean>(initialMountPlates);
+  const platesMountedRef = useRef<boolean>(initialMountPlates);
+
+  const isOffscreenRef = useRef(false);
+  const frameThrottleRef = useRef(0);
+
+  // Ensure priority nodes immediately mount plates and restore LOD 0
+  useEffect(() => {
+    if ((selected || hovered || isDiff || isStructuralAnchor || !virtualizeLabels) && !platesMountedRef.current) {
+      platesMountedRef.current = true;
+      setPlatesMounted(true);
+    }
+    if ((lodMode === 'off' || selected || hovered || isDiff) && lodLevelRef.current !== 0) {
+      lodLevelRef.current = 0;
+      setLodLevel(0);
+    }
+  }, [selected, hovered, isDiff, isStructuralAnchor, virtualizeLabels, lodMode]);
 
   // Track elapsed time for newly added node temporary label reveal banner
   const addedElapsedRef = useRef<number>(isAdded ? 0 : -1);
@@ -177,8 +250,8 @@ export function usePlateVisibility({
       addedElapsedRef.current += delta;
     }
 
-    // Fast path for hidden mode when not selected: LOD is strictly 0 without any matrix math
-    if (labelMode === 'hidden' && !selected) {
+    // Fast path for hidden mode when not selected and LOD is off: LOD is strictly 0 without any matrix math
+    if (labelMode === 'hidden' && !selected && lodMode === 'off') {
       targetFrontOpacityRef.current = 0;
       targetBackOpacityRef.current = 0;
       if (frontOpacityRef.current <= 0.0005 && backOpacityRef.current <= 0.0005) {
@@ -192,16 +265,26 @@ export function usePlateVisibility({
       return;
     }
 
-    // 1. Update camera world matrix at most once per frame across all nodes
+    // If offscreen culling is enabled and this node was off-screen last check, throttle updates to 1 in 4 frames
+    if (cullOffscreenUpdates && !selected && !hovered && !isDiff && isOffscreenRef.current) {
+      frameThrottleRef.current = (frameThrottleRef.current + 1) & 3;
+      if (frameThrottleRef.current !== 0) {
+        return;
+      }
+    }
+
+    // 1. Update camera world matrix & frustum at most once per frame across all nodes
     const elapsedTime = clock.elapsedTime;
     if (lastCamMatrixTime !== elapsedTime || lastUpdatedCamera !== camera) {
       camera.updateWorldMatrix(true, false);
       sharedCamWorldPos.setFromMatrixPosition(camera.matrixWorld);
+      sharedProjScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      sharedFrustum.setFromProjectionMatrix(sharedProjScreenMatrix);
       lastCamMatrixTime = elapsedTime;
       lastUpdatedCamera = camera;
     }
 
-    // 2. Read node world position (update parent chain only if needed)
+    // 2. Read node world position
     group.updateWorldMatrix(true, false);
     sharedWorldPos.setFromMatrixPosition(group.matrixWorld);
 
@@ -214,6 +297,28 @@ export function usePlateVisibility({
         ((camera as THREE.OrthographicCamera).zoom > 0 ? (camera as THREE.OrthographicCamera).zoom : 20)
       : sharedCamWorldPos.distanceTo(sharedWorldPos);
 
+    // Update geometric LOD level if lodMode is active
+    const nextLodLevel = computeGeometricLodLevel(dist, lodMode, lodLevelRef.current, selected || hovered || isDiff);
+    if (nextLodLevel !== lodLevelRef.current) {
+      lodLevelRef.current = nextLodLevel;
+      setLodLevel(nextLodLevel);
+    }
+
+    // Frustum check when cullOffscreenUpdates is active
+    if (cullOffscreenUpdates && !selected && !hovered && !isDiff) {
+      const inFrustum = dist < 14 || sharedFrustum.containsPoint(sharedWorldPos);
+      isOffscreenRef.current = !inFrustum;
+      if (!inFrustum) {
+        targetFrontOpacityRef.current = 0;
+        targetBackOpacityRef.current = 0;
+        frontOpacityRef.current = 0;
+        backOpacityRef.current = 0;
+        return;
+      }
+    } else {
+      isOffscreenRef.current = false;
+    }
+
     const distanceLod = computeLabelLod({
       distance: dist,
       labelMode,
@@ -224,12 +329,32 @@ export function usePlateVisibility({
       farDistance,
     });
 
+    // When virtualizeLabels is enabled, skip the temporary added-node reveal banner for non-priority nodes
+    // so hundreds of leaf plates don't mount during initial tree assembly.
+    const allowAddedBanner = !virtualizeLabels || isPriority;
     const addedFactor =
-      isAdded && addedElapsedRef.current >= 0 && addedElapsedRef.current <= totalLifecycle
+      allowAddedBanner && isAdded && addedElapsedRef.current >= 0 && addedElapsedRef.current <= totalLifecycle
         ? computeAddedLabelOpacity(addedElapsedRef.current, addedFadeIn, addedHold, addedFadeOut)
         : 0;
 
-    const lod = Math.max(distanceLod, addedFactor);
+    const lod = labelMode === 'hidden' ? (selected ? 1 : 0) : Math.max(distanceLod, addedFactor);
+
+    if (virtualizeLabels) {
+      if ((lod > 0.01 || isPriority) && !platesMountedRef.current) {
+        platesMountedRef.current = true;
+        setPlatesMounted(true);
+      } else if (
+        lod <= 0.001 &&
+        !isPriority &&
+        platesMountedRef.current &&
+        frontOpacityRef.current <= 0.001 &&
+        backOpacityRef.current <= 0.001
+      ) {
+        platesMountedRef.current = false;
+        setPlatesMounted(false);
+        return;
+      }
+    }
 
     // 4. Only invert the 4x4 world matrix when the label actually has non-zero target visibility
     if (lod > 0.0005) {
@@ -257,5 +382,5 @@ export function usePlateVisibility({
     backOpacityRef.current += backDiff * t;
   });
 
-  return { frontOpacityRef, backOpacityRef };
+  return { frontOpacityRef, backOpacityRef, lodLevel, platesMounted };
 }

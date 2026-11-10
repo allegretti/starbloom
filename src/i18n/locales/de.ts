@@ -981,4 +981,35 @@ export const de: Messages = {
   'pages.home.introAndCreator': 'und seinem außergewöhnlichen Schöpfer',
   'pages.notFound': '404 - Etwas ist schiefgelaufen',
   'pages.error': '500 - Etwas ist schiefgelaufen',
+
+  // ---------------------------------------------------------------------------
+  // Large Repo & Game-Engine Optimizations
+  // ---------------------------------------------------------------------------
+  'settings.lodMode': 'Geometrisches Distanz-LOD & 2D-Impostors',
+  'settings.lodModeDesc':
+    'Vereinfacht entfernte 3D-Atome auf mittlerer Distanz und ersetzt sie in der Ferne durch 2D-Billboard-Sprites.',
+  'settings.lodMode.off': 'Aus (Volles 3D)',
+  'settings.lodMode.balanced': 'Ausgewogen',
+  'settings.lodMode.aggressive': 'Aggressiv (2D-Sprites)',
+  'settings.virtualizeLabels': 'Lazy-Virtualisierung von Textschildern',
+  'settings.virtualizeLabelsDesc':
+    'Erstellt 3D-Schilder und SDF-Text für entfernte Knoten erst beim Heranzoomen oder Überfahren mit der Maus.',
+  'settings.aria.virtualizeLabels': 'Lazy-Virtualisierung von Textschildern umschalten',
+  'settings.instancedLines': 'GPU-Instanzierte Verbindungslinien',
+  'settings.instancedLinesDesc':
+    'Bündelt alle Baumverbindungen in einem einzigen GPU-InstancedMesh (1 Draw Call statt Hunderten).',
+  'settings.aria.instancedLines': 'GPU-instanzierte Verbindungslinien umschalten',
+  'settings.fastPhysics': 'Schnelle Physik (Broadphase & Cluster-Sleep)',
+  'settings.fastPhysicsDesc':
+    'Wendet Distanz-Cutoffs auf die O(N²)-Abstoßung an und friert beruhigte Teilbäume als starre Cluster ein.',
+  'settings.aria.fastPhysics': 'Schnelle Physik mit Broadphase und Cluster-Sleep umschalten',
+  'settings.prewarmPhysics': 'Off-Screen Physik-Pre-Warming',
+  'settings.prewarmPhysicsDesc':
+    'Berechnet das Anfangsgleichgewicht vor dem ersten Frame im Speicher und baut Knoten in schnellen Wellen auf.',
+  'settings.aria.prewarmPhysics': 'Off-Screen Physik-Pre-Warming umschalten',
+  'settings.cullOffscreenUpdates': 'Aggressives Frustum- & Raycast-Culling',
+  'settings.cullOffscreenUpdatesDesc':
+    'Drosselt Frame-Updates außerhalb des Sichtfelds und beschränkt Maus-Raycasting strikt auf Hitboxen.',
+  'settings.aria.cullOffscreenUpdates': 'Aggressives Frustum- und Raycast-Culling umschalten',
+  'settings.studio.group.engineOptimizations': 'Game-Engine-Optimierungen',
 };

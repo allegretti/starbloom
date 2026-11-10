@@ -40,6 +40,9 @@ describe('SettingsContext', () => {
     expect(result.current.settings.addedLabelFadeOut).toBe(1000);
     expect(result.current.settings.assemblyDelay).toBe(160);
     expect(result.current.settings.treatHighComplexityAsError).toBe(true);
+    expect(result.current.settings.lodMode).toBe('off');
+    expect(result.current.settings.virtualizeLabels).toBe(false);
+    expect(result.current.settings.fastPhysics).toBe(false);
     expect(result.current.settings.devMode).toBe(false);
   });
 
@@ -105,6 +108,9 @@ describe('SettingsContext', () => {
     expect(result.current.settings.starCount).toBe(SETTINGS_PRESETS.performance.settings.starCount);
     expect(result.current.settings.rotateOrbitals).toBe(false);
     expect(result.current.settings.highQualityMaterials).toBe(false);
+    expect(result.current.settings.lodMode).toBe('balanced');
+    expect(result.current.settings.virtualizeLabels).toBe(true);
+    expect(result.current.settings.fastPhysics).toBe(true);
 
     act(() => {
       result.current.applyPreset('gource');

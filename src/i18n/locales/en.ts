@@ -1020,6 +1020,37 @@ export const en = {
   'pages.home.introAndCreator': 'and its extraordinary creator',
   'pages.notFound': '404 - Something went wrong',
   'pages.error': '500 - Something went wrong',
+
+  // ---------------------------------------------------------------------------
+  // Large Repo & Game-Engine Optimizations
+  // ---------------------------------------------------------------------------
+  'settings.lodMode': 'Geometric Distance LOD & 2D Impostors',
+  'settings.lodModeDesc':
+    'Simplifies distant 3D atoms into single-sided meshes at medium range and 2D billboard impostors at far range.',
+  'settings.lodMode.off': 'Off (Full 3D)',
+  'settings.lodMode.balanced': 'Balanced',
+  'settings.lodMode.aggressive': 'Aggressive (2D Impostors)',
+  'settings.virtualizeLabels': 'Lazy Label Plate Virtualization',
+  'settings.virtualizeLabelsDesc':
+    'Skips mounting 3D label plates and SDF text for distant leaf nodes until the camera zooms in or hovers.',
+  'settings.aria.virtualizeLabels': 'Toggle lazy label plate virtualization',
+  'settings.instancedLines': 'GPU Instanced Connection Lines',
+  'settings.instancedLinesDesc':
+    'Batches all tree connection links into a single GPU InstancedMesh (1 draw call instead of hundreds).',
+  'settings.aria.instancedLines': 'Toggle GPU instanced connection lines',
+  'settings.fastPhysics': 'Fast Physics Broadphase & Cluster Sleep',
+  'settings.fastPhysicsDesc':
+    'Applies spatial distance cutoffs to O(N²) repulsion and freezes settled subtrees as rigid sleeping clusters.',
+  'settings.aria.fastPhysics': 'Toggle fast physics broadphase and cluster sleep',
+  'settings.prewarmPhysics': 'Off-Screen Physics Pre-Warming',
+  'settings.prewarmPhysicsDesc':
+    'Pre-calculates initial force layout equilibrium in memory before frame 0 and assembles nodes in fast waves.',
+  'settings.aria.prewarmPhysics': 'Toggle off-screen physics pre-warming',
+  'settings.cullOffscreenUpdates': 'Aggressive Frustum & Raycast Culling',
+  'settings.cullOffscreenUpdatesDesc':
+    'Throttles per-frame updates for off-screen atoms and restricts mouse raycasting strictly to node hitboxes.',
+  'settings.aria.cullOffscreenUpdates': 'Toggle aggressive frustum and raycast culling',
+  'settings.studio.group.engineOptimizations': 'Game-Engine Optimizations',
 };
 
 export type MessageKey = keyof typeof en;

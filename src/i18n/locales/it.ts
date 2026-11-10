@@ -981,4 +981,35 @@ export const it: Messages = {
   'pages.home.introAndCreator': 'e dal suo eccezionale creatore',
   'pages.notFound': '404 - Qualcosa è andato storto',
   'pages.error': '500 - Qualcosa è andato storto',
+
+  // ---------------------------------------------------------------------------
+  // Large Repo & Game-Engine Optimizations
+  // ---------------------------------------------------------------------------
+  'settings.lodMode': 'LOD Geometrico per Distanza e Impostor 2D',
+  'settings.lodModeDesc':
+    'Semplifica gli atomi 3D distanti a media portata e li sostituisce con sprite/impostor 2D a grande distanza.',
+  'settings.lodMode.off': 'Spento (3D Completo)',
+  'settings.lodMode.balanced': 'Bilanciato',
+  'settings.lodMode.aggressive': 'Aggressivo (Sprite 2D)',
+  'settings.virtualizeLabels': 'Virtualizzazione Lazy delle Targhette',
+  'settings.virtualizeLabelsDesc':
+    'Evita di montare targhette 3D e testo SDF per i nodi lontani finché la fotocamera non si avvicina o passa sopra.',
+  'settings.aria.virtualizeLabels': 'Attiva/disattiva virtualizzazione lazy delle targhette',
+  'settings.instancedLines': 'Linee di Connessione Istanziate su GPU',
+  'settings.instancedLinesDesc':
+    'Raggruppa tutti i collegamenti in un unico InstancedMesh sulla GPU (1 draw call invece di centinaia).',
+  'settings.aria.instancedLines': 'Attiva/disattiva linee di connessione istanziate su GPU',
+  'settings.fastPhysics': 'Fisica Veloce (Broadphase e Cluster Sleep)',
+  'settings.fastPhysicsDesc':
+    'Applica un taglio spaziale alla repulsione O(N²) e congela i sottoalberi stabilizzati come cluster rigidi.',
+  'settings.aria.fastPhysics': 'Attiva/disattiva fisica veloce con broadphase e cluster sleep',
+  'settings.prewarmPhysics': 'Pre-Riscaldamento Fisica al Montaggio',
+  'settings.prewarmPhysicsDesc':
+    'Precalcola l’equilibrio iniziale in memoria prima del primo fotogramma e assembla i nodi in ondate rapide.',
+  'settings.aria.prewarmPhysics': 'Attiva/disattiva pre-riscaldamento della fisica',
+  'settings.cullOffscreenUpdates': 'Culling Aggressivo di Frustum e Raycast',
+  'settings.cullOffscreenUpdatesDesc':
+    'Riduce gli aggiornamenti fuori schermo e limita il raycast del mouse esclusivamente agli hitbox dei nodi.',
+  'settings.aria.cullOffscreenUpdates': 'Attiva/disattiva culling aggressivo di frustum e raycast',
+  'settings.studio.group.engineOptimizations': 'Ottimizzazioni Game Engine',
 };

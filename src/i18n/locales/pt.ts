@@ -986,4 +986,35 @@ export const pt: Messages = {
   'pages.home.introAndCreator': 'e seu extraordinário criador',
   'pages.notFound': '404 - Algo deu errado',
   'pages.error': '500 - Algo deu errado',
+
+  // ---------------------------------------------------------------------------
+  // Large Repo & Game-Engine Optimizations
+  // ---------------------------------------------------------------------------
+  'settings.lodMode': 'LOD Geométrico por Distância & Impostors 2D',
+  'settings.lodModeDesc':
+    'Simplifica átomos 3D distantes para malhas de face única em média distância e sprites/impostors 2D ao longe.',
+  'settings.lodMode.off': 'Desligado (3D Completo)',
+  'settings.lodMode.balanced': 'Equilibrado',
+  'settings.lodMode.aggressive': 'Agressivo (Sprites 2D)',
+  'settings.virtualizeLabels': 'Virtualização Lazy de Placas de Texto',
+  'settings.virtualizeLabelsDesc':
+    'Evita instanciar placas 3D e textos SDF para nós distantes na montagem, criando-os apenas ao aproximar ou no hover.',
+  'settings.aria.virtualizeLabels': 'Alternar virtualização lazy de placas de texto',
+  'settings.instancedLines': 'Linhas de Conexão Instanciadas na GPU',
+  'settings.instancedLinesDesc':
+    'Agrupa todas as linhas da árvore em um único InstancedMesh na GPU (1 draw call em vez de centenas).',
+  'settings.aria.instancedLines': 'Alternar linhas de conexão instanciadas na GPU',
+  'settings.fastPhysics': 'Física Rápida (Broadphase & Cluster Sleep)',
+  'settings.fastPhysicsDesc':
+    'Aplica corte espacial de distância na repulsão O(N²) e congela sub-árvores estabilizadas como um único bloco físico.',
+  'settings.aria.fastPhysics': 'Alternar física rápida com broadphase e cluster sleep',
+  'settings.prewarmPhysics': 'Pré-Aquecimento de Física na Montagem',
+  'settings.prewarmPhysicsDesc':
+    'Pré-calcula o equilíbrio inicial da árvore em memória antes do primeiro frame e monta os nós em ondas rápidas.',
+  'settings.aria.prewarmPhysics': 'Alternar pré-aquecimento de física na montagem',
+  'settings.cullOffscreenUpdates': 'Culling Agressivo de Frustum & Raycast',
+  'settings.cullOffscreenUpdatesDesc':
+    'Pausa cálculos por frame de átomos fora da câmera e restringe o raycast do mouse apenas aos hitboxes dos nós.',
+  'settings.aria.cullOffscreenUpdates': 'Alternar culling agressivo de frustum e raycast',
+  'settings.studio.group.engineOptimizations': 'Otimizações de Game Engine',
 };

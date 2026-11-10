@@ -35,6 +35,54 @@ const sharedHitboxMaterial = new THREE.MeshBasicMaterial({
   visible: false,
 });
 const sharedSimpleBadgeGeo = new THREE.CircleGeometry(0.5, 16);
+const sharedImpostorDiscGeo = new THREE.CircleGeometry(1.15, 16);
+const sharedImpostorRingGeo = new THREE.RingGeometry(1.25, 1.48, 16);
+const impostorMaterialCache = new Map<string, { disc: THREE.MeshBasicMaterial; ring: THREE.MeshBasicMaterial }>();
+const sharedImpostorParentQuat = new THREE.Quaternion();
+const sharedImpostorInvQuat = new THREE.Quaternion();
+
+function getImpostorMaterials(primaryColor: string) {
+  let cached = impostorMaterialCache.get(primaryColor);
+  if (!cached) {
+    const disc = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(primaryColor),
+      side: THREE.DoubleSide,
+    });
+    const ring = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(primaryColor).multiplyScalar(0.65),
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.75,
+    });
+    cached = { disc, ring };
+    impostorMaterialCache.set(primaryColor, cached);
+  }
+  return cached;
+}
+
+function ImpostorNodeSprite({ primaryColor, scale = 1 }: { primaryColor: string; scale?: number }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const { disc, ring } = useMemo(() => getImpostorMaterials(primaryColor), [primaryColor]);
+
+  useFrame(({ camera }) => {
+    const group = groupRef.current;
+    if (!group) return;
+    if (group.parent) {
+      group.parent.getWorldQuaternion(sharedImpostorParentQuat);
+      sharedImpostorInvQuat.copy(sharedImpostorParentQuat).invert();
+      group.quaternion.copy(sharedImpostorInvQuat).multiply(camera.quaternion);
+    } else {
+      group.quaternion.copy(camera.quaternion);
+    }
+  });
+
+  return (
+    <group ref={groupRef} name='impostor-sprite' scale={scale}>
+      <mesh geometry={sharedImpostorDiscGeo} material={disc} />
+      <mesh geometry={sharedImpostorRingGeo} material={ring} position={[0, 0, 0.01]} />
+    </group>
+  );
+}
 
 function NodeAtomComponent({
   nodeId,
@@ -57,6 +105,7 @@ function NodeAtomComponent({
   entering = false,
   exiting = false,
   selected = false,
+  kind,
   iconStyle,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
@@ -163,20 +212,26 @@ function NodeAtomComponent({
   const addedLabelHold = (settings?.addedLabelHold ?? 1000) / 1000;
   const addedLabelFadeOut = (settings?.addedLabelFadeOut ?? 1000) / 1000;
 
+  const isStructuralAnchor = kind === 'group' || nodeId === 'root' || nodeId === 'package.json';
+  const isDiffActive = Boolean(diffState && diffState !== 'unchanged');
+
   // Plate opacities are exposed as refs and read inside <Plate>.useFrame.
   // Passing them as props would require a React re-render every frame.
-  const { frontOpacityRef, backOpacityRef } = usePlateVisibility({
+  const { frontOpacityRef, backOpacityRef, lodLevel, platesMounted } = usePlateVisibility({
     groupRef,
     labelMode: settings?.labelMode ?? 'proximity',
     selected,
     hovered,
-    isDiff: false,
+    isDiff: isDiffActive,
     isAdded,
     nearDistance,
     farDistance,
     addedFadeIn: addedLabelFadeIn,
     addedHold: addedLabelHold,
     addedFadeOut: addedLabelFadeOut,
+    lodMode: settings?.lodMode ?? 'off',
+    virtualizeLabels: settings?.virtualizeLabels ?? false,
+    isStructuralAnchor,
   });
 
   // Each node owns its plate materials. They are mutated per frame (opacity)
@@ -294,6 +349,7 @@ function NodeAtomComponent({
     diffState,
     selected,
     iconStyle: effectiveIconStyle,
+    lodLevel,
   } as IconComponentProps;
 
   const badgeProps = {
@@ -304,6 +360,7 @@ function NodeAtomComponent({
     diffState,
     selected,
     iconStyle: effectiveIconStyle,
+    lodLevel,
   } as IconComponentProps;
 
   const isModified = diffState === 'modified';
@@ -377,7 +434,7 @@ function NodeAtomComponent({
         onClick={handleClick}
       />
 
-      {isLabelVisible && (
+      {isLabelVisible && platesMounted && (
         <>
           <Plate
             material={frontPlateMaterial}
@@ -407,7 +464,9 @@ function NodeAtomComponent({
         </>
       )}
 
-      {effectiveIconStyle === 'tetrahedron' || effectiveIconStyle === 'cube' ? (
+      {lodLevel === 2 ? (
+        <ImpostorNodeSprite primaryColor={mergedTheme.primary} scale={effectiveScale} />
+      ) : effectiveIconStyle === 'tetrahedron' || effectiveIconStyle === 'cube' ? (
         <MinimalNodeIcon {...iconProps} iconStyle={effectiveIconStyle} />
       ) : Icon ? (
         <Icon {...iconProps} />

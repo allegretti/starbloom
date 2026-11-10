@@ -8,6 +8,7 @@ export type BadgeMode = 'full' | 'simple' | 'hidden';
 export type ViewMode = '3d' | '2d' | 'isometric';
 export type D3NodeStyle = 'deluxe' | 'classic';
 export type TimeFormat = 'auto' | '12h' | '24h';
+export type LodMode = 'off' | 'balanced' | 'aggressive';
 
 export interface GroveSettings {
   // Theme & Cosmos
@@ -78,6 +79,11 @@ export interface GroveSettings {
   treatHighComplexityAsError: boolean;
   devMode: boolean;
 
+  // Large Repo & Game-Engine Optimizations
+  lodMode: LodMode;
+  virtualizeLabels: boolean;
+  fastPhysics: boolean;
+
   // Time & Localization
   timeFormat: TimeFormat;
 }
@@ -138,6 +144,9 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showTimelineAvatar: true,
   treatHighComplexityAsError: true,
   devMode: false,
+  lodMode: 'off',
+  virtualizeLabels: false,
+  fastPhysics: false,
   timeFormat: 'auto',
 };
 
@@ -163,6 +172,9 @@ export const SETTINGS_PRESETS: Record<
       rotateOrbitals: false,
       highQualityMaterials: false,
       autoFreeze: true,
+      lodMode: 'balanced',
+      virtualizeLabels: true,
+      fastPhysics: true,
     },
   },
   ultra: {

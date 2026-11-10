@@ -284,6 +284,7 @@ export function SvgIcon({
   hovered = false,
   selected = false,
   iconStyle,
+  lodLevel = 0,
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
@@ -313,7 +314,7 @@ export function SvgIcon({
 
   useFrame((_, delta) => {
     if (groupRef.current) {
-      if (settings?.rotateOrbitals !== false) {
+      if (settings?.rotateOrbitals !== false && lodLevel === 0) {
         const isSpeedUp = diffState === 'modified' || hovered || selected;
         const speedY = isSpeedUp ? 0.9 : 0.3;
         const speedX = isSpeedUp ? 0.45 : 0.15;
@@ -361,6 +362,22 @@ export function SvgIcon({
     const centerOffset = ((renderedLayers.length - 1) * layerZStep) / 2;
     return layer.zOffset - centerOffset;
   };
+
+  // At medium LOD (lodLevel === 1), render a single-sided front mesh without sandwich backing or duplicate back/cross layers
+  if (lodLevel >= 1) {
+    return (
+      <group ref={groupRef} position={position} scale={scale} onClick={onClick}>
+        {renderedLayers.map((layer, i) => (
+          <mesh
+            key={`lod1_${i}`}
+            geometry={layer.geometry}
+            material={iconStyle === 'wireframe' ? layer.wireframeMaterial : layer.material}
+            position={[0, 0, nonSandwichZ(layer)]}
+          />
+        ))}
+      </group>
+    );
+  }
 
   const renderSandwich = (backing: ReactNode) => (
     <group ref={groupRef} position={position} scale={scale} onClick={onClick}>

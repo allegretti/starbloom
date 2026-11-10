@@ -24,6 +24,7 @@ export interface IconComponentProps {
   diffState?: 'added' | 'removed' | 'modified' | 'unchanged';
   selected?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
+  lodLevel?: 0 | 1 | 2;
 }
 
 export interface NodeAtomProps {

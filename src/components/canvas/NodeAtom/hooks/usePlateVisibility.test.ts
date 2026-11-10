@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PLANE_MARGIN, computeLabelLod, selectCloserPlate, computeAddedLabelOpacity } from './usePlateVisibility';
+import {
+  PLANE_MARGIN,
+  computeLabelLod,
+  selectCloserPlate,
+  computeAddedLabelOpacity,
+  computeGeometricLodLevel,
+} from './usePlateVisibility';
 
 describe('selectCloserPlate', () => {
   it('stays on front inside the margin', () => {
@@ -87,5 +93,33 @@ describe('computeAddedLabelOpacity', () => {
 
   it('returns 0 for negative elapsed time', () => {
     expect(computeAddedLabelOpacity(-1)).toBe(0);
+  });
+});
+
+describe('computeGeometricLodLevel', () => {
+  it('always returns 0 when lodMode is off or node is hovered/selected', () => {
+    expect(computeGeometricLodLevel(200, 'off', 0, false)).toBe(0);
+    expect(computeGeometricLodLevel(200, 'aggressive', 2, true)).toBe(0);
+  });
+
+  it('transitions from 0 to 1 and 2 with hysteresis in balanced mode', () => {
+    // Near => 0
+    expect(computeGeometricLodLevel(30, 'balanced', 0)).toBe(0);
+    // Mid distance (> 45 + 2.5 = 47.5) => 1
+    expect(computeGeometricLodLevel(50, 'balanced', 0)).toBe(1);
+    // Hysteresis keeps it at 1 until below 45 - 2.5 = 42.5
+    expect(computeGeometricLodLevel(43, 'balanced', 1)).toBe(1);
+    expect(computeGeometricLodLevel(40, 'balanced', 1)).toBe(0);
+    // Far distance (> 85 + 2.5 = 87.5) => 2 (2D Impostor Sprite)
+    expect(computeGeometricLodLevel(92, 'balanced', 1)).toBe(2);
+    // Hysteresis keeps it at 2 until below 85 - 2.5 = 82.5
+    expect(computeGeometricLodLevel(84, 'balanced', 2)).toBe(2);
+    expect(computeGeometricLodLevel(80, 'balanced', 2)).toBe(1);
+  });
+
+  it('uses tighter distance thresholds in aggressive mode', () => {
+    // Mid threshold is 26 (+2.5 = 28.5), far threshold is 50 (+2.5 = 52.5)
+    expect(computeGeometricLodLevel(30, 'aggressive', 0)).toBe(1);
+    expect(computeGeometricLodLevel(60, 'aggressive', 1)).toBe(2);
   });
 });

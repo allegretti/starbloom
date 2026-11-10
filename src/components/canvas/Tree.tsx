@@ -16,6 +16,7 @@ import { DiffHalos } from './DiffHalos';
 import { AuditHalos } from './AuditHalos';
 import { OutdatedHalos } from './OutdatedHalos';
 import { ComplexityHalos } from './ComplexityHalos';
+import { InstancedConnectionLines } from './InstancedConnectionLines';
 import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
 import { useDiffPlayback } from './useDiffPlayback';
@@ -763,8 +764,17 @@ export default function Tree({
   // Text/SVG-heavy atoms over time instead of all at once at startup. During a
   // diff the playback owns the choreography, so reveal everything.
   const revealAll = diff !== null;
-  const revealDelay = settings.assemblyDelay ?? REVEAL_DELAY_MS;
-  const revealedCount = useProgressiveCount(nodesArray.length, REVEAL_INITIAL, REVEAL_BATCH_SIZE, revealDelay);
+  const effectiveBatchSize = settings.fastPhysics ? 80 : REVEAL_BATCH_SIZE;
+  const effectiveInitialCount = settings.fastPhysics ? 60 : REVEAL_INITIAL;
+  const revealDelay = settings.fastPhysics
+    ? Math.min(settings.assemblyDelay ?? REVEAL_DELAY_MS, 60)
+    : (settings.assemblyDelay ?? REVEAL_DELAY_MS);
+  const revealedCount = useProgressiveCount(
+    nodesArray.length,
+    effectiveInitialCount,
+    effectiveBatchSize,
+    revealDelay,
+  );
   const revealedIds = useMemo(() => {
     if (revealAll) return null;
     return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
@@ -791,6 +801,7 @@ export default function Tree({
       activeIds,
       boxContained: settings.boxContained,
       boxSize: settings.boxSize,
+      fastPhysics: settings.fastPhysics,
     },
   );
 
@@ -1721,28 +1732,19 @@ export default function Tree({
       onPointerDown={handleGroupPointerDown}
       onPointerMissed={handlePointerMissed}
       {...props}>
-      {settings.showLines &&
-        visibleLinks.map((link) => {
-          const isAddedLink = addedSet.has(link.target);
-          const isModifiedLink = modifiedSet.has(link.target);
-          const isParentLink = selectedId ? link.target === selectedId : false;
-
-          const diffState = isAddedLink ? 'added' : isModifiedLink ? 'modified' : 'default';
-          const widthMultiplier = isParentLink ? 2 : 1;
-
-          return (
-            <DynamicConnectionLine
-              key={`link-${link.source}-${link.target}`}
-              sourceId={link.source}
-              targetId={link.target}
-              positions={positions}
-              isFrozen={isFrozen}
-              diffState={diffState}
-              widthMultiplier={widthMultiplier}
-              lineWidth={settings.connectionLineWidth}
-            />
-          );
-        })}
+      {settings.showLines && (
+        <InstancedConnectionLines
+          links={visibleLinks}
+          positions={positions}
+          isFrozen={isFrozen}
+          addedSet={addedSet}
+          modifiedSet={modifiedSet}
+          selectedId={selectedId}
+          lineWidth={settings.connectionLineWidth}
+          lineColor={settings.connectionLineColor}
+          lineOpacity={settings.connectionLineIntensity}
+        />
+      )}
 
       <ArchitectureMesh
         links={architectureLinks}

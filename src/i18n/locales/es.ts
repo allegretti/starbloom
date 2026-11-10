@@ -987,4 +987,35 @@ export const es: Messages = {
   'pages.home.introAndCreator': 'y su extraordinario creador',
   'pages.notFound': '404 - Algo salió mal',
   'pages.error': '500 - Algo salió mal',
+
+  // ---------------------------------------------------------------------------
+  // Large Repo & Game-Engine Optimizations
+  // ---------------------------------------------------------------------------
+  'settings.lodMode': 'LOD Geométrico por Distancia e Impostores 2D',
+  'settings.lodModeDesc':
+    'Simplifica átomos 3D distantes en mallas de una cara a media distancia y sprites/impostores 2D a larga distancia.',
+  'settings.lodMode.off': 'Apagado (3D Completo)',
+  'settings.lodMode.balanced': 'Equilibrado',
+  'settings.lodMode.aggressive': 'Agresivo (Sprites 2D)',
+  'settings.virtualizeLabels': 'Virtualización Lazy de Placas de Texto',
+  'settings.virtualizeLabelsDesc':
+    'Omite montar placas 3D y texto SDF para nodos lejanos hasta acercar la cámara o pasar el cursor.',
+  'settings.aria.virtualizeLabels': 'Alternar virtualización lazy de placas de texto',
+  'settings.instancedLines': 'Líneas de Conexión Instanciadas en GPU',
+  'settings.instancedLinesDesc':
+    'Agrupa todos los enlaces del árbol en un único InstancedMesh en la GPU (1 draw call en lugar de cientos).',
+  'settings.aria.instancedLines': 'Alternar líneas de conexión instanciadas en GPU',
+  'settings.fastPhysics': 'Física Rápida (Broadphase y Cluster Sleep)',
+  'settings.fastPhysicsDesc':
+    'Aplica corte espacial en la repulsión O(N²) y congela subárboles estabilizados como clústeres rígidos.',
+  'settings.aria.fastPhysics': 'Alternar física rápida con broadphase y cluster sleep',
+  'settings.prewarmPhysics': 'Precalentamiento de Física al Montar',
+  'settings.prewarmPhysicsDesc':
+    'Precalcula el equilibrio inicial en memoria antes del primer fotograma y monta los nodos en oleadas rápidas.',
+  'settings.aria.prewarmPhysics': 'Alternar precalentamiento de física',
+  'settings.cullOffscreenUpdates': 'Culling Agresivo de Frustum y Raycast',
+  'settings.cullOffscreenUpdatesDesc':
+    'Reduce actualizaciones por fotograma fuera de cámara y restringe el raycast del ratón a los hitboxes.',
+  'settings.aria.cullOffscreenUpdates': 'Alternar culling agresivo de frustum y raycast',
+  'settings.studio.group.engineOptimizations': 'Optimizaciones de Motor de Juegos',
 };
