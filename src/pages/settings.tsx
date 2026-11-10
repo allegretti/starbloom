@@ -2005,12 +2005,12 @@ export default function SettingsPage() {
                     resetTitle={t('settings.studio.resetItem')}>
                     <SliderControl
                       min={0}
-                      max={300}
+                      max={500}
                       step={10}
                       unit='ms'
                       defaultValue={DEFAULT_SETTINGS.assemblyDelay}
                       minLabel='0ms'
-                      maxLabel='300ms'
+                      maxLabel='500ms'
                       value={settings.assemblyDelay}
                       ariaLabel={t('settings.aria.assemblyDelay')}
                       onChange={(val) => updateSetting('assemblyDelay', val)}

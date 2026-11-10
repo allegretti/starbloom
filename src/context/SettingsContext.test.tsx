@@ -38,7 +38,7 @@ describe('SettingsContext', () => {
     expect(result.current.settings.addedLabelFadeIn).toBe(250);
     expect(result.current.settings.addedLabelHold).toBe(1000);
     expect(result.current.settings.addedLabelFadeOut).toBe(1000);
-    expect(result.current.settings.assemblyDelay).toBe(160);
+    expect(result.current.settings.assemblyDelay).toBe(320);
     expect(result.current.settings.treatHighComplexityAsError).toBe(true);
     expect(result.current.settings.lodMode).toBe('off');
     expect(result.current.settings.virtualizeLabels).toBe(false);
