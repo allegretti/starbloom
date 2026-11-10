@@ -71,6 +71,48 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('dev-fps-button')).toBeNull();
   });
 
+  it('renders the auto-quality control with target options on 3D scenes', async () => {
+    await renderStatusBar();
+
+    const control = screen.getByTestId('auto-quality-control');
+    expect(control).toBeTruthy();
+
+    const toggle = screen.getByTestId('auto-quality-toggle');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(toggle.textContent).toContain('Auto-quality Off');
+
+    const select = screen.getByTestId('auto-quality-target') as HTMLSelectElement;
+    expect(select.value).toBe('30');
+    expect(Array.from(select.options).map((option) => Number(option.value))).toEqual([20, 30, 60, 120]);
+  });
+
+  it('toggles auto-quality from the status bar', async () => {
+    render(
+      <SettingsProvider>
+        <StatusBar />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    const toggle = screen.getByTestId('auto-quality-toggle');
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+    expect(toggle.textContent).toContain('Auto-quality');
+  });
+
+  it('hides the auto-quality control in 2D mode', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    render(
+      <SettingsProvider>
+        <StatusBar />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    expect(screen.queryByTestId('auto-quality-control')).toBeNull();
+  });
+
   it('only shows the FPS control in dev mode and opens the performance panel', async () => {
     localStorage.setItem('grove:settings:v1', JSON.stringify({ devMode: true }));
     render(

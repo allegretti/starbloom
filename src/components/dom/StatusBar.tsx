@@ -9,6 +9,8 @@ import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
 import { CaptureControls } from './StatusBar/CaptureControls';
 import { CameraZoomControls } from './StatusBar/CameraZoomControls';
+import { AutoQualityControl } from './StatusBar/AutoQualityControl';
+import { findNextRelaxation, getFpsState, useFpsSampler } from './StatusBar/autoQuality';
 import { requestFit, requestZoomStep } from './StatusBar/camera';
 import type { ScreenshotOptions } from './StatusBar/CaptureControls';
 import { useSettings } from '@/context/SettingsContext';
@@ -259,7 +261,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const isSettings = currentPath === '/settings';
   const isProject = !isTimeline && !isSettings;
   const { t } = useTranslation();
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, updateMultiple } = useSettings();
   const [metrics, setMetrics] = useState<GraphMetricsDetail>({
     nodesCount: 0,
     linksCount: 0,
@@ -270,34 +272,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const [currentDistance, setCurrentDistance] = useState<number>(25);
   const [isFlashing, setIsFlashing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [fps, setFps] = useState(0);
   const [isPerformancePanelOpen, setIsPerformancePanelOpen] = useState(false);
 
-  useEffect(() => {
-    if (!settings.devMode) {
-      setIsPerformancePanelOpen(false);
-      setFps(0);
-      return;
-    }
-
-    let frameCount = 0;
-    let lastSample = 0;
-    let animationFrame = 0;
-    const sampleFrameRate = (timestamp: number) => {
-      frameCount += 1;
-      if (lastSample === 0) lastSample = timestamp;
-      const elapsed = timestamp - lastSample;
-      if (elapsed >= 500) {
-        setFps(Math.round((frameCount * 1000) / elapsed));
-        frameCount = 0;
-        lastSample = timestamp;
-      }
-      animationFrame = window.requestAnimationFrame(sampleFrameRate);
-    };
-
-    animationFrame = window.requestAnimationFrame(sampleFrameRate);
-    return () => window.cancelAnimationFrame(animationFrame);
-  }, [settings.devMode]);
+  // Auto-quality is a 3D-only feature: the 2D D3 tree has its own renderer.
+  const is2dScene = settings.viewMode === '2d';
+  const autoQualityActive = settings.autoQuality && !is2dScene;
+  const fps = useFpsSampler(settings.devMode || autoQualityActive);
+  const fpsState = getFpsState(fps, settings.autoQualityTargetFps);
 
   const { isRecording, durationSec, startRecording, stopRecording } = useVideoRecorder();
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
@@ -340,6 +321,22 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const outdatedReport = diag.outdatedReport ?? internalOutdatedReport;
 
   const { schedule } = useTimeouts();
+
+  // Auto-quality: when the measured frame rate stays below 80% of the target,
+  // relax the next expensive feature. The 4 s cooldown lets the previous change
+  // take effect before the next step, avoiding a full cascade in one burst.
+  const lastRelaxationRef = React.useRef(0);
+  useEffect(() => {
+    if (!autoQualityActive || fpsState !== 'red') return;
+    const now = Date.now();
+    if (now - lastRelaxationRef.current < 4000) return;
+    const relaxation = findNextRelaxation(settings);
+    if (!relaxation) return;
+    lastRelaxationRef.current = now;
+    updateMultiple(relaxation.changes);
+    setToastMessage(t('status.autoQualityApplied', { feature: t(relaxation.step.featureKey) }));
+    schedule('toast', () => setToastMessage(null), 3000);
+  }, [autoQualityActive, fpsState, settings, updateMultiple, t, schedule]);
 
   const triggerScreenshot = useCallback(
     (options?: ScreenshotOptions) => {
@@ -607,6 +604,17 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             warningTab={warningTab}
             onNavigate={handleDiagnosticsNavigate}
           />
+
+          {!is2dScene && (
+            <AutoQualityControl
+              enabled={settings.autoQuality}
+              targetFps={settings.autoQualityTargetFps}
+              fps={fps}
+              state={fpsState}
+              onToggle={() => updateSetting('autoQuality', !settings.autoQuality)}
+              onTargetChange={(target) => updateSetting('autoQualityTargetFps', target)}
+            />
+          )}
         </div>
 
         <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
