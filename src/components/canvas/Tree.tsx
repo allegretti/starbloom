@@ -1510,9 +1510,19 @@ export default function Tree({
 
     // Add 30% safety margin for comfortable framing and UI breathing room in 3D,
     // or map virtual distance for StatusBar in 2D
-    const desiredDistance = orthoCam
+    let desiredDistance = orthoCam
       ? VIRTUAL_ORTHO_CONSTANT / desiredZoom
       : Math.min(1200, Math.max(25, maxDistNeeded * 1.3));
+
+    // Auto Fit to Screen: skip auto-framing if disabled
+    if (!settings.autoFitToScreen) {
+      isFittingRef.current = false;
+      return;
+    }
+
+    // Auto Fit to Screen max zoom: clamp desiredDistance so camera does not zoom beyond the configured limit
+    const maxZoomDistance = 1200 / (settings.autoFitMaxZoom / 100);
+    desiredDistance = Math.min(desiredDistance, maxZoomDistance);
 
     // 1. Cinematic flight directly to selected node (or smoothly follow moving node)
     if (focusPhaseRef.current === 'flying-to-node' && selectedId) {

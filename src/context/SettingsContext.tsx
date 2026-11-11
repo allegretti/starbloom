@@ -9,6 +9,7 @@ export type ViewMode = '3d' | '2d' | 'isometric';
 export type D3NodeStyle = 'deluxe' | 'classic';
 export type TimeFormat = 'auto' | '12h' | '24h';
 export type LodMode = 'off' | 'balanced' | 'aggressive';
+export type FitMode = 'auto' | 'manual';
 
 export interface GroveSettings {
   // Theme & Cosmos
@@ -90,6 +91,9 @@ export interface GroveSettings {
   autoQualityRestorationTolerance: number;
   /** Seconds FPS must stay stable before restoring the next feature. */
   autoQualityObservationSeconds: number;
+  // Auto Fit to Screen
+  autoFitToScreen: boolean;
+  autoFitMaxZoom: number;
 
   // Large Repo & Game-Engine Optimizations
   lodMode: LodMode;
@@ -163,6 +167,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   autoQualityDegradationTolerance: 80,
   autoQualityRestorationTolerance: 110,
   autoQualityObservationSeconds: 5,
+  autoFitToScreen: true,
+  autoFitMaxZoom: 400,
   lodMode: 'off',
   virtualizeLabels: false,
   fastPhysics: false,
