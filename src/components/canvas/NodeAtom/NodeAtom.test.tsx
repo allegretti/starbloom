@@ -64,6 +64,15 @@ describe('NodeAtom', () => {
     await renderer.unmount();
   });
 
+  it('does not mount its own icon when the tree already drew it instanced', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <NodeAtom label='x' onClickHandler={() => undefined} Icon={Icon} instancedIcon />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+    expect(all(renderer.scene.instance, 'main-icon')).toHaveLength(0);
+    await renderer.unmount();
+  });
+
   it('renders emerald sparkles on diff added burst', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <NodeAtom label='new-pkg' onClickHandler={() => undefined} Icon={Icon} diffState='added' />,

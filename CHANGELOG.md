@@ -21,6 +21,20 @@ All notable changes and architectural milestones for Node Grove.
   - Pular trabalho de nós ocultos pelo culling: `cullOffscreenUpdates` já zera a opacidade; sem ganho mensurável.
 - **Verificação**: `tsc`, `lint`, 870 testes, `build` e `export` verdes.
 
+## [Unreleased] — Instancing de ícones repetidos (fase 2C)
+
+- **Ícones SVG repetidos agora são instanciados**:
+  - `InstancedIconMesh` desenha cada grupo (`iconKey|color|iconStyle`) com uma `InstancedMesh` por parte do ícone, em vez de uma malha por nó. As matrizes são escritas por ref no `useFrame`, sem `setState`.
+  - No grafo do próprio NodeGrove (1.162 nós), 343 nós usam ícones SVG repetidos (vitest 106, typescript 80, javascript 46, svg 24, next 18, markdown 14…). Agrupados em 22 grupos `iconKey|color|iconStyle`, eles saem de ~1.029 draw calls (3 partes por ícone) para ~66.
+  - A fidelidade visual é a mesma: mesmas camadas extrudadas, materiais, backing, variantes (`sandwich`, `sandwichSquare`, `sandwichHex`, `sandwichRounded`, `cross`), rotação, yaw "face-parent" e escala de hover/seleção (1.12).
+  - Instancing é estrutural e sempre ligado: não depende da contagem de nós. Só entra com a montagem progressiva e o diff encerrados; nós animados mantêm o caminho por nó, e ícones customizados (`ReactAtomIcon`, `FolderIcon`, crates, scripts) continuam individuais.
+  - `lodLevel` é prop (`0` completo, `1` face única, `2` impostor 2D billboard) e o renderer nunca escolhe sozinho. Hoje o `Tree` passa `0`: o Auto-quality não troca a fidelidade dos ícones instanciados por draw calls — LOD geométrico continua sendo decisão por nó nos ícones não instanciados.
+  - O culling de oclusão também vale para as instâncias (mesma matemática de distância do `Tree`), com o nó selecionado sempre visível.
+  - Metadados SVG (`svgPath`, `variant`, `shapeGap`) vivem em `WeakMap` (`icons/iconMeta.ts`); sem metadados, o ícone usa o caminho original.
+  - A rotação acumulada é compartilhada (`icons/iconRotation.ts`), então a troca `SvgIcon` → instancing (e a volta durante o diff) não dá "snap".
+- **Testes**: `instancing.test.ts` (agrupamento e peças) e `InstancedIconMesh.test.tsx` (instâncias, LOD, hover, culling e continuidade de rotação).
+- **Verificação**: `tsc`, `lint`, 887 testes, `build` e `export` verdes.
+
 ## [v0.3.8] — Adaptive 60 FPS, 2D Force-Directed Tree & Node >=18
 
 - **Motor de Performance Adaptativa (60 FPS)** (`src/lib/adaptivePerformance.ts`):

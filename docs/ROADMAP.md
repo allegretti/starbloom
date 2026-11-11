@@ -126,7 +126,14 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [x] **Labels sob demanda como passo da cascata**: `virtualizeLabels` reduz de ~4,3k para ~1,3k meshes em 1000 nós, mas só entra quando o FPS cai — nunca por contagem de nós.
 - [x] **Orçamento por contagem de nós descartado**: `largeGraphMode` e `resolveGraphDetail()` removidos após revisão de produto; a decisão é exclusivamente FPS × alvo.
 - [x] **Medições**: spatial hash na repulsão testado e descartado (ganho só em layouts transitórios); bail-out de física congelada e refs de posição em cache mantidos.
-- [ ] **Próximo passo (2C)**: instanciar impostores 2D e agrupar ícones por chave para reduzir draw calls restantes.
+- [x] **2C — Instancing de ícones repetidos**: ícones SVG repetidos passam a ser desenhados por `InstancedIconMesh` (uma `InstancedMesh` por parte do ícone) em vez de uma malha por nó.
+  - Agrupamento por `iconKey|color|iconStyle` em `icons/instancing.ts` (`buildInstancedIconGroups`), com metadados SVG em `WeakMap` (`icons/iconMeta.ts`).
+  - Estrutural e sempre ligado: não depende da contagem de nós e não altera a fidelidade visual. Só entra com a montagem e o diff encerrados; nós animados (entrada, saída, diff) mantêm o caminho por nó, e ícones customizados (`ReactAtomIcon`, `FolderIcon`, crates, scripts) seguem individuais.
+  - Hover/seleção continuam no grupo instanciado (escala 1.12 e rotações 0.9/0.45 vs 0.3/0.15 aplicadas na matriz da instância).
+  - `lodLevel` é prop: `0` completo, `1` face única e `2` impostor 2D billboard. O renderer nunca escolhe sozinho; hoje o `Tree` passa `0`, então a cascata de Auto-quality não troca a fidelidade dos ícones instanciados por draw calls — LOD geométrico continua por nó nos ícones não instanciados.
+  - O culling de oclusão também vale para as instâncias (mesma matemática de distância do `Tree`), com o nó selecionado sempre visível.
+  - A rotação acumulada é compartilhada entre `SvgIcon` e o renderer instanciado (`icons/iconRotation.ts`), sem "snap" na troca de caminho.
+  - No grafo deste repositório: 1.162 nós, 343 em ícones SVG repetidos (vitest 106, typescript 80, javascript 46, svg 24, next 18, markdown 14…), agrupados em 22 grupos — de ~1.029 para ~66 draw calls estimados (3 partes por ícone).
 
 ### [x] `v0.4.0` — Ecossistema Git Universal & Multi-Forge (Concluído)
 

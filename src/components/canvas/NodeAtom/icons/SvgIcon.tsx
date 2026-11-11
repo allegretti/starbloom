@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three-stdlib';
 import { IconComponentProps } from '../types';
 import { useSettings } from '@/context/SettingsContext';
+import { attachSvgIconMeta } from './iconMeta';
+import { getIconRotation, setIconRotation } from './iconRotation';
 
 export type SvgVariant = 'default' | 'sandwich' | 'sandwichSquare' | 'sandwichHex' | 'sandwichRounded' | 'cross';
 
@@ -38,7 +40,7 @@ export const geometryCache = new Map<string, SvgGeometryLayer[]>();
 export const inflightSvgCache = new Map<string, Promise<SvgGeometryLayer[]>>();
 const sharedSvgLoader = new SVGLoader();
 
-function loadAndProcessSvg(svgPath: string, shapeGap: number): Promise<SvgGeometryLayer[]> {
+export function loadAndProcessSvg(svgPath: string, shapeGap: number): Promise<SvgGeometryLayer[]> {
   const cacheKey = `${svgPath}|${shapeGap}`;
   const cached = geometryCache.get(cacheKey);
   if (cached) return Promise.resolve(cached);
@@ -286,6 +288,7 @@ export function SvgIcon({
   selected = false,
   iconStyle,
   lodLevel = 0,
+  rotationKey,
 }: SvgIconProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoverScaleRef = useRef(1);
@@ -313,6 +316,19 @@ export function SvgIcon({
 
   const { settings } = useSettings();
 
+  // Resume from the angle left by the instanced renderer when a node returns
+  // to the per-node path (diff playback, LOD reset). Runs once per key.
+  const seededRotationRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!rotationKey || !groupRef.current || seededRotationRef.current === rotationKey) return;
+    seededRotationRef.current = rotationKey;
+    const saved = getIconRotation(rotationKey);
+    if (saved) {
+      groupRef.current.rotation.x = saved.x;
+      groupRef.current.rotation.y = saved.y;
+    }
+  }, [rotationKey, layers.length]);
+
   useFrame((_, delta) => {
     if (groupRef.current) {
       if (settings?.rotateOrbitals !== false && lodLevel === 0) {
@@ -321,6 +337,9 @@ export function SvgIcon({
         const speedX = isSpeedUp ? 0.45 : 0.15;
         groupRef.current.rotation.y += delta * speedY;
         groupRef.current.rotation.x += delta * speedX;
+        if (rotationKey) {
+          setIconRotation(rotationKey, groupRef.current.rotation.x, groupRef.current.rotation.y);
+        }
       }
 
       const targetHoverScale = hovered || selected ? 1.12 : 1.0;
@@ -524,10 +543,16 @@ export function SvgIcon({
   );
 }
 
-export function createSvgIcon(svgPath: string, variant: SvgVariant = 'sandwichRounded'): FC<IconComponentProps> {
-  const DynamicSvgIcon: FC<IconComponentProps> = (props) => <SvgIcon {...props} svgPath={svgPath} variant={variant} />;
+export function createSvgIcon(
+  svgPath: string,
+  variant: SvgVariant = 'sandwichRounded',
+  shapeGap = 0,
+): FC<IconComponentProps> {
+  const DynamicSvgIcon: FC<IconComponentProps> = (props) => (
+    <SvgIcon {...props} svgPath={svgPath} variant={variant} shapeGap={shapeGap} />
+  );
   DynamicSvgIcon.displayName = `SvgIcon(${svgPath})`;
-  return DynamicSvgIcon;
+  return attachSvgIconMeta(DynamicSvgIcon, { svgPath, variant, shapeGap });
 }
 
 export default SvgIcon;

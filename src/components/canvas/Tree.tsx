@@ -2,7 +2,18 @@ import * as THREE from 'three';
 import { memo, useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 'react';
 import { useFrame, useThree, GroupProps, ThreeEvent } from '@react-three/fiber';
 
-import { NodeAtom, iconRegistry, DefaultIcon, useForceLayout, useProgressiveCount, ForceNodeData } from './NodeAtom';
+import {
+  NodeAtom,
+  iconRegistry,
+  DefaultIcon,
+  useForceLayout,
+  useProgressiveCount,
+  ForceNodeData,
+  InstancedIconMesh,
+  buildInstancedIconGroups,
+  collectInstancedIds,
+  getSvgIconMeta,
+} from './NodeAtom';
 import {
   registerUnfreeze,
   registerPulse,
@@ -1834,6 +1845,68 @@ export default function Tree({
     }
   });
 
+  // Repeated SVG icons are drawn with a handful of InstancedMeshes instead of
+  // one mesh per node. Purely structural: it never depends on node count, it is
+  // not toggled by Auto-quality, and it only kicks in once the assembly/diff
+  // choreography is over, so every animated node keeps the exact per-node path.
+  // Instanced icons always render at full detail (`lodLevel` below): geometric
+  // LOD stays a per-node decision, so the Auto-quality cascade can never trade
+  // the grove's icon fidelity for draw calls.
+  const instancedIconGroups = useMemo(() => {
+    const assemblySettled = !revealAll && revealedCount >= nodesArray.length;
+    const canInstance = !diffResult && assemblySettled;
+    if (!canInstance) return [];
+
+    const excludedIds = new Set<string>();
+    exitingSet.forEach((id) => excludedIds.add(id));
+    collapsingSet.forEach((id) => excludedIds.add(id));
+    addedSet.forEach((id) => excludedIds.add(id));
+    removedSet.forEach((id) => excludedIds.add(id));
+    modifiedSet.forEach((id) => excludedIds.add(id));
+
+    const nodes = visibleNodes.map((node) => ({
+      id: node.id,
+      iconKey: effectiveIcons.get(node.id) ?? null,
+      color: effectiveLayoutData[node.id]?.color ?? '#3da9db',
+    }));
+
+    return buildInstancedIconGroups({
+      nodes,
+      resolveMeta: (iconKey) => getSvgIconMeta(iconRegistry[iconKey]),
+      iconStyle: settings.iconStyle,
+      canInstance,
+      excludedIds,
+    });
+  }, [
+    settings.iconStyle,
+    diffResult,
+    revealAll,
+    revealedCount,
+    nodesArray.length,
+    visibleNodes,
+    effectiveIcons,
+    effectiveLayoutData,
+    addedSet,
+    removedSet,
+    modifiedSet,
+    exitingSet,
+    collapsingSet,
+  ]);
+
+  const instancedIconIds = useMemo(() => collectInstancedIds(instancedIconGroups), [instancedIconGroups]);
+
+  // Culling must apply to the instanced copies too: Tree hides the atom group,
+  // not the shared icon meshes.
+  const instancedIconOcclusion = useMemo(
+    () => ({
+      enabled: settings.occlusionCulling,
+      distance: settings.occlusionCullingDistance,
+      scale,
+      y: positionY,
+    }),
+    [settings.occlusionCulling, settings.occlusionCullingDistance, scale, positionY],
+  );
+
   return (
     <group position={[0, positionY, 0]} scale={scale} onPointerMissed={handlePointerMissed} {...props}>
       {settings.showLines && (
@@ -1858,6 +1931,26 @@ export default function Tree({
         enabled={settings.showArchitectureMesh}
         intensity={settings.architectureMeshIntensity}
       />
+
+      {instancedIconGroups.map((group) => (
+        <InstancedIconMesh
+          key={group.key}
+          meta={group.meta}
+          ids={group.ids}
+          positions={positions}
+          scales={nodeScales}
+          color={group.color}
+          iconStyle={group.iconStyle}
+          highQuality={settings.highQualityMaterials}
+          iconScale={settings.iconScale}
+          rotate={settings.rotateOrbitals !== false}
+          lodLevel={0}
+          hoveredId={hoveredNodeId}
+          selectedId={selectedId}
+          occlusion={instancedIconOcclusion}
+          parents={parentOf}
+        />
+      ))}
 
       {visibleNodes.map((node) => {
         const config = effectiveLayoutData[node.id];
@@ -1896,6 +1989,7 @@ export default function Tree({
               entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
               selected={node.id === selectedId}
+              instancedIcon={instancedIconIds.has(node.id)}
             />
           </PhysicsNode>
         );

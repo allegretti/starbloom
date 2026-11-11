@@ -25,6 +25,11 @@ export interface IconComponentProps {
   selected?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
   lodLevel?: 0 | 1 | 2;
+  /**
+   * Stable per-node key used to keep icon rotation continuous when the tree
+   * hands a node over from `SvgIcon` to `InstancedIconMesh`.
+   */
+  rotationKey?: string;
 }
 
 export interface NodeAtomProps {
@@ -54,6 +59,11 @@ export interface NodeAtomProps {
   /** Selected node in 3D scene (focused by camera). */
   selected?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
+  /**
+   * The parent `<Tree>` already draws this node's icon through an
+   * `InstancedMesh`; the atom must not mount its own icon meshes.
+   */
+  instancedIcon?: boolean;
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;

@@ -5,6 +5,7 @@ import { useFrame, ThreeEvent } from '@react-three/fiber';
 
 import { Plate } from './parts';
 import { DefaultIcon, MinimalNodeIcon } from './icons';
+import { IMPOSTOR_DISC_GEOMETRY, IMPOSTOR_RING_GEOMETRY, getImpostorMaterials } from './icons/instancing';
 import { usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -35,30 +36,8 @@ const sharedHitboxMaterial = new THREE.MeshBasicMaterial({
   visible: false,
 });
 const sharedSimpleBadgeGeo = new THREE.CircleGeometry(0.5, 16);
-const sharedImpostorDiscGeo = new THREE.CircleGeometry(1.15, 16);
-const sharedImpostorRingGeo = new THREE.RingGeometry(1.25, 1.48, 16);
-const impostorMaterialCache = new Map<string, { disc: THREE.MeshBasicMaterial; ring: THREE.MeshBasicMaterial }>();
 const sharedImpostorParentQuat = new THREE.Quaternion();
 const sharedImpostorInvQuat = new THREE.Quaternion();
-
-function getImpostorMaterials(primaryColor: string) {
-  let cached = impostorMaterialCache.get(primaryColor);
-  if (!cached) {
-    const disc = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(primaryColor),
-      side: THREE.DoubleSide,
-    });
-    const ring = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(primaryColor).multiplyScalar(0.65),
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.75,
-    });
-    cached = { disc, ring };
-    impostorMaterialCache.set(primaryColor, cached);
-  }
-  return cached;
-}
 
 function ImpostorNodeSprite({ primaryColor, scale = 1 }: { primaryColor: string; scale?: number }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -78,8 +57,8 @@ function ImpostorNodeSprite({ primaryColor, scale = 1 }: { primaryColor: string;
 
   return (
     <group ref={groupRef} name='impostor-sprite' scale={scale}>
-      <mesh geometry={sharedImpostorDiscGeo} material={disc} />
-      <mesh geometry={sharedImpostorRingGeo} material={ring} position={[0, 0, 0.01]} />
+      <mesh geometry={IMPOSTOR_DISC_GEOMETRY} material={disc} />
+      <mesh geometry={IMPOSTOR_RING_GEOMETRY} material={ring} position={[0, 0, 0.01]} />
     </group>
   );
 }
@@ -107,6 +86,7 @@ function NodeAtomComponent({
   selected = false,
   kind,
   iconStyle,
+  instancedIcon = false,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -350,6 +330,7 @@ function NodeAtomComponent({
     selected,
     iconStyle: effectiveIconStyle,
     lodLevel,
+    rotationKey: nodeId,
   } as IconComponentProps;
 
   const badgeProps = {
@@ -467,7 +448,7 @@ function NodeAtomComponent({
         </>
       )}
 
-      {lodLevel === 2 ? (
+      {instancedIcon ? null : lodLevel === 2 ? (
         <ImpostorNodeSprite primaryColor={mergedTheme.primary} scale={effectiveScale} />
       ) : effectiveIconStyle === 'tetrahedron' || effectiveIconStyle === 'cube' ? (
         <MinimalNodeIcon {...iconProps} iconStyle={effectiveIconStyle} />

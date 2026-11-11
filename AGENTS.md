@@ -283,6 +283,16 @@ These come from a real profiling session; breaking them regresses FPS hard:
    plates are virtualized only by the Auto-quality cascade (`labels` step,
    FPS-driven with hysteresis and cooldown), never by node count. Measure mesh
    count before adding per-atom meshes.
+9. **Instance repeated icons.** Nodes sharing an `iconKey` (plus color and
+   `iconStyle`) are drawn by `InstancedIconMesh`: one `InstancedMesh` per icon
+   part instead of one mesh per node. Grouping lives in `icons/instancing.ts`
+   and is purely structural — it never depends on node count and never lowers
+   fidelity. It only engages once assembly and diff playback are over, so every
+   animated node keeps the per-node path; custom icons (`ReactAtomIcon`,
+   `FolderIcon`, crates, scripts) always stay per node. `lodLevel` is a prop
+   (0 full, 1 single face, 2 billboarded impostor); `Tree` passes 0 today, so
+   Auto-quality never trades instanced icon fidelity for draw calls — geometric
+   LOD stays a per-node decision for non-instanced icons.
 
 ---
 
@@ -296,6 +306,11 @@ These come from a real profiling session; breaking them regresses FPS hard:
   without its own icon inherits its parent's for **at most one generation**
   (owner + 1 child); deeper nodes render the default icon. `file` nodes never
   inherit and inheritance breakers (`deps`, `devDeps`) cut the chain.
+- SVG wrappers carry `SvgIconMeta` (`icons/iconMeta.ts`, a `WeakMap`) with
+  `svgPath`, `variant` and `shapeGap`, so `Tree` can rebuild a repeated icon
+  without a React component: `buildInstancedIconGroups` groups nodes and
+  `InstancedIconMesh` draws the parts. Icons without metadata keep the regular
+  per-node path.
 - The `badge` icon is rendered inside **each `Plate`** (top-right of its label),
   so only the camera-facing plate shows it. `Configs` hangs off `Root` and is a
   sibling of `package.json`.
