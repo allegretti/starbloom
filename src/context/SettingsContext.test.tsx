@@ -43,6 +43,10 @@ describe('SettingsContext', () => {
     expect(result.current.settings.lodMode).toBe('off');
     expect(result.current.settings.virtualizeLabels).toBe(false);
     expect(result.current.settings.fastPhysics).toBe(false);
+    expect(result.current.settings.autoFitToScreen).toBe(true);
+    expect(result.current.settings.autoFitMaxZoom).toBe(400);
+    expect(result.current.settings.occlusionCulling).toBe(false);
+    expect(result.current.settings.occlusionCullingDistance).toBe(500);
     expect(result.current.settings.devMode).toBe(false);
   });
 

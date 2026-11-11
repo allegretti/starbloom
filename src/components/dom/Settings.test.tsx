@@ -179,6 +179,22 @@ describe('SettingsPage (Grove Studio)', () => {
     window.removeEventListener('grove:selectnode', selectNodeSpy);
   });
 
+  it('disables the occlusion distance slider while culling is off', () => {
+    renderWithProvider();
+    fireEvent.click(screen.getByRole('tab', { name: 'Project' }));
+
+    const toggle = screen.getByRole('switch', { name: 'Occlusion culling' });
+    const slider = screen.getByLabelText('Occlusion culling distance') as HTMLInputElement;
+
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(slider.disabled).toBe(true);
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(slider.disabled).toBe(false);
+  });
+
   it('updates slider controls, shows modified indicator, and supports single-item reset (↺)', () => {
     renderWithProvider();
     fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
