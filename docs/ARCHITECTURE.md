@@ -231,6 +231,16 @@ drops the scene from ~4.3k to ~1.3k meshes. It is never triggered by node count.
 
 Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
+### Scanning a git ref (timeline / branch replay)
+
+`scanProject(rootDir, ref)` reads `package.json`, lists the tree with
+`git ls-tree -r -l` and then reads **every code blob in one `git cat-file --batch`
+process** (`readBlobsBatch` in `server/git.mjs`, the same helper `scan.api.ts`
+uses). Do not go back to `git show <ref>:<path>` per file: on a large repository
+that is one process per file — storybook (5.5k code files) took 60–106 s per scan
+and left the timeline stuck on the first commit, versus ~0.5 s batched. The batch
+read is what makes commit playback viable on big histories.
+
 ### Settings context
 
 The **SettingsProvider** (`context/SettingsContext.tsx`) exposes 11 Studio tabs stored in `localStorage` under `grove:settings:v1` (profiles under `grove:settings:profile:v1`):

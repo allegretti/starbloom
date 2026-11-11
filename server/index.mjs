@@ -190,7 +190,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   // GET /api/git/scan?ref=<ref> - scan the served project at a git ref
   app.get('/api/git/scan', async (req, res) => {
     const ref = typeof req.query.ref === 'string' && req.query.ref ? req.query.ref : 'HEAD';
-    // scanProject passes the ref to `git show`/`git ls-tree`, so a ref starting
+    // scanProject passes the ref to `git ls-tree`/`git cat-file`, so a ref starting
     // with '-' would be read as an option (e.g. --output=<path> writes a file).
     if (!isSafeRef(ref)) {
       return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });

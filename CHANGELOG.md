@@ -2,6 +2,14 @@
 
 All notable changes and architectural milestones for Node Grove.
 
+## [Unreleased] — Timeline destravada em repositórios grandes
+
+- **Causa raiz**: o scanner do CLI (`scripts/scanProject.mjs`, usado pelo Express/`ngrove`) lia cada arquivo de código do commit com um `git show <ref>:<path>` separado, em série. No storybook (5.5k arquivos de código) um único scan levava **60–106 s**; a timeline só renderiza depois do primeiro scan, então a página montava, o play ficava em "Scanning commit tree..." e nenhum nó aparecia.
+- **Correção**: em modo ref, todos os blobs são lidos com **um único `git cat-file --batch`** (`readBlobsBatch` de `server/git.mjs`), o mesmo caminho já usado pela rota Next. O scan do storybook caiu para **~0,2–0,5 s** (ganho de ~200–500×); a timeline fica pronta em 1–6 s e o play avança.
+- **Regressão coberta**: novo teste em `scripts.test.ts` cria um repo git temporário, escaneia `HEAD` via `GIT_TRACE2_EVENT` e exige um `cat-file --batch` e nenhum `git show` por arquivo.
+- **Documentação**: `docs/ARCHITECTURE.md` registra a regra "um batch, nunca um `git show` por arquivo".
+- **Verificação**: `tsc`, `lint`, 898 testes, `build` e `export` verdes.
+
 ## [Unreleased] — Auto-quality por padrão & performance de cenas densas
 
 - **Auto-quality ligado por padrão** (`autoQuality: true`):

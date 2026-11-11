@@ -8,6 +8,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
+import { readBlobsBatch } from '../server/git.mjs';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
 import {
@@ -158,30 +159,39 @@ function nodeForPackage(name, kind) {
   };
 }
 
-async function attachImportsToData(data, rootDir, files, gitInstance, ref) {
+const CODE_FILE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
+const isCodeFile = (file) => CODE_FILE_EXTENSIONS.some((ext) => file.endsWith(ext));
+
+async function attachImportsToData(data, rootDir, files, gitInstance, ref, blobContents = null) {
   try {
-    const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
     const knownNodes = new Set(Object.keys(data));
-    const codeFiles = files.filter((f) => codeExtensions.some((ext) => f.endsWith(ext)));
+    const codeFiles = files.filter(isCodeFile);
+
+    const attach = (file, content) => {
+      const resolved = scanFileImports(file, content, knownNodes);
+      if (resolved.length > 0 && data[file]) {
+        data[file].imports = resolved;
+      }
+    };
 
     if (!ref || ref === 'WORKTREE') {
       for (const file of codeFiles) {
         try {
-          const content = readFileSync(join(rootDir, file), 'utf8');
-          const resolved = scanFileImports(file, content, knownNodes);
-          if (resolved.length > 0 && data[file]) {
-            data[file].imports = resolved;
-          }
+          attach(file, readFileSync(join(rootDir, file), 'utf8'));
         } catch {}
+      }
+    } else if (blobContents) {
+      // One `git cat-file --batch` read replaces one `git show` per file. On a
+      // large repository this is the difference between seconds and minutes.
+      for (const file of codeFiles) {
+        const content = blobContents.get(file);
+        if (content === undefined) continue;
+        attach(file, content);
       }
     } else if (gitInstance) {
       for (const file of codeFiles) {
         try {
-          const content = await gitInstance.raw(['show', `${ref}:${file}`]);
-          const resolved = scanFileImports(file, content, knownNodes);
-          if (resolved.length > 0 && data[file]) {
-            data[file].imports = resolved;
-          }
+          attach(file, await gitInstance.raw(['show', `${ref}:${file}`]));
         } catch {}
       }
     }
@@ -213,14 +223,17 @@ export async function scanProject(rootDir, ref) {
     const trackedFilesResult = await git.raw(['ls-tree', '-r', '-l', ref]);
     const trackedFiles = [];
     const fileSizes = new Map();
+    const blobShas = new Map();
     for (const line of trackedFilesResult.split('\n')) {
       if (!line.trim()) continue;
       const parts = line.split('\t');
       if (parts.length === 2 && parts[0] && parts[1]) {
         const meta = parts[0].trim().split(/\s+/);
+        const sha = meta[2];
         const sizeStr = meta[3];
         const filePath = parts[1];
         trackedFiles.push(filePath);
+        if (sha) blobShas.set(filePath, sha);
         if (sizeStr && sizeStr !== '-') {
           const bytes = parseInt(sizeStr, 10);
           if (Number.isFinite(bytes) && bytes > 0) fileSizes.set(filePath, bytes);
@@ -304,7 +317,21 @@ export async function scanProject(rootDir, ref) {
       }
     }
 
-    await attachImportsToData(data, rootDir, trackedFiles, git, ref);
+    let blobContents = null;
+    try {
+      blobContents = await readBlobsBatch(
+        rootDir,
+        trackedFiles
+          .filter(isCodeFile)
+          .map((file) => ({ path: file, sha: blobShas.get(file) }))
+          .filter((item) => item.sha),
+      );
+    } catch {
+      // Fall back to one `git show` per file if the batch read is unavailable.
+      blobContents = null;
+    }
+
+    await attachImportsToData(data, rootDir, trackedFiles, git, ref, blobContents);
     return data;
   } else {
     // Default mode: scan current working directory (existing behavior)

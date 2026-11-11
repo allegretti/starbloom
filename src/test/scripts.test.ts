@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isSameOriginRequest, isJsonRequest } from '../../server/requestGuard.mjs';
@@ -201,6 +201,46 @@ describe('buildRootTreeFromGitFiles', () => {
     const { execFileSync } = await import('node:child_process');
     const output = execFileSync('node', ['scripts/auditSecrets.mjs'], { encoding: 'utf8' });
     expect(output).toContain('Security Audit Passed');
+  });
+});
+
+describe('scanProject at a git ref', () => {
+  it('reads every blob with one cat-file batch instead of one git show per file', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const root = mkdtempSync(join(tmpdir(), 'grove-scan-ref-'));
+    const git = (args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
+        encoding: 'utf8',
+      });
+
+    mkdirSync(join(root, 'src'), { recursive: true });
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'fixture', dependencies: {} }));
+    writeFileSync(join(root, 'src', 'index.ts'), "import { helper } from './helper';\nconsole.log(helper);\n");
+    writeFileSync(join(root, 'src', 'helper.ts'), 'export const helper = 1;\n');
+
+    git(['init', '--quiet']);
+    git(['add', '-A']);
+    git(['commit', '--quiet', '-m', 'first']);
+
+    const traceFile = join(root, 'git-trace.json');
+    const data = await (async () => {
+      process.env['GIT_TRACE2_EVENT'] = traceFile;
+      try {
+        return await scanProject(root, 'HEAD');
+      } finally {
+        delete process.env['GIT_TRACE2_EVENT'];
+      }
+    })();
+
+    expect(data['src/index.ts']?.imports).toEqual(['src/helper.ts']);
+
+    const argv = Array.from(readFileSync(traceFile, 'utf8').matchAll(/"argv":\[([^\]]*)\]/g), (m) => m[1]);
+    // simple-git strips ambient GIT_* vars, so the trace only records the
+    // batches this module spawns itself: proof the blob read is batched.
+    expect(argv.some((args) => args?.includes('"cat-file"') && args.includes('"--batch"'))).toBe(true);
+    expect(argv.filter((args) => args?.includes('"show"'))).toHaveLength(0);
+
+    rmSync(root, { recursive: true, force: true });
   });
 });
 
