@@ -195,6 +195,7 @@ yarn verify:git     # verify git integration plumbing
 - [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 600+ supported technologies, filetypes, packages, and 3D icons
 - [docs/ONBOARDING.md](docs/ONBOARDING.md) — First-day tour: mental model, code map, and a safe first contribution
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — Measuring draw calls, A/B protocol, reference numbers & regression criteria
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.5.0`)
