@@ -2,6 +2,25 @@
 
 All notable changes and architectural milestones for Node Grove.
 
+## [Unreleased] — Auto-quality por padrão & performance de cenas densas
+
+- **Auto-quality ligado por padrão** (`autoQuality: true`):
+  - A cascata FPS × alvo (degrada abaixo de 80% do alvo, restaura acima de 110%, cooldown de 4 s e janela de observação) passa a atuar sem configuração manual.
+  - Alvo padrão de 30 FPS; usuários existentes mantêm o valor salvo em `grove:settings:v1`.
+- **Labels sob demanda como passo da cascata**:
+  - `virtualizeLabels` monta placas apenas para nós prioritários (perto, selecionado, hover ou alterado), reduzindo de ~4,3k para ~1,3k meshes em um grafo de 1000 nós.
+  - O passo `labels` é o único caminho automático; não há mais decisão por contagem de nós.
+- **Occlusion culling opcional**:
+  - `occlusionCulling` (default `false`) e `occlusionCullingDistance` (default `500`) ocultam átomos além da distância configurada, com o nó selecionado sempre visível.
+  - Nova aba **Project** nas Settings, com Auto Fit to Screen, limite de zoom (`autoFitMaxZoom`, default `400`) e controles de culling.
+- **Removido o orçamento de detalhe por contagem de nós**:
+  - `largeGraphMode` e `resolveGraphDetail()` (`src/lib/graphDetail.ts`) foram excluídos. A contagem de nós é um proxy ruim: o próprio NodeGrove tem 1151 nós e roda estável, enquanto impostores trocados por limiar mudam a fidelidade visual de forma abrupta.
+  - Permanecem apenas as otimizações medidas: refs de posição em cache e bail-out do passe de transformações com a física congelada.
+- **Experimentos medidos e descartados**:
+  - Spatial hash na repulsão O(N²): ganho só em layouts transitórios espalhados, sem retorno no estado assentado (a física congela).
+  - Pular trabalho de nós ocultos pelo culling: `cullOffscreenUpdates` já zera a opacidade; sem ganho mensurável.
+- **Verificação**: `tsc`, `lint`, 870 testes, `build` e `export` verdes.
+
 ## [v0.3.8] — Adaptive 60 FPS, 2D Force-Directed Tree & Node >=18
 
 - **Motor de Performance Adaptativa (60 FPS)** (`src/lib/adaptivePerformance.ts`):

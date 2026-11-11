@@ -11,8 +11,8 @@ Node Grove aims to provide developers with an intuitive, visually stunning 3D me
 ### Core Commitments
 
 - **Zero Telemetry / Privacy by Default**: Node Grove runs 100% locally on `127.0.0.1`. Scanned project code, dependency structures, and git metadata never leave the user's local machine.
-- **Strict Performance Standards**: 3D rendering must remain silky smooth (stable 60fps) even on repositories with hundreds of dependencies. All contributions must respect non-negotiable memory and render loop rules (see [AGENTS.md](../AGENTS.md)).
-- **Extensible Architecture**: Adding support for new ecosystem tools, frameworks, and visual icons should be clean, modular, and accessible to first-time contributors.
+- **Strict Performance Standards**: The 3D rendering must stay smooth on repositories with hundreds or thousands of nodes. Visual degradation is FPS-driven (Auto-quality cascade, enabled by default) and must never be based on node count alone. All contributions must respect the non-negotiable memory and render-loop rules (see [AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)).
+- **Extensible Architecture**: Adding support for new ecosystem tools, frameworks, and visual icons should be clean, modular, and accessible to first-time contributors. Start with [ONBOARDING.md](ONBOARDING.md).
 
 ---
 
@@ -77,7 +77,8 @@ Node Grove is published as a global CLI and library under the npm package name `
      "scripts",
      "out",
      "README.md",
-     "LICENSE"
+     "LICENSE",
+     "THIRD_PARTY_NOTICES.md"
    ]
    ```
 4. **Executable Verification**: Ensure `./bin/node-grove.mjs` has executable permissions (`chmod +x bin/node-grove.mjs`).
@@ -118,6 +119,8 @@ When open-sourcing, encourage contributions by establishing clear development tr
 | Core 3D engine & unit test suite                            |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
 | Dead code cleanup & CLI naming standardization              |  ✅ Done   | Package `node-grove`, executable `bin/node-grove.mjs` |
 | 3D performance optimization (shared materials & no shadows) |  ✅ Done   | Module caches & zero-shadow map overhead              |
+| FPS-driven Auto-quality (on by default, owns lazy labels)   |  ✅ Done   | Cascade with hysteresis, cooldown and observation     |
+| Occlusion culling + Auto Fit / max-zoom controls            |  ✅ Done   | Project tab in Settings                               |
 | Update `LICENSE` copyright attribution                      |  ✅ Done   | Daniel Allegretti and contributors                    |
 | Add `.github/workflows/ci.yml` CI pipeline                  |  ✅ Done   | Automated lint, tsc, test, and build in CI            |
 | Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  |  ✅ Done   | Contributor Covenant v2.1 & vulnerability disclosure  |

@@ -36,10 +36,13 @@ yarn install
 yarn dev                 # Start dev server on http://localhost:3000
 ```
 
+New to the codebase? Start with [ONBOARDING.md](ONBOARDING.md) for the mental
+model and a safe first task.
+
 Before committing, run the complete verification suite:
 
 ```bash
-yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git
+yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git && yarn verify:security
 ```
 
 ---
@@ -69,6 +72,7 @@ yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git
 - Never allocate vectors, quaternions, or matrices inside `useFrame` (reuse module-level or `useRef` scratch objects).
 - Keep shadow maps disabled on `<Canvas>`.
 - Use `InstancedMesh` for repeated elements (such as diff rings and vulnerability halos).
+- Visual degradation is owned by the Auto-quality cascade. To make a heavy feature cheaper, add or adjust a step in `AUTO_QUALITY_CASCADE` — never gate detail on node count alone.
 
 For complete technical workflows (adding technology icons, adding translations, or creating 3D routes), see [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) and [`AGENTS.md`](../AGENTS.md).
 

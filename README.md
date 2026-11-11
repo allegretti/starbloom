@@ -9,7 +9,7 @@ Your Node.js project as a living 3D universe. Every dependency, script, config f
 
 <!-- TODO: add demo GIF/video here before launch (docs/assets/demo.gif) -->
 
-Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine.
+Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine. The Auto-quality optimizer is **on by default**, so heavy projects adapt their visual detail (labels and beyond) to your machine's frame rate without any setup.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
 
@@ -84,6 +84,7 @@ Options:
   --depth <depth>        commit history depth for remote clone (e.g. 50)
   --keep-temp            keep the temporary cloned repository folder on exit
   --no-open              do not open the browser automatically
+  --check-ffmpeg         check FFmpeg installation status for video export
   --setup-ffmpeg         guide the ffmpeg installation (needed for MP4 video export)
   --json                 print the raw scan as JSON and exit (no server)
   -V, --version          output the version number
@@ -134,6 +135,8 @@ console.log(grove.url); // http://127.0.0.1:3042
 - **Universal Multi-Engine Security Auditing**: Real-time vulnerability auditing adapting to whatever toolchain is installed on the user's machine (`npm`, `yarn` Classic/Berry, `pnpm`, `bun`, or local `osv-scanner`). When no native package manager or security scanner is installed, automatically falls back to built-in normalized lockfile parsers and bulk NPM advisory queries (`registry.npmjs.org/-/npm/v1/security/advisories/bulk`) with zero network leakage of private scoped packages. Visualized via color-coded 3D security rings (<kbd>U</kbd>).
 - **Registry Outdated & Deprecated Package Detection**: Fast, direct package registry packument analysis (Dependabot-style) for direct dependencies and devDependencies without invoking fragile package manager CLIs. Detects major, minor, patch updates, deprecated releases (with official deprecation reason), and stale/abandoned packages (>2 years without updates). SemVer-aware 3D halos with dedicated tabs in `/diagnostics`.
 - **Video Studio (`/video`)**: Export videos of your project being built over time, with a title card, your own logo, date and commit overlay, top contributors, 1080p or 4K, 30 or 60 fps, and no watermark. An adaptive engine keeps recording smooth at 60 fps. MP4 needs [ffmpeg](https://ffmpeg.org) (run `node-grove --setup-ffmpeg` for guided install); without it the export falls back to WebM, which some apps such as LinkedIn and PowerPoint may not accept.
+- **FPS-Driven Auto-quality (on by default)**: Compares the measured frame rate against your target and relaxes the heaviest visual features in a fixed cascade — including lazy label virtualization — with hysteresis, a cooldown and an observation window. Nothing is downgraded by node count alone, and every step is restored automatically when the frame rate recovers.
+- **Occlusion culling & auto-fit camera**: Optional distance culling hides atoms beyond a configurable radius, and the camera frames the whole grove without fighting manual navigation (`F` to re-fit, configurable max zoom).
 - **Screenshots**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>).
 
 ---
@@ -182,6 +185,7 @@ yarn verify:git     # verify git integration plumbing
 - **Data Contract**: `Tree.tsx` consumes a domain-agnostic `Record<nodeId, TechConfig>` graph.
 - **Static Export**: Running `yarn export` compiles the UI into `out/`, which the CLI Express server serves statically without runtime Next.js overhead.
 - **Internationalization**: Client-side i18n (`src/i18n/`) supporting `en` (default), `pt`, `de`, `it`, and `es`.
+- **Auto-quality Performance**: Lazy label virtualization and FPS-driven degradation are owned by the Auto-quality cascade (FPS vs target with hysteresis), enabled by default — no node-count threshold or manual toggle required.
 
 ---
 
@@ -189,10 +193,12 @@ yarn verify:git     # verify git integration plumbing
 
 - [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
 - [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 600+ supported technologies, filetypes, packages, and 3D icons
+- [docs/ONBOARDING.md](docs/ONBOARDING.md) — First-day tour: mental model, code map, and a safe first contribution
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.5.0`)
+- [docs/HANDOFF.md](docs/HANDOFF.md) — Current project state, recent decisions, and open threads
 - [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
 - [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Third-party licenses, brand icon attributions & trademark disclaimers

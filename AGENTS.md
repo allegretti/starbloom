@@ -197,8 +197,8 @@ renders one `NodeAtom` per node. It never imports Next.js router or project data
 ```
 Tree.useFrame ──update(delta)──► useForceLayout (O(N²) repulsion + springs)
                               └─ auto-freeze when settled (isFrozen)
+InstancedConnectionLines.useFrame ► one instanced mesh for every link
 PhysicsNode.useFrame ─────────► position + face-parent yaw
-DynamicConnectionLine.useFrame ► cylinder transform between nodes
 NodeAtom/Plate.useFrame ──────► billboard orientation + opacity lerp
 ```
 

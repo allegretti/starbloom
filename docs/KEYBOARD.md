@@ -11,8 +11,8 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `+` / `=` | Zoom in (one step)                    |
 | `-` / `_` | Zoom out (one step)                   |
 | `2`       | Switch to 2D orthographic view        |
-| `3`       | Switch to 3D perspective view         |
-| `M`       | Toggle the minimap (radar HUD)        |
+| `3`       | Switch to 3D perspective view        |
+| `M`       | Toggle the radar minimap (timeline) or the 2D navigator |
 | `A`       | Toggle the architecture mesh overlay  |
 | `Esc`     | Deselect the current node             |
 
@@ -26,6 +26,7 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `U`             | Open Diagnostics (Security tab) or return to grove              |
 | `Q`             | Open Diagnostics (Code Quality tab) or return to grove          |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
+| `H`             | Toggle the commit history list (Timeline route only)            |
 | `Esc`           | Close the active modal / overlay / dropdown                     |
 
 ## Capture & export
@@ -57,3 +58,10 @@ select. `Esc` closes the active overlay or deselects the current node.
 > Shortcuts are defined in `src/components/dom/StatusBar.tsx`,
 > `src/components/dom/SpotlightSearch.tsx` and `src/components/dom/DiffSelector.tsx`.
 > If you add one, update this file.
+
+## Inside the timeline slider
+
+| Key           | Action                    |
+| ------------- | ------------------------- |
+| `←` / `→`     | Step one commit           |
+| `Home` / `End`| Jump to the first / last  |

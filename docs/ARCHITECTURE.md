@@ -29,7 +29,7 @@ Node Grove is a **developer tool running locally on the user's machine** (`127.0
 2. **Anti-Hydration Mismatch:** Any component reading client state (`localStorage`, `sessionStorage`, `window`) must guard initial render with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) to prevent SSR HTML vs client Virtual DOM mismatch.
 3. **Offline-First & Zero Telemetry:** No analytics, no phone-home, no cookies. Local operations only.
 4. **Localhost Isolation:** Server binds to `127.0.0.1`. Mutating endpoints require same-origin headers via `requestGuard.mjs`.
-5. **Lean Distribution:** Only `bin/`, `server/`, `scripts/`, `out/` are packaged for npm. Build tools stay in `devDependencies`.
+5. **Lean Distribution:** Only `bin/`, `server/`, `scripts/`, `out/`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` are packaged for npm. Build tools stay in `devDependencies`.
 
 ---
 
@@ -38,27 +38,43 @@ Node Grove is a **developer tool running locally on the user's machine** (`127.0
 ```
 pages/_app.tsx (App)
 ├── <Header>                     — SEO/meta (config.tsx)
-└── <InteractionProvider>
-    ├── <Layout ref>             — forwardRef: Canvas eventSource
-    │   ├── <Comp {...pageProps}/>            — page DOM (default export)
-    │   └── <Scene>                            — persistent R3F <Canvas>
-    │       ├── <Camera>
-    │       ├── lights (directional, ambient, 2× point)
-    │       ├── <OrbitControls> (onChange → interactions + unfreeze)
-    │       ├── <Stars>
-    │       ├── <Preload all />
-    │       └── {Page.canvas(pageProps)}       — 3D content (swaps per route)
-    │           └── <Tree data diff onNodeClick>
-    │               ├── <DynamicConnectionLine> × links
-    │               ├── <PhysicsNode> × nodes
-    │               │   └── <NodeAtom>
-    │               │       ├── invisible hitbox (sphere r=4)
-    │               │       ├── <Plate> front + back (billboard labels)
-    │               │       ├── Icon  (from iconRegistry | DefaultIcon)
-    │               │       └── BadgeIcon (optional)
-    │               └── <DiffHalos> × added, removed
-    └── <AppHeader>             — persistent DOM chrome (brand, refs, diff)
+└── <I18nProvider>
+    └── <SettingsProvider>       — persistent preferences (localStorage)
+        └── <InteractionProvider>
+            └── <DiagnosticsProvider>   — security/outdated/complexity reports
+                ├── <AppShell>
+                │   ├── <Layout ref>        — forwardRef: Canvas eventSource
+                │   │   ├── <Comp {...pageProps}/>   — page DOM (default export)
+                │   │   └── {!is2D && <Scene>}       — persistent R3F <Canvas>
+                │   │       ├── <Camera> / <Camera2D>
+                │   │       ├── lights (directional, ambient, 2× point)
+                │   │       ├── <OrbitControls> (onChange → interactions + unfreeze)
+                │   │       ├── <Stars>
+                │   │       ├── <Preload all />
+                │   │       └── {Page.canvas(pageProps)}   — 3D content (swaps per route)
+                │   │           └── <Tree data diff onNodeClick>
+                │   │               ├── <InstancedConnectionLines>
+                │   │               ├── <PhysicsNode> × nodes
+                │   │               │   └── <NodeAtom>
+                │   │               │       ├── invisible hitbox (sphere r=4)
+                │   │               │       ├── <Plate> front + back (billboard labels)
+                │   │               │       ├── Icon  (from iconRegistry | DefaultIcon)
+                │   │               │       └── BadgeIcon (optional)
+                │   │               ├── <DiffHalos> <AuditHalos> <OutdatedHalos> <ComplexityHalos>
+                │   │               ├── <ArchitectureMesh> <UserParticles>
+                │   │               └── <PresentationMode>
+                ├── <AppHeader>              — brand, global nav, git combobox, search
+                ├── <StatusBar>              — metrics, auto-quality, camera zoom, capture
+                ├── <AppOverlays>            — <Minimap> on /timeline, <Navigator> in 2D
+                ├── <TimeMachineDock>        — historical commit scrubber
+                ├── <SpotlightSearch>        — ⌘K command palette
+                └── <AppLoader>
 ```
+
+The 3D `<Scene>` is **strictly unmounted in 2D mode** (`viewMode === '2d'`), so
+the D3 view costs zero WebGL. Overlays that need DOM (Inspector, FileSidebar,
+Spotlight, AuditModal, Video Studio) are rendered by the page's default export
+or by the persistent chrome — never inside `Page.canvas`.
 
 ---
 
@@ -68,21 +84,23 @@ pages/_app.tsx (App)
 GET /api/git/scan?ref=<ref>
         │  { scan: Record<nodeId, TechConfig> }
         ▼
-HomeTree (pages/index.tsx)
+useTreeData (shared controller: scan, ref, diff, time machine)
         │  holds `data` state, syncs ref from URL + grove:branchchange
         ▼
-<Tree data={data} onNodeClick={…} />
+<HomeTree / HomeD3Tree data={data} onNodeClick={…} />
         │
         ├─ buildLinks(data)          → ForceLink[]
         ├─ buildParentMap(links)     → nodeId → parentId
         ├─ resolveEffectiveIcons()   → nodeId → iconKey|null (inheritance)
         ├─ useForceLayout(nodes, links)
         │     positions / velocities / update / freeze / isFrozen
-        └─ render PhysicsNode + DynamicConnectionLine + NodeAtom
+        └─ render PhysicsNode + InstancedConnectionLines + NodeAtom
 ```
 
 `Tree` is decoupled from Next.js and from project specifics: it only knows
-`Record<nodeId, TechConfig>` and calls `onNodeClick(id)`.
+`Record<nodeId, TechConfig>` and calls `onNodeClick(id)`. `HomeTree` (3D) and
+`HomeD3Tree` (2D) are live adapters; `TimelineTree` reuses the same graph
+contract for commit replay.
 
 ### Visual diff (client-side)
 
@@ -157,24 +175,36 @@ Tree.useFrame
        ├─ springs     O(links)
        ├─ center + y-target
        └─ integrate + clamp
+  └─ single registry pass over every node
+       ├─ occlusion culling (camera distance vs limit)
+       ├─ diff exit tween
+       └─ position + face-parent yaw
   └─ auto-freeze when max speed < ε for 60 consecutive frames
      (suppressed while a diff playback is running)
 
-PhysicsNode.useFrame      → set position; lerp rotation.y to face parent
-DynamicConnectionLine     → position/scale a unit cylinder between two nodes
-NodeAtom / Plate.useFrame → billboard orientation + opacity lerp
+PhysicsNode / NodeAtom / Plate.useFrame → read cached refs, no setState
+InstancedConnectionLines.useFrame       → one instanced mesh for all links
 ```
 
-All of these short-circuit when `isFrozen()` is true. OrbitControls
-(`onChange`) wakes the simulation via `physicsControl.unfreezePhysics()`.
+The registry pass caches each node's position vector and refreshes it only when
+the node set or parent links change, so it avoids two `Map` lookups per node per
+frame. While physics is frozen **and** culling is off, the pass bails out
+entirely — a settled 1000-node scene does almost no per-frame JS work.
+OrbitControls (`onChange`) wakes the simulation via
+`physicsControl.unfreezePhysics()`.
 
-### Plate visibility
+### Plate visibility and lazy labels
 
 Each `NodeAtom` has a front and back text plate at local `z = ±1.75`.
 `usePlateVisibility` transforms the camera into the group's local space (via the
 group's world matrix) and cross-fades the two plates with hysteresis
 (`PLANE_MARGIN = 0.5`) to avoid flicker at the node's plane. It never re-renders
 React — opacity lives in refs and is applied in the frame loop.
+
+`virtualizeLabels` (Auto-quality `labels` step, or an explicit user setting)
+mounts plates only for priority nodes — near, selected, hovered or changed —
+instead of keeping one faded-out plate pair per atom. On a 1000-node grove this
+drops the scene from ~4.3k to ~1.3k meshes. It is never triggered by node count.
 
 ---
 
@@ -203,19 +233,21 @@ Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
 
 ### Settings context
 
-The **SettingsProvider** (via `context/SettingsContext.tsx`) provides 9 persistent configuration categories stored in `localStorage`:
+The **SettingsProvider** (`context/SettingsContext.tsx`) exposes 11 Studio tabs stored in `localStorage` under `grove:settings:v1` (profiles under `grove:settings:profile:v1`):
 
-1. **Theme & Cosmos** — color palette, accent color, starfield density/speed, background blur
-2. **Camera & View** — camera projection (2D/3D), field of view, damping, framing margin
-3. **3D Icons & Atoms** — 3D style (sandwich/extrude/flat/wireframe), scale, icon inheritance
-4. **Labels & Badges** — label visibility, billboard behavior, plate opacity, badge displays
-5. **Architecture & Mesh** — architecture mesh visibility, arc intensity, link filtering
-6. **Physics Simulation** — repulsion, spring strength, damping, centering, auto-freeze thresholds
-7. **Diff & Animation** — cinematic camera flight, diff transitions, stagger timings, sparkles
-8. **Auto Quality** — status-bar visibility, target FPS, degradation/restoration tolerances, observation window
-9. **Presets & Backup** — quick profiles, reset defaults, and JSON export/import
+1. **General** — language, time format, dev mode, auto-quality status-bar visibility and tolerances
+2. **Appearance** — theme presets, accent color, glass blur, UI density
+3. **Cosmos** — starfield density/speed, background, sparkles
+4. **View** — 2D/3D mode, camera projection/FOV, framing margin, auto-fit and max zoom
+5. **Planets** — 3D icon style (sandwich/extrude/flat/wireframe), node scale, icon inheritance
+6. **Physics** — repulsion, spring strength, damping, auto-freeze, assembly timing
+7. **Project** — occlusion culling (toggle + distance) and project-scoped visual options
+8. **Diagnostics** — complexity thresholds and diagnostic severity behaviour
+9. **Diff** — diff transitions, stagger timings, halos and isolation defaults
+10. **Profiles** — quick profiles, reset defaults, JSON export/import
+11. **Advanced** — low-level rendering and layout toggles
 
-Settings values persist to `localStorage` under `node-grove-settings` and support export/import for sharing between sessions.
+Auto-quality (target FPS 30, degrade below 80% of it, restore above 110%, 5 s observation window) is **enabled by default** and owns the FPS-driven cascade — including lazy labels. Explicit user settings always win over the optimistic defaults: if you manually enable label virtualization, the cascade records it as already relaxed.
 
 ---
 
@@ -227,27 +259,36 @@ ref/path validation, fixed error codes), `listBranches`, `readStatus`,
 fixed message — git's stderr is never serialized, since it can carry a remote
 URL with credentials.
 
-| Route                          | Response                                                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/git/scan?ref=`       | `{ scan, ref, projectPath }`                                                                                                                                                         |
-| `GET /api/git/branches`        | `{ local, remote }`                                                                                                                                                                  |
-| `GET /api/git/status`          | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }`                                                                                                              |
-| `POST /api/git/fetch?remote=`  | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }`                                                                                                                 |
-| `GET /api/git/log?ref=`        | `Commit[]`                                                                                                                                                                           |
-| `GET /api/git/show?path=&ref=` | `{ content }` (JSON)                                                                                                                                                                 |
-| `GET /api/package/info?name=`  | `{ name, installed, version, requestedVersion, dependencyType, description, license, homepage, repository, dependenciesCount, dependencies[], resolvedPath, sizeFormatted, npmUrl }` |
-| `POST /api/scripts/run`        | `{ script }` → `{ ok, script, command, stdout, stderr, exitCode, durationMs, error }`                                                                                                |
+| Route                             | Response                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/git/scan?ref=`          | `{ scan, ref, projectPath }` — node map at a ref (supports `WORKTREE`)                         |
+| `GET /api/git/branches`           | `{ local, remote }`                                                                            |
+| `GET /api/git/status`             | `{ remote, ahead, behind, available }`                                                         |
+| `POST /api/git/fetch`             | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }`                           |
+| `GET /api/git/log?ref=`           | commit list                                                                                    |
+| `GET /api/git/show?path=&ref=`    | `{ content }` (JSON)                                                                           |
+| `GET /api/git/timeline`           | `{ commits, hasMore, totalCount }`                                                             |
+| `GET /api/package/info?name=`     | installed/requested version, license, dependencies, size                                        |
+| `GET /api/package/outdated`       | `{ summary, packages }` — registry packument outdated & deprecation                            |
+| `POST /api/scripts/run`           | streams real-time stdout/stderr of an npm script                                               |
+| `GET /api/audit/report`           | `{ summary, packages, engine }` — multi-engine vulnerability report                            |
+| `GET /api/analysis/complexity`    | `{ threshold, summary, files }` — cognitive complexity & hotspots                              |
+| `GET /api/env/toolchain`          | `{ binaries, project }` — detected package managers & audit engines                            |
+| `POST /api/file/open`             | opens a file in the host editor (guarded, local only)                                          |
+| `GET /api/video/capabilities`     | `{ formats, hasFfmpeg, ffmpegPath }`                                                           |
+| `POST /api/video/export`          | starts an encoding job (`{ jobId, status, progress, downloadUrl }`)                            |
+| `GET /api/video/status?jobId=`    | polls a transcode job                                                                          |
+| `GET /api/video/download?jobId=`  | video stream (`video/mp4` or `video/webm`)                                                     |
 
 `status` stays local (`git remote`, `git config branch.<b>.remote`,
 `rev-parse @{u}`, `rev-list --left-right --count`), so the header works
 offline. The remote label/link is rebuilt from host + path, dropping any
 userinfo. `fetch` is the only route that touches the network: it runs one fetch
 per project at a time, with prompts disabled, a 15 s timeout, and a same-origin
-
-- JSON-content-type guard (`server/requestGuard.mjs`) so a foreign page cannot
-  trigger it. Failure codes (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
-  `INVALID_REMOTE`, `BUSY`, `GIT`) are classified server-side; `ok` in the body is
-  authoritative, so a failed fetch answers 200.
+JSON-content-type guard (`server/requestGuard.mjs`) so a foreign page cannot
+trigger it. Failure codes (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
+`INVALID_REMOTE`, `BUSY`, `GIT`) are classified server-side; `ok` in the body is
+authoritative, so a failed fetch answers 200.
 
 Flow after a manual fetch: `RemoteChip` posts → success → it emits
 `grove:gitrefresh` → `AppHeader` re-reads branches/status and `HomeTree`
@@ -258,18 +299,38 @@ trigger for a local checkout.
 
 Cross-cutting UI events are `window` CustomEvents:
 
-| Event                  | Direction                               | Payload                                                     |
-| ---------------------- | --------------------------------------- | ----------------------------------------------------------- |
-| `grove:branchchange`   | `BranchSelector` → `HomeTree`           | `{ ref }`, clears the diff                                  |
-| `grove:diffbasechange` | `DiffSelector` → `HomeTree`             | `{ base: string \| null }`                                  |
-| `grove:diffresult`     | `HomeTree` → `DiffSelector`             | `{ baseRef, added, removed } \| null`                       |
-| `grove:fileopen`       | node click → DOM                        | `{ path, ref }` → `FileSidebar`                             |
-| `grove:gitrefresh`     | `RemoteChip` → `AppHeader` + `HomeTree` | none                                                        |
-| `grove:graphmetrics`   | `Tree` → `StatusBar`                    | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
-| `grove:cameradistance` | `Scene` / `Tree` → `StatusBar`          | `{ distance }`                                              |
-| `grove:camerazoom`     | `StatusBar` → `Scene`                   | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`  |
-| `grove:fitcamera`      | `StatusBar` / `Settings` → `Tree`       | `{ preview?: boolean }` (resets interaction unless preview) |
-| `grove:panelresizing`  | `Settings` / `Diagnostics` → `Tree`     | `{ resizing: boolean }` (recenters the grove vertically while dragging) |
+| Event                        | Direction                                    | Payload                                                     |
+| ---------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `grove:branchchange`         | `BranchSelector` → `HomeTree`                | `{ ref }`, clears the diff                                  |
+| `grove:diffbasechange`       | `DiffSelector` → `HomeTree`                  | `{ base }`                                                  |
+| `grove:diffresult`           | `HomeTree` → `DiffSelector`                  | `{ baseRef, added, removed, modified }`                     |
+| `grove:diffisolate`          | `DiffSelector` / Key `I` → `Tree`            | `{ isolate }` — changed-subgraph isolation                  |
+| `grove:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }`    |
+| `grove:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer? }` — cinematic flight to the diff cluster          |
+| `grove:fileopen`             | node click → DOM                             | `{ path, ref }` → `FileSidebar`                             |
+| `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none                                                        |
+| `grove:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
+| `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                              |
+| `grove:camerazoom`           | `StatusBar` → `Scene`                        | `{ type, value? }`                                          |
+| `grove:fitcamera`            | `StatusBar` / `Settings` → `Tree`            | `{ preview? }`                                              |
+| `grove:panelresizing`        | `Settings` / `Diagnostics` → `Tree`          | `{ resizing }` — recenters the grove while dragging          |
+| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }`                                       |
+| `grove:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }`                                             |
+| `grove:auditreport`          | `StatusBar` → `Tree`                         | `AuditReport`                                               |
+| `grove:complexityreport`     | `StatusBar` → `Tree`                         | `ComplexityReport`                                          |
+| `grove:outdatedreport`       | `Diagnostics` → `Tree`                       | `OutdatedReport`                                            |
+| `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }`                                  |
+| `grove:videoexportcompleted` | `VideoExport` → `StatusBar`                  | `{ success, jobId, downloadUrl }`                           |
+| `grove:presentationtoggle`   | `StatusBar` / Key `P` → Canvas / HUD         | `{ active? }`                                               |
+| `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail`                                   |
+| `grove:presentationnav`      | `PresentationHud` → Canvas                   | `{ action }`                                                |
+| `grove:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes }`                                                 |
+| `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail`                                        |
+| `grove:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }`                                              |
+| `grove:timemachinetoggle`    | Key `T` → `TimeMachineDock`                  | `{ active? }`                                               |
+| `grove:timemachinecommit`    | `TimeMachineDock` → `HomeTree`               | `TimeMachineCommitDetail`                                   |
+| `grove:timemachinescan`      | `HomeTree` → `TimeMachineDock`               | `TimeMachineScanDetail`                                     |
+| `grove:timemachineexit`      | `TimeMachineDock` → `HomeTree` / `StatusBar` | none                                                        |
 
 ---
 
@@ -286,6 +347,8 @@ Node Grove supports two primary visual projection modes:
 - **Interaction Respect**: Once the user navigates (`userInteractedRef = true`), auto-framing and auto-zoom out are bypassed to prevent fighting manual camera orientation.
 - **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `grove:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the grove.
 - **Settings Preview Isolation**: Settings drawer toggles dispatch `grove:fitcamera` with `{ preview: true }`, ensuring active user viewpoints are preserved.
+- **Auto Fit Toggle & Max Zoom**: `autoFitToScreen` (default `true`) disables the automatic framing entirely, and `autoFitMaxZoom` (default `400`) clamps how far the camera may zoom in when framing a small graph.
+- **Occlusion Culling**: `occlusionCulling` (default `false`) hides atoms beyond `occlusionCullingDistance` (default `500`), trading distant detail for fewer visible meshes; the selected node is always exempt.
 
 ---
 
@@ -354,13 +417,24 @@ server: express · commander · open · simple-git
 
 ## Performance notes
 
-Current optimizations: scene persistence, dynamic 3D imports (`ssr:false` where
+Optimizations in place: scene persistence, dynamic 3D imports (`ssr:false` where
 applicable), progressive node reveal, materials/geometry caching, auto-freeze of
-settled physics, instanced diff halos (two draw calls per diff side), and
-ref-based per-frame values (no `setState` in `useFrame`).
+settled physics, a single cached transform-registry pass, instanced connection
+lines and halos, occlusion culling, and ref-based per-frame values (no `setState`
+in `useFrame`).
+
+FPS-driven degradation is owned exclusively by the **Auto-quality cascade**
+(`src/components/dom/StatusBar/autoQuality.ts`): measured FPS vs target, 80%
+degradation / 110% restoration tolerances, a 4 s cooldown and an observation
+window. The cascade relaxes architecture mesh → diff halos → sparkles →
+orbitals → materials → LOD → labels → physics → lines → stars, restoring in
+reverse order. It is on by default. No visual detail is reduced by node count
+alone.
 
 Plate materials are shared per theme; a node taking part in a diff clones its
 plate material so its fade opacity stays private (the clone mirrors the shared
 colour for hover and is disposed when the node leaves the diff).
 
-Known remaining opportunities: `SvgIcon` caching refinements; `Plate` uses drei `<Text>` (per-label texture cache). Shadow maps remain permanently disabled across all scenes for optimal framerate.
+Known remaining opportunities: instancing the 2D impostors and grouping icons by
+`iconRegistry` key (draw calls — not the physics loop — dominate large graphs).
+Shadow maps remain permanently disabled across all scenes for optimal framerate.

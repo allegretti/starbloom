@@ -39,6 +39,7 @@ yarn export              # Builds the static UI into out/
 | `yarn lint`         | Run Prettier formatting check and ESLint with auto-fix                          |
 | `yarn test`         | Run Vitest unit & integration test suite (`yarn test:watch` for watch mode)     |
 | `yarn verify:git`   | Standalone assert-based test suite verifying Git plumbing and remote validation |
+| `yarn verify:security` | Scan the git history for secrets, tokens and private remote URLs             |
 | `yarn analyze`      | Run bundle analysis (`ANALYZE=true next build`)                                 |
 
 ---
@@ -55,31 +56,45 @@ src/
 │   │   ├── Tree.tsx             # Generic consumer of Record<nodeId, TechConfig>
 │   │   ├── TimelineTree.tsx     # 3D canvas for commit replay with continuous diff
 │   │   ├── ArchitectureMesh.tsx # 3D additive parabolic arcs for import/export links
+│   │   ├── InstancedConnectionLines.tsx
 │   │   ├── DiffHalos.tsx        # Instanced rings for added, removed & modified nodes
 │   │   ├── AuditHalos.tsx       # Instanced vulnerability severity rings
+│   │   ├── OutdatedHalos.tsx    # Instanced SemVer outdated rings
+│   │   ├── ComplexityHalos.tsx  # Instanced complexity hotspot rings
 │   │   ├── UserParticles.tsx    # Gource-style author particles and lasers
+│   │   ├── PresentationMode.tsx # Cinematic orbital tour (P)
 │   │   └── NodeAtom/            # Atomic node: nucleus, orbitals, billboard plates, icon
+│   ├── d3/                      # Native 2D SVG tree (no WebGL)
+│   │   ├── D3Tree.tsx           # Zoom, pan, diff halos
+│   │   ├── HomeD3Tree.tsx       # Live project adapter (useTreeData)
+│   │   ├── D3NodeIcon.tsx       # Crisp vector SVG icon renderer
+│   │   └── useD3ForceTree.ts    # Radial physics for the 2D tree
 │   └── dom/                     # Standard React DOM components (HTML / Tailwind UI)
 │       ├── Layout.tsx           # EventSource bridge to R3F Canvas
-│       ├── AppHeader.tsx        # Persistent top chrome with brand, version, search bar
-│       ├── GlobalNav.tsx        # Route switcher (Project, Timeline, Settings)
-│       ├── GitCombobox.tsx      # Compact Git popover: branches, diff base, remote fetch
-│       ├── StatusBar/           # Fixed footer: graph metrics, 2D/3D toggle, zoom controls
+│       ├── AppHeader.tsx        # Persistent top chrome with brand and navigation
+│       ├── StatusBar/           # Footer + autoQuality.ts (FPS monitor & cascade)
 │       ├── SpotlightSearch/     # ⌘K Command Palette with 3D camera flight
 │       ├── InspectorSidebar.tsx # Package metadata, script runner, and file preview
-│       ├── Minimap/             # 2D holographic radar HUD
-│       └── AuditModal/          # Security CVE inspection and 3D focus
+│       ├── AuditModal/          # Security CVE inspection and 3D focus
+│       ├── VideoExport/         # Recording HUD and MP4/WebM export
+│       ├── Timeline/            # Commit list, slider and playback controls
+│       ├── Minimap/             # 2D radar HUD (timeline)
+│       └── Navigator.tsx        # 2D navigator (2D mode)
 ├── config/                      # techIcons.ts (TechConfig type), SEO config
-├── context/                     # InteractionContext.tsx, SettingsContext.tsx
+├── context/                     # InteractionContext, SettingsContext, DiagnosticsContext
+├── hooks/                       # useTreeData, useLiveScan, useTimeline, useVideoRecorder
 ├── i18n/                        # Client-side i18n (en, pt, de, it, es)
-├── lib/                         # Pure utilities: treeGraph, gitDiff, diffTiming, apiError
+├── lib/                         # Pure utilities: treeGraph, gitDiff, diffTiming, apiError,
+│                                #   auditTypes, complexityTypes, colorHarmony, nodeSize…
 ├── pages/
-│   ├── _app.tsx                 # Persistent Layout + Scene wrapper
+│   ├── _app.tsx                 # Persistent providers + Layout + Scene wrapper
 │   ├── index.tsx                # Project route (DOM shell + HomeTree canvas)
 │   ├── timeline.tsx             # Timeline route (replay controls + TimelineTree canvas)
-│   ├── settings.tsx             # Settings route (8 preference categories)
-│   └── api/git/*.api.ts         # Next.js API route parity (scan, branches, log, fetch)
-server/                          # Express server, git.mjs runner, requestGuard, videoExport
+│   ├── diagnostics.tsx          # Security, outdated and code-quality dashboard
+│   ├── video.tsx                # Video Studio hero feature
+│   ├── settings.tsx             # Settings route (11 Studio tabs)
+│   └── api/                     # Next API route parity (git, package, audit, video, …)
+server/                          # Express server, git.mjs, audit engines, videoExport, ffmpeg
 scripts/                         # scanProject.mjs, scanConfigFiles.mjs, verifyGitRemote.mjs
 bin/                             # node-grove.mjs CLI executable
 ```
@@ -102,6 +117,7 @@ bin/                             # node-grove.mjs CLI executable
    - Never allocate objects (`new THREE.Vector3()`, `.clone()`) inside `useFrame`.
    - Gate per-frame work behind `useForceLayout().isFrozen()`.
    - Keep shadow maps disabled on `<Canvas>`.
+5. **Auto-quality owns visual degradation**: the FPS-driven cascade in `src/components/dom/StatusBar/autoQuality.ts` is the only automatic path that relaxes detail (including lazy labels). Do not add node-count thresholds or independent quality switches — extend the cascade instead.
 
 For comprehensive rules, consult [AGENTS.md](../AGENTS.md) and [docs/ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -153,5 +169,5 @@ All keyboard and mouse controls are cataloged in [`docs/KEYBOARD.md`](KEYBOARD.m
 Always ensure your branch passes all automated checks before submitting a PR:
 
 ```bash
-yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git
+yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git && yarn verify:security
 ```

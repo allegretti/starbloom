@@ -1,6 +1,6 @@
 # Roadmap — Node Grove
 
-Current version: **v0.3.6**. Official MVP Launch targeted for **v0.5.0**.
+Current version: **v0.3.8**. Official MVP Launch targeted for **v0.5.0**.
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
 O lançamento oficial do **MVP do Node Grove será na versão 0.5.0**.
@@ -30,7 +30,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Materiais PBR acetinados com emissão luminescente da marca da tecnologia, backplates sandwich com acabamento de obsidiana metálica reflexiva.
   - Orientação correta das faces traseiras dos nós (rotação $180^\circ$ no eixo Y) e física suave de hover/seleção táctil em 3D.
 
-### [x] `v0.2.29` — UI/UX Overhaul & Reorganização Estrutural (Versão Atual)
+### [x] `v0.2.29` — UI/UX Overhaul & Reorganização Estrutural
 
 - [x] **1. Rebranding de Navegação ("Explore" → "Project")**:
   - Renomeação universal de "Explore" para "Project" na navegação global, links e headers.
@@ -71,26 +71,6 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 - [x] **shadcn/ui**: copiar `button`, `input`, `badge` e primitivas com CVA para `src/components/ui/`.
 - [x] **Limpeza**: remover `styled-components` e `@types/styled-components`, atualizar `AGENTS.md` e demais docs.
 
-### [x] `v0.4.0` — Ecossistema Git Universal & Multi-Forge (Concluído)
-
-- [x] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
-  - Suporte completo a detecção de remotos, avatares de autores, links diretos para commit/branch/PR e autenticação segura para:
-    1. GitHub
-    2. GitLab
-    3. Bitbucket
-    4. Azure Repos
-    5. Codeberg
-    6. Gitea
-    7. Forgejo
-  - Fallback universal para o **ícone clássico do Git** quando o repositório estiver hospedado em servidor genérico, rede interna ou for apenas local.
-  - Badge determinístico de iniciais de autor com paleta visual quando o avatar público não estiver disponível.
-- [x] **2. Modo Diretório / Projeto Avulso (Resiliência Sem Git)**:
-  - Detecção graciosa de projetos sem pasta `.git` (projetos recém-criados, templates ou zips descompactados).
-  - Ocultação/desativação suave de rotas orientadas a histórico (Linha do Tempo) e seletores de branch, mantendo 100% da visualização 3D, inspeção de pacotes, terminal de scripts, auditoria de segurança e configurações.
-- [x] **3. Modo Arquivo Local / Offline (Sem Acesso Remoto)**:
-  - Tratamento inteligente para repositórios onde o desenvolvedor não possui credenciais do remote ou está offline: preserva a navegação no histórico local e exibe status amigável de arquivo local em vez de erros agressivos de autenticação.
-  - Indicador sutil de branch sem upstream e empty states informativos para ramos sem commits.
-
 ---
 
 ### [ ] `v0.3.0` — Bug Hunt & Testes E2E Determinísticos (Playwright)
@@ -103,11 +83,11 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Ciclo de vida de gravação e exportação de vídeo.
 - [ ] Asserções determinísticas de regressão para Three.js / React 18 render loops.
 
-### [ ] `v0.3.2` — Autores/Devs com Partículas & Feixes de Laser 3D (Gource Heritage)
+### [x] `v0.3.2` — Autores/Devs com Partículas & Feixes de Laser 3D (Gource Heritage) (Concluído)
 
-- [ ] Partículas 3D dos autores movendo-se no espaço tridimensional durante a reprodução da timeline.
-- [ ] Feixes de laser dinâmicos conectando o autor aos nós adicionados ou modificados em tempo real no canvas 3D.
-- [ ] Leaderboard flutuante de autores ativos no frame.
+- [x] Partículas 3D dos autores movendo-se no espaço tridimensional durante a reprodução da timeline (`UserParticles.tsx`).
+- [x] Feixes de laser dinâmicos conectando o autor aos nós adicionados ou modificados em tempo real no canvas 3D.
+- [x] Leaderboard flutuante de autores ativos no frame.
 
 ### [ ] `v0.3.4` — Opções Avançadas de Timeline & Visual Insights
 
@@ -137,6 +117,36 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - Monitoramento contínuo de framerate e tempo de quadro, com janela móvel e histerese entre 3 níveis.
   - Ajuste automático de recursos pesados (densidade de estrelas, partículas e órbitas dos autores) durante a gravação, ligado por padrão no Video Studio.
 - [x] Visualização 2D nativa em D3.js (force-directed, inspirada no Gource) com Architecture Mesh 2D.
+
+### [x] Pós-`v0.3.8` — Performance de cenas densas & Auto-quality por padrão (Concluído, não lançado)
+
+- [x] **Occlusion culling opcional** (`occlusionCulling`, `occlusionCullingDistance`): nós além do raio configurado deixam de renderizar, com o nó selecionado sempre visível.
+- [x] **Aba Project** nas Settings, com Auto Fit to Screen, largura máxima de zoom (`autoFitMaxZoom`) e controles de culling.
+- [x] **Auto-quality ligado por padrão**: a cascata FPS × alvo (histerese 80%/110%, cooldown de 4 s, janela de observação) passa a atuar sem configuração manual.
+- [x] **Labels sob demanda como passo da cascata**: `virtualizeLabels` reduz de ~4,3k para ~1,3k meshes em 1000 nós, mas só entra quando o FPS cai — nunca por contagem de nós.
+- [x] **Orçamento por contagem de nós descartado**: `largeGraphMode` e `resolveGraphDetail()` removidos após revisão de produto; a decisão é exclusivamente FPS × alvo.
+- [x] **Medições**: spatial hash na repulsão testado e descartado (ganho só em layouts transitórios); bail-out de física congelada e refs de posição em cache mantidos.
+- [ ] **Próximo passo (2C)**: instanciar impostores 2D e agrupar ícones por chave para reduzir draw calls restantes.
+
+### [x] `v0.4.0` — Ecossistema Git Universal & Multi-Forge (Concluído)
+
+- [x] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
+  - Suporte completo a detecção de remotos, avatares de autores, links diretos para commit/branch/PR e autenticação segura para:
+    1. GitHub
+    2. GitLab
+    3. Bitbucket
+    4. Azure Repos
+    5. Codeberg
+    6. Gitea
+    7. Forgejo
+  - Fallback universal para o **ícone clássico do Git** quando o repositório estiver hospedado em servidor genérico, rede interna ou for apenas local.
+  - Badge determinístico de iniciais de autor com paleta visual quando o avatar público não estiver disponível.
+- [x] **2. Modo Diretório / Projeto Avulso (Resiliência Sem Git)**:
+  - Detecção graciosa de projetos sem pasta `.git` (projetos recém-criados, templates ou zips descompactados).
+  - Ocultação/desativação suave de rotas orientadas a histórico (Linha do Tempo) e seletores de branch, mantendo 100% da visualização 3D, inspeção de pacotes, terminal de scripts, auditoria de segurança e configurações.
+- [x] **3. Modo Arquivo Local / Offline (Sem Acesso Remoto)**:
+  - Tratamento inteligente para repositórios onde o desenvolvedor não possui credenciais do remote ou está offline: preserva a navegação no histórico local e exibe status amigável de arquivo local em vez de erros agressivos de autenticação.
+  - Indicador sutil de branch sem upstream e empty states informativos para ramos sem commits.
 
 ### [ ] `v0.4.5` — Assets de Lançamento & Demonstração [Frente C]
 
