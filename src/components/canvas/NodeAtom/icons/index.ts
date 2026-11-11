@@ -48,6 +48,7 @@ export { default as SvgIcon } from './SvgIcon';
 export { InstancedIconMesh } from './InstancedIconMesh';
 export {
   buildInstancedIconGroups,
+  canInstanceIcons,
   collectInstancedIds,
   getImpostorMaterials,
   type InstancedIconGroup,

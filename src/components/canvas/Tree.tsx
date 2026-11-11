@@ -11,6 +11,7 @@ import {
   ForceNodeData,
   InstancedIconMesh,
   buildInstancedIconGroups,
+  canInstanceIcons,
   collectInstancedIds,
   getSvgIconMeta,
 } from './NodeAtom';
@@ -1864,7 +1865,11 @@ export default function Tree({
   // the grove's icon fidelity for draw calls.
   const instancedIconGroups = useMemo(() => {
     const assemblySettled = !revealAll && revealedCount >= nodesArray.length;
-    const canInstance = !isIconInstancingDisabledForMeasurement() && !diffResult && assemblySettled;
+    const canInstance = canInstanceIcons({
+      assemblySettled,
+      diffActive: Boolean(diffResult),
+      measurementDisabled: isIconInstancingDisabledForMeasurement(),
+    });
     if (!canInstance) return [];
 
     const excludedIds = new Set<string>();
@@ -1954,6 +1959,9 @@ export default function Tree({
           highQuality={settings.highQualityMaterials}
           iconScale={settings.iconScale}
           rotate={settings.rotateOrbitals !== false}
+          // Deliberate product decision: repeated icons keep full geometric
+          // detail. LOD is a prop, never an automatic choice, so Auto-quality
+          // can trade labels/stars for FPS but never icon fidelity.
           lodLevel={0}
           hoveredId={hoveredNodeId}
           selectedId={selectedId}

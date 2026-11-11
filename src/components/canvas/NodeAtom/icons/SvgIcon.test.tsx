@@ -5,6 +5,7 @@ import { SVGLoader } from 'three-stdlib';
 import {
   SvgIcon,
   getSvgMaterial,
+  geometryCache,
   svgMaterialCache,
   sandwichBlackMaterial,
   sandwichCircleGeometry,
@@ -13,6 +14,7 @@ import {
   sandwichRoundedGeometry,
   processSvgData,
 } from './SvgIcon';
+import { getIconRotation, setIconRotation } from './iconRotation';
 import JavaScriptIcon from './JavaScriptIcon';
 import PrettierIcon from './PrettierIcon';
 import JestIcon from './JestIcon';
@@ -146,5 +148,35 @@ describe('SvgIcon material and geometry caching', () => {
     const jestRenderer = await ReactThreeTestRenderer.create(<JestIcon theme={dummyTheme} onClick={() => undefined} />);
     expect(jestRenderer).toBeDefined();
     await jestRenderer.unmount();
+  });
+
+  it('resumes the shared icon rotation when returning from the instanced path', async () => {
+    const svgPath = '/logos/rotation-handoff-test.svg';
+    geometryCache.set(`${svgPath}|0`, [{ geometry: new THREE.BoxGeometry(1, 1, 1), colorHex: null, zOffset: 0 }]);
+    setIconRotation('handoff-node', 0.5, 1.25);
+
+    const dummyTheme: ColorTheme = { primary: '#4ec7ff', textBackground: '#000000' };
+    const renderer = await ReactThreeTestRenderer.create(
+      <SvgIcon
+        theme={dummyTheme}
+        svgPath={svgPath}
+        variant='default'
+        rotationKey='handoff-node'
+        onClick={() => undefined}
+      />,
+    );
+    await renderer.advanceFrames(1, 0);
+
+    const group = renderer.scene.children[0]!.instance as THREE.Group;
+    expect(group.rotation.x).toBeCloseTo(0.5, 5);
+    expect(group.rotation.y).toBeCloseTo(1.25, 5);
+
+    // The per-node path must keep the shared state fresh for the next hand-off.
+    await renderer.advanceFrames(1, 0.5);
+    const shared = getIconRotation('handoff-node');
+    expect(shared?.x).toBeGreaterThan(0.5);
+    expect(shared?.y).toBeGreaterThan(1.25);
+
+    await renderer.unmount();
   });
 });

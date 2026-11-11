@@ -182,6 +182,31 @@ export function buildIconParts(
   }));
 }
 
+export interface InstancingGate {
+  /** Progressive assembly finished revealing every atom. */
+  assemblySettled: boolean;
+  /** A ref-to-ref diff is on screen (playback or isolation). */
+  diffActive: boolean;
+  /** `?instancing=off` diagnostic baseline for draw-call A/B measurements. */
+  measurementDisabled?: boolean;
+}
+
+/**
+ * Structural gate that decides whether repeated icons may be instanced.
+ *
+ * Instancing must wait for the assembly reveal and must stay off during a diff,
+ * because every animated node keeps the per-node path (scale/fade choreography,
+ * halos and the shared icon rotation). The diagnostic flag exists only to
+ * measure the pre-instancing baseline on the same build; it is not a setting.
+ */
+export function canInstanceIcons({
+  assemblySettled,
+  diffActive,
+  measurementDisabled = false,
+}: InstancingGate): boolean {
+  return assemblySettled && !diffActive && !measurementDisabled;
+}
+
 export interface IconGroupNode {
   id: string;
   iconKey: string | null;

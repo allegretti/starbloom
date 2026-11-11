@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { SvgIconMeta } from './iconMeta';
-import { buildIconParts, buildInstancedIconGroups, collectInstancedIds, getImpostorMaterials } from './instancing';
+import {
+  buildIconParts,
+  buildInstancedIconGroups,
+  canInstanceIcons,
+  collectInstancedIds,
+  getImpostorMaterials,
+} from './instancing';
 import type { SvgGeometryLayer } from './SvgIcon';
 
 const meta: SvgIconMeta = { svgPath: '/logos/test.svg', variant: 'sandwichSquare', shapeGap: 0 };
@@ -10,6 +16,26 @@ const layer = (): SvgGeometryLayer => ({
   geometry: new THREE.BoxGeometry(1, 1, 1),
   colorHex: null,
   zOffset: 0,
+});
+
+describe('canInstanceIcons', () => {
+  it('enables instancing only once assembly is settled and no diff is playing', () => {
+    expect(canInstanceIcons({ assemblySettled: false, diffActive: false })).toBe(false);
+    expect(canInstanceIcons({ assemblySettled: true, diffActive: true })).toBe(false);
+    expect(canInstanceIcons({ assemblySettled: true, diffActive: false })).toBe(true);
+  });
+
+  it('stays off for the ?instancing=off measurement baseline', () => {
+    expect(canInstanceIcons({ assemblySettled: true, diffActive: false, measurementDisabled: true })).toBe(false);
+  });
+
+  it('returns to instancing when a diff ends', () => {
+    const duringDiff = canInstanceIcons({ assemblySettled: true, diffActive: true });
+    const afterDiff = canInstanceIcons({ assemblySettled: true, diffActive: false });
+
+    expect(duringDiff).toBe(false);
+    expect(afterDiff).toBe(true);
+  });
 });
 
 describe('buildInstancedIconGroups', () => {
