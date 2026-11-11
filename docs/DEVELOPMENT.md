@@ -155,9 +155,10 @@ Copy is client-side (`src/i18n/`) to support static exports:
 
 Real rendering cost is measured on the same build with two local-only flags:
 `?perf=1` publishes `window.__grovePerf` and `?instancing=off` renders the
-pre-instancing baseline. The full protocol — settings to fix, snapshot fields,
-reference numbers, known limits and regression criteria — lives in
-[`docs/PERFORMANCE.md`](PERFORMANCE.md).
+pre-instancing baseline. Run both arms in one shot with
+`yarn measure:draw-calls --ab http://localhost:3000/`. The full protocol —
+settings to fix, snapshot fields, reference numbers, known limits and regression
+criteria — lives in [`docs/PERFORMANCE.md`](PERFORMANCE.md).
 
 ## 7. Controls & Shortcuts Reference
 

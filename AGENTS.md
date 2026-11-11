@@ -293,9 +293,10 @@ These come from a real profiling session; breaking them regresses FPS hard:
    (0 full, 1 single face, 2 billboarded impostor); `Tree` passes 0 today, so
    Auto-quality never trades instanced icon fidelity for draw calls — geometric
    LOD stays a per-node decision for non-instanced icons. Measure with `?perf=1`
-   (`window.__grovePerf`) against the same build with `?instancing=off`; the
-   protocol, reference numbers and regression criteria live in
-   `docs/PERFORMANCE.md`. Both flags are local diagnostics, not settings.
+   (`window.__grovePerf`) against the same build with `?instancing=off`, or run
+   `yarn measure:draw-calls --ab <url>`; the protocol, reference numbers and
+   regression criteria live in `docs/PERFORMANCE.md`. Both flags are local
+   diagnostics, not settings.
 
 ---
 

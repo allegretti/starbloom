@@ -141,10 +141,36 @@ both arms must differ **only** in the feature under test.
 5. Compare the **median** `calls` of each arm, plus `meshes`, `instancedMeshes`,
    `iconGroups` and `iconInstances`.
 
-### Headless measurement (optional)
+### Headless measurement
 
-There is no Playwright/Puppeteer dependency in this repository. For an automated
-run, use Chrome's own DevTools Protocol:
+The repository ships a small CDP driver — no Playwright/Puppeteer:
+
+```bash
+yarn dev                                   # terminal 1
+yarn measure:draw-calls --ab http://localhost:3000/   # terminal 2
+```
+
+`--ab` measures both arms in one run and prints `on`, `off`, the call delta and
+whether triangles are identical. For a single arm:
+
+```bash
+yarn measure:draw-calls http://localhost:3000/
+yarn measure:draw-calls --instancing=off http://localhost:3000/
+```
+
+Options: `--samples <n>` (default 6), `--wait-ms <n>` (default 120000),
+`--debug-port <n>` (default 9222) and `--chrome <path>` (or `CHROME_PATH`). The
+script launches its own headless Chrome with a throwaway profile, injects the
+fixed settings from section 4, waits for `nodes` to stay stable for three
+samples, then reports the median. It exits non-zero when nothing was collected,
+so it can gate CI later if the team decides to.
+
+The driver refuses to reuse an occupied `--debug-port`: if your everyday Chrome
+(or a previous session) is already listening there, it stops with a message
+instead of navigating and abandoning your browser. Pick another port with
+`--debug-port`.
+
+The same workflow can be done by hand with Chrome's DevTools Protocol:
 
 1. Launch Chrome headless with a debugging port and a throwaway profile:
 
@@ -169,10 +195,6 @@ run, use Chrome's own DevTools Protocol:
 
 4. Record the renderer string (`WEBGL_debug_renderer_info`) alongside the
    numbers; results are only comparable on the same GPU/driver.
-
-A local `measure2.mjs` driver used for the phase 2C numbers lives outside the
-repository (temp folder). Recreating it is intentionally a team decision — the
-probe and the protocol are the stable part, the driver is disposable.
 
 ---
 
@@ -220,9 +242,10 @@ being scanned — treat them as a sanity check, not as a target.
   frame time is not portable. Never publish FPS from one machine as a promise.
 - **Headless is still a real GPU path.** This repo was measured through ANGLE
   Metal. Software SwiftShader runs are only useful for smoke checks.
-- **No in-repo automation.** The probe is manual by design. Headless CDP scripts
-  live outside the repository; check them in only if the team decides to own
-  that maintenance.
+- **Automation is opt-in.** `scripts/measure-draw-calls.mjs` is a local driver,
+  not a CI gate: it needs a running dev server and a local Chrome, and it is not
+  wired into `yarn test`. Check it into CI only if the team owns that
+  maintenance.
 - **Diagnostics are not settings.** Neither `?perf=1` nor `?instancing=off`
   appears in the Settings UI or persisted profile.
 - **Auto-quality is the only automatic quality owner.** Do not add node-count
@@ -276,3 +299,4 @@ checklist above — do not wire it to node count or FPS.
 | Instanced renderer             | `src/components/canvas/NodeAtom/icons/InstancedIconMesh.tsx` |
 | Grouping / icon parts          | `src/components/canvas/NodeAtom/icons/instancing.ts`       |
 | Shared icon rotation hand-off  | `src/components/canvas/NodeAtom/icons/iconRotation.ts`     |
+| Headless measurement driver    | `scripts/measure-draw-calls.mjs`                           |
