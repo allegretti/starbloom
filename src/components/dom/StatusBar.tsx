@@ -634,7 +634,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             </button>
           )}
 
-          <MetricsBadges nodesCount={metrics.nodesCount} linksCount={metrics.linksCount} />
+          <MetricsBadges nodesCount={metrics.nodesCount} />
 
           {settings.devMode && (
             <button
@@ -674,16 +674,29 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               onTargetChange={(target) => updateSetting('autoQualityTargetFps', target)}
             />
           )}
+
+          {isProject && (
+            <button
+              type='button'
+              onClick={unfreezePhysics}
+              title={metrics.isPhysicsFrozen ? t('status.physicsFrozenTitle') : t('status.physicsActiveTitle')}
+              data-testid='physics-status-button'
+              className='inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-300 transition-all hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-1'>
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 flex-shrink-0 rounded-full transition-all duration-300',
+                  !metrics.isPhysicsFrozen
+                    ? 'animate-pulse bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]'
+                    : 'bg-slate-500 opacity-60',
+                )}
+              />
+              <span>{metrics.isPhysicsFrozen ? t('status.physicsSettled') : t('status.physicsActive')}</span>
+            </button>
+          )}
         </div>
 
         <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-          {isProject && (
-            <ProjectTools
-              isPresentationActive={isPresentationActive}
-              isPhysicsFrozen={metrics.isPhysicsFrozen}
-              onTogglePhysics={unfreezePhysics}
-            />
-          )}
+          {isProject && <ProjectTools isPresentationActive={isPresentationActive} />}
 
           {isTimeline && (
             <div className='flex items-center gap-2'>

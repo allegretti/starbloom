@@ -66,7 +66,7 @@ describe('StatusBar', () => {
 
     expect(screen.getByTestId('status-bar')).toBeDefined();
     expect(screen.getByText('nodes')).toBeDefined();
-    expect(screen.getByText('links')).toBeDefined();
+    expect(screen.queryByText('links')).toBeNull();
     expect(screen.getByText('Fit Screen')).toBeDefined();
     expect(screen.queryByTestId('dev-fps-button')).toBeNull();
   });
@@ -287,7 +287,7 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('performance-stats-panel').style.top).toBe('280px');
   });
 
-  it('updates node and link counts on grove:graphmetrics event', async () => {
+  it('updates the node count and physics state on grove:graphmetrics event', async () => {
     await renderStatusBar();
 
     act(() => {
@@ -304,8 +304,19 @@ describe('StatusBar', () => {
     });
 
     expect(screen.getByText('42')).toBeDefined();
-    expect(screen.getByText('38')).toBeDefined();
+    expect(screen.queryByText('38')).toBeNull();
     expect(screen.getByText('Physics Settled')).toBeDefined();
+  });
+
+  it('places the physics chip after auto-quality and before the mesh control', async () => {
+    await renderStatusBar();
+
+    const autoQuality = screen.getByTestId('auto-quality-control');
+    const physics = screen.getByTestId('physics-status-button');
+    const mesh = screen.getByTestId('architecture-mesh-button');
+
+    expect(autoQuality.compareDocumentPosition(physics) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(physics.compareDocumentPosition(mesh) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('calls unfreezePhysics when physics status chip is clicked', async () => {
