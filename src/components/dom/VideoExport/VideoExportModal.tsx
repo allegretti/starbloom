@@ -91,7 +91,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               className={cn(
                 'flex-1 cursor-pointer rounded-md border-none px-3 py-1.5 text-[0.78rem] font-medium transition-all duration-150',
                 format === 'mp4'
-                  ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
+                  ? 'bg-pink-500 font-semibold text-white shadow-[0_2px_8px_rgba(236,72,153,0.35)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
               )}>
               MP4 (H.264)
@@ -105,7 +105,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               className={cn(
                 'flex-1 cursor-pointer rounded-md border-none px-3 py-1.5 text-[0.78rem] font-medium transition-all duration-150',
                 format === 'webm'
-                  ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
+                  ? 'bg-pink-500 font-semibold text-white shadow-[0_2px_8px_rgba(236,72,153,0.35)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
               )}>
               WebM
@@ -130,7 +130,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               className={cn(
                 'flex-1 cursor-pointer rounded-md border-none px-3 py-1.5 text-[0.78rem] font-medium transition-all duration-150',
                 fps === 60
-                  ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
+                  ? 'bg-pink-500 font-semibold text-white shadow-[0_2px_8px_rgba(236,72,153,0.35)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
               )}>
               {t('video.fps60')}
@@ -144,7 +144,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
               className={cn(
                 'flex-1 cursor-pointer rounded-md border-none px-3 py-1.5 text-[0.78rem] font-medium transition-all duration-150',
                 fps === 30
-                  ? 'bg-sky-400 font-semibold text-slate-900 shadow-[0_2px_8px_rgba(56,189,248,0.3)]'
+                  ? 'bg-pink-500 font-semibold text-white shadow-[0_2px_8px_rgba(236,72,153,0.35)]'
                   : 'bg-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-50',
               )}>
               {t('video.fps30')}
@@ -165,7 +165,7 @@ export function VideoExportModal({ isOpen, onClose, onStart }: VideoExportModalP
             type='button'
             onClick={handleStart}
             data-testid='confirm-start-record-button'
-            className='inline-flex cursor-pointer items-center gap-[0.4rem] rounded-lg border-none bg-gradient-to-br from-red-500 to-red-600 px-4 py-[7px] text-[0.8rem] font-semibold text-white shadow-[0_4px_12px_rgba(239,68,68,0.35)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(239,68,68,0.45)] active:translate-y-0'>
+            className='inline-flex cursor-pointer items-center gap-[0.4rem] rounded-lg border-none bg-gradient-to-br from-pink-500 to-rose-500 px-4 py-[7px] text-[0.8rem] font-semibold text-white shadow-[0_4px_12px_rgba(236,72,153,0.35)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(236,72,153,0.45)] active:translate-y-0'>
             <svg width='12' height='12' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
               <circle cx='12' cy='12' r='10' />
             </svg>

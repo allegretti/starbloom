@@ -23,6 +23,8 @@ export interface StudioPanelProps {
   dataSettingsPanel?: boolean;
   /** Extra classes merged onto the `<aside>` shell. */
   className?: string;
+  /** Accessible name for the `<aside>` landmark (role `complementary`). */
+  ariaLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -48,6 +50,7 @@ export function StudioPanel({
   dataTestId,
   dataSettingsPanel = false,
   className,
+  ariaLabel,
   children,
 }: StudioPanelProps) {
   const { t } = useTranslation();
@@ -59,6 +62,7 @@ export function StudioPanel({
     <aside
       ref={drawerRef}
       data-testid={dataTestId}
+      aria-label={ariaLabel}
       data-settings-panel={dataSettingsPanel ? 'true' : undefined}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
