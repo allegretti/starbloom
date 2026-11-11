@@ -57,10 +57,22 @@ const baseData: Record<string, TechConfig> = {
   'ts-gone': { label: 'typescript-gone', kind: 'devDep', color: '#3178c6', icon: 'typescript' },
 };
 
-function renderTree(diff: TreeDiff | null = null) {
+/** Repeated custom icons (no SVG metadata) must never be instanced. */
+const customIconData: Record<string, TechConfig> = {
+  root: { label: 'my-project', kind: 'folder', color: '#3b82f6', icon: 'folder', scale: 1.5 },
+  'react-a': { label: 'react-a', kind: 'dep', color: '#61dafb', icon: 'react' },
+  'react-b': { label: 'react-b', kind: 'dep', color: '#61dafb', icon: 'react' },
+  'react-c': { label: 'react-c', kind: 'dep', color: '#61dafb', icon: 'react' },
+  'react-d': { label: 'react-d', kind: 'dep', color: '#61dafb', icon: 'react' },
+};
+
+/** Geometry seeded into `geometryCache`, so icon meshes can be identified. */
+let seededGeometry: THREE.BufferGeometry;
+
+function renderTree(diff: TreeDiff | null = null, data: Record<string, TechConfig> = treeData) {
   return ReactThreeTestRenderer.create(
     <InteractionProvider>
-      <Tree data={treeData} diff={diff} />
+      <Tree data={data} diff={diff} />
     </InteractionProvider>,
   );
 }
@@ -83,11 +95,22 @@ function instancedMeshes(root: THREE.Object3D): THREE.InstancedMesh[] {
   return meshes;
 }
 
+/** Meshes that draw the seeded TypeScript layers (front/back face of the icon). */
+function layerMeshes(root: THREE.Object3D): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh && mesh.geometry === seededGeometry) meshes.push(mesh);
+  });
+  return meshes;
+}
+
 describe('Tree icon instancing', () => {
   beforeEach(() => {
     // Seed the extruded layers so both the per-node and instanced paths render
     // synchronously (no SVG fetch inside the test).
-    geometryCache.set(TYPESCRIPT_CACHE_KEY, [{ geometry: new THREE.BoxGeometry(1, 1, 1), colorHex: null, zOffset: 0 }]);
+    seededGeometry = new THREE.BoxGeometry(1, 1, 1);
+    geometryCache.set(TYPESCRIPT_CACHE_KEY, [{ geometry: seededGeometry, colorHex: null, zOffset: 0 }]);
     state.settings = {
       ...DEFAULT_SETTINGS,
       assemblyDelay: 0,
@@ -118,6 +141,11 @@ describe('Tree icon instancing', () => {
     expect(meshes).toHaveLength(3);
     expect(meshes.every((mesh) => mesh.count === 4)).toBe(true);
 
+    // The per-node icons are gone in the same render pass: only the two layer
+    // faces (front + back) remain, and both belong to the instanced group.
+    expect(layerMeshes(renderer.scene.instance)).toHaveLength(2);
+    expect(layerMeshes(groups[0]!)).toHaveLength(2);
+
     await renderer.unmount();
   });
 
@@ -128,6 +156,8 @@ describe('Tree icon instancing', () => {
 
     expect(instancedIconGroups(renderer.scene.instance)).toHaveLength(0);
     expect(instancedMeshes(renderer.scene.instance)).toHaveLength(0);
+    // Every visible TypeScript atom draws its own copy of the layers.
+    expect(layerMeshes(renderer.scene.instance).length).toBeGreaterThan(0);
 
     // Diff cleared: the hand-off back to the instanced path must happen in the
     // same render pass that hides the per-node icons.
@@ -143,8 +173,10 @@ describe('Tree icon instancing', () => {
     const groups = instancedIconGroups(renderer.scene.instance);
     expect(groups).toHaveLength(1);
     expect(instancedMeshes(groups[0]!)).toHaveLength(3);
+    expect(layerMeshes(renderer.scene.instance)).toHaveLength(2);
+    expect(layerMeshes(groups[0]!)).toHaveLength(2);
 
-    // A new diff turns it off again.
+    // A new diff turns it off again and the per-node copies come back.
     await ReactThreeTestRenderer.act(async () => {
       await renderer.update(
         <InteractionProvider>
@@ -155,6 +187,23 @@ describe('Tree icon instancing', () => {
     await renderer.advanceFrames(10, 0.016);
 
     expect(instancedIconGroups(renderer.scene.instance)).toHaveLength(0);
+    expect(layerMeshes(renderer.scene.instance).length).toBeGreaterThan(0);
+
+    await renderer.unmount();
+  });
+
+  it('never instances repeated custom icons that lack SVG metadata', async () => {
+    const renderer = await renderTree(null, customIconData);
+    await renderer.advanceFrames(10, 0.016);
+
+    let nodes = 0;
+    renderer.scene.instance.traverse((object) => {
+      if (object.name.startsWith('physics-node:')) nodes += 1;
+    });
+
+    expect(nodes).toBe(5);
+    expect(instancedIconGroups(renderer.scene.instance)).toHaveLength(0);
+    expect(instancedMeshes(renderer.scene.instance)).toHaveLength(0);
 
     await renderer.unmount();
   });
