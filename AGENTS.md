@@ -292,7 +292,9 @@ These come from a real profiling session; breaking them regresses FPS hard:
    `FolderIcon`, crates, scripts) always stay per node. `lodLevel` is a prop
    (0 full, 1 single face, 2 billboarded impostor); `Tree` passes 0 today, so
    Auto-quality never trades instanced icon fidelity for draw calls — geometric
-   LOD stays a per-node decision for non-instanced icons.
+   LOD stays a per-node decision for non-instanced icons. Measure with `?perf=1`
+   (`window.__grovePerf`) against the same build with `?instancing=off` (see
+   `docs/DEVELOPMENT.md`); both flags are local diagnostics, not settings.
 
 ---
 

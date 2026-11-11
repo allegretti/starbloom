@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import Camera from './Camera';
 import Camera2D from './Camera2D';
 import ScreenshotCapture from './ScreenshotCapture';
+import PerfProbe from './PerfProbe';
 import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
@@ -584,6 +585,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         ...((props['style'] as React.CSSProperties) || {}),
       }}>
       <ScreenshotCapture />
+      <PerfProbe />
       <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} />
       <color attach='background' args={[currentTheme.bg]} />
       {settings.viewMode === '2d' ? (

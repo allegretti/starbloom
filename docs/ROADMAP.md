@@ -133,7 +133,8 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - `lodLevel` é prop: `0` completo, `1` face única e `2` impostor 2D billboard. O renderer nunca escolhe sozinho; hoje o `Tree` passa `0`, então a cascata de Auto-quality não troca a fidelidade dos ícones instanciados por draw calls — LOD geométrico continua por nó nos ícones não instanciados.
   - O culling de oclusão também vale para as instâncias (mesma matemática de distância do `Tree`), com o nó selecionado sempre visível.
   - A rotação acumulada é compartilhada entre `SvgIcon` e o renderer instanciado (`icons/iconRotation.ts`), sem "snap" na troca de caminho.
-  - No grafo deste repositório: 1.162 nós, 343 em ícones SVG repetidos (vitest 106, typescript 80, javascript 46, svg 24, next 18, markdown 14…), agrupados em 22 grupos — de ~1.029 para ~66 draw calls estimados (3 partes por ícone).
+  - **Ganho medido** no grafo deste repositório (1.156 nós montados), A/B na mesma build em Chrome headless (ANGLE Metal / Apple M3, `autoQuality:false`, montagem instantânea): **4.521 → 3.823 draw calls (−698, −15,4%)**, triângulos idênticos (4.144.566) e 9.256 → 8.558 meshes. As 832 malhas de ícone por nó viram 134 partes instanciadas em 20 grupos.
+  - Reprodução: `?perf=1` grava `window.__grovePerf` e `?instancing=off` força o caminho antigo na mesma build (ver `docs/DEVELOPMENT.md`). Ambos são diagnósticos locais, não settings.
 
 ### [x] `v0.4.0` — Ecossistema Git Universal & Multi-Forge (Concluído)
 

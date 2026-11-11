@@ -151,6 +151,21 @@ Copy is client-side (`src/i18n/`) to support static exports:
 
 ---
 
+### Measuring Draw Calls
+
+Two local-only URL flags help validate rendering changes against the same build:
+
+- `?perf=1` — every 30 frames publishes a snapshot to `window.__grovePerf` with
+  `calls`, `triangles`, `points`, `lines`, `meshes`, `instancedMeshes`,
+  `instances`, `iconGroups`, `iconInstances`, `nodes` and `frames`. Read it in the
+  DevTools console after the tree finishes assembling.
+- `?instancing=off` — renders the pre-instancing icon path, for an A/B baseline.
+  It is a diagnostic escape hatch, not a settings toggle.
+
+Compare arms of the same build (everything else identical). Draw calls include
+labels, lines, halos and stars, so use the delta between arms rather than the
+absolute number.
+
 ## 7. Controls & Shortcuts Reference
 
 All keyboard and mouse controls are cataloged in [`docs/KEYBOARD.md`](KEYBOARD.md). Key highlights:

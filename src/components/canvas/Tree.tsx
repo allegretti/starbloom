@@ -305,6 +305,16 @@ const REVEAL_DELAY_MS = 100;
 const SETTLE_EPSILON = 0.01;
 const SETTLE_FRAMES = 45;
 
+/**
+ * Diagnostic-only escape hatch (`?instancing=off`) used to measure the
+ * pre-instancing draw-call baseline against the same build. It is not a user
+ * setting and never affects the default path.
+ */
+function isIconInstancingDisabledForMeasurement(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('instancing') === 'off';
+}
+
 export default function Tree({
   data,
   onNodeClick,
@@ -1854,7 +1864,7 @@ export default function Tree({
   // the grove's icon fidelity for draw calls.
   const instancedIconGroups = useMemo(() => {
     const assemblySettled = !revealAll && revealedCount >= nodesArray.length;
-    const canInstance = !diffResult && assemblySettled;
+    const canInstance = !isIconInstancingDisabledForMeasurement() && !diffResult && assemblySettled;
     if (!canInstance) return [];
 
     const excludedIds = new Set<string>();
