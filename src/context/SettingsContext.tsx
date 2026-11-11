@@ -95,6 +95,10 @@ export interface GroveSettings {
   autoFitToScreen: boolean;
   autoFitMaxZoom: number;
 
+  // Occlusion Culling
+  occlusionCulling: boolean;
+  occlusionCullingDistance: number;
+
   // Large Repo & Game-Engine Optimizations
   lodMode: LodMode;
   virtualizeLabels: boolean;
@@ -169,6 +173,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   autoQualityObservationSeconds: 5,
   autoFitToScreen: true,
   autoFitMaxZoom: 400,
+  occlusionCulling: false,
+  occlusionCullingDistance: 500,
   lodMode: 'off',
   virtualizeLabels: false,
   fastPhysics: false,

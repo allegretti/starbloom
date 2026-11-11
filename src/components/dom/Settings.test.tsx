@@ -150,6 +150,7 @@ describe('SettingsPage (Grove Studio)', () => {
       'View',
       'Planets',
       'Physics',
+      'Project',
       'Diagnostics',
       'Diff',
       'Profiles',
@@ -158,6 +159,9 @@ describe('SettingsPage (Grove Studio)', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Diagnostics' }));
     expect(screen.getByRole('heading', { name: 'Diagnostics' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Project' }));
+    expect(screen.getByRole('heading', { name: 'Project' })).toBeTruthy();
+    expect(screen.getByText('Occlusion Culling')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
     expect(screen.getByRole('heading', { name: 'Diff' })).toBeTruthy();
     expect(screen.queryByText('Apply Profile')).toBeNull();

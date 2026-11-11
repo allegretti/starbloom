@@ -480,6 +480,18 @@ export const it: Messages = {
   'settings.autoQualityObservationSecondsDesc':
     'Secondi in cui gli FPS devono restare stabili prima di ripristinare un’altra funzionalità.',
   'settings.autoQualityToleranceDisabledHint': 'Attiva Auto-quality per regolare queste tolleranze',
+  'settings.autoFitToScreen': 'Adatta Automaticamente allo Schermo',
+  'settings.autoFitToScreenDesc':
+    "Inquadra l'intero albero automaticamente quando la camera si stabilizza dopo una scansione o un cambio di branch.",
+  'settings.autoFitMaxZoom': 'Zoom Automatico Massimo',
+  'settings.autoFitMaxZoomDesc': "Limite di avvicinamento che l'inquadratura automatica può applicare.",
+  'settings.autoFitMaxZoomDisabledHint': 'Attiva Adatta Automaticamente allo Schermo per regolare lo zoom massimo',
+  'settings.occlusionCulling': 'Occlusion Culling',
+  'settings.occlusionCullingDesc':
+    'Nasconde i nodi oltre la soglia di distanza per ridurre le draw call. La fisica continua a simulare i nodi nascosti.',
+  'settings.occlusionCullingDistance': 'Distanza di Culling',
+  'settings.occlusionCullingDistanceDesc': 'I nodi più lontani di questa distanza dalla camera vengono nascosti.',
+  'settings.occlusionCullingDistanceDisabledHint': 'Attiva Occlusion Culling per regolare questa distanza',
   'settings.viewMode': 'Modalità di visualizzazione',
   'settings.viewModeDesc': 'Prospettiva 3D (predefinita) | Ortografica 2D | Isometrica',
   'settings.d3NodeStyle': 'Stile di Presentazione dei Nodi 2D',
@@ -623,6 +635,10 @@ export const it: Messages = {
   'settings.aria.autoQualityDegradationTolerance': 'Tolleranza di degrado di Auto-quality',
   'settings.aria.autoQualityRestorationTolerance': 'Tolleranza di ripristino di Auto-quality',
   'settings.aria.autoQualityObservationSeconds': 'Finestra di osservazione di Auto-quality',
+  'settings.aria.autoFitToScreen': 'Adatta automaticamente allo schermo',
+  'settings.aria.autoFitMaxZoom': 'Zoom automatico massimo',
+  'settings.aria.occlusionCulling': 'Occlusion culling',
+  'settings.aria.occlusionCullingDistance': 'Distanza di culling',
   'settings.aria.labelDistance': 'Distanza delle etichette',
   'settings.aria.addedLabelFadeIn': 'Durata dissolvenza in entrata etichette nuovi nodi',
   'settings.aria.addedLabelHold': 'Tempo di permanenza etichette nuovi nodi',
@@ -676,6 +692,7 @@ export const it: Messages = {
   'settings.studio.tab.camera': 'Vista',
   'settings.studio.tab.atoms': 'Pianeti',
   'settings.studio.tab.physics': 'Fisica',
+  'settings.studio.tab.project': 'Progetto',
   'settings.studio.tab.diff': 'Diff',
   'settings.studio.tab.profiles': 'Profili',
   'settings.studio.tab.advanced': 'Avanzate',
@@ -692,6 +709,9 @@ export const it: Messages = {
   'settings.studio.physics.title': 'Fisica',
   'settings.studio.physics.desc':
     'Controlla i livelli di connessione, la lunghezza dei rami, l’elasticità delle molle e il movimento organico.',
+  'settings.studio.project.title': 'Progetto',
+  'settings.studio.project.desc':
+    "Ottimizza le prestazioni di rendering per progetti grandi: nascondi i nodi lontani e controlla l'inquadratura automatica della camera.",
   'settings.studio.diff.title': 'Diff',
   'settings.studio.diff.desc': 'Regola effetti e animazioni del diff o prova una transizione dal vivo.',
   'settings.studio.profiles.title': 'Profili',

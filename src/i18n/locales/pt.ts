@@ -482,6 +482,18 @@ export const pt: Messages = {
   'settings.autoQualityObservationSecondsDesc':
     'Segundos que o FPS deve permanecer estável antes de restaurar outro recurso.',
   'settings.autoQualityToleranceDisabledHint': 'Ative o Auto-quality para ajustar estas tolerâncias',
+  'settings.autoFitToScreen': 'Ajuste Automático à Tela',
+  'settings.autoFitToScreenDesc':
+    'Enquadra toda a árvore automaticamente quando a câmera se estabiliza após uma varredura ou troca de branch.',
+  'settings.autoFitMaxZoom': 'Zoom Automático Máximo',
+  'settings.autoFitMaxZoomDesc': 'Limite de aproximação que o enquadramento automático pode aplicar.',
+  'settings.autoFitMaxZoomDisabledHint': 'Ative o Ajuste Automático à Tela para ajustar o zoom máximo',
+  'settings.occlusionCulling': 'Ocultação de Nós (Culling)',
+  'settings.occlusionCullingDesc':
+    'Oculta nós além da distância limite para reduzir chamadas de desenho. A física continua simulando os nós ocultos.',
+  'settings.occlusionCullingDistance': 'Distância de Ocultação',
+  'settings.occlusionCullingDistanceDesc': 'Nós mais distantes que esta distância da câmera são ocultados.',
+  'settings.occlusionCullingDistanceDisabledHint': 'Ative a Ocultação de Nós para ajustar esta distância',
   'settings.viewMode': 'Modo de visualização',
   'settings.viewModeDesc': 'Perspectiva 3D (padrão) | Ortográfica 2D | Isométrica',
   'settings.d3NodeStyle': 'Estilo de Apresentação dos Nós 2D',
@@ -626,6 +638,10 @@ export const pt: Messages = {
   'settings.aria.autoQualityDegradationTolerance': 'Tolerância de degradação do Auto-quality',
   'settings.aria.autoQualityRestorationTolerance': 'Tolerância de restauração do Auto-quality',
   'settings.aria.autoQualityObservationSeconds': 'Janela de observação do Auto-quality',
+  'settings.aria.autoFitToScreen': 'Ajuste automático à tela',
+  'settings.aria.autoFitMaxZoom': 'Zoom automático máximo',
+  'settings.aria.occlusionCulling': 'Ocultação de nós',
+  'settings.aria.occlusionCullingDistance': 'Distância de ocultação',
   'settings.aria.labelDistance': 'Distância dos rótulos',
   'settings.aria.addedLabelFadeIn': 'Duração de fade-in do rótulo de nós adicionados',
   'settings.aria.addedLabelHold': 'Tempo de permanência do rótulo de nós adicionados',
@@ -679,6 +695,7 @@ export const pt: Messages = {
   'settings.studio.tab.camera': 'Visão',
   'settings.studio.tab.atoms': 'Planetas',
   'settings.studio.tab.physics': 'Física',
+  'settings.studio.tab.project': 'Projeto',
   'settings.studio.tab.diff': 'Diff',
   'settings.studio.tab.profiles': 'Perfis',
   'settings.studio.tab.advanced': 'Avançado',
@@ -695,6 +712,9 @@ export const pt: Messages = {
   'settings.studio.physics.title': 'Física',
   'settings.studio.physics.desc':
     'Controle as camadas de conexão, comprimento dos ramos, elasticidade das molas e fluidez orgânica do grafo.',
+  'settings.studio.project.title': 'Projeto',
+  'settings.studio.project.desc':
+    'Ajuste o desempenho de renderização para projetos grandes: oculte nós distantes e controle o enquadramento automático da câmera.',
   'settings.studio.diff.title': 'Diff',
   'settings.studio.diff.desc': 'Ajuste os efeitos visuais e a animação do diff ou simule uma transição ao vivo.',
   'settings.studio.profiles.title': 'Perfis',

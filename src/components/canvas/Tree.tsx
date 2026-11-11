@@ -161,7 +161,7 @@ const PhysicsNode = memo(function PhysicsNode({
   }, [parentId, exiting]);
 
   return (
-    <group ref={groupRef} position={[0, 0, 0]}>
+    <group ref={groupRef} name={`physics-node:${nodeId}`} position={[0, 0, 0]}>
       {children}
     </group>
   );
@@ -897,6 +897,11 @@ export default function Tree({
   const autoFreezeRef = useRef(settings.autoFreeze);
   autoFreezeRef.current = settings.autoFreeze;
 
+  const occlusionCullingRef = useRef(settings.occlusionCulling);
+  occlusionCullingRef.current = settings.occlusionCulling;
+  const occlusionDistanceRef = useRef(settings.occlusionCullingDistance);
+  occlusionDistanceRef.current = settings.occlusionCullingDistance;
+
   const settingsWidthRef = useRef(0);
   useEffect(() => {
     const readVar = () => {
@@ -930,6 +935,21 @@ export default function Tree({
         const pos = positions.get(nodeId);
         if (!pos) return;
         const { group, parentId, exiting } = entry;
+
+        // Occlusion culling: hide atoms beyond the configured camera distance.
+        // Uses the same world-space math as the auto-framing pass so the threshold
+        // matches the distance reported in the HUD. Runs even while physics is
+        // frozen, since orbiting the camera must update visibility too.
+        if (occlusionCullingRef.current) {
+          const dx = camera.position.x - pos.x * scale;
+          const dy = camera.position.y - (positionY + pos.y * scale);
+          const dz = camera.position.z - (pos.z ?? 0) * scale;
+          const limit = occlusionDistanceRef.current;
+          const shouldShow = nodeId === selectedIdRef.current || dx * dx + dy * dy + dz * dz <= limit * limit;
+          if (group.visible !== shouldShow) group.visible = shouldShow;
+        } else if (!group.visible) {
+          group.visible = true;
+        }
 
         if (exiting) {
           if (entry.exitProgress === 0) entry.exitFrom.copy(group.position);

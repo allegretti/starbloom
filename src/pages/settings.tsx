@@ -51,6 +51,7 @@ type StudioTabKey =
   | 'camera'
   | 'atoms'
   | 'physics'
+  | 'project'
   | 'diagnostics'
   | 'diff'
   | 'profiles'
@@ -364,6 +365,7 @@ export default function SettingsPage() {
     { key: 'camera', labelKey: 'settings.studio.tab.camera', icon: '🎥' },
     { key: 'atoms', labelKey: 'settings.studio.tab.atoms', icon: '💎' },
     { key: 'physics', labelKey: 'settings.studio.tab.physics', icon: '⚡' },
+    { key: 'project', labelKey: 'settings.studio.tab.project', icon: '📁' },
     { key: 'diagnostics', labelKey: 'settings.studio.tab.diagnostics', icon: '🩺' },
     { key: 'diff', labelKey: 'settings.studio.tab.diff', icon: '↔' },
     { key: 'profiles', labelKey: 'settings.studio.tab.profiles', icon: '▤' },
@@ -504,6 +506,7 @@ export default function SettingsPage() {
       'json',
       'preset',
       'diagnostic',
+      'project',
       'halo',
       'complexity',
     );
@@ -2107,7 +2110,142 @@ export default function SettingsPage() {
             )}
 
             {/* =================================================================
-              DOMAIN 5: DIAGNOSTICS
+              DOMAIN 5: PROJECT
+             ================================================================= */}
+            {showSection('project', [
+              t('settings.autoFitToScreen'),
+              t('settings.autoFitToScreenDesc'),
+              'auto-fit',
+              'framing',
+              'zoom',
+              t('settings.occlusionCulling'),
+              t('settings.occlusionCullingDesc'),
+              'occlusion-culling',
+              'culling',
+              'distance',
+              t('settings.occlusionCullingDistance'),
+              t('settings.occlusionCullingDistanceDesc'),
+              'threshold',
+              'project',
+            ]) && (
+              <section className='flex flex-col gap-3'>
+                <div className='border-b border-white/[0.07] pb-2'>
+                  <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.project.title')}</h2>
+                  <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>
+                    {t('settings.studio.project.desc')}
+                  </p>
+                </div>
+
+                {matchesSearch(
+                  t('settings.autoFitToScreen'),
+                  t('settings.autoFitToScreenDesc'),
+                  'auto-fit',
+                  'framing',
+                  'zoom',
+                ) && (
+                  <SettingRow
+                    label={t('settings.autoFitToScreen')}
+                    description={t('settings.autoFitToScreenDesc')}
+                    isModified={isSettingModified(settings, 'autoFitToScreen')}
+                    onReset={() => resetSingle('autoFitToScreen')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.autoFitToScreen}
+                        ariaLabel={t('settings.aria.autoFitToScreen')}
+                        onChange={(checked) => updateSetting('autoFitToScreen', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.autoFitMaxZoom'),
+                  t('settings.autoFitMaxZoomDesc'),
+                  'auto-fit',
+                  'zoom',
+                  'clamp',
+                ) && (
+                  <SettingRow
+                    label={t('settings.autoFitMaxZoom')}
+                    description={t('settings.autoFitMaxZoomDesc')}
+                    isModified={isSettingModified(settings, 'autoFitMaxZoom')}
+                    onReset={() => resetSingle('autoFitMaxZoom')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    disabled={!settings.autoFitToScreen}
+                    disabledHint={t('settings.autoFitMaxZoomDisabledHint')}>
+                    <SliderControl
+                      min={100}
+                      max={800}
+                      step={25}
+                      unit='%'
+                      defaultValue={DEFAULT_SETTINGS.autoFitMaxZoom}
+                      minLabel={'100%'}
+                      maxLabel={'800%'}
+                      value={settings.autoFitMaxZoom}
+                      disabled={!settings.autoFitToScreen}
+                      ariaLabel={t('settings.aria.autoFitMaxZoom')}
+                      onChange={(val) => updateSetting('autoFitMaxZoom', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.occlusionCulling'),
+                  t('settings.occlusionCullingDesc'),
+                  'occlusion-culling',
+                  'culling',
+                ) && (
+                  <SettingRow
+                    label={t('settings.occlusionCulling')}
+                    description={t('settings.occlusionCullingDesc')}
+                    isModified={isSettingModified(settings, 'occlusionCulling')}
+                    onReset={() => resetSingle('occlusionCulling')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.occlusionCulling}
+                        ariaLabel={t('settings.aria.occlusionCulling')}
+                        onChange={(checked) => updateSetting('occlusionCulling', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.occlusionCullingDistance'),
+                  t('settings.occlusionCullingDistanceDesc'),
+                  'occlusion-culling-distance',
+                  'distance',
+                  'threshold',
+                ) && (
+                  <SettingRow
+                    label={t('settings.occlusionCullingDistance')}
+                    description={t('settings.occlusionCullingDistanceDesc')}
+                    isModified={isSettingModified(settings, 'occlusionCullingDistance')}
+                    onReset={() => resetSingle('occlusionCullingDistance')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    disabled={!settings.occlusionCulling}
+                    disabledHint={t('settings.occlusionCullingDistanceDisabledHint')}>
+                    <SliderControl
+                      min={100}
+                      max={2000}
+                      step={50}
+                      defaultValue={DEFAULT_SETTINGS.occlusionCullingDistance}
+                      minLabel={'100 units'}
+                      maxLabel={'2000 units'}
+                      value={settings.occlusionCullingDistance}
+                      disabled={!settings.occlusionCulling}
+                      ariaLabel={t('settings.aria.occlusionCullingDistance')}
+                      onChange={(val) => updateSetting('occlusionCullingDistance', val)}
+                    />
+                  </SettingRow>
+                )}
+              </section>
+            )}
+
+            {/* =================================================================
+              DOMAIN 6: DIAGNOSTICS
              ================================================================= */}
             {showSection('diagnostics', [
               t('settings.studio.tab.diagnostics'),

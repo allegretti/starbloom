@@ -479,6 +479,20 @@ export const de: Messages = {
   'settings.autoQualityObservationSecondsDesc':
     'Sekunden, die die FPS stabil bleiben müssen, bevor eine weitere Funktion wiederhergestellt wird.',
   'settings.autoQualityToleranceDisabledHint': 'Aktiviere die Auto-Qualität, um diese Toleranzen anzupassen',
+  'settings.autoFitToScreen': 'Automatisch an Bildschirm anpassen',
+  'settings.autoFitToScreenDesc':
+    'Rahmt den gesamten Baum automatisch ein, wenn sich die Kamera nach einem Scan oder Branchwechsel beruhigt.',
+  'settings.autoFitMaxZoom': 'Maximaler automatischer Zoom',
+  'settings.autoFitMaxZoomDesc': 'Obergrenze dafür, wie nah die automatische Einrahmung die Kamera bewegen darf.',
+  'settings.autoFitMaxZoomDisabledHint':
+    'Aktiviere „Automatisch an Bildschirm anpassen“, um den maximalen Zoom zu ändern',
+  'settings.occlusionCulling': 'Occlusion Culling',
+  'settings.occlusionCullingDesc':
+    'Blendet Knoten jenseits der Distanzschwelle aus, um Draw Calls zu reduzieren. Die Physik simuliert ausgeblendete Knoten weiter.',
+  'settings.occlusionCullingDistance': 'Culling-Distanz',
+  'settings.occlusionCullingDistanceDesc':
+    'Knoten, die weiter als diese Kameradistanz entfernt sind, werden ausgeblendet.',
+  'settings.occlusionCullingDistanceDisabledHint': 'Aktiviere Occlusion Culling, um diese Distanz zu ändern',
   'settings.viewMode': 'Ansichtsmodus',
   'settings.viewModeDesc': '3D-Perspektive (Standard) | 2D-Orthografisch | Isometrisch',
   'settings.d3NodeStyle': '2D-Knoten-Darstellungsstil',
@@ -620,6 +634,10 @@ export const de: Messages = {
   'settings.aria.autoQualityDegradationTolerance': 'Verschlechterungstoleranz der Auto-Qualität',
   'settings.aria.autoQualityRestorationTolerance': 'Wiederherstellungstoleranz der Auto-Qualität',
   'settings.aria.autoQualityObservationSeconds': 'Beobachtungsfenster der Auto-Qualität',
+  'settings.aria.autoFitToScreen': 'Automatisch an Bildschirm anpassen',
+  'settings.aria.autoFitMaxZoom': 'Maximaler automatischer Zoom',
+  'settings.aria.occlusionCulling': 'Occlusion Culling',
+  'settings.aria.occlusionCullingDistance': 'Culling-Distanz',
   'settings.aria.labelDistance': 'Beschriftungsabstand',
   'settings.aria.addedLabelFadeIn': 'Einblenddauer der Beschriftung neuer Knoten',
   'settings.aria.addedLabelHold': 'Verweildauer der Beschriftung neuer Knoten',
@@ -674,6 +692,7 @@ export const de: Messages = {
   'settings.studio.tab.camera': 'Ansicht',
   'settings.studio.tab.atoms': 'Planeten',
   'settings.studio.tab.physics': 'Physik',
+  'settings.studio.tab.project': 'Projekt',
   'settings.studio.tab.diff': 'Diff',
   'settings.studio.tab.profiles': 'Profile',
   'settings.studio.tab.advanced': 'Erweitert',
@@ -689,6 +708,9 @@ export const de: Messages = {
   'settings.studio.physics.title': 'Physik',
   'settings.studio.physics.desc':
     'Steuere Verbindungsebenen, Astlänge, Federelastizität und organische Bewegung des Graphen.',
+  'settings.studio.project.title': 'Projekt',
+  'settings.studio.project.desc':
+    'Rendering-Leistung für große Projekte optimieren: entfernte Knoten ausblenden und die automatische Kameraeinrahmung steuern.',
   'settings.studio.diff.title': 'Diff',
   'settings.studio.diff.desc': 'Passe Diff-Effekte und Animationen an oder teste einen Live-Übergang.',
   'settings.studio.profiles.title': 'Profile',
