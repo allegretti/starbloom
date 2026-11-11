@@ -26,15 +26,15 @@ All notable changes and architectural milestones for Node Grove.
 - **Ícones SVG repetidos agora são instanciados**:
   - `InstancedIconMesh` desenha cada grupo (`iconKey|color|iconStyle`) com uma `InstancedMesh` por parte do ícone, em vez de uma malha por nó. As matrizes são escritas por ref no `useFrame`, sem `setState`.
   - **Ganho medido** no grafo do próprio NodeGrove (1.156 nós montados) com A/B na mesma build (Chrome headless, ANGLE Metal / Apple M3, `autoQuality:false`, montagem instantânea): **4.521 → 3.823 draw calls (−698, −15,4%)**, com triângulos idênticos (4.144.566) e 9.256 → 8.558 meshes. As 832 malhas de ícone desenhadas por nó dão lugar a 134 partes instanciadas em 20 grupos `iconKey|color|iconStyle`.
-  - Reproduza com `?perf=1` (publica `window.__grovePerf`) contra `?instancing=off` na mesma build; ambos são diagnósticos locais, não configurações. Protocolo completo, números de referência e critérios de regressão em `docs/PERFORMANCE.md`.
+  - Reproduza com `?perf=1` (publica `window.__grovePerf`) contra `?instancing=off` na mesma build; ambos são diagnósticos locais, não configurações. `docs/PERFORMANCE.md` traz o snapshot real comentado, o protocolo A/B, a medição headless via CDP, o checklist de regressão e a política de `lodLevel=0`.
   - A fidelidade visual é a mesma: mesmas camadas extrudadas, materiais, backing, variantes (`sandwich`, `sandwichSquare`, `sandwichHex`, `sandwichRounded`, `cross`), rotação, yaw "face-parent" e escala de hover/seleção (1.12).
   - Instancing é estrutural e sempre ligado: não depende da contagem de nós. Só entra com a montagem progressiva e o diff encerrados; nós animados mantêm o caminho por nó, e ícones customizados (`ReactAtomIcon`, `FolderIcon`, crates, scripts) continuam individuais.
   - `lodLevel` é prop (`0` completo, `1` face única, `2` impostor 2D billboard) e o renderer nunca escolhe sozinho. Hoje o `Tree` passa `0`: o Auto-quality não troca a fidelidade dos ícones instanciados por draw calls — LOD geométrico continua sendo decisão por nó nos ícones não instanciados.
   - O culling de oclusão também vale para as instâncias (mesma matemática de distância do `Tree`), com o nó selecionado sempre visível.
   - Metadados SVG (`svgPath`, `variant`, `shapeGap`) vivem em `WeakMap` (`icons/iconMeta.ts`); sem metadados, o ícone usa o caminho original.
   - A rotação acumulada é compartilhada (`icons/iconRotation.ts`), então a troca `SvgIcon` → instancing (e a volta durante o diff) não dá "snap".
-- **Testes**: `instancing.test.ts` (agrupamento, peças e gate `canInstanceIcons`), `InstancedIconMesh.test.tsx` (instâncias, LOD, hover, culling e continuidade de rotação), `SvgIcon.test.tsx` (retomada da rotação compartilhada no caminho por nó), `TreeInstancing.test.tsx` (handoff montagem → instancing, desligamento durante diff e retorno, detalhe completo) e `PerfProbe.test.tsx` (sonda inerte sem flag e snapshot com `?perf=1`).
-- **Verificação**: `tsc`, `lint`, 896 testes, `build` e `export` verdes.
+- **Testes**: `instancing.test.ts` (agrupamento, peças e gate `canInstanceIcons`), `InstancedIconMesh.test.tsx` (instâncias, LOD, hover, culling e continuidade de rotação), `SvgIcon.test.tsx` (retomada da rotação compartilhada no caminho por nó), `TreeInstancing.test.tsx` (handoff montagem → instancing, diff liga/desliga sem duplicar malhas, detalhe completo e ícones customizados) e `PerfProbe.test.tsx` (sonda inerte sem flag e snapshot com `?perf=1`).
+- **Verificação**: `tsc`, `lint`, 897 testes, `build` e `export` verdes.
 
 ## [v0.3.8] — Adaptive 60 FPS, 2D Force-Directed Tree & Node >=18
 

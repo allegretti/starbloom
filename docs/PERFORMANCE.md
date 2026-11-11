@@ -74,6 +74,39 @@ Useful identity: **one `InstancedMesh` = one draw call**, regardless of how many
 instances it holds. Replacing `N` per-node meshes with `P` instanced parts saves
 `N − P` draw calls.
 
+### Example snapshot
+
+Real reading from this repository with instancing on (settings from section 4):
+
+```json
+{
+  "calls": 3823,
+  "triangles": 4144566,
+  "points": 1000,
+  "lines": 88920,
+  "meshes": 8558,
+  "instancedMeshes": 143,
+  "instances": 2339,
+  "iconGroups": 20,
+  "iconInstances": 832,
+  "nodes": 1156,
+  "frames": 540,
+  "at": 1794373425086
+}
+```
+
+Reading it:
+
+- `calls: 3823` is the number to compare — never in isolation.
+- `triangles: 4144566` must match the baseline arm exactly; a drop means lost
+  geometry or an unexpected LOD step.
+- `meshes: 8558` with `instancedMeshes: 143`: 134 of those are icon parts
+  (`iconGroups: 20`), the remaining 9 are existing instanced systems (lines,
+  halos, particles).
+- `iconInstances: 832` is the total across parts — with 3 parts per icon it does
+  not equal the number of icon-bearing nodes.
+- `nodes: 1156` is the settled atom count. Sample only after it stops moving.
+
 ---
 
 ## 4. A/B protocol
@@ -108,9 +141,38 @@ both arms must differ **only** in the feature under test.
 5. Compare the **median** `calls` of each arm, plus `meshes`, `instancedMeshes`,
    `iconGroups` and `iconInstances`.
 
-For headless automation, drive Chrome through its own DevTools Protocol
-(`--remote-debugging-port` + a WebSocket client). There is no Playwright/Puppeteer
-dependency in this repository, and adding one is a separate decision.
+### Headless measurement (optional)
+
+There is no Playwright/Puppeteer dependency in this repository. For an automated
+run, use Chrome's own DevTools Protocol:
+
+1. Launch Chrome headless with a debugging port and a throwaway profile:
+
+   ```bash
+   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+     --headless=new --remote-debugging-port=9222 \
+     --user-data-dir="$(mktemp -d)" --window-size=1600,1000 about:blank
+   ```
+
+2. Create a target: `PUT http://localhost:9222/json/new?about:blank`, connect to
+   its `webSocketDebuggerUrl`, and inject the fixed settings with
+   `Page.addScriptToEvaluateOnNewDocument` before navigating.
+
+3. Navigate to `/?perf=1` (arm A) or `/?perf=1&instancing=off` (arm B), then poll
+
+   ```js
+   Runtime.evaluate({ expression: 'JSON.stringify(window.__grovePerf || null)', returnByValue: true })
+   ```
+
+   once per second. Wait until `nodes` is stable for three consecutive samples,
+   then collect 6–8 snapshots and take the median of `calls`.
+
+4. Record the renderer string (`WEBGL_debug_renderer_info`) alongside the
+   numbers; results are only comparable on the same GPU/driver.
+
+A local `measure2.mjs` driver used for the phase 2C numbers lives outside the
+repository (temp folder). Recreating it is intentionally a team decision — the
+probe and the protocol are the stable part, the driver is disposable.
 
 ---
 
@@ -168,7 +230,21 @@ being scanned — treat them as a sanity check, not as a target.
 
 ---
 
-## 8. Regression criteria
+## 8. Regression checklist
+
+Copy this into a PR or issue when a rendering change touches draw calls:
+
+```markdown
+- [ ] Both arms use the same build (no stale bundle).
+- [ ] Settings fixed: autoQuality:false, assemblyDelay:0,
+      assemblyBatchSize:80, labelMode:'proximity', starCount:1000.
+- [ ] Same GPU/driver for both arms; WEBGL_debug_renderer_info recorded.
+- [ ] nodes stable for 3 consecutive samples before collecting.
+- [ ] 6–8 samples per arm; median calls reported.
+- [ ] triangles identical between arms (no lost geometry / hidden LOD).
+- [ ] iconGroups/iconInstances unchanged for the same node set.
+- [ ] Delta explained by the change, not by camera/labels/theme/stars.
+```
 
 Open an issue (or fix it) when a change on the same build and settings:
 
@@ -179,6 +255,14 @@ Open an issue (or fix it) when a change on the same build and settings:
 - makes the two arms unstable across runs (spread larger than ~2% of the
   median) — usually a sign that assembly, Auto-quality or timers still run
   during sampling.
+
+### Icon LOD policy
+
+`InstancedIconMesh` accepts `lodLevel` (`0` full, `1` single face, `2` 2D
+impostor), but `Tree` always passes `0`. This is deliberate: LOD is a prop, not an
+automatic decision, and Auto-quality may trade labels/stars for FPS but must
+never trade icon fidelity. Changing this requires a product decision plus the
+checklist above — do not wire it to node count or FPS.
 
 ---
 
