@@ -144,7 +144,7 @@ server/    git.mjs (+ .d.mts)    shared git runner, branch/status/fetch/timeline
            requestGuard.mjs      same-origin + JSON checks for POST
            index.mjs             Express server + /api/* parity routes
 bin/       node-grove.mjs (CLI entry)
-docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, HANDOFF, OPEN_SOURCE
+docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, OPEN_SOURCE
 ```
 
 ---

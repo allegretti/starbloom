@@ -12,7 +12,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ### [x] `v0.2.26` — Sincronização & Architecture Mesh
 
-- [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`docs/HANDOFF.md`, etc.).
+- [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`README.md`, etc.).
 - [x] **FEAT-8 Architecture Mesh**: Análise estática de imports em 3D, conexões arquiteturais reais via arcos aditivos, painel no `InspectorSidebar` (Imports & Dependentes), botão Mesh na `StatusBar` (<kbd>A</kbd>) e configurações.
 - [x] **Auditoria de Segurança Local**: `yarn verify:security` com zero segredos/tokens no histórico e CI.
 

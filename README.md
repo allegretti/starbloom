@@ -198,7 +198,6 @@ yarn verify:git     # verify git integration plumbing
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.5.0`)
-- [docs/HANDOFF.md](docs/HANDOFF.md) — Current project state, recent decisions, and open threads
 - [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
 - [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Third-party licenses, brand icon attributions & trademark disclaimers

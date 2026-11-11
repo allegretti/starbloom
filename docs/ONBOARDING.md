@@ -168,4 +168,3 @@ Conventional Commits (`feat:`, `fix:`, `docs:`, `perf:`, `test:`, `chore:`).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — data flow, rendering loop, APIs and events.
 - [KEYBOARD.md](KEYBOARD.md) — every shortcut.
 - [ROADMAP.md](ROADMAP.md) — what is planned before `v0.5.0`.
-- [HANDOFF.md](HANDOFF.md) — current state and open threads.
