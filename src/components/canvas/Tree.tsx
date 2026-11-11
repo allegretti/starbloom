@@ -30,7 +30,6 @@ import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
 import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
-import { resolveGraphDetail } from '@/lib/graphDetail';
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
@@ -173,7 +172,7 @@ const PhysicsNode = memo(function PhysicsNode({
         entry.group.scale.set(1, 1, 1);
       }
     }
-  }, [parentId, exiting]);
+  }, [parentId, exiting, registryDirtyRef]);
 
   return (
     <group ref={groupRef} name={`physics-node:${nodeId}`} position={[0, 0, 0]}>
@@ -747,13 +746,6 @@ export default function Tree({
         return pa - pb;
       }),
     [nodes],
-  );
-
-  // Detail budget: large graphs trade far-away 3D detail and offscreen labels
-  // for far fewer draw calls. Explicit user settings always win (see helper).
-  const graphDetail = useMemo(
-    () => resolveGraphDetail(settings, nodesArray.length),
-    [settings, nodesArray.length],
   );
 
   // Nodes that must not render yet: added ones waiting for their turn,
@@ -1904,8 +1896,6 @@ export default function Tree({
               entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
               selected={node.id === selectedId}
-              lodMode={graphDetail.lodMode}
-              virtualizeLabels={graphDetail.virtualizeLabels}
             />
           </PhysicsNode>
         );

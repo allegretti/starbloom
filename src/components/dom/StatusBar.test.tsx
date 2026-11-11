@@ -77,9 +77,10 @@ describe('StatusBar', () => {
     const control = screen.getByTestId('auto-quality-control');
     expect(control).toBeTruthy();
 
+    // Auto-quality is on by default, so the chip starts enabled.
     const toggle = screen.getByTestId('auto-quality-toggle');
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(toggle.textContent).toContain('Auto-quality Off');
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(toggle.textContent).toContain('Auto-quality');
 
     const select = screen.getByTestId('auto-quality-target') as HTMLSelectElement;
     expect(select.value).toBe('30');
@@ -87,6 +88,7 @@ describe('StatusBar', () => {
   });
 
   it('toggles auto-quality from the status bar', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ autoQuality: false }));
     render(
       <SettingsProvider>
         <StatusBar />

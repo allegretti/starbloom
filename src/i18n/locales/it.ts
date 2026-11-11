@@ -491,9 +491,6 @@ export const it: Messages = {
     'Nasconde i nodi oltre la soglia di distanza per ridurre le draw call. La fisica continua a simulare i nodi nascosti.',
   'settings.occlusionCullingDistance': 'Distanza di Culling',
   'settings.occlusionCullingDistanceDesc': 'I nodi più lontani di questa distanza dalla camera vengono nascosti.',
-  'settings.largeGraphMode': 'Modalità grafo grande',
-  'settings.largeGraphModeDesc':
-    'Attiva automaticamente LOD per distanza e label pigre oltre i 400 nodi, mantenendo fluidi i progetti grandi. Disattiva per renderizzare ogni atomo in pieno dettaglio.',
   'settings.occlusionCullingDistanceDisabledHint': 'Attiva Occlusion Culling per regolare questa distanza',
   'settings.viewMode': 'Modalità di visualizzazione',
   'settings.viewModeDesc': 'Prospettiva 3D (predefinita) | Ortografica 2D | Isometrica',
@@ -642,7 +639,6 @@ export const it: Messages = {
   'settings.aria.autoFitMaxZoom': 'Zoom automatico massimo',
   'settings.aria.occlusionCulling': 'Occlusion culling',
   'settings.aria.occlusionCullingDistance': 'Distanza di culling',
-  'settings.aria.largeGraphMode': 'Attiva/disattiva le ottimizzazioni automatiche per grafi grandi',
   'settings.aria.labelDistance': 'Distanza delle etichette',
   'settings.aria.addedLabelFadeIn': 'Durata dissolvenza in entrata etichette nuovi nodi',
   'settings.aria.addedLabelHold': 'Tempo di permanenza etichette nuovi nodi',

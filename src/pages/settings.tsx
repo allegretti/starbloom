@@ -2126,11 +2126,6 @@ export default function SettingsPage() {
               t('settings.occlusionCullingDistance'),
               t('settings.occlusionCullingDistanceDesc'),
               'threshold',
-              t('settings.largeGraphMode'),
-              t('settings.largeGraphModeDesc'),
-              'large-graph',
-              'lod',
-              'virtualization',
               'project',
             ]) && (
               <section className='flex flex-col gap-3'>
@@ -2245,29 +2240,6 @@ export default function SettingsPage() {
                       onChange={(val) => updateSetting('occlusionCullingDistance', val)}
                     />
                   </SettingRow>
-                )}
-
-                {matchesSearch(
-                  t('settings.largeGraphMode'),
-                  t('settings.largeGraphModeDesc'),
-                  'large-graph',
-                  'lod',
-                  'virtualization',
-                ) && (
-                  <SettingRow
-                    label={t('settings.largeGraphMode')}
-                    description={t('settings.largeGraphModeDesc')}
-                    isModified={isSettingModified(settings, 'largeGraphMode')}
-                    onReset={() => resetSingle('largeGraphMode')}
-                    resetTitle={t('settings.studio.resetItem')}
-                    inlineControl={
-                      <ToggleSwitch
-                        checked={settings.largeGraphMode}
-                        ariaLabel={t('settings.aria.largeGraphMode')}
-                        onChange={(checked) => updateSetting('largeGraphMode', checked)}
-                      />
-                    }
-                  />
                 )}
               </section>
             )}

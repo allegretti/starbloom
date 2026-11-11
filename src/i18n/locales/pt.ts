@@ -493,9 +493,6 @@ export const pt: Messages = {
     'Oculta nós além da distância limite para reduzir chamadas de desenho. A física continua simulando os nós ocultos.',
   'settings.occlusionCullingDistance': 'Distância de Ocultação',
   'settings.occlusionCullingDistanceDesc': 'Nós mais distantes que esta distância da câmera são ocultados.',
-  'settings.largeGraphMode': 'Modo Grafo Grande',
-  'settings.largeGraphModeDesc':
-    'Ativa automaticamente LOD por distância e labels preguiçosos acima de 400 nós, mantendo projetos grandes fluidos. Desative para renderizar todos os átomos em detalhe total.',
   'settings.occlusionCullingDistanceDisabledHint': 'Ative a Ocultação de Nós para ajustar esta distância',
   'settings.viewMode': 'Modo de visualização',
   'settings.viewModeDesc': 'Perspectiva 3D (padrão) | Ortográfica 2D | Isométrica',
@@ -645,7 +642,6 @@ export const pt: Messages = {
   'settings.aria.autoFitMaxZoom': 'Zoom automático máximo',
   'settings.aria.occlusionCulling': 'Ocultação de nós',
   'settings.aria.occlusionCullingDistance': 'Distância de ocultação',
-  'settings.aria.largeGraphMode': 'Alternar otimizações automáticas para grafos grandes',
   'settings.aria.labelDistance': 'Distância dos rótulos',
   'settings.aria.addedLabelFadeIn': 'Duração de fade-in do rótulo de nós adicionados',
   'settings.aria.addedLabelHold': 'Tempo de permanência do rótulo de nós adicionados',

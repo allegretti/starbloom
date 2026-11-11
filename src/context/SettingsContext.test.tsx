@@ -50,10 +50,11 @@ describe('SettingsContext', () => {
     expect(result.current.settings.devMode).toBe(false);
   });
 
-  it('provides auto-quality defaults (visible, 80%/110%, 5 s observation)', () => {
+  it('provides auto-quality defaults (enabled, visible, 80%/110%, 5 s observation)', () => {
     const { result } = renderHook(() => useSettings(), {
       wrapper: SettingsProvider,
     });
+    expect(result.current.settings.autoQuality).toBe(true);
     expect(result.current.settings.labelMode).toBe('proximity');
     expect(result.current.settings.showAutoQualityStatusBar).toBe(true);
     expect(result.current.settings.autoQualityDegradationTolerance).toBe(80);

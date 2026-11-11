@@ -65,6 +65,7 @@ describe('SettingsPage (Grove Studio)', () => {
   });
 
   it('adds auto-quality visibility and tolerance controls after Time Format', () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ autoQuality: false }));
     renderWithProvider();
 
     const general = screen.getByRole('heading', { name: 'General' }).closest('section');
@@ -162,7 +163,6 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Project' }));
     expect(screen.getByRole('heading', { name: 'Project' })).toBeTruthy();
     expect(screen.getByText('Occlusion Culling')).toBeTruthy();
-    expect(screen.getByText('Large Graph Mode')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
     expect(screen.getByRole('heading', { name: 'Diff' })).toBeTruthy();
     expect(screen.queryByText('Apply Profile')).toBeNull();
@@ -194,21 +194,6 @@ describe('SettingsPage (Grove Studio)', () => {
 
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(slider.disabled).toBe(false);
-  });
-
-  it('toggles the automatic large graph optimizations', () => {
-    renderWithProvider();
-    fireEvent.click(screen.getByRole('tab', { name: 'Project' }));
-
-    const toggle = screen.getByRole('switch', { name: 'Toggle automatic large graph optimizations' });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByText(/Custom • 1 modified/)).toBeTruthy();
-
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
   });
 
   it('updates slider controls, shows modified indicator, and supports single-item reset (↺)', () => {

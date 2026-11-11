@@ -100,8 +100,6 @@ export interface GroveSettings {
   occlusionCullingDistance: number;
 
   // Large Repo & Game-Engine Optimizations
-  /** Auto-tune LOD + label virtualization above the large-graph node threshold. */
-  largeGraphMode: boolean;
   lodMode: LodMode;
   virtualizeLabels: boolean;
   fastPhysics: boolean;
@@ -167,7 +165,10 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   showTimelineAvatar: true,
   treatHighComplexityAsError: true,
   devMode: false,
-  autoQuality: false,
+  // Auto-quality is on by default: it is the single owner of FPS-driven
+  // degradation, including the lazy-label step, so a heavy scene adapts
+  // without the user having to discover the control.
+  autoQuality: true,
   showAutoQualityStatusBar: true,
   autoQualityTargetFps: 30,
   autoQualityDegradationTolerance: 80,
@@ -177,7 +178,6 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   autoFitMaxZoom: 400,
   occlusionCulling: false,
   occlusionCullingDistance: 500,
-  largeGraphMode: true,
   lodMode: 'off',
   virtualizeLabels: false,
   fastPhysics: false,

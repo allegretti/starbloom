@@ -54,12 +54,6 @@ export interface NodeAtomProps {
   /** Selected node in 3D scene (focused by camera). */
   selected?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
-  /**
-   * Effective detail budget, resolved by the scene (large-graph mode may lower
-   * it). Falls back to the user settings when omitted, e.g. outside `<Tree>`.
-   */
-  lodMode?: 'off' | 'balanced' | 'aggressive';
-  virtualizeLabels?: boolean;
 }
 
 export type LogoComponent = React.FC<IconComponentProps>;

@@ -495,9 +495,6 @@ export const es: Messages = {
     'Oculta los nodos más allá del umbral de distancia para reducir llamadas de dibujo. La física sigue simulando los nodos ocultos.',
   'settings.occlusionCullingDistance': 'Distancia de Oclusión',
   'settings.occlusionCullingDistanceDesc': 'Los nodos más lejanos que esta distancia de cámara se ocultan.',
-  'settings.largeGraphMode': 'Modo grafo grande',
-  'settings.largeGraphModeDesc':
-    'Activa automáticamente LOD por distancia y etiquetas diferidas por encima de 400 nodos, manteniendo fluidos los proyectos grandes. Desactívalo para renderizar cada átomo con todo detalle.',
   'settings.occlusionCullingDistanceDisabledHint': 'Activa la Oclusión para ajustar esta distancia',
   'settings.viewMode': 'Modo de visualización',
   'settings.viewModeDesc': 'Perspectiva 3D (predeterminada) | Ortográfica 2D | Isométrica',
@@ -647,7 +644,6 @@ export const es: Messages = {
   'settings.aria.autoFitMaxZoom': 'Zoom automático máximo',
   'settings.aria.occlusionCulling': 'Oclusión de nodos',
   'settings.aria.occlusionCullingDistance': 'Distancia de oclusión',
-  'settings.aria.largeGraphMode': 'Alternar optimizaciones automáticas para grafos grandes',
   'settings.aria.labelDistance': 'Distancia de los rótulos',
   'settings.aria.addedLabelFadeIn': 'Duración de aparición del rótulo de nodos añadidos',
   'settings.aria.addedLabelHold': 'Tiempo de permanencia del rótulo de nodos añadidos',

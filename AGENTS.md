@@ -278,12 +278,11 @@ These come from a real profiling session; breaking them regresses FPS hard:
    lights without shadow projection, so shadow mapping is off.
 7. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
    `<Billboard>`, `<Line>`) where the JSX namespace is missing.
-8. **Budget detail by graph size.** `resolveGraphDetail()` (`src/lib/graphDetail.ts`)
-   switches large graphs (400+ nodes, `largeGraphMode` on) to distance LOD + lazy label
-   plates, unless the user picked heavier values. A 1000-node grove dropped from ~4.3k to
-   ~1.3k scene meshes (3007 → 10 materials) with the same visual language up close. Draw
-   calls — not the physics loop — dominate big graphs: measure mesh count before adding
-   per-atom meshes.
+8. **Draw calls dominate big graphs.** Labels are the heaviest per-atom cost:
+   a 1000-node grove with every plate mounted reaches ~4.3k meshes. Label
+   plates are virtualized only by the Auto-quality cascade (`labels` step,
+   FPS-driven with hysteresis and cooldown), never by node count. Measure mesh
+   count before adding per-atom meshes.
 
 ---
 

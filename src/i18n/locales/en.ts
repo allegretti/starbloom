@@ -519,9 +519,6 @@ export const en = {
     'Hide nodes beyond the distance threshold to reduce draw calls. Physics keeps simulating hidden nodes.',
   'settings.occlusionCullingDistance': 'Occlusion Culling Distance',
   'settings.occlusionCullingDistanceDesc': 'Nodes farther than this camera distance are hidden.',
-  'settings.largeGraphMode': 'Large Graph Mode',
-  'settings.largeGraphModeDesc':
-    'Automatically enables distance LOD and lazy labels above 400 nodes, keeping big projects fluid. Turn off to render every atom in full detail.',
   'settings.occlusionCullingDistanceDisabledHint': 'Turn on Occlusion Culling to adjust this distance',
   'settings.viewMode': 'View Mode',
   'settings.viewModeDesc': '3D Perspective (default) | 2D Orthographic | Isometric',
@@ -662,7 +659,6 @@ export const en = {
   'settings.aria.autoFitMaxZoom': 'Maximum auto zoom',
   'settings.aria.occlusionCulling': 'Occlusion culling',
   'settings.aria.occlusionCullingDistance': 'Occlusion culling distance',
-  'settings.aria.largeGraphMode': 'Toggle automatic large graph optimizations',
   'settings.aria.labelDistance': 'Label visibility distance',
   'settings.aria.addedLabelFadeIn': 'Added node label fade-in duration',
   'settings.aria.addedLabelHold': 'Added node label hold duration',

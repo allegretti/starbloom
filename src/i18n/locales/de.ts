@@ -492,9 +492,6 @@ export const de: Messages = {
   'settings.occlusionCullingDistance': 'Culling-Distanz',
   'settings.occlusionCullingDistanceDesc':
     'Knoten, die weiter als diese Kameradistanz entfernt sind, werden ausgeblendet.',
-  'settings.largeGraphMode': 'Großer-Graph-Modus',
-  'settings.largeGraphModeDesc':
-    'Aktiviert ab 400 Knoten automatisch Distanz-LOD und verzögertes Laden von Labels, damit große Projekte flüssig bleiben. Ausschalten, um jedes Atom vollständig zu rendern.',
   'settings.occlusionCullingDistanceDisabledHint': 'Aktiviere Occlusion Culling, um diese Distanz zu ändern',
   'settings.viewMode': 'Ansichtsmodus',
   'settings.viewModeDesc': '3D-Perspektive (Standard) | 2D-Orthografisch | Isometrisch',
@@ -641,7 +638,6 @@ export const de: Messages = {
   'settings.aria.autoFitMaxZoom': 'Maximaler automatischer Zoom',
   'settings.aria.occlusionCulling': 'Occlusion Culling',
   'settings.aria.occlusionCullingDistance': 'Culling-Distanz',
-  'settings.aria.largeGraphMode': 'Automatische Optimierungen für große Graphen umschalten',
   'settings.aria.labelDistance': 'Beschriftungsabstand',
   'settings.aria.addedLabelFadeIn': 'Einblenddauer der Beschriftung neuer Knoten',
   'settings.aria.addedLabelHold': 'Verweildauer der Beschriftung neuer Knoten',
