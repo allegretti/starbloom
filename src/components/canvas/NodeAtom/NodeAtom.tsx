@@ -107,6 +107,8 @@ function NodeAtomComponent({
   selected = false,
   kind,
   iconStyle,
+  lodMode,
+  virtualizeLabels,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
@@ -229,8 +231,8 @@ function NodeAtomComponent({
     addedFadeIn: addedLabelFadeIn,
     addedHold: addedLabelHold,
     addedFadeOut: addedLabelFadeOut,
-    lodMode: settings?.lodMode ?? 'off',
-    virtualizeLabels: settings?.virtualizeLabels ?? false,
+    lodMode: lodMode ?? settings?.lodMode ?? 'off',
+    virtualizeLabels: virtualizeLabels ?? settings?.virtualizeLabels ?? false,
     isStructuralAnchor,
   });
 

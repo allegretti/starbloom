@@ -30,6 +30,7 @@ import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
 import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
+import { resolveGraphDetail } from '@/lib/graphDetail';
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
@@ -103,6 +104,13 @@ interface PhysicsNodeState {
   synced: boolean;
   exitProgress: number;
   exitFrom: THREE.Vector3;
+  /**
+   * Cached position vectors. They are persistent objects owned by the layout,
+   * so the per-frame pass can read them directly instead of doing two Map
+   * lookups per node (matters with 1000+ nodes).
+   */
+  pos?: THREE.Vector3;
+  parentPos?: THREE.Vector3;
 }
 
 const PhysicsNode = memo(function PhysicsNode({
@@ -110,12 +118,15 @@ const PhysicsNode = memo(function PhysicsNode({
   parentId,
   exiting = false,
   registryRef,
+  registryDirtyRef,
   children,
 }: {
   nodeId: string;
   parentId?: string;
   exiting?: boolean;
   registryRef: React.MutableRefObject<Map<string, PhysicsNodeState>>;
+  /** Set whenever the registry changes, so the sync pass refreshes cached refs. */
+  registryDirtyRef: React.MutableRefObject<boolean>;
   children: ReactNode;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -135,8 +146,10 @@ const PhysicsNode = memo(function PhysicsNode({
     };
     stateRef.current = entry;
     registry.set(nodeId, entry);
+    registryDirtyRef.current = true;
     return () => {
       registry.delete(nodeId);
+      registryDirtyRef.current = true;
       stateRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,9 +161,11 @@ const PhysicsNode = memo(function PhysicsNode({
     if (entry.parentId !== parentId) {
       entry.parentId = parentId;
       entry.synced = false;
+      registryDirtyRef.current = true;
     }
     if (entry.exiting !== exiting) {
       entry.exiting = exiting;
+      registryDirtyRef.current = true;
       if (exiting) {
         entry.exitProgress = 0;
       } else {
@@ -734,6 +749,13 @@ export default function Tree({
     [nodes],
   );
 
+  // Detail budget: large graphs trade far-away 3D detail and offscreen labels
+  // for far fewer draw calls. Explicit user settings always win (see helper).
+  const graphDetail = useMemo(
+    () => resolveGraphDetail(settings, nodesArray.length),
+    [settings, nodesArray.length],
+  );
+
   // Nodes that must not render yet: added ones waiting for their turn,
   // removed ones whose exit animation finished, and unchanged ones that collapsed during diff.
   const hidden = useMemo(() => {
@@ -798,6 +820,10 @@ export default function Tree({
   const settleCounterRef = useRef(0);
   const activeFramesRef = useRef(0);
   const physicsRegistryRef = useRef<Map<string, PhysicsNodeState>>(new Map());
+  /** Set when nodes/links change, so the sync pass refreshes its cached refs. */
+  const registryDirtyRef = useRef(true);
+  /** True while a diff exit animation is running (the sync pass must keep going). */
+  const exitingActiveRef = useRef(false);
 
   const handleUnfreeze = useCallback(() => {
     activeFramesRef.current = 0;
@@ -927,54 +953,73 @@ export default function Tree({
       update(delta);
     }
 
-    // Update all registered PhysicsNode transforms in a single pass
+    // Update all registered PhysicsNode transforms in a single pass.
     const registry = physicsRegistryRef.current;
     if (registry.size > 0) {
-      const rootPos = positions.get('root');
-      registry.forEach((entry, nodeId) => {
-        const pos = positions.get(nodeId);
-        if (!pos) return;
-        const { group, parentId, exiting } = entry;
+      const culling = occlusionCullingRef.current;
 
-        // Occlusion culling: hide atoms beyond the configured camera distance.
-        // Uses the same world-space math as the auto-framing pass so the threshold
-        // matches the distance reported in the HUD. Runs even while physics is
-        // frozen, since orbiting the camera must update visibility too.
-        if (occlusionCullingRef.current) {
-          const dx = camera.position.x - pos.x * scale;
-          const dy = camera.position.y - (positionY + pos.y * scale);
-          const dz = camera.position.z - (pos.z ?? 0) * scale;
-          const limit = occlusionDistanceRef.current;
-          const shouldShow = nodeId === selectedIdRef.current || dx * dx + dy * dy + dz * dz <= limit * limit;
-          if (group.visible !== shouldShow) group.visible = shouldShow;
-        } else if (!group.visible) {
-          group.visible = true;
-        }
+      // Refresh the cached position refs only when the node set or the parent
+      // links changed. Layout vectors are persistent objects, so the pass can
+      // read them directly and skip two Map lookups per node every frame.
+      const justRefreshed = registryDirtyRef.current;
+      if (justRefreshed) {
+        registry.forEach((entry, nodeId) => {
+          entry.pos = positions.get(nodeId);
+          entry.parentPos = entry.parentId ? positions.get(entry.parentId) : undefined;
+        });
+        registryDirtyRef.current = false;
+      }
 
-        if (exiting) {
-          if (entry.exitProgress === 0) entry.exitFrom.copy(group.position);
-          entry.exitProgress = Math.min(1, entry.exitProgress + delta / DIFF_TRANSITION_S);
+      // While physics is frozen and culling is off nothing in this pass can
+      // change: transforms are static and visibility is untouched. Bailing out
+      // keeps a 1000+ node scene from spending milliseconds per frame on a no-op.
+      if (!frozen || culling || justRefreshed || exitingActiveRef.current) {
+        const rootPos = positions.get('root');
+        let hasExiting = false;
+        registry.forEach((entry, nodeId) => {
+          const pos = entry.pos;
+          if (!pos) return;
+          const { group, parentId, exiting } = entry;
+          if (exiting) hasExiting = true;
 
-          const target = (parentId ? positions.get(parentId) : undefined) ?? rootPos;
-          const t = entry.exitProgress * entry.exitProgress;
-          group.position.set(
-            entry.exitFrom.x + ((target?.x ?? 0) - entry.exitFrom.x) * t,
-            entry.exitFrom.y + ((target?.y ?? 0) - entry.exitFrom.y) * t,
-            entry.exitFrom.z + ((target?.z ?? 0) - entry.exitFrom.z) * t,
-          );
-          const s = Math.max(0.0001, 1 - t);
-          group.scale.set(s, s, s);
-          return;
-        }
+          // Occlusion culling: hide atoms beyond the configured camera distance.
+          // Uses the same world-space math as the auto-framing pass so the threshold
+          // matches the distance reported in the HUD. Runs even while physics is
+          // frozen, since orbiting the camera must update visibility too.
+          if (culling) {
+            const dx = camera.position.x - pos.x * scale;
+            const dy = camera.position.y - (positionY + pos.y * scale);
+            const dz = camera.position.z - pos.z * scale;
+            const limit = occlusionDistanceRef.current;
+            const shouldShow = nodeId === selectedIdRef.current || dx * dx + dy * dy + dz * dz <= limit * limit;
+            if (group.visible !== shouldShow) group.visible = shouldShow;
+          } else if (!group.visible) {
+            group.visible = true;
+          }
 
-        if (frozen && entry.synced) return;
+          if (exiting) {
+            if (entry.exitProgress === 0) entry.exitFrom.copy(group.position);
+            entry.exitProgress = Math.min(1, entry.exitProgress + delta / DIFF_TRANSITION_S);
 
-        group.position.set(pos.x, pos.y, pos.z);
-        entry.synced = true;
+            const target = entry.parentPos ?? rootPos;
+            const t = entry.exitProgress * entry.exitProgress;
+            group.position.set(
+              entry.exitFrom.x + ((target?.x ?? 0) - entry.exitFrom.x) * t,
+              entry.exitFrom.y + ((target?.y ?? 0) - entry.exitFrom.y) * t,
+              entry.exitFrom.z + ((target?.z ?? 0) - entry.exitFrom.z) * t,
+            );
+            const s = Math.max(0.0001, 1 - t);
+            group.scale.set(s, s, s);
+            return;
+          }
 
-        if (parentId) {
-          const parentPos = positions.get(parentId);
-          if (parentPos) {
+          if (frozen && entry.synced) return;
+
+          group.position.set(pos.x, pos.y, pos.z);
+          entry.synced = true;
+
+          const parentPos = entry.parentPos;
+          if (parentId && parentPos) {
             const dx = pos.x - parentPos.x;
             const dz = pos.z - parentPos.z;
             const targetYaw = Math.atan2(dx, dz);
@@ -983,8 +1028,9 @@ export default function Tree({
             diffAngle = Math.atan2(Math.sin(diffAngle), Math.cos(diffAngle));
             group.rotation.y = current + diffAngle * 0.08;
           }
-        }
-      });
+        });
+        exitingActiveRef.current = hasExiting;
+      }
     }
 
     if (frozen) return;
@@ -1840,7 +1886,8 @@ export default function Tree({
             nodeId={node.id}
             parentId={parentOf.get(node.id)}
             exiting={isExiting}
-            registryRef={physicsRegistryRef}>
+            registryRef={physicsRegistryRef}
+            registryDirtyRef={registryDirtyRef}>
             <NodeAtom
               nodeId={node.id}
               kind={config.kind}
@@ -1857,6 +1904,8 @@ export default function Tree({
               entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
               selected={node.id === selectedId}
+              lodMode={graphDetail.lodMode}
+              virtualizeLabels={graphDetail.virtualizeLabels}
             />
           </PhysicsNode>
         );
