@@ -229,8 +229,8 @@ export function TimelineSlider({
             type='button'
             onClick={() => onSeek(0)}
             disabled={currentIndex <= 0}
-            title={t('timeMachine.oldestTitle')}
-            aria-label={t('timeMachine.oldest')}
+            title={t('timeline.oldestTitle')}
+            aria-label={t('timeline.oldest')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
             |◀
           </button>
@@ -268,8 +268,8 @@ export function TimelineSlider({
             type='button'
             onClick={() => onSeek(max)}
             disabled={currentIndex >= max}
-            title={t('timeMachine.latestTitle')}
-            aria-label={t('timeMachine.latest')}
+            title={t('timeline.latestTitle')}
+            aria-label={t('timeline.latest')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
             ▶|
           </button>
