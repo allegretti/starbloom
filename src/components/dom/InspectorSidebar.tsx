@@ -344,7 +344,6 @@ export default function InspectorSidebar({
       } else if (targetConfig.kind === 'file' || targetConfig.kind === 'config') {
         const currentRef = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
         emit('grove:inspect', { type: 'file', path: targetId, ref: currentRef });
-        emit('grove:fileopen', { path: targetId, ref: currentRef });
       } else if (targetConfig.kind === 'folder' || targetConfig.kind === 'group') {
         const currentRef = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
         emit('grove:inspect', {

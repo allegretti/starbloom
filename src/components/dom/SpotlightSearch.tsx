@@ -255,7 +255,6 @@ export function SpotlightSearch() {
     // 2. Abre a sidebar correspondente (inspeção ou arquivo)
     if (item.kind === 'file' || item.kind === 'config') {
       emit('grove:inspect', { type: 'file', path: item.id });
-      emit('grove:fileopen', { path: item.id, ref: 'WORKTREE' });
     } else if (item.kind === 'script') {
       emit('grove:inspect', {
         type: 'script',

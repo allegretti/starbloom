@@ -5,7 +5,6 @@ import { useLiveScan } from '@/hooks/useLiveScan';
 import type { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans, getDiffLayoutData } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
-import type { SidebarFile } from '@/components/dom/FileSidebar';
 
 interface DiffResultDetail {
   baseRef: string;
@@ -197,7 +196,6 @@ export function useTreeData(): UseTreeDataResult {
 
     if (config.kind === 'file' || config.kind === 'config') {
       emit('grove:inspect', { type: 'file', path: id, ref: currentRef });
-      emit<SidebarFile>('grove:fileopen', { path: id, ref: currentRef });
     } else if (id.startsWith('script:')) {
       const scriptName = id.slice('script:'.length);
       emit('grove:inspect', {
@@ -229,7 +227,6 @@ export function useTreeData(): UseTreeDataResult {
       });
     } else if (id === 'package.json') {
       emit('grove:inspect', { type: 'file', path: 'package.json', ref: currentRef });
-      emit<SidebarFile>('grove:fileopen', { path: 'package.json', ref: currentRef });
     } else if (config.kind === 'folder' || config.kind === 'group') {
       const hierarchyData =
         activeData && activeDiff ? getDiffLayoutData(activeDiff.base, activeData, activeDiff.baseRef) : activeData;

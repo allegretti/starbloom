@@ -664,14 +664,6 @@ describe('StatusBar', () => {
     expect(tourBtn.compareDocumentPosition(shotBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('navigates to /diagnostics on U key press', async () => {
-    mockPush.mockClear();
-    await renderStatusBar();
-
-    fireEvent.keyDown(window, { key: 'u' });
-    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
-  });
-
   it('navigates to /diagnostics on grove:openauditmodal custom event', async () => {
     mockPush.mockClear();
     await renderStatusBar();
@@ -893,11 +885,6 @@ describe('StatusBar', () => {
     // Clicking error button navigates directly to diagnostics
     fireEvent.click(errorsBtn);
     expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
-
-    // Press Q to navigate to quality tab
-    mockPush.mockClear();
-    fireEvent.keyDown(window, { key: 'q' });
-    expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=quality');
 
     // Dispatch grove:openqualitymodal event navigates directly to quality tab
     mockPush.mockClear();

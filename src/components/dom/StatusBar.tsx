@@ -455,20 +455,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       } else if (e.key === 'Escape' && isPresentationActiveRef.current) {
         e.preventDefault();
         emit('grove:presentationtoggle', { active: false });
-      } else if (e.key === 'u' || e.key === 'U') {
-        e.preventDefault();
-        if (router?.pathname === '/diagnostics') {
-          void router.push('/');
-        } else if (router) {
-          void router.push('/diagnostics?tab=security');
-        }
-      } else if (e.key === 'q' || e.key === 'Q') {
-        e.preventDefault();
-        if (router?.pathname === '/diagnostics') {
-          void router.push('/');
-        } else if (router) {
-          void router.push('/diagnostics?tab=quality');
-        }
       } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         emit('grove:timelinehistorytoggle');

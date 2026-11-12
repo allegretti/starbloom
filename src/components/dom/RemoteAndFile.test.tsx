@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import RemoteChip from './RemoteChip';
-import FileSidebar from './FileSidebar';
 import type { GitStatus } from '../../../server/git.mjs';
 
 const status = (over: Partial<GitStatus> = {}): GitStatus => ({
@@ -99,66 +98,5 @@ describe('RemoteChip', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => expect(screen.getByText('offline')).toBeTruthy());
-  });
-});
-
-describe('FileSidebar', () => {
-  const file = { path: 'src/a.ts', ref: 'main' };
-
-  it('loads the JSON { content } at the given ref', async () => {
-    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ content: 'const a = 1;' })));
-    vi.stubGlobal('fetch', fetchMock);
-
-    render(<FileSidebar file={file} onClose={() => undefined} />);
-    expect(screen.getByText('Loading file content...')).toBeTruthy();
-
-    await waitFor(() => expect(screen.getByText('const a = 1;')).toBeTruthy());
-    expect(fetchMock).toHaveBeenCalledWith('/api/git/show?path=src%2Fa.ts&ref=main');
-    expect(screen.getByText(/\(not HEAD\)/)).toBeTruthy();
-  });
-
-  it('shows the API error instead of content', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(jsonResponse({ error: 'nope', code: 'GIT' }))),
-    );
-    render(<FileSidebar file={file} onClose={() => undefined} />);
-    await waitFor(() => expect(screen.getByText('// No content (nope)')).toBeTruthy());
-  });
-
-  it('shows network errors', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.reject(new Error('offline'))),
-    );
-    render(<FileSidebar file={file} onClose={() => undefined} />);
-    await waitFor(() => expect(screen.getByText('Error: offline')).toBeTruthy());
-  });
-
-  it('calls onClose from the close button', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(jsonResponse({ content: 'x' }))),
-    );
-    const onClose = vi.fn();
-    render(<FileSidebar file={{ path: 'a', ref: 'HEAD' }} onClose={onClose} />);
-    await waitFor(() => expect(screen.getByText('x')).toBeTruthy());
-    expect(screen.queryByText(/\(not HEAD\)/)).toBeNull();
-
-    fireEvent.click(screen.getByLabelText('Close file panel'));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onClose from the Back to project button', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(jsonResponse({ content: 'x' }))),
-    );
-    const onClose = vi.fn();
-    render(<FileSidebar file={{ path: 'a', ref: 'HEAD' }} onClose={onClose} />);
-    await waitFor(() => expect(screen.getByText('x')).toBeTruthy());
-
-    fireEvent.click(screen.getByRole('button', { name: 'Back to project' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

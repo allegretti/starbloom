@@ -2,7 +2,6 @@ import { useState } from 'react';
 import Instructions from '@/components/dom/Instructions';
 import InspectorSidebar from '@/components/dom/InspectorSidebar';
 import type { InspectorItem } from '@/components/dom/InspectorSidebar';
-import { SidebarFile } from '@/components/dom/FileSidebar';
 import { GetStaticProps } from 'next';
 import HomeTree from '@/components/canvas/HomeTree';
 import HomeD3Tree from '@/components/d3/HomeD3Tree';
@@ -42,10 +41,6 @@ export default function Page() {
 
   useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
     if (detail) openInspector(detail);
-  });
-
-  useGroveEvent<SidebarFile>('grove:fileopen', (detail) => {
-    if (detail) openInspector({ type: 'file', path: detail.path, ref: detail.ref });
   });
 
   useGroveEvent('grove:branchchange', () => closeInspector());

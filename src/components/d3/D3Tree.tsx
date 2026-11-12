@@ -10,7 +10,6 @@ import { THEME_CONFIGS } from '@/components/canvas/Scene';
 import { useD3ForceTree, type D3NodeDatum, type D3NodeStyle } from './useD3ForceTree';
 import { D3NodeIcon } from './D3NodeIcon';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
-import type { SidebarFile } from '@/components/dom/FileSidebar';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
 import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
@@ -453,7 +452,6 @@ export function D3Tree({
 
     if (config.kind === 'file' || config.kind === 'config') {
       emit('grove:inspect', { type: 'file', path: id, ref: 'WORKTREE' });
-      emit<SidebarFile>('grove:fileopen', { path: id, ref: 'WORKTREE' });
     } else if (id.startsWith('script:')) {
       emit('grove:inspect', {
         type: 'script',
