@@ -66,7 +66,7 @@ describe('AutoQualityControl', () => {
 
     const toggle = screen.getByTestId('auto-quality-toggle');
     expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(toggle.textContent).toContain('Auto-quality Off');
+    expect(toggle.textContent).toContain('Auto-Quality Off');
 
     fireEvent.click(toggle);
     expect(onToggle).toHaveBeenCalledTimes(1);
@@ -82,7 +82,7 @@ describe('AutoQualityControl', () => {
       />,
     );
     expect(screen.getByTestId('auto-quality-toggle').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByTestId('auto-quality-toggle').textContent).toContain('Auto-quality');
+    expect(screen.getByTestId('auto-quality-toggle').textContent).toContain('Auto-Quality');
   });
 
   it('offers 20/30/60/120 as target FPS options and reports changes', () => {

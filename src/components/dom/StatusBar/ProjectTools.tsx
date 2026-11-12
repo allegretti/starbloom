@@ -49,7 +49,7 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
           <line x1='8.59' y1='13.51' x2='15.42' y2='17.49' />
           <line x1='15.41' y1='6.51' x2='8.59' y2='10.49' />
         </svg>
-        <span>{t('status.mesh')}</span>
+        <span className='hidden sm:inline'>{t('status.mesh')}</span>
         <ShortcutKbd>A</ShortcutKbd>
       </button>
 
@@ -82,7 +82,7 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
           <circle cx='7' cy='12' r='3' />
           <circle cx='16' cy='12' r='5' />
         </svg>
-        <span>{t('status.proportionalSizing')}</span>
+        <span className='hidden md:inline'>{t('status.proportionalSizing')}</span>
       </button>
 
       {settings.viewMode === '2d' && (
@@ -135,7 +135,9 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
           aria-hidden='true'>
           <polygon points='5 3 19 12 5 21 5 3' />
         </svg>
-        <span>{isPresentationActive ? t('status.touring') : t('status.presentation')}</span>
+        <span className='hidden sm:inline'>
+          {isPresentationActive ? t('status.touring') : t('status.presentation')}
+        </span>
         <ShortcutKbd>P</ShortcutKbd>
       </button>
     </div>
