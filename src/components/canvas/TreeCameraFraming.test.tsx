@@ -1,5 +1,5 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { forwardRef, useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
@@ -82,6 +82,10 @@ function RegisterTestControls({
 }
 
 describe('Tree Camera Framing & User Interaction', () => {
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--grove-settings-width', '0px');
+  });
+
   it('dispatches grove:graphmetrics with calculated fitDistance', async () => {
     const metricsSpy = vi.fn();
     window.addEventListener('grove:graphmetrics', metricsSpy);
@@ -209,6 +213,100 @@ describe('Tree Camera Framing & User Interaction', () => {
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
     });
+    await renderer.unmount();
+  });
+
+  it('horizontally recenters the grove immediately during a panel resize, even after a manual pan', async () => {
+    const target = new THREE.Vector3();
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    // Let the grove settle so its geometric centre is stable.
+    await renderer.advanceFrames(320, 0.016);
+    const centeredTargetX = target.x;
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+    const centeredCameraX = testCamera.position.x;
+
+    // Simulate the user manually panning away from the centre.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    target.x += 120;
+    testCamera.position.x += 120;
+    await renderer.advanceFrames(1, 0.016);
+
+    const pannedTargetY = target.y;
+
+    // A panel opens/resizes during the drag: X snaps back in a single frame.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 640 } }));
+    });
+    await renderer.advanceFrames(1, 0.016);
+
+    expect(target.x).toBeCloseTo(centeredTargetX, 1);
+    // The camera eye moves by the same amount, preserving the viewing angle.
+    expect(testCamera.position.x).toBeCloseTo(centeredCameraX, 1);
+    // Horizontal only: the panel re-centring never moves Y.
+    expect(target.y).toBeCloseTo(pannedTargetY, 5);
+
+    await renderer.unmount();
+  });
+
+  it('glides the grove back to the screen centre when a panel closes, without touching Y', async () => {
+    const target = new THREE.Vector3();
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    await renderer.advanceFrames(320, 0.016);
+    const centeredTargetX = target.x;
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+    const centeredCameraX = testCamera.position.x;
+
+    // Open a panel (no drag) and let the horizontal glide settle.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 640 } }));
+    });
+    await renderer.advanceFrames(120, 0.016);
+
+    // Pan away while the panel is open.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    target.x -= 90;
+    testCamera.position.x -= 90;
+    const pannedTargetY = target.y;
+    await renderer.advanceFrames(1, 0.016);
+
+    // Closing the panel (`panellayout` is the Diagnostics/Settings/Video parity
+    // event) glides the orbit target back to the graph centre on X only.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+    });
+    await renderer.advanceFrames(200, 0.016);
+
+    expect(target.x).toBeCloseTo(centeredTargetX, 1);
+    expect(testCamera.position.x).toBeCloseTo(centeredCameraX, 1);
+    expect(target.y).toBeCloseTo(pannedTargetY, 5);
+
     await renderer.unmount();
   });
 });

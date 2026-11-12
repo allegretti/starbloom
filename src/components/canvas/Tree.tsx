@@ -955,6 +955,14 @@ export default function Tree({
   occlusionDistanceRef.current = settings.occlusionCullingDistance;
 
   const settingsWidthRef = useRef(0);
+  /**
+   * Set whenever a panel resize/open/close changes the visible map area.
+   * `CameraViewportOffset` (Scene) already shifts the projection so the camera
+   * axis lands on the centre of the remaining (non-panel) area, so the tree must
+   * NOT translate by the panel width again — it only glides its orbit target
+   * back to the graph centre on the horizontal axis.
+   */
+  const panelRecenterRef = useRef(false);
   useEffect(() => {
     const readVar = () => {
       if (typeof window === 'undefined') return 0;
@@ -964,10 +972,21 @@ export default function Tree({
     settingsWidthRef.current = readVar();
     const onLayout = (e: Event) => {
       const detail = (e as CustomEvent<{ width?: number }>).detail;
-      settingsWidthRef.current = detail && typeof detail.width === 'number' ? detail.width : readVar();
+      const next = detail && typeof detail.width === 'number' ? detail.width : readVar();
+      if (next !== settingsWidthRef.current) {
+        settingsWidthRef.current = next;
+        panelRecenterRef.current = true;
+      }
     };
     window.addEventListener('grove:settingslayout', onLayout);
-    return () => window.removeEventListener('grove:settingslayout', onLayout);
+    // Diagnostics, Settings and Video emit `panellayout` as well; the shared
+    // StudioPanel hook emits both, but listening to both keeps parity if only
+    // one is dispatched.
+    window.addEventListener('grove:panellayout', onLayout);
+    return () => {
+      window.removeEventListener('grove:settingslayout', onLayout);
+      window.removeEventListener('grove:panellayout', onLayout);
+    };
   }, []);
 
   // Auto-freeze physics once the layout settles (max velocity below epsilon
@@ -1454,12 +1473,18 @@ export default function Tree({
       return;
     }
 
+    // A panel layout change always re-centres the grove horizontally, even if
+    // the user had manually panned/rotated before, so it must bypass the
+    // "user interacted" auto-framing halt below.
+    const recenteringForPanel = panelRecenterRef.current && selectedId === null && focusPhaseRef.current === 'idle';
+
     // Halt auto-framing if user has interacted, unless we're tracking a selected node
     if (
       userInteractedRef.current &&
       !isFittingRef.current &&
       focusPhaseRef.current === 'idle' &&
-      !isPanelResizingRef.current
+      !isPanelResizingRef.current &&
+      !recenteringForPanel
     ) {
       // If no selected node, return early to halt auto-framing
       if (selectedId === null) return;
@@ -1532,9 +1557,12 @@ export default function Tree({
     const target = controls.target as THREE.Vector3;
 
     if (isPanelResizingRef.current && selectedId === null && focusPhaseRef.current === 'idle') {
+      const horizontalShift = centerWorldX - target.x;
       const verticalShift = centerWorldY - target.y;
-      if (Math.abs(verticalShift) > 0.001) {
+      if (Math.abs(horizontalShift) > 0.001 || Math.abs(verticalShift) > 0.001) {
+        target.x = centerWorldX;
         target.y = centerWorldY;
+        camera.position.x += horizontalShift;
         camera.position.y += verticalShift;
         if (typeof controls.update === 'function') {
           setProgrammaticCamera(true);
@@ -1545,6 +1573,8 @@ export default function Tree({
           }
         }
       }
+      // Drag already snapped both axes; nothing left to glide after release.
+      panelRecenterRef.current = false;
     }
 
     // Calculate distance/zoom required from the center to comfortably fit all nodes,
@@ -1793,14 +1823,19 @@ export default function Tree({
     }
 
     // While a node is selected, or if user manually navigated (and is not explicitly fitting),
-    // preserve the user's camera viewpoint and zoom distance without auto-framing away
-    if (selectedId !== null || (userInteractedRef.current && !isFittingRef.current)) return;
+    // preserve the user's camera viewpoint and zoom distance without auto-framing away.
+    // Panel-driven re-centring is the exception: a resize must realign the grove
+    // even after the user panned or rotated.
+    if (selectedId !== null || (userInteractedRef.current && !isFittingRef.current && !recenteringForPanel)) return;
 
-    // Pan camera: move target and camera eye position together to prevent camera tilt/rotation
+    // Pan camera: move target and camera eye position together to prevent camera tilt/rotation.
+    // Panel-driven re-centring only moves the horizontal axis, so the user's
+    // current vertical framing and depth are preserved.
     const lerpSpeed = Math.min(1, delta * 2.5);
+    const holdVertical = panelRecenterRef.current && !isFittingRef.current;
     const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
-    const nextTargetY = THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
-    const nextTargetZ = THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
+    const nextTargetY = holdVertical ? target.y : THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
+    const nextTargetZ = holdVertical ? target.z : THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
 
     const deltaX = nextTargetX - target.x;
     const deltaY = nextTargetY - target.y;
@@ -1813,6 +1848,10 @@ export default function Tree({
     camera.position.x += deltaX;
     camera.position.y += deltaY;
     camera.position.z += deltaZ;
+
+    if (panelRecenterRef.current && Math.abs(centerWorldX - nextTargetX) < 0.05) {
+      panelRecenterRef.current = false;
+    }
 
     if (orthoCam) {
       const currentZoom = orthoCam.zoom;

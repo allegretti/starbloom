@@ -344,7 +344,9 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                              |
 | `grove:camerazoom`           | `StatusBar` → `Scene`                        | `{ type, value? }`                                          |
 | `grove:fitcamera`            | `StatusBar` / `Settings` → `Tree`            | `{ preview? }`                                              |
-| `grove:panelresizing`        | `Settings` / `Diagnostics` → `Tree`          | `{ resizing }` — recenters the grove while dragging          |
+| `grove:settingslayout`       | `StudioPanel` → `Scene` / `Tree`             | `{ width }` — panel width (0 = closed); re-centres horizontally |
+| `grove:panellayout`          | `StudioPanel` → `Scene` / `Tree`             | `{ width }` — Diagnostics/Settings/Video parity event       |
+| `grove:panelresizing`        | `Settings` / `Diagnostics` → `Tree`          | `{ resizing }` — snaps the grove while dragging             |
 | `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }`                                       |
 | `grove:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }`                                             |
 | `grove:auditreport`          | `StatusBar` → `Tree`                         | `AuditReport`                                               |
@@ -376,6 +378,7 @@ Node Grove supports two primary visual projection modes:
 
 - **Initial Framing**: On project load, `Tree.tsx` calculates the geometric bounding box and dollies the camera to `desiredDistance` with 30% safety margin.
 - **Interaction Respect**: Once the user navigates (`userInteractedRef = true`), auto-framing and auto-zoom out are bypassed to prevent fighting manual camera orientation.
+- **Panel-Aware Re-centring**: `StudioPanel` emits `grove:settingslayout` / `grove:panellayout` with `{ width }` (0 on close) on every resize. `CameraViewportOffset` (Scene) shifts the projection so the camera axis lands on the centre of the remaining area; `Tree` therefore glides only its orbit target's X back to the graph centre (Y/Z untouched), so opening, dragging, double-clicking or closing any side panel re-centres the grove horizontally even after a manual pan. During a drag, `grove:panelresizing` snaps X/Y for zero-lag tracking.
 - **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `grove:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the grove.
 - **Settings Preview Isolation**: Settings drawer toggles dispatch `grove:fitcamera` with `{ preview: true }`, ensuring active user viewpoints are preserved.
 - **Auto Fit Toggle & Max Zoom**: `autoFitToScreen` (default `true`) disables the automatic framing entirely, and `autoFitMaxZoom` (default `400`) clamps how far the camera may zoom in when framing a small graph.
