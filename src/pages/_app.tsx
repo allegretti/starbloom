@@ -9,7 +9,6 @@ import { StatusBar } from '@/components/dom/StatusBar';
 import { SpotlightSearch } from '@/components/dom/SpotlightSearch';
 import { Minimap } from '@/components/dom/Minimap';
 import { Navigator } from '@/components/dom/Navigator';
-import { TimeMachineDock } from '@/components/dom/TimeMachine';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { DiagnosticsProvider } from '@/context/DiagnosticsContext';
@@ -152,7 +151,6 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
             <AppHeader />
             <StatusBar />
             <AppOverlays />
-            <TimeMachineDock />
             <SpotlightSearch />
             <AppLoader />
           </DiagnosticsProvider>

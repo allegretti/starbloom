@@ -15,6 +15,8 @@ import {
   ViewMode,
   D3NodeStyle,
   TimeFormat,
+  ScreenshotResolution,
+  ScreenshotAction,
   SETTINGS_PRESETS,
   PresetKey,
   detectActivePreset,
@@ -703,6 +705,14 @@ export default function SettingsPage() {
               'auto-quality',
               'fps',
               'optimizer',
+              t('settings.screenshotResolution'),
+              t('settings.screenshotResolutionDesc'),
+              t('settings.screenshotAction'),
+              t('settings.screenshotActionDesc'),
+              'screenshot',
+              'capture',
+              '4k',
+              'clipboard',
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='border-b border-white/[0.07] pb-2'>
@@ -848,6 +858,56 @@ export default function SettingsPage() {
                       disabled={!autoQualityAdjustable}
                       ariaLabel={t('settings.aria.autoQualityObservationSeconds')}
                       onChange={(val) => updateSetting('autoQualityObservationSeconds', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.screenshotResolution'),
+                  t('settings.screenshotResolutionDesc'),
+                  'screenshot',
+                  'capture',
+                  '4k',
+                  'resolution',
+                ) && (
+                  <SettingRow
+                    label={t('settings.screenshotResolution')}
+                    description={t('settings.screenshotResolutionDesc')}
+                    isModified={isSettingModified(settings, 'screenshotResolution')}
+                    onReset={() => resetSingle('screenshotResolution')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<ScreenshotResolution>
+                      value={settings.screenshotResolution}
+                      onChange={(val) => updateSetting('screenshotResolution', val)}
+                      options={[
+                        { label: t('status.screenshot4k'), value: '4k' },
+                        { label: t('status.screenshotHd'), value: 'hd' },
+                      ]}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.screenshotAction'),
+                  t('settings.screenshotActionDesc'),
+                  'screenshot',
+                  'capture',
+                  'clipboard',
+                  'download',
+                ) && (
+                  <SettingRow
+                    label={t('settings.screenshotAction')}
+                    description={t('settings.screenshotActionDesc')}
+                    isModified={isSettingModified(settings, 'screenshotAction')}
+                    onReset={() => resetSingle('screenshotAction')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SegmentedControl<ScreenshotAction>
+                      value={settings.screenshotAction}
+                      onChange={(val) => updateSetting('screenshotAction', val)}
+                      options={[
+                        { label: t('status.screenshotDownload'), value: 'download' },
+                        { label: t('status.screenshotCopy'), value: 'clipboard' },
+                      ]}
                     />
                   </SettingRow>
                 )}
