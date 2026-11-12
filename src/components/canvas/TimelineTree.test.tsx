@@ -42,15 +42,20 @@ describe('TimelineTree', () => {
     window.addEventListener('grove:inspect', inspectListener);
 
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes('sha-1')) {
+      // The second commit is fetched as a delta against the first one, which is
+      // what the server does when it already has the base scan.
+      if (url.includes('/api/git/scan-diff')) {
         return Promise.resolve({
           ok: true,
           json: async () => ({
-            scan: {
-              'package.json': { label: 'pkg', kind: 'file' },
-              'src/config': { label: 'config', kind: 'folder' },
-              'src/config/removed.ts': { label: 'removed.ts', kind: 'file' },
+            full: false,
+            base: 'sha-1',
+            ref: 'sha-2',
+            nodes: {
+              'index.ts': { label: 'index', kind: 'file' },
+              'src/config/current.ts': { label: 'current.ts', kind: 'file' },
             },
+            removed: ['src/config/removed.ts'],
           }),
         } as Response);
       }
@@ -59,9 +64,8 @@ describe('TimelineTree', () => {
         json: async () => ({
           scan: {
             'package.json': { label: 'pkg', kind: 'file' },
-            'index.ts': { label: 'index', kind: 'file' },
             'src/config': { label: 'config', kind: 'folder' },
-            'src/config/current.ts': { label: 'current.ts', kind: 'file' },
+            'src/config/removed.ts': { label: 'removed.ts', kind: 'file' },
           },
         }),
       } as Response);
@@ -101,5 +105,51 @@ describe('TimelineTree', () => {
 
     window.removeEventListener('grove:timelinescan', scanListener);
     window.removeEventListener('grove:inspect', inspectListener);
+  });
+
+  it('prefetches the next commit so playback never waits for its scan', async () => {
+    const urls: string[] = [];
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      urls.push(url);
+      if (url.includes('/api/git/scan-diff')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            full: false,
+            base: 'sha-1',
+            ref: 'sha-2',
+            nodes: { 'src/config/current.ts': { label: 'current.ts', kind: 'file' } },
+            removed: [],
+          }),
+        } as Response);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          scan: { 'src/config': { label: 'config', kind: 'folder' } },
+        }),
+      } as Response);
+    });
+
+    render(<TimelineTree />);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('grove:timelinecommit', {
+          detail: { sha: 'sha-1', nextSha: 'sha-2' },
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(urls.some((u) => u.includes('/api/git/scan-diff') && u.includes('ref=sha-2'))).toBe(true);
+
+    // The warmed scan is reused: moving to it issues no extra request.
+    const requestsAfterPrefetch = urls.length;
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent<TimelineCommitDetail>('grove:timelinecommit', { detail: { sha: 'sha-2' } }));
+      await Promise.resolve();
+    });
+    expect(urls.length).toBe(requestsAfterPrefetch);
   });
 });

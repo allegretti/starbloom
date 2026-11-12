@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import { exec } from 'node:child_process';
 import open from 'open';
 import { scanProject } from '../scripts/scanProject.mjs';
+import { createScanDeltaTracker } from '../scripts/scanDelta.mjs';
 import {
   FETCH_MESSAGES,
   GitError,
@@ -80,6 +81,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const absProjectPath = resolve(projectPath);
 
   let cachedScan = null;
+  // Signatures of the last scanned refs so a playback step only ships the nodes
+  // that changed instead of the whole (multi-megabyte) scan.
+  const scanDelta = createScanDeltaTracker();
   let wss;
   const clients = new Set();
   const rescan = async () => {
@@ -182,7 +186,16 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       res.json({ ok: true, ...result });
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
-      const status = code === 'BUSY' ? 409 : code === 'INVALID_REMOTE' ? 400 : code === 'NOT_A_REPO' ? 400 : code === 'NO_GIT' ? 503 : 200;
+      const status =
+        code === 'BUSY'
+          ? 409
+          : code === 'INVALID_REMOTE'
+            ? 400
+            : code === 'NOT_A_REPO'
+              ? 400
+              : code === 'NO_GIT'
+                ? 503
+                : 200;
       res.status(status).json({ ok: false, code, message: FETCH_MESSAGES[code] ?? 'fetch failed' });
     }
   });
@@ -198,9 +211,35 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
 
     try {
       const data = await scanProject(absProjectPath, ref);
+      scanDelta.remember(ref, data);
       res.json({ scan: data, ref, projectPath: absProjectPath });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
+    }
+  });
+
+  // GET /api/git/scan-diff?ref=<ref>&base=<baseRef>
+  // Full scans are expensive to transfer (~2.7 MB for a 10k-node grove), so the
+  // timeline asks for the delta between two commits and merges it client-side.
+  // The response is `{ full: true, scan }` when the base ref is not cached.
+  app.get('/api/git/scan-diff', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ref = typeof req.query.ref === 'string' && req.query.ref ? req.query.ref : 'HEAD';
+    const base = typeof req.query.base === 'string' ? req.query.base : '';
+
+    if (!isSafeRef(ref) || !isSafeRef(base)) {
+      return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
+    }
+
+    try {
+      const data = await scanProject(absProjectPath, ref);
+      const delta = scanDelta.delta(base, ref, data);
+      if (delta.full) {
+        return res.json({ full: true, ref, base, scan: data, projectPath: absProjectPath });
+      }
+      res.json({ full: false, ref, base, nodes: delta.nodes, removed: delta.removed });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'scan-diff failed' });
     }
   });
 

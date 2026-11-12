@@ -5,6 +5,7 @@ import type { AuthorInfo } from '@/components/canvas/UserParticles';
 import { useSettings } from '@/context/SettingsContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { getDiffLayoutData } from '@/lib/gitDiff';
+import { mergeScanDelta } from '@/lib/scanDeltaMerge';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
 type Scan = Record<string, TechConfig>;
@@ -14,7 +15,27 @@ interface Frame {
   scan: Scan;
 }
 
+interface ScanDeltaResponse {
+  full: boolean;
+  scan?: Scan;
+  nodes?: Record<string, TechConfig>;
+  removed?: string[];
+}
+
 const emitScan = (detail: TimelineScanDetail) => emit<TimelineScanDetail>('grove:timelinescan', detail);
+
+/** Keeps scrubbing cheap without retaining the whole repo per visited commit. */
+const SCAN_CACHE_LIMIT = 24;
+
+function cacheScan(cache: Map<string, Scan>, sha: string, scan: Scan): void {
+  cache.delete(sha);
+  cache.set(sha, scan);
+  while (cache.size > SCAN_CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
 
 /**
  * Canvas side of the Timeline page. Renders the tree at the commit picked in
@@ -34,6 +55,10 @@ export function TimelineTree() {
   const [current, setCurrent] = useState<Frame | null>(null);
   const [previous, setPrevious] = useState<Frame | null>(null);
   const shown = useRef<Frame | null>(null);
+  const nextSha = useRef<string | null>(null);
+  const prefetchController = useRef<AbortController | null>(null);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
 
   useGroveEvent<{ speed?: number }>('grove:timelinespeed', (detail) => {
     if (detail?.speed) setSpeed(detail.speed);
@@ -41,6 +66,7 @@ export function TimelineTree() {
 
   useGroveEvent<TimelineCommitDetail & { speed?: number }>('grove:timelinecommit', (detail) => {
     if (detail?.sha) {
+      nextSha.current = detail.nextSha ?? null;
       setSha(detail.sha);
       if (detail.authorName) {
         setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
@@ -53,10 +79,16 @@ export function TimelineTree() {
 
   useGroveEvent<{ ref?: string }>('grove:branchchange', () => {
     shown.current = null;
+    nextSha.current = null;
+    prefetchController.current?.abort();
     setPrevious(null);
     setCurrent(null);
     setSha(null);
   });
+
+  // A speculative scan outlives the commit it was started for, so drop it when
+  // the canvas unmounts.
+  useEffect(() => () => prefetchController.current?.abort(), []);
 
   useEffect(() => {
     // The canvas mounts after the DOM page (Scene is loaded dynamically), so
@@ -66,6 +98,34 @@ export function TimelineTree() {
 
   useEffect(() => {
     if (!sha) return;
+
+    // While this commit is on screen, warm the next one. Playback waits for
+    // `ready` before scheduling the next step, so without this the cadence is
+    // `TIMELINE_STEP_MS` plus one scan (~350 ms on a 10k-node grove). The
+    // speculative request is the very scan the next step would ask for, so the
+    // server does no extra work; at high speeds the scan already dominates, so
+    // only prefetch where the cadence can actually benefit.
+    const prefetchNext = (baseSha: string, baseScan: Scan) => {
+      const upcoming = nextSha.current;
+      if (!upcoming || upcoming === baseSha) return;
+      if (speedRef.current > 2) return;
+      if (cache.current.has(upcoming)) return;
+
+      prefetchController.current?.abort();
+      const controller = new AbortController();
+      prefetchController.current = controller;
+
+      fetch(`/api/git/scan-diff?ref=${encodeURIComponent(upcoming)}&base=${encodeURIComponent(baseSha)}`, {
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((result: ScanDeltaResponse | null) => {
+          if (!result || cache.current.has(upcoming)) return;
+          const scan = result.full ? result.scan : mergeScanDelta(baseScan, result.nodes, result.removed);
+          if (scan) cacheScan(cache.current, upcoming, scan);
+        })
+        .catch(() => {});
+    };
 
     const show = (scan: Scan) => {
       if (shown.current?.sha !== sha) {
@@ -79,6 +139,7 @@ export function TimelineTree() {
         shown.current = next;
       }
       emitScan({ sha, status: 'ready' });
+      prefetchNext(sha, scan);
     };
 
     const cached = cache.current.get(sha);
@@ -89,14 +150,33 @@ export function TimelineTree() {
 
     const controller = new AbortController();
     emitScan({ sha, status: 'loading' });
-    fetch(`/api/git/scan?ref=${encodeURIComponent(sha)}`, { signal: controller.signal })
+
+    // Ask for the delta against the commit currently on screen. The server
+    // answers with the full scan when it never saw that base, so both paths
+    // converge on a complete scan.
+    const baseSha = shown.current?.sha;
+    const baseScan = baseSha ? cache.current.get(baseSha) : undefined;
+    const endpoint =
+      baseSha && baseScan
+        ? `/api/git/scan-diff?ref=${encodeURIComponent(sha)}&base=${encodeURIComponent(baseSha)}`
+        : `/api/git/scan?ref=${encodeURIComponent(sha)}`;
+
+    fetch(endpoint, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`scan ${res.status}`);
         return res.json();
       })
-      .then((result: { scan: Scan }) => {
-        cache.current.set(sha, result.scan);
-        show(result.scan);
+      .then((result: ScanDeltaResponse | { scan: Scan }) => {
+        let scan: Scan;
+        if ('full' in result) {
+          // `full` may be false with only `nodes`/`removed` (the common case), so
+          // the presence of `scan` — not its truthiness — decides the path.
+          scan = result.full ? (result.scan ?? {}) : mergeScanDelta(baseScan ?? {}, result.nodes, result.removed);
+        } else {
+          scan = result.scan;
+        }
+        cacheScan(cache.current, sha, scan);
+        show(scan);
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === 'AbortError') return;
@@ -148,6 +228,7 @@ export function TimelineTree() {
       onNodeClick={handleNodeClick}
       author={settings.showTimelineAvatar ? currentAuthor : null}
       speed={speed}
+      stableDiffLayout
     />
   );
 }

@@ -358,3 +358,100 @@ describe('Grove routes on a non-git project directory', () => {
     expect(body.code).toBe('NOT_A_REPO');
   });
 });
+
+describe.skipIf(!hasGit)('GET /api/git/scan-diff', () => {
+  let fixture: ReturnType<typeof makeFixture>;
+  let grove: ReturnType<typeof createGroveServer>;
+  let baseUrl = '';
+  let baseSha = '';
+  let secondSha = '';
+  let thirdSha = '';
+
+  const commit = (message: string) => {
+    git(fixture.projectPath, 'add', '-A');
+    git(fixture.projectPath, 'commit', '-q', '-m', message);
+    return git(fixture.projectPath, 'rev-parse', 'HEAD').trim();
+  };
+
+  beforeAll(async () => {
+    fixture = makeFixture();
+    baseSha = git(fixture.projectPath, 'rev-parse', 'HEAD').trim();
+
+    writeFileSync(join(fixture.projectPath, 'src', 'index.ts'), 'export const value = 123456;\n');
+    writeFileSync(join(fixture.projectPath, 'src', 'added.ts'), 'export const added = true;\n');
+    secondSha = commit('second commit');
+
+    rmSync(join(fixture.projectPath, 'src', 'added.ts'), { force: true });
+    thirdSha = commit('third commit');
+
+    grove = createGroveServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
+    await new Promise<void>((resolve) => grove.server.listen(0, '127.0.0.1', resolve));
+    const address = grove.server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterAll(async () => {
+    grove.fsWatch?.close();
+    grove.wss.close();
+    grove.server.closeAllConnections?.();
+    await new Promise<void>((resolve) => grove.server.close(() => resolve()));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    rmSync(fixture.root, { recursive: true, force: true });
+  });
+
+  it('ships a delta for a commit the server already scanned', async () => {
+    // Seed the base ref the way the timeline does on its first frame.
+    const seeded = await fetch(`${baseUrl}/api/git/scan?ref=${baseSha}`);
+    expect(seeded.status).toBe(200);
+
+    const res = await fetch(`${baseUrl}/api/git/scan-diff?ref=${secondSha}&base=${baseSha}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      full: boolean;
+      nodes?: Record<string, unknown>;
+      removed?: string[];
+    };
+
+    expect(body.full).toBe(false);
+    expect(body.nodes?.['src/added.ts']).toBeDefined();
+    expect(body.nodes?.['src/index.ts']).toBeDefined();
+    // The commit did not touch these nodes, so they must not be re-sent.
+    expect(body.nodes?.['package.json']).toBeUndefined();
+    expect(body.nodes?.['README.md']).toBeUndefined();
+    expect(body.removed).toEqual([]);
+  });
+
+  it('falls back to a full scan when the base ref was never scanned', async () => {
+    // A fresh server has no signature for `baseSha`.
+    const fresh = createGroveServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
+    await new Promise<void>((resolve) => fresh.server.listen(0, '127.0.0.1', resolve));
+    const address = fresh.server.address() as AddressInfo;
+    const freshUrl = `http://127.0.0.1:${address.port}`;
+    try {
+      const res = await fetch(`${freshUrl}/api/git/scan-diff?ref=${secondSha}&base=${baseSha}`);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { full: boolean; scan?: Record<string, unknown> };
+      expect(body.full).toBe(true);
+      expect(body.scan?.['src/added.ts']).toBeDefined();
+    } finally {
+      fresh.fsWatch?.close();
+      fresh.wss.close();
+      await new Promise<void>((resolve) => fresh.server.close(() => resolve()));
+    }
+  });
+
+  it('reports removed nodes', async () => {
+    const res = await fetch(`${baseUrl}/api/git/scan-diff?ref=${thirdSha}&base=${secondSha}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { full: boolean; removed?: string[] };
+    expect(body.full).toBe(false);
+    expect(body.removed).toContain('src/added.ts');
+  });
+
+  it('rejects an invalid base ref', async () => {
+    const res = await fetch(`${baseUrl}/api/git/scan-diff?ref=HEAD&base=${encodeURIComponent('--output=/tmp/pwn')}`);
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('INVALID_INPUT');
+  });
+});

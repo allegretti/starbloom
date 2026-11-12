@@ -103,10 +103,11 @@ export default function TimelinePage() {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
+        nextSha: filteredCommits[index + 1]?.sha,
         speed,
       });
     }
-  }, [activeCommit, speed]);
+  }, [activeCommit, filteredCommits, index, speed]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
   useGroveEvent('grove:timelinerequest', () => {
@@ -115,6 +116,7 @@ export default function TimelinePage() {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
+        nextSha: filteredCommits[index + 1]?.sha,
         speed,
       });
     }

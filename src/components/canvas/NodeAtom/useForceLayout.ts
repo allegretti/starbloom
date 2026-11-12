@@ -30,6 +30,15 @@ interface ForceLayoutConfig {
   boxContained?: boolean;
   boxSize?: number;
   fastPhysics?: boolean;
+  /**
+   * Keeps the simulation asleep when the node set changes (after the first
+   * population) and seeds new nodes deterministically around their parent.
+   *
+   * Timeline replay walks history commit by commit; re-heating an O(N²)
+   * repulsion pass on every step costs seconds on a 10k-node grove, which is
+   * far more than the scan it was meant to visualise.
+   */
+  stableLayout?: boolean;
 }
 
 export interface ForceLayoutResult {
@@ -51,6 +60,16 @@ const MIN_DIST = 3;
 const sharedDir = new THREE.Vector3();
 const sharedForce = new THREE.Vector3();
 
+/** FNV-1a: a node always sprouts at the same offset, across commits and sessions. */
+function stableHash(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 export function useForceLayout(
   nodes: Map<string, ForceNodeData>,
   links: Array<ForceLink>,
@@ -68,6 +87,7 @@ export function useForceLayout(
     boxContained = false,
     boxSize = 150,
     fastPhysics = false,
+    stableLayout = false,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -124,6 +144,10 @@ export function useForceLayout(
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
 
+    // The first population must settle like any other grove; after that a
+    // stable layout keeps every surviving node exactly where it was.
+    const keepLayout = stableLayout && positionsRef.current.size > 0;
+
     // Drop nodes that no longer exist. Everything else keeps its settled
     // position: a branch switch or a diff must not reshuffle the whole tree.
     for (const id of Array.from(positionsRef.current.keys())) {
@@ -141,7 +165,19 @@ export function useForceLayout(
 
       const parentPos = node.parentId ? positionsRef.current.get(node.parentId) : undefined;
       let seed: THREE.Vector3;
-      if (parentPos) {
+      if (parentPos && keepLayout) {
+        // Deterministic ring around the parent: no simulation is going to push
+        // these apart, so spread them by id instead of relying on repulsion.
+        const hash = stableHash(node.id);
+        const angle = ((hash % 4096) / 4096) * Math.PI * 2;
+        const ring = 0.5 + (((hash >>> 13) % 32) / 32) * 1.5;
+        const lift = (((hash >>> 6) % 16) / 16 - 0.5) * 0.6;
+        seed = new THREE.Vector3(
+          parentPos.x + Math.cos(angle) * ring,
+          parentPos.y + lift,
+          parentPos.z + Math.sin(angle) * ring,
+        );
+      } else if (parentPos) {
         // Child nodes spawn right at their parent's position, with a small jitter
         // so repulsion force directs them outward in all 3D directions.
         const angle = (idx / Math.max(nodesArray.length, 1)) * Math.PI * 2;
@@ -164,14 +200,21 @@ export function useForceLayout(
       forcesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
     }
 
-    // New node set ⇒ new forces ⇒ wake the simulation; Tree's auto-freeze
-    // logic settles it again.
-    isFrozenRef.current = false;
-    settledFramesRef.current.clear();
-    prevVelocitiesRef.current.clear();
+    if (!keepLayout) {
+      // New node set ⇒ new forces ⇒ wake the simulation; Tree's auto-freeze
+      // logic settles it again.
+      isFrozenRef.current = false;
+      settledFramesRef.current.clear();
+      prevVelocitiesRef.current.clear();
+    } else {
+      // A replay must not pay for a repulsion pass per frame while the tree is
+      // already laid out: freeze it right away, even if the previous commit was
+      // still settling when this one arrived.
+      isFrozenRef.current = true;
+    }
 
     // Pre-warm layout off-screen when fastPhysics is enabled so nodes start near equilibrium
-    if (fastPhysics && nodesArray.length > 2) {
+    if (fastPhysics && nodesArray.length > 2 && !keepLayout) {
       const prewarmPosList: THREE.Vector3[] = [];
       const prewarmForceList: THREE.Vector3[] = [];
       for (let i = 0; i < nodesArray.length; i++) {

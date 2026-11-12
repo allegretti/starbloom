@@ -87,6 +87,13 @@ interface TreeProps extends GroupProps {
   targetActions?: TargetAction[];
   /** Playback speed multiplier (0.5x, 1x, 2x, 5x, 10x, 50x, 100x) */
   speed?: number;
+  /**
+   * Keeps the force layout frozen while a diff plays. Timeline replay walks
+   * history commit by commit, and re-running the O(N²) repulsion on every step
+   * made a 10k-node grove take seconds per commit; the diff choreography alone
+   * is enough there.
+   */
+  stableDiffLayout?: boolean;
 }
 
 const EMPTY_IDS: string[] = [];
@@ -331,6 +338,7 @@ export default function Tree({
   targetNodeIds,
   targetActions,
   speed = 1,
+  stableDiffLayout = false,
   ...props
 }: TreeProps) {
   const { camera, size } = useThree();
@@ -828,6 +836,7 @@ export default function Tree({
       boxContained: settings.boxContained,
       boxSize: settings.boxSize,
       fastPhysics: settings.fastPhysics,
+      stableLayout: stableDiffLayout,
     },
   );
 
@@ -863,8 +872,9 @@ export default function Tree({
 
   // Wake layout whenever a new progressive batch of child nodes sprouts
   useEffect(() => {
+    if (stableDiffLayout) return;
     handleUnfreeze();
-  }, [revealedCount, handleUnfreeze]);
+  }, [revealedCount, handleUnfreeze, stableDiffLayout]);
 
   // Wake layout immediately if user disables autoFreeze while physics was settled
   useEffect(() => {
@@ -875,6 +885,8 @@ export default function Tree({
 
   // Re-accommodate layout when entering or exiting diff mode, or when collapsed node count changes
   const prevDiffRef = useRef<TreeDiff | null>(diff);
+  const stableDiffLayoutRef = useRef(stableDiffLayout);
+  stableDiffLayoutRef.current = stableDiffLayout;
   const lastCollapsedRef = useRef<string[]>([]);
   const sproutedIdsRef = useRef<Set<string>>(new Set());
   const [, setSproutCount] = useState(0);
@@ -915,11 +927,11 @@ export default function Tree({
           setSproutCount((c: number) => c + 1);
         }, diffTransitionSecRef.current * 1000);
         prevDiffRef.current = diff;
-        handleUnfreeze();
+        if (!stableDiffLayoutRef.current) handleUnfreeze();
         return () => clearTimeout(timer);
       }
       prevDiffRef.current = diff;
-      handleUnfreeze();
+      if (!stableDiffLayoutRef.current) handleUnfreeze();
     }
   }, [diff, handleUnfreeze]);
 
@@ -927,7 +939,7 @@ export default function Tree({
   useEffect(() => {
     if (playback.collapsed.length !== prevCollapsedCountRef.current) {
       prevCollapsedCountRef.current = playback.collapsed.length;
-      handleUnfreeze();
+      if (!stableDiffLayoutRef.current) handleUnfreeze();
     }
   }, [playback.collapsed.length, handleUnfreeze]);
 

@@ -1,7 +1,9 @@
 import type { ForceLink } from '@/components/canvas/NodeAtom/useForceLayout';
 import type { TechConfig } from '@/config/techIcons';
 
-const GROUPS = ['root', 'package.json', 'devDeps', 'deps', 'npm-scripts', 'configs'];
+const GROUPS = new Set(['root', 'package.json', 'devDeps', 'deps', 'npm-scripts', 'configs']);
+/** Characters that end a parent's id inside a longer child id. */
+const ID_BOUNDARIES = new Set(['-', '/', '.', '_']);
 const SCRIPT_NAMES = new Set(['lint', 'build', 'export', 'analyze', 'start']);
 
 /** Groups whose children never inherit an icon from them. */
@@ -25,7 +27,7 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
   const children = new Set<string>();
   const names = Object.keys(techMap);
 
-  const isGroup = (n: string) => GROUPS.includes(n);
+  const isGroup = (n: string) => GROUPS.has(n);
 
   const totalNodes = names.length;
   const graphScale = Math.max(1, Math.sqrt(totalNodes / 22));
@@ -78,20 +80,18 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
     let bestParent: string | null = null;
     let maxLen = 0;
 
-    for (const a of names) {
-      if (a === b || isGroup(a) || LOCKFILES.has(a)) continue;
-      const configA = techMap[a];
+    // Every valid parent is a prefix of `b` followed by a boundary character, so
+    // walking `b`'s own boundaries is O(len(b)). Scanning all nodes made this
+    // O(N²) — ~1.8 s per commit on a 10k-node grove.
+    for (let i = 3; i < b.length; i++) {
+      if (!ID_BOUNDARIES.has(b.charAt(i))) continue;
+      if (i <= maxLen) continue;
+      const candidate = b.slice(0, i);
+      if (isGroup(candidate) || LOCKFILES.has(candidate)) continue;
+      const configA = techMap[candidate];
       if (!configA || configA.kind !== configB.kind) continue;
-
-      if (a.length >= 3 && b.length > a.length && b.startsWith(a)) {
-        const nextChar = b.charAt(a.length);
-        if (nextChar === '-' || nextChar === '/' || nextChar === '.' || nextChar === '_') {
-          if (a.length > maxLen) {
-            maxLen = a.length;
-            bestParent = a;
-          }
-        }
-      }
+      maxLen = i;
+      bestParent = candidate;
     }
 
     if (bestParent) {

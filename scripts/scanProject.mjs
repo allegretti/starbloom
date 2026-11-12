@@ -20,7 +20,7 @@ import {
   techIconFor,
   detectFolderTech,
 } from './configFilePatterns.mjs';
-import { scanFileImports } from './scanImports.mjs';
+import { scanFileImports, extractImportSpecifiers, resolveImportTarget } from './scanImports.mjs';
 import { findTechForPackage, findTechForFile } from './techCatalog.mjs';
 
 // When ref is provided, we build the tree from git data.
@@ -162,7 +162,38 @@ function nodeForPackage(name, kind) {
 const CODE_FILE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
 const isCodeFile = (file) => CODE_FILE_EXTENSIONS.some((ext) => file.endsWith(ext));
 
-async function attachImportsToData(data, rootDir, files, gitInstance, ref, blobContents = null) {
+// Import specifiers keyed by blob SHA. A blob is immutable, so replaying the
+// timeline only re-reads (and re-parses) the files whose SHA actually changed;
+// unchanged files are resolved back from this cache. This is what keeps a
+// full scan of a 9k-file repository at a few hundred milliseconds per commit.
+const SPECIFIER_CACHE_LIMIT = 20000;
+const specifiersByBlobSha = new Map();
+
+function cacheSpecifiers(sha, specifiers) {
+  if (!sha) return;
+  if (specifiersByBlobSha.size >= SPECIFIER_CACHE_LIMIT && !specifiersByBlobSha.has(sha)) {
+    const oldest = specifiersByBlobSha.keys().next().value;
+    if (oldest !== undefined) specifiersByBlobSha.delete(oldest);
+  }
+  specifiersByBlobSha.set(sha, specifiers);
+}
+
+/** Resolves already-extracted specifiers against the current node set. */
+function resolveSpecifiersToNodes(filePath, specifiers, knownNodes) {
+  const targets = new Set();
+  for (const spec of specifiers) {
+    const resolved = resolveImportTarget(filePath, spec, knownNodes);
+    if (resolved && resolved.target !== filePath) targets.add(resolved.target);
+  }
+  return Array.from(targets).sort();
+}
+
+/** Drops the per-blob cache (used by tests). */
+export function clearScanCaches() {
+  specifiersByBlobSha.clear();
+}
+
+async function attachImportsToData(data, rootDir, files, gitInstance, ref) {
   try {
     const knownNodes = new Set(Object.keys(data));
     const codeFiles = files.filter(isCodeFile);
@@ -179,14 +210,6 @@ async function attachImportsToData(data, rootDir, files, gitInstance, ref, blobC
         try {
           attach(file, readFileSync(join(rootDir, file), 'utf8'));
         } catch {}
-      }
-    } else if (blobContents) {
-      // One `git cat-file --batch` read replaces one `git show` per file. On a
-      // large repository this is the difference between seconds and minutes.
-      for (const file of codeFiles) {
-        const content = blobContents.get(file);
-        if (content === undefined) continue;
-        attach(file, content);
       }
     } else if (gitInstance) {
       for (const file of codeFiles) {
@@ -317,21 +340,40 @@ export async function scanProject(rootDir, ref) {
       }
     }
 
-    let blobContents = null;
+    // Architecture mesh: resolve imports for every code file, but only read the
+    // blobs whose SHA is not cached yet (normally just the commit's changes).
     try {
-      blobContents = await readBlobsBatch(
-        rootDir,
-        trackedFiles
-          .filter(isCodeFile)
-          .map((file) => ({ path: file, sha: blobShas.get(file) }))
-          .filter((item) => item.sha),
-      );
-    } catch {
-      // Fall back to one `git show` per file if the batch read is unavailable.
-      blobContents = null;
-    }
+      const knownNodes = new Set(Object.keys(data));
+      const codeFiles = trackedFiles.filter(isCodeFile);
+      const uncached = [];
 
-    await attachImportsToData(data, rootDir, trackedFiles, git, ref, blobContents);
+      for (const file of codeFiles) {
+        const sha = blobShas.get(file);
+        if (!sha) continue;
+        const cachedSpecifiers = specifiersByBlobSha.get(sha);
+        if (cachedSpecifiers) {
+          const resolved = resolveSpecifiersToNodes(file, cachedSpecifiers, knownNodes);
+          if (resolved.length > 0 && data[file]) data[file].imports = resolved;
+        } else {
+          uncached.push({ path: file, sha });
+        }
+      }
+
+      if (uncached.length > 0) {
+        const blobContents = await readBlobsBatch(rootDir, uncached);
+        for (const { path, sha } of uncached) {
+          const content = blobContents.get(path);
+          if (content === undefined) continue;
+          const specifiers = extractImportSpecifiers(content);
+          cacheSpecifiers(sha, specifiers);
+          const resolved = resolveSpecifiersToNodes(path, specifiers, knownNodes);
+          if (resolved.length > 0 && data[path]) data[path].imports = resolved;
+        }
+      }
+    } catch {
+      // Batch read unavailable: fall back to one `git show` per file.
+      await attachImportsToData(data, rootDir, trackedFiles, git, ref);
+    }
     return data;
   } else {
     // Default mode: scan current working directory (existing behavior)

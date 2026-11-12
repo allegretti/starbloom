@@ -1,7 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { useDiffPlayback } from './useDiffPlayback';
-import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
+import { DIFF_MAX_PLAYBACK_MS, DIFF_PRE_ROLL_MS, DIFF_TRANSITION_S } from '@/lib/diffTiming';
 
 describe('useDiffPlayback', () => {
   beforeEach(() => {
@@ -106,5 +106,19 @@ describe('useDiffPlayback', () => {
       vi.advanceTimersByTime(210);
     });
     expect(result.current.gone).toEqual(['r1']);
+  });
+
+  it('compresses a huge diff into the playback budget instead of one render per node', () => {
+    const addedIds = Array.from({ length: 500 }, (_, i) => `a${i}`);
+    const { result } = renderHook(() => useDiffPlayback({ active: true, addedIds, removedIds: [] }));
+
+    // One node per step would need 500 * 90ms = 45s; the schedule must fit in
+    // the diff budget so the timeline can move on.
+    act(() => {
+      vi.advanceTimersByTime(DIFF_PRE_ROLL_MS + DIFF_MAX_PLAYBACK_MS + 100);
+    });
+
+    expect(result.current.entered).toHaveLength(500);
+    expect(result.current.active).toBe(false);
   });
 });

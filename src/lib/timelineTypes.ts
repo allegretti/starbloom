@@ -9,6 +9,12 @@ export interface TimelineCommitDetail {
   sha: string;
   authorName?: string;
   authorEmail?: string;
+  /**
+   * Commit that playback will show next. The canvas uses it to prefetch the
+   * next scan while the current one is on screen, so stepping through history
+   * is bounded by the playback cadence instead of the scan latency.
+   */
+  nextSha?: string;
 }
 
 /** Canvas → DOM: load state of the scan for `sha`. */

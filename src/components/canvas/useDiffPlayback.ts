@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
 import {
   DIFF_MAX_PLAYBACK_MS,
+  DIFF_MAX_STEPS,
   DIFF_MIN_STAGGER_MS,
   DIFF_PRE_ROLL_MS,
   DIFF_STAGGER_MS,
@@ -89,12 +90,17 @@ export function useDiffPlayback({
 
     const total = Math.max(added.length, removed.length, 1);
     const desiredStagger = Math.max(0, staggerMs);
+    // One render per step: cap the step count so a huge diff still finishes
+    // within DIFF_MAX_PLAYBACK_MS instead of queueing one render per node.
+    const steps = Math.min(DIFF_MAX_STEPS, total);
     const stagger =
       desiredStagger === 0
         ? 0
-        : Math.max(DIFF_MIN_STAGGER_MS, Math.min(desiredStagger, Math.floor(DIFF_MAX_PLAYBACK_MS / total)));
+        : Math.max(DIFF_MIN_STAGGER_MS, Math.min(desiredStagger, Math.floor(DIFF_MAX_PLAYBACK_MS / steps)));
     const transitionMs = Math.max(0.05, transitionSeconds) * 1000;
     const timers: ReturnType<typeof setTimeout>[] = [];
+    const addedPerStep = Math.max(1, Math.ceil(added.length / steps));
+    const removedPerStep = Math.max(1, Math.ceil(removed.length / steps));
 
     if (toCollapse.length > 0) {
       setCollapsing(toCollapse);
@@ -105,22 +111,50 @@ export function useDiffPlayback({
       );
     }
 
-    added.forEach((id, index) => {
-      timers.push(
-        setTimeout(
-          () => setEntered((prev) => (prev.includes(id) ? prev : [...prev, id])),
-          DIFF_PRE_ROLL_MS + index * stagger,
-        ),
-      );
-    });
+    for (let step = 0; step < steps; step++) {
+      const start = DIFF_PRE_ROLL_MS + step * stagger;
 
-    removed.forEach((id, index) => {
-      const start = DIFF_PRE_ROLL_MS + index * stagger;
-      timers.push(setTimeout(() => setExiting((prev) => (prev.includes(id) ? prev : [...prev, id])), start));
-      timers.push(
-        setTimeout(() => setGone((prev) => (prev.includes(id) ? prev : [...prev, id])), start + transitionMs),
-      );
-    });
+      const enteredBatch = added.slice(step * addedPerStep, (step + 1) * addedPerStep);
+      if (enteredBatch.length > 0) {
+        timers.push(
+          setTimeout(
+            () =>
+              setEntered((prev) => {
+                const next = [...prev];
+                for (const id of enteredBatch) if (!next.includes(id)) next.push(id);
+                return next;
+              }),
+            start,
+          ),
+        );
+      }
+
+      const exitingBatch = removed.slice(step * removedPerStep, (step + 1) * removedPerStep);
+      if (exitingBatch.length > 0) {
+        timers.push(
+          setTimeout(
+            () =>
+              setExiting((prev) => {
+                const next = [...prev];
+                for (const id of exitingBatch) if (!next.includes(id)) next.push(id);
+                return next;
+              }),
+            start,
+          ),
+        );
+        timers.push(
+          setTimeout(
+            () =>
+              setGone((prev) => {
+                const next = [...prev];
+                for (const id of exitingBatch) if (!next.includes(id)) next.push(id);
+                return next;
+              }),
+            start + transitionMs,
+          ),
+        );
+      }
+    }
 
     return () => timers.forEach((timer) => clearTimeout(timer));
   }, [active, addedKey, removedKey, collapsedKey, staggerMs, transitionSeconds]);
