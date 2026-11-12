@@ -76,7 +76,7 @@ function AppOverlays() {
  * Page props interface for static generation.
  *
  * @interface PageProps
- * @property {string} title - Page title for SEO/meta tags
+ * @property {string} title - Label shown in the browser tab (this app is never crawled)
  */
 interface PageProps {
   title: string;
