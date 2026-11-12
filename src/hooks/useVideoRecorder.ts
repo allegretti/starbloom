@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { emit } from '@/lib/groveEvents';
 import type { VideoOverlayRenderOptions } from '@/lib/videoOverlays';
 import { compositeVideoFrame } from '@/lib/videoOverlays';
 import { setAdaptiveActive, resetAdaptivePerformance } from '@/lib/adaptivePerformance';
@@ -11,13 +10,6 @@ export interface VideoRecordOptions {
   overlays?: VideoOverlayRenderOptions;
   getOverlays?: () => VideoOverlayRenderOptions;
   adaptivePerformance?: boolean;
-}
-
-export interface VideoExportEventDetail {
-  ok: boolean;
-  format: string;
-  downloadUrl?: string;
-  error?: string;
 }
 
 function getSupportedMimeType(): string {
@@ -190,9 +182,7 @@ export function useVideoRecorder() {
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
-
-          emit<VideoExportEventDetail>('grove:videoexportcompleted', { ok: true, format, downloadUrl });
-        } catch (uploadErr) {
+        } catch {
           // Fallback: direct browser download of the captured WebM blob
           const localUrl = URL.createObjectURL(blob);
           const fallbackName = filename.replace(/\.mp4$/, '.webm');
@@ -202,13 +192,6 @@ export function useVideoRecorder() {
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
-
-          emit<VideoExportEventDetail>('grove:videoexportcompleted', {
-            ok: true,
-            format: 'webm',
-            downloadUrl: localUrl,
-            error: uploadErr instanceof Error ? uploadErr.message : 'Server transcode fallback',
-          });
         } finally {
           setIsProcessing(false);
         }

@@ -6,7 +6,6 @@ import type { TreeDiff } from '@/components/canvas/Tree';
 import { diffScans, getDiffLayoutData } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { SidebarFile } from '@/components/dom/FileSidebar';
-import type { TimeMachineCommitDetail, TimeMachineScanDetail } from '@/components/dom/TimeMachine';
 
 interface DiffResultDetail {
   baseRef: string;
@@ -35,13 +34,6 @@ export function useTreeData(): UseTreeDataResult {
   const [revision, setRevision] = useState(0);
   const { lastScan } = useLiveScan(3042);
 
-  // Time Machine historical playback state
-  const isTimeMachineActiveRef = useRef(false);
-  const presentDataRef = useRef<Record<string, TechConfig> | null>(null);
-  const commitScansCache = useRef<Map<string, Record<string, TechConfig>>>(new Map());
-  const currentFrameRef = useRef<{ sha: string; scan: Record<string, TechConfig> } | null>(null);
-  const [timeMachineData, setTimeMachineData] = useState<Record<string, TechConfig> | null>(null);
-  const [timeMachineDiff, setTimeMachineDiff] = useState<TreeDiff | null>(null);
   const [previewDiff, setPreviewDiff] = useState<TreeDiff | null>(null);
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -86,12 +78,6 @@ export function useTreeData(): UseTreeDataResult {
     if (detail?.ref) setRef(detail.ref);
     setDiffBase(null);
     setDiffBaseData(null);
-    if (isTimeMachineActiveRef.current) {
-      isTimeMachineActiveRef.current = false;
-      currentFrameRef.current = null;
-      setTimeMachineData(null);
-      setTimeMachineDiff(null);
-    }
   });
 
   useGroveEvent<{ base?: string | null }>('grove:diffbasechange', (detail) => {
@@ -121,95 +107,12 @@ export function useTreeData(): UseTreeDataResult {
     };
   }, [diffBase]);
 
-  useEffect(() => {
-    let abortController: AbortController | null = null;
-
-    const handleCommit = (e: Event) => {
-      const detail = (e as CustomEvent<TimeMachineCommitDetail>).detail;
-      if (!detail?.sha) return;
-
-      if (!isTimeMachineActiveRef.current) {
-        isTimeMachineActiveRef.current = true;
-        presentDataRef.current = data;
-      }
-
-      const applyCommitScan = (sha: string, scan: Record<string, TechConfig>) => {
-        const prevFrame = currentFrameRef.current;
-        currentFrameRef.current = { sha, scan };
-
-        if (prevFrame && prevFrame.scan) {
-          setTimeMachineDiff({
-            baseRef: prevFrame.sha,
-            base: prevFrame.scan,
-          });
-        } else {
-          setTimeMachineDiff(null);
-        }
-
-        setTimeMachineData(scan);
-        emit('grove:scandata', scan);
-        emit<TimeMachineScanDetail>('grove:timemachinescan', { sha, status: 'ready' });
-      };
-
-      const cached = commitScansCache.current.get(detail.sha);
-      if (cached) {
-        applyCommitScan(detail.sha, cached);
-        return;
-      }
-
-      if (abortController) {
-        abortController.abort();
-      }
-      abortController = new AbortController();
-
-      emit<TimeMachineScanDetail>('grove:timemachinescan', { sha: detail.sha, status: 'loading' });
-
-      fetch(`/api/git/scan?ref=${encodeURIComponent(detail.sha)}`, { signal: abortController.signal })
-        .then((res) => {
-          if (!res.ok) throw new Error('scan ' + res.status);
-          return res.json();
-        })
-        .then((result) => {
-          commitScansCache.current.set(detail.sha, result.scan);
-          applyCommitScan(detail.sha, result.scan);
-        })
-        .catch((err) => {
-          if (err instanceof Error && err.name === 'AbortError') return;
-          console.error('Failed to fetch commit scan for Time Machine:', err);
-          emit<TimeMachineScanDetail>('grove:timemachinescan', { sha: detail.sha, status: 'error' });
-        });
-    };
-
-    const handleExit = () => {
-      isTimeMachineActiveRef.current = false;
-      currentFrameRef.current = null;
-      setTimeMachineData(null);
-      setTimeMachineDiff(null);
-
-      if (presentDataRef.current) {
-        setData(presentDataRef.current);
-        emit('grove:scandata', presentDataRef.current);
-      }
-
-      emit<TimeMachineScanDetail>('grove:timemachinescan', { sha: '', status: 'idle' });
-    };
-
-    window.addEventListener('grove:timemachinecommit', handleCommit);
-    window.addEventListener('grove:timemachineexit', handleExit);
-    return () => {
-      if (abortController) abortController.abort();
-      window.removeEventListener('grove:timemachinecommit', handleCommit);
-      window.removeEventListener('grove:timemachineexit', handleExit);
-    };
-  }, [data]);
-
   const diff = useMemo<TreeDiff | null>(
     () => (diffBase && diffBaseData ? { baseRef: diffBase, base: diffBaseData } : null),
     [diffBase, diffBaseData],
   );
 
   useEffect(() => {
-    if (isTimeMachineActiveRef.current) return;
     if (!diff || !data) {
       emit<DiffResultDetail | null>('grove:diffresult', null);
       return;
@@ -224,14 +127,13 @@ export function useTreeData(): UseTreeDataResult {
   }, [diff, data]);
 
   useGroveEvent<Record<string, TechConfig>>('grove:livescandata', (detail) => {
-    if (detail && !isTimeMachineActiveRef.current) {
+    if (detail) {
       setData(detail);
     }
   });
 
-  const isTimeMachine = Boolean(timeMachineData && isTimeMachineActiveRef.current);
-  const activeData = isTimeMachine && timeMachineData ? timeMachineData : data;
-  const activeDiff = isTimeMachine ? timeMachineDiff : (diff ?? previewDiff);
+  const activeData = data;
+  const activeDiff = diff ?? previewDiff;
 
   useGroveEvent<{ active?: boolean; staggerMs?: number; transitionSec?: number }>('grove:previewdiff', (detail) => {
     if (previewTimerRef.current) {
@@ -291,7 +193,7 @@ export function useTreeData(): UseTreeDataResult {
     const config = activeData?.[id];
     if (!config) return;
 
-    const currentRef = isTimeMachine && currentFrameRef.current?.sha ? currentFrameRef.current.sha : ref;
+    const currentRef = ref;
 
     if (config.kind === 'file' || config.kind === 'config') {
       emit('grove:inspect', { type: 'file', path: id, ref: currentRef });
