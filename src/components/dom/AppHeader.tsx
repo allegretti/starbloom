@@ -75,9 +75,9 @@ export function GlobalNav() {
               key={path}
               title={disabledTitle}
               aria-disabled='true'
-              className='group inline-flex cursor-not-allowed items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium text-white/30 opacity-40 max-[640px]:gap-1 max-[640px]:px-2 max-[640px]:text-xs'>
+              className='group inline-flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium text-white/30 opacity-40 max-[640px]:gap-0 max-[640px]:px-2 max-[640px]:text-xs'>
               <Icon size={14} className='text-white/30' />
-              <span>{t(labelKey)}</span>
+              <span className='max-[640px]:hidden'>{t(labelKey)}</span>
             </span>
           );
         }
@@ -88,7 +88,7 @@ export function GlobalNav() {
               aria-current={isActive ? 'page' : undefined}
               title={path === '/settings' ? `${t(labelKey)} (⌘,)` : undefined}
               className={cn(
-                'group inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 max-[640px]:gap-1 max-[640px]:px-2 max-[640px]:text-xs',
+                'group inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 max-[640px]:gap-0 max-[640px]:px-2 max-[640px]:text-xs',
                 isActive
                   ? 'bg-white/10 text-white shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)]'
                   : 'bg-transparent text-white/60 hover:bg-white/5 hover:text-white',
@@ -97,7 +97,7 @@ export function GlobalNav() {
                 size={14}
                 className={isActive ? activeColor : 'text-white/40 transition-colors group-hover:text-white/70'}
               />
-              <span>{t(labelKey)}</span>
+              <span className='max-[640px]:hidden'>{t(labelKey)}</span>
             </a>
           </Link>
         );
@@ -165,16 +165,18 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         'h-[50px]',
         'items-center',
         'justify-between',
-        'gap-4',
+        'gap-2',
+        'min-[900px]:gap-4',
         'border-b',
         'border-white/[0.08]',
         'bg-[var(--grove-bg,rgba(10,14,23,0.82))]',
-        'px-5',
+        'px-2.5',
+        'min-[900px]:px-5',
         'shadow-[0_4px_24px_rgba(0,0,0,0.35)]',
         '[backdrop-filter:blur(var(--grove-glass-blur,14px))]',
         '[-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]',
       )}>
-      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-3')}>
+      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-2', 'min-[900px]:gap-3')}>
         <Link href='/' passHref legacyBehavior>
           <a
             aria-label={t('header.home')}
@@ -230,11 +232,31 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         </span>
       </div>
 
-      <div className={cn('pointer-events-auto', 'flex', 'items-center', 'justify-center')}>
+      <div
+        data-testid='header-nav'
+        className={cn(
+          'pointer-events-auto',
+          'flex',
+          'min-w-0',
+          'flex-1',
+          'items-center',
+          'justify-center',
+          'overflow-x-auto',
+          '[scrollbar-width:none]',
+          '[&::-webkit-scrollbar]:hidden',
+        )}>
         <GlobalNav />
       </div>
 
-      <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-2.5')}>
+      <div
+        className={cn(
+          'pointer-events-auto',
+          'flex',
+          'flex-shrink-0',
+          'items-center',
+          'gap-1.5',
+          'min-[900px]:gap-2.5',
+        )}>
         <button
           type='button'
           onClick={() => emit('grove:openspotlight')}
@@ -261,6 +283,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'hover:text-white',
             '[&:hover_kbd]:border-grove-accent/35',
             '[&:hover_kbd]:text-grove-accent',
+            'max-[720px]:px-2',
           )}>
           <svg
             width='16'
@@ -288,6 +311,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               'font-mono',
               'text-[11px]',
               'text-slate-400',
+              'max-[720px]:hidden',
             )}>
             ⌘K
           </kbd>

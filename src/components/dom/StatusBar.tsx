@@ -2,12 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Stats } from '@react-three/drei';
 import { ShortcutKbd } from './StatusBar/ShortcutKbd';
-import { RecordingHud, VideoExportModal } from './VideoExport';
 import { PresentationHud } from './PresentationHud';
 import { DiagnosticsIndicator } from './StatusBar/DiagnosticsIndicator';
 import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
-import { CaptureControls } from './StatusBar/CaptureControls';
+import { ScreenshotButton } from './StatusBar/ScreenshotButton';
 import { CameraZoomControls } from './StatusBar/CameraZoomControls';
 import { AutoQualityControl } from './StatusBar/AutoQualityControl';
 import {
@@ -19,10 +18,9 @@ import {
   type RelaxationRecord,
 } from './StatusBar/autoQuality';
 import { requestFit, requestZoomStep } from './StatusBar/camera';
-import type { ScreenshotOptions } from './StatusBar/CaptureControls';
+import type { ScreenshotOptions } from './StatusBar/ScreenshotButton';
 import { useSettings } from '@/context/SettingsContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
-import { useVideoRecorder, VideoExportEventDetail } from '@/hooks/useVideoRecorder';
 import { useTimeouts } from '@/hooks/useTimeouts';
 import { unfreezePhysics } from '@/components/canvas/physicsControl';
 import { cn } from '@/lib/cn';
@@ -30,7 +28,6 @@ import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
-import type { TimeMachineToggleDetail } from './TimeMachine/types';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import type { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar/types';
@@ -290,19 +287,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const { fps, history: fpsHistory } = useFpsMonitor(settings.devMode || !is2dScene);
   const fpsState = getFpsState(fps, settings.autoQualityTargetFps, settings.autoQualityDegradationTolerance);
 
-  const { isRecording, durationSec, startRecording, stopRecording } = useVideoRecorder();
-  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
-  const isRecordingRef = React.useRef(isRecording);
-  isRecordingRef.current = isRecording;
-
   const [isPresentationActive, setIsPresentationActive] = useState(false);
   const [presentationState, setPresentationState] = useState<PresentationStateDetail | null>(null);
   const isPresentationActiveRef = React.useRef(isPresentationActive);
   isPresentationActiveRef.current = isPresentationActive;
-
-  const [isTimeMachineActive, setIsTimeMachineActive] = useState(false);
-  const isTimeMachineActiveRef = React.useRef(isTimeMachineActive);
-  isTimeMachineActiveRef.current = isTimeMachineActive;
 
   const [isTimelineHistoryOpen, setIsTimelineHistoryOpen] = useState(false);
   useGroveEvent<{ open?: boolean }>('grove:timelinehistorystate', (detail) => {
@@ -385,17 +373,19 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     schedule('toast', () => setToastMessage(null), 3000);
   }, [autoQualityActive, fpsHistory, settings, updateMultiple, t, schedule]);
 
+  // Screenshot capture reads the same settings the instant-setting popover and
+  // Settings → General edit, so `S`, the button and the Settings row never disagree.
   const triggerScreenshot = useCallback(
     (options?: ScreenshotOptions) => {
       setIsFlashing(true);
       schedule('flash', () => setIsFlashing(false), 350);
 
       emit('grove:capturescreenshot', {
-        highRes: options?.highRes ?? true,
-        copyToClipboard: options?.copyToClipboard ?? false,
+        highRes: options?.highRes ?? settings.screenshotResolution === '4k',
+        copyToClipboard: options?.copyToClipboard ?? settings.screenshotAction === 'clipboard',
       });
     },
-    [schedule],
+    [schedule, settings.screenshotResolution, settings.screenshotAction],
   );
 
   useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
@@ -425,15 +415,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     schedule('toast', () => setToastMessage(null), 3000);
   });
 
-  useGroveEvent<VideoExportEventDetail>('grove:videoexportcompleted', (detail) => {
-    if (detail?.ok) {
-      setToastMessage(t('status.toastVideoExported', { format: detail.format.toUpperCase() }));
-    } else {
-      setToastMessage(t('status.toastVideoFailed', { error: detail?.error || t('common.unknownError') }));
-    }
-    schedule('toast', () => setToastMessage(null), 3500);
-  });
-
   useGroveEvent('grove:openauditmodal', () => {
     if (router) {
       void router.push('/diagnostics?tab=security');
@@ -453,17 +434,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   });
 
-  useGroveEvent<TimeMachineToggleDetail>('grove:timemachinetoggle', (detail) => {
-    if (detail?.active !== undefined) {
-      setIsTimeMachineActive(detail.active);
-    } else {
-      setIsTimeMachineActive((prev) => !prev);
-    }
-  });
-
-  useGroveEvent('grove:timemachineexit', () => setIsTimeMachineActive(false));
-
-  // Keyboard navigation: F = fit, S = 4K screenshot, V = video recording, P = presentation tour, T = time machine, + / = = zoom in, - / _ = zoom out
+  // Keyboard navigation: F = fit, S = 4K screenshot, P = presentation tour,
+  // A = architecture mesh, H = timeline history (timeline only),
+  // + / = = zoom in, - / _ = zoom out. `A` used to be handled in Tree.tsx too,
+  // which flipped the setting twice per press (the second write cancelled the first).
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -474,26 +448,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         requestFit();
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
-        triggerScreenshot({ highRes: true });
-      } else if (e.key === 'v' || e.key === 'V') {
-        e.preventDefault();
-        if (isRecordingRef.current) {
-          stopRecording();
-        } else {
-          setIsVideoModalOpen(true);
-        }
+        triggerScreenshot();
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         emit('grove:presentationtoggle', { active: !isPresentationActiveRef.current });
       } else if (e.key === 'Escape' && isPresentationActiveRef.current) {
         e.preventDefault();
         emit('grove:presentationtoggle', { active: false });
-      } else if (e.key === 't' || e.key === 'T') {
-        e.preventDefault();
-        emit('grove:timemachinetoggle', { active: !isTimeMachineActiveRef.current });
-      } else if (e.key === 'Escape' && isTimeMachineActiveRef.current) {
-        e.preventDefault();
-        emit('grove:timemachinetoggle', { active: false });
       } else if (e.key === 'u' || e.key === 'U') {
         e.preventDefault();
         if (router?.pathname === '/diagnostics') {
@@ -511,6 +472,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         emit('grove:timelinehistorytoggle');
+      } else if (e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        const next = !settings.showArchitectureMesh;
+        updateSetting('showArchitectureMesh', next);
+        emit('grove:togglemesh', { enabled: next });
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         if (settings.viewMode === '2d') {
@@ -518,11 +484,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         } else if (isTimeline) {
           emit('grove:minimaptoggle');
         }
-      } else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        const next = !settings.showArchitectureMesh;
-        updateSetting('showArchitectureMesh', next);
-        emit('grove:togglemesh', { enabled: next });
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         requestZoomStep(1);
@@ -540,15 +501,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    stopRecording,
-    updateSetting,
-    triggerScreenshot,
-    isTimeline,
-    router,
-    settings.showArchitectureMesh,
-    settings.viewMode,
-  ]);
+  }, [updateSetting, triggerScreenshot, isTimeline, router, settings.viewMode, settings.showArchitectureMesh]);
 
   const auditErrors = (auditReport?.summary?.critical ?? 0) + (auditReport?.summary?.high ?? 0);
   const auditWarnings = (auditReport?.summary?.moderate ?? 0) + (auditReport?.summary?.low ?? 0);
@@ -582,8 +535,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         data-testid='status-bar'
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-3 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
-        <div className='flex flex-shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+        className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-2 overflow-x-auto border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] sm:gap-3 sm:px-4'>
+        <div className='flex flex-shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2'>
           <button
             type='button'
             onClick={() => {
@@ -695,7 +648,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           )}
         </div>
 
-        <div className='flex flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+        <div
+          data-testid='status-bar-center'
+          className='flex min-w-0 flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
           {isProject && <ProjectTools isPresentationActive={isPresentationActive} />}
 
           {isTimeline && (
@@ -796,23 +751,15 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 </svg>
                 <span>{t('status.proportionalSizing')}</span>
               </button>
-
-              <CaptureControls
-                isRecording={isRecording}
-                onScreenshot={triggerScreenshot}
-                onToggleRecording={() => {
-                  if (isRecording) {
-                    stopRecording();
-                  } else {
-                    setIsVideoModalOpen(true);
-                  }
-                }}
-              />
             </div>
           )}
         </div>
 
-        <div className='flex flex-shrink-0 items-center gap-[0.45rem]'>
+        {/* Right cluster: capture + camera. It is the group that must stay
+            reachable on a phone, so it comes first in reading order here and the
+            decorative metrics in the middle are the ones that scroll. */}
+        <div className='flex flex-shrink-0 items-center gap-1.5'>
+          <ScreenshotButton onScreenshot={triggerScreenshot} />
           <CameraZoomControls fitDistance={metrics.fitDistance} distance={currentDistance} />
         </div>
 
@@ -830,8 +777,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           </div>
         )}
 
-        {isRecording && <RecordingHud durationSec={durationSec} fps={60} onStop={stopRecording} />}
-
         {isPresentationActive && (
           <PresentationHud
             waypoint={presentationState?.currentWaypoint ?? null}
@@ -845,12 +790,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             onClose={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'stop' })}
           />
         )}
-
-        <VideoExportModal
-          isOpen={isVideoModalOpen}
-          onClose={() => setIsVideoModalOpen(false)}
-          onStart={(options) => startRecording(options)}
-        />
       </footer>
       {settings.devMode && isPerformancePanelOpen && (
         <PerformanceStatsPanel onClose={() => setIsPerformancePanelOpen(false)} />

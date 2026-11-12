@@ -39,7 +39,13 @@ async function flushAsyncUpdates() {
 }
 
 async function renderStatusBar(props: { pathname?: string } = {}) {
-  const result = render(<StatusBar {...props} />);
+  // StatusBar reads and writes GroveSettings (screenshot resolution/output), so
+  // it always renders inside the provider — exactly as the app does.
+  const result = render(
+    <SettingsProvider>
+      <StatusBar {...props} />
+    </SettingsProvider>,
+  );
   await flushAsyncUpdates();
   return result;
 }
@@ -80,7 +86,7 @@ describe('StatusBar', () => {
     // Auto-quality is on by default, so the chip starts enabled.
     const toggle = screen.getByTestId('auto-quality-toggle');
     expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect(toggle.textContent).toContain('Auto-quality');
+    expect(toggle.textContent).toContain('Auto-Quality');
 
     const select = screen.getByTestId('auto-quality-target') as HTMLSelectElement;
     expect(select.value).toBe('30');
@@ -100,7 +106,7 @@ describe('StatusBar', () => {
     fireEvent.click(toggle);
 
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
-    expect(toggle.textContent).toContain('Auto-quality');
+    expect(toggle.textContent).toContain('Auto-Quality');
   });
 
   it('hides the auto-quality control in 2D mode', async () => {
@@ -518,7 +524,7 @@ describe('StatusBar', () => {
 
     await renderStatusBar({ pathname: '/timeline' });
 
-    const screenshotBtn = screen.getByLabelText('Export 4K Screenshot');
+    const screenshotBtn = screen.getByLabelText('Capture screenshot');
     fireEvent.click(screenshotBtn);
 
     expect(screenshotSpy).toHaveBeenCalledWith(
@@ -531,31 +537,53 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:capturescreenshot', screenshotSpy);
   });
 
-  it('dispatches appropriate options when selecting from screenshot dropdown', async () => {
+  it('drives the capture from the gear instant-setting popover', async () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
     await renderStatusBar({ pathname: '/timeline' });
 
-    const select = screen.getByLabelText('Screenshot options');
+    // The gear is the only extra affordance next to the capture button.
+    expect(screen.queryByTestId('screenshot-options-popover')).toBeNull();
+    fireEvent.click(screen.getByTestId('screenshot-options-button'));
+    const popover = screen.getByTestId('screenshot-options-popover');
+    // The popover is portalled to <body>: the 38px status bar can never clip it.
+    expect(popover.parentElement).toBe(document.body);
 
-    // Test 1k option
-    fireEvent.change(select, { target: { value: '1k' } });
-    expect(screenshotSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        detail: { highRes: false, copyToClipboard: false },
-      }),
+    // 4K Ultra HD is the default, so the first capture is already 2x.
+    fireEvent.click(screen.getByLabelText('Capture screenshot'));
+    expect(screenshotSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ detail: { highRes: true, copyToClipboard: false } }),
     );
 
-    // Test copy option
-    fireEvent.change(select, { target: { value: 'copy' } });
-    expect(screenshotSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        detail: { highRes: true, copyToClipboard: true },
-      }),
+    // Switching the resolution is remembered: the next capture renders at 1x.
+    fireEvent.click(screen.getByTestId('screenshot-resolution-hd'));
+    fireEvent.click(screen.getByLabelText('Capture screenshot'));
+    expect(screenshotSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ detail: { highRes: false, copyToClipboard: false } }),
+    );
+
+    // Switching the output sends the capture to the clipboard instead.
+    fireEvent.click(screen.getByTestId('screenshot-action-clipboard'));
+    fireEvent.click(screen.getByLabelText('Capture screenshot'));
+    expect(screenshotSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ detail: { highRes: false, copyToClipboard: true } }),
     );
 
     window.removeEventListener('grove:capturescreenshot', screenshotSpy);
+  });
+
+  it('keeps the gear popover and Settings → General on the same screenshot state', async () => {
+    await renderStatusBar({ pathname: '/timeline' });
+
+    // Opening the popover and picking HD writes the shared setting, so the
+    // Settings page row reads the very same value (one control, two surfaces).
+    fireEvent.click(screen.getByTestId('screenshot-options-button'));
+    fireEvent.click(screen.getByTestId('screenshot-resolution-hd'));
+
+    const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+    expect(stored.screenshotResolution).toBe('hd');
+    expect(stored.screenshotAction).toBe('download');
   });
 
   it('triggers screenshot on S key press', async () => {
@@ -608,45 +636,32 @@ describe('StatusBar', () => {
     expect(screen.getByRole('status').textContent).toContain('Snapshot failed: Permission denied');
   });
 
-  it('renders record video button and opens export modal on click', async () => {
+  it('no longer offers video recording: export lives on /video', async () => {
     await renderStatusBar({ pathname: '/timeline' });
 
-    const recordBtn = screen.getByTestId('record-video-button');
-    expect(recordBtn).toBeDefined();
+    // The Record button and its modal are gone from the status bar for good.
+    expect(screen.queryByTestId('record-video-button')).toBeNull();
     expect(screen.queryByTestId('video-export-dialog')).toBeNull();
 
-    fireEvent.click(recordBtn);
-    expect(screen.getByTestId('video-export-dialog')).toBeDefined();
-  });
-
-  it('opens video export modal on V key press', async () => {
-    await renderStatusBar({ pathname: '/timeline' });
-
-    expect(screen.queryByTestId('video-export-dialog')).toBeNull();
+    // `V` no longer opens an export modal from anywhere in the bar.
     fireEvent.keyDown(window, { key: 'v' });
-    expect(screen.getByTestId('video-export-dialog')).toBeDefined();
+    expect(screen.queryByTestId('video-export-dialog')).toBeNull();
   });
 
-  it('displays toast message upon grove:videoexportcompleted event', async () => {
-    await renderStatusBar();
+  it('keeps the screenshot control on the timeline', async () => {
+    await renderStatusBar({ pathname: '/timeline' });
 
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent('grove:videoexportcompleted', {
-          detail: { ok: true, format: 'mp4', downloadUrl: '/tmp/test.mp4' },
-        }),
-      );
-    });
-    expect(screen.getByRole('status').textContent).toContain('Video exported successfully (MP4)!');
+    expect(screen.getByTestId('screenshot-button')).toBeDefined();
+  });
 
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent('grove:videoexportcompleted', {
-          detail: { ok: false, error: 'Encoder crashed' },
-        }),
-      );
-    });
-    expect(screen.getByRole('status').textContent).toContain('Video export failed: Encoder crashed');
+  it('keeps the screenshot control on the project page, after the presentation tour', async () => {
+    await renderStatusBar({ pathname: '/' });
+
+    const tourBtn = screen.getByTestId('presentation-mode-button');
+    const shotBtn = screen.getByTestId('screenshot-button');
+    expect(shotBtn).toBeDefined();
+    // Order in the toolbar: the capture control follows Auto-Tour.
+    expect(tourBtn.compareDocumentPosition(shotBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('navigates to /diagnostics on U key press', async () => {
@@ -734,45 +749,15 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:presentationtoggle', toggleSpy);
   });
 
-  it('toggles time machine when T key is pressed', async () => {
+  it('no longer reacts to T: the Time Machine panel is gone', async () => {
     const toggleSpy = vi.fn();
     window.addEventListener('grove:timemachinetoggle', toggleSpy);
 
     await renderStatusBar();
 
-    // Verify time machine button is removed from status bar
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
-
-    // Press T key
-    act(() => {
-      fireEvent.keyDown(window, { key: 't' });
-    });
-    expect(toggleSpy).toHaveBeenCalledTimes(1);
-    expect(toggleSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        detail: { active: true },
-      }),
-    );
-
-    // Simulate active state
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent('grove:timemachinetoggle', {
-          detail: { active: true },
-        }),
-      );
-    });
-
-    // Press T key again to exit
-    act(() => {
-      fireEvent.keyDown(window, { key: 't' });
-    });
-    expect(toggleSpy).toHaveBeenCalledTimes(3); // 1 initial + 1 dispatched above + 1 key down
-    expect(toggleSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        detail: { active: false },
-      }),
-    );
+    fireEvent.keyDown(window, { key: 't' });
+    expect(toggleSpy).not.toHaveBeenCalled();
 
     window.removeEventListener('grove:timemachinetoggle', toggleSpy);
   });
@@ -820,13 +805,14 @@ describe('StatusBar', () => {
     expect(meshBtn.compareDocumentPosition(weightBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
+    expect(screen.getByTestId('screenshot-button')).toBeDefined();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     unmountProject();
 
     // Timeline page (/timeline)
     const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
-    expect(screen.getByTestId('record-video-button')).toBeDefined();
-    expect(screen.getByLabelText('Export 4K Screenshot')).toBeDefined();
+    expect(screen.queryByTestId('record-video-button')).toBeNull();
+    expect(screen.getByLabelText('Capture screenshot')).toBeDefined();
     expect(screen.getByTestId('timeline-history-toggle')).toBeDefined();
     expect(screen.getByTestId('timeline-avatar-toggle')).toBeDefined();
     expect(screen.getByTestId('proportional-sizing-button')).toBeDefined();
