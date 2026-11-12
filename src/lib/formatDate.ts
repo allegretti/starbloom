@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n';
 
 /**
- * Format an ISO date for the timeline and time-machine UIs.
+ * Format an ISO date for the timeline UI.
  *
  * Returns an empty string for a missing value and falls back to the raw input
  * when the date cannot be formatted.
