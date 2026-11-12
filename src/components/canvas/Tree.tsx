@@ -559,20 +559,20 @@ export default function Tree({
       }
       if (e.key === 'Escape') {
         handleSelect(null);
-      } else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
       }
+      // `A` (architecture mesh) is owned by the StatusBar, which also emits
+      // `grove:togglemesh`; handling it here too flipped the setting twice.
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSelect, settings.showArchitectureMesh, updateSetting]);
+  }, [handleSelect]);
 
+  // The StatusBar owns the `A` shortcut and the Mesh button: it flips the setting
+  // and broadcasts the new value. Applying it again here would double-toggle, so
+  // the tree only listens when a caller omits `enabled`.
   useGroveEvent<{ enabled?: boolean }>('grove:togglemesh', (detail) => {
-    if (detail && detail.enabled !== undefined) {
-      updateSetting('showArchitectureMesh', detail.enabled);
-    } else {
-      updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
-    }
+    if (detail && detail.enabled !== undefined) return;
+    updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
   });
 
   useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
