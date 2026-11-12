@@ -10,6 +10,8 @@ export type D3NodeStyle = 'deluxe' | 'classic';
 export type TimeFormat = 'auto' | '12h' | '24h';
 export type LodMode = 'off' | 'balanced' | 'aggressive';
 export type FitMode = 'auto' | 'manual';
+export type ScreenshotResolution = '4k' | 'hd';
+export type ScreenshotAction = 'download' | 'clipboard';
 
 export interface GroveSettings {
   // Theme & Cosmos
@@ -91,6 +93,10 @@ export interface GroveSettings {
   autoQualityRestorationTolerance: number;
   /** Seconds FPS must stay stable before restoring the next feature. */
   autoQualityObservationSeconds: number;
+  // Screenshot capture (shared by the status-bar instant setting and Settings → General)
+  screenshotResolution: ScreenshotResolution;
+  screenshotAction: ScreenshotAction;
+
   // Auto Fit to Screen
   autoFitToScreen: boolean;
   autoFitMaxZoom: number;
@@ -174,6 +180,9 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   autoQualityDegradationTolerance: 80,
   autoQualityRestorationTolerance: 110,
   autoQualityObservationSeconds: 5,
+  // 4K Ultra HD (2x pixel ratio) is the default capture: it is the crisp one.
+  screenshotResolution: '4k',
+  screenshotAction: 'download',
   autoFitToScreen: true,
   autoFitMaxZoom: 400,
   occlusionCulling: false,
