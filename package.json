@@ -71,6 +71,7 @@
     "@types/d3-zoom": "^3.0.9",
     "@types/node": "24.19.2",
     "@types/react": "18.0.27",
+    "@types/react-dom": "^18",
     "@types/semver": "^7.8.0",
     "@types/three": "0.149.0",
     "autoprefixer": "^10.6.2",
