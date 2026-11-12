@@ -22,19 +22,19 @@ select. `Esc` closes the active overlay or deselects the current node.
 | --------------- | --------------------------------------------------------------- |
 | `⌘K` / `Ctrl+K` | Open the Spotlight search (command palette)                     |
 | `P`             | Toggle the presentation tour (orbital fly-through)              |
-| `T`             | Toggle the Time Machine dock (historical commits)               |
 | `U`             | Open Diagnostics (Security tab) or return to grove              |
 | `Q`             | Open Diagnostics (Code Quality tab) or return to grove          |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
 | `H`             | Toggle the commit history list (Timeline route only)            |
 | `Esc`           | Close the active modal / overlay / dropdown                     |
 
-## Capture & export
+## Capture
 
-| Key | Action                                                   |
-| --- | -------------------------------------------------------- |
-| `S` | Take a 4K screenshot (copy to clipboard when supported)  |
-| `V` | Open the video export modal, or stop an active recording |
+| Key | Action                                                  |
+| --- | ------------------------------------------------------- |
+| `S` | Take a screenshot, using the resolution and output picked in Settings → General (or the gear next to the Screenshot button) |
+
+Video export lives on the `/video` page; it has no shortcut in the status bar.
 
 ## Mouse / trackpad
 

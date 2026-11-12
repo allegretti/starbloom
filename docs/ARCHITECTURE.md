@@ -66,7 +66,6 @@ pages/_app.tsx (App)
                 ├── <AppHeader>              — brand, global nav, git combobox, search
                 ├── <StatusBar>              — metrics, auto-quality, camera zoom, capture
                 ├── <AppOverlays>            — <Minimap> on /timeline, <Navigator> in 2D
-                ├── <TimeMachineDock>        — historical commit scrubber
                 ├── <SpotlightSearch>        — ⌘K command palette
                 └── <AppLoader>
 ```
@@ -353,17 +352,12 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:complexityreport`     | `StatusBar` → `Tree`                         | `ComplexityReport`                                          |
 | `grove:outdatedreport`       | `Diagnostics` → `Tree`                       | `OutdatedReport`                                            |
 | `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }`                                  |
-| `grove:videoexportcompleted` | `VideoExport` → `StatusBar`                  | `{ success, jobId, downloadUrl }`                           |
 | `grove:presentationtoggle`   | `StatusBar` / Key `P` → Canvas / HUD         | `{ active? }`                                               |
 | `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail`                                   |
 | `grove:presentationnav`      | `PresentationHud` → Canvas                   | `{ action }`                                                |
 | `grove:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes }`                                                 |
 | `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail`                                        |
 | `grove:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }`                                              |
-| `grove:timemachinetoggle`    | Key `T` → `TimeMachineDock`                  | `{ active? }`                                               |
-| `grove:timemachinecommit`    | `TimeMachineDock` → `HomeTree`               | `TimeMachineCommitDetail`                                   |
-| `grove:timemachinescan`      | `HomeTree` → `TimeMachineDock`               | `TimeMachineScanDetail`                                     |
-| `grove:timemachineexit`      | `TimeMachineDock` → `HomeTree` / `StatusBar` | none                                                        |
 
 ---
 

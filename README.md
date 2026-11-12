@@ -55,7 +55,7 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Scroll**: Smooth zoom in/out.
 - **Shift + Drag**: Pan camera in 3D.
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
-- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>T</kbd> (Time Machine), <kbd>M</kbd> (Radar Minimap), <kbd>Q</kbd> (Code Quality & Complexity), <kbd>U</kbd> (Security Diagnostics), <kbd>S</kbd> (4K Screenshot), <kbd>V</kbd> (Video Export).
+- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Radar Minimap), <kbd>Q</kbd> (Code Quality & Complexity), <kbd>U</kbd> (Security Diagnostics), <kbd>S</kbd> (4K Screenshot).
 
 ---
 
