@@ -39,8 +39,11 @@ Keep these principles front and center when designing or reviewing changes:
    - Always guard client-only UI with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) or dynamic client imports. Mismatches crash the React tree with red hydration errors.
 
 3. **No SEO, No PWA, Offline-First:**
-   - Meta tags, web crawlers, search ranking, and Service Worker caching are irrelevant.
+   - The UI is opened by the CLI on `127.0.0.1` and only by the developer running it: nobody shares a link to it, no crawler indexes it, no bot parses it.
+   - **Never add** OpenGraph/Twitter cards, `robots` directives, sitemaps, canonical URLs, structured data or social preview images. `src/config.tsx` carries only the tab title, the icon set and the viewport.
+   - **Never add** PWA surface: no `manifest.json`, no Service Worker/workbox, no `beforeinstallprompt` handling, no offline caching layer. The CLI's own Express server is the offline story — the bundle in `out/` is served fresh on every run, and a cache between the user and a new build would only risk serving a stale bundle after an update.
    - Zero telemetry: no analytics, no external tracking, no phoning home. Everything stays on the developer's machine.
+   - `public/robots.txt` stays empty by design; do not populate it.
 
 4. **Localhost Isolation & Security:**
    - The Express server strictly binds to `127.0.0.1` (never `0.0.0.0`).

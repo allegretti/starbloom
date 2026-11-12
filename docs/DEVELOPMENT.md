@@ -80,7 +80,7 @@ src/
 │       ├── Timeline/            # Commit list, slider and playback controls
 │       ├── Minimap/             # 2D radar HUD (timeline)
 │       └── Navigator.tsx        # 2D navigator (2D mode)
-├── config/                      # techIcons.ts (TechConfig type), SEO config
+├── config/                      # techIcons.ts (TechConfig type), techCatalog.ts
 ├── context/                     # InteractionContext, SettingsContext, DiagnosticsContext
 ├── hooks/                       # useTreeData, useLiveScan, useTimeline, useVideoRecorder
 ├── i18n/                        # Client-side i18n (en, pt, de, it, es)

@@ -37,7 +37,7 @@ Node Grove is a **developer tool running locally on the user's machine** (`127.0
 
 ```
 pages/_app.tsx (App)
-├── <Header>                     — SEO/meta (config.tsx)
+├── <Header>                     — tab title + icons (config.tsx)
 └── <I18nProvider>
     └── <SettingsProvider>       — persistent preferences (localStorage)
         └── <InteractionProvider>

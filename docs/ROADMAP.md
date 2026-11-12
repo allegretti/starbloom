@@ -171,7 +171,6 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 - [ ] Gravação de showcase oficial em alta definição (vídeo de 15 a 30 segundos do projeto nascendo e evoluindo).
 - [ ] GIF animado de alta qualidade para o topo do `README.md`.
-- [ ] Social Preview Card 1200×630 (`public/og-image.png`) para links de compartilhamento (OpenGraph / Twitter Cards).
 - [ ] Teste de empacotamento com `yarn pack` e validação de execução do tarball em diretório limpo.
 
 ### 🏆 `v0.5.0` — Lançamento Oficial do MVP (MVP Launch)
