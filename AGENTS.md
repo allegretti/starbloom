@@ -205,8 +205,10 @@ NodeAtom/Plate.useFrame ──────► billboard orientation + opacity le
 ### 4. Ref-to-ref visual diff
 
 Two `GET /api/git/scan?ref=` calls (current + base) are diffed client-side; there
-is **no** diff route in either backend — the old Express `/api/git/diff` had no
-caller and was removed.
+is **no** route that returns added/removed sets — the old Express `/api/git/diff`
+had no caller and was removed. `/api/git/scan-diff` is different: it returns how a
+**scan** differs from a previous one (see "Timeline replay" below), not the
+visual diff.
 
 - `src/lib/gitDiff.ts` compares **presence only** (`added` / `removed` sets).
   Version-based `changed` is deferred (see `docs/ROADMAP.md`).
@@ -223,7 +225,22 @@ caller and was removed.
 - `NodeAtom` maps `diffState` to scale/fade + label colour; added nodes get one
   time-boxed `Sparkles` burst. `prefers-reduced-motion` skips the choreography.
 - Timing lives in `src/lib/diffTiming.ts` (300 ms stagger, 450 ms transition,
-  600 ms pre-roll, ~4.2 s cap for large diffs).
+  600 ms pre-roll, ~4.2 s cap for large diffs, ≤ `DIFF_MAX_STEPS` batches).
+
+#### Timeline replay
+
+`TimelineTree` diffs **scans**, not visuals: `GET /api/git/scan-diff?ref=&base=`
+answers `{ full: false, nodes, removed }` (or `{ full: true, scan }` when the base
+is unknown), the client merges it copy-on-write (`src/lib/scanDeltaMerge.ts`) and
+prefetches `nextSha` while the current commit animates. Because unchanged ids keep
+their node objects, `buildLinks`, icon resolution and the layout memos stay valid.
+
+- `stableDiffLayout` (only `TimelineTree` passes it to `Tree`) freezes the force
+  pass and seeds new nodes on a deterministic ring around their parent; the
+  simulation must never re-settle O(N²) per commit.
+- `buildLinks` walks the id's own boundaries instead of scanning every node:
+  a parent is a prefix of the child followed by `- / . _`. Keep it linear.
+- Scans are cached (LRU) on both sides; a cache hit must not re-request.
 
 > `useForceLayout` is **incremental**: surviving nodes keep their positions and
 > new nodes are seeded next to their parent. Do not go back to clearing positions
@@ -297,6 +314,12 @@ These come from a real profiling session; breaking them regresses FPS hard:
    `yarn measure:draw-calls --ab <url>`; the protocol, reference numbers and
    regression criteria live in `docs/PERFORMANCE.md`. Both flags are local
    diagnostics, not settings.
+10. **A replay step is a delta, never a full pass.** `TimelineTree` applies
+    `scan-diff` copy-on-write and prefetches `nextSha`; `stableDiffLayout` keeps
+    the force pass frozen; `buildLinks` and the diff choreography stay linear in
+    the changed set. Measured rule of thumb: ~1.4 s per commit on a 10k-node
+    grove (headless floor) — anything that rescans, re-settles or re-renders the
+    whole grove per commit regresses it into seconds.
 
 ---
 
@@ -341,6 +364,7 @@ refs, so a ref starting with `-` cannot become an option.
 | Route                        | Returns                                                                 |
 | ---------------------------- | ----------------------------------------------------------------------- |
 | `/api/git/scan?ref=`         | `{ scan, ref, projectPath }` — node map at a ref                        |
+| `/api/git/scan-diff?ref=&base=` | `{ full: false, nodes, removed }` — scan delta, or `{ full: true, scan }` |
 | `/api/git/branches`          | `{ local, remote }` — from `for-each-ref`, no bare `origin`             |
 | `/api/git/status`            | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
 | `/api/git/fetch` (POST)      | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |

@@ -2,6 +2,19 @@
 
 All notable changes and architectural milestones for Node Grove.
 
+## [Unreleased] — Replay da timeline em cadência de leitura
+
+- **Causa raiz**: cada passo da timeline rescanneava o commit inteiro (2,7 MB / 1,2–2,6 s), reaquecia a repulsão O(N²) de ~10k nós, refazia `buildLinks` em O(N²) e enfileirava um render por nó alterado. O replay andava a **~15,9 s por commit** e parecia travado.
+- **Scan incremental**: `GET /api/git/scan-diff?ref=&base=` responde apenas com `{ nodes, removed }` (ou `{ full: true, scan }` quando não pode diferenciar), usando assinatura por nó e LRU dos últimos scans no servidor. `scripts/scanProject.mjs` também cacheia os specifiers resolvidos por blob SHA, então um commit que muda um arquivo só re-parseia aquele arquivo.
+- **Cliente**: `TimelineTree` aplica o delta copy-on-write (nós inalterados preservam a identidade do objeto), guarda um LRU de 24 scans e prefetcha o `nextSha` durante a animação do commit atual — a mesma requisição que o passo faria, apenas antecipada.
+- **Layout**: `stableDiffLayout` (só na timeline) mantém a física congelada e semeia nós novos num anel determinístico ao redor do pai (FNV-1a por id), em vez de reaquecer a simulação a cada commit.
+- **Coreografia**: `useDiffPlayback` agrupa entradas/saídas em no máximo `DIFF_MAX_STEPS = 24` lotes, em vez de um render por nó.
+- **`buildLinks`**: deixou de varrer todos os nós para cada nó; um pai válido é um prefixo do filho seguido de `- / . _`, então a busca é O(len(id)). Equivalência conferida nos 10.389 nós elegíveis do storybook: 0 divergências.
+- **Medições** (storybook, 90.522 commits, 10.404 nós, Chrome headless/SwiftShader — piso): **~15,9 s → ~1,4 s por commit** em regime, 4,5–5,1 s nos commits de bump de versão, ~13 s no seek que compara o working tree com o commit (evento único). Por requisição: 1,2–2,6 s / ~2,7 MB → 315–508 ms / ~0,4–1,8 KB.
+- **Testes**: `scanDelta.test.ts` (assinatura, diff, tracker/LRU), `TimelineTree.test.tsx` (delta, merge, prefetch), `useDiffPlayback.test.ts` (lote de 500 nós cabe no orçamento) e 4 rotas `scan-diff` em `serverRoutes.test.ts` — 909 testes no total.
+- **Documentação**: `docs/ROADMAP.md` registra o pacote; `docs/ARCHITECTURE.md` e `AGENTS.md` listam a rota e as regras de replay.
+- **Verificação**: `tsc`, `lint`, 909 testes, `build` e `export` verdes.
+
 ## [Unreleased] — Timeline destravada em repositórios grandes
 
 - **Causa raiz**: o scanner do CLI (`scripts/scanProject.mjs`, usado pelo Express/`ngrove`) lia cada arquivo de código do commit com um `git show <ref>:<path>` separado, em série. No storybook (5.5k arquivos de código) um único scan levava **60–106 s**; a timeline só renderiza depois do primeiro scan, então a página montava, o play ficava em "Scanning commit tree..." e nenhum nó aparecia.

@@ -114,11 +114,31 @@ DiffSelector ──grove:diffbasechange──► HomeTree
 HomeTree ──grove:diffresult {baseRef, added, removed}──► DiffSelector (+N / −M)
 ```
 
-The diff is computed from two scans in the browser; there is no diff API in the
-Next app. `Tree` merges base-only nodes into the layout (so the base structure is
-complete), hides added nodes until their turn, and removes each ghost after its
-exit animation. The layout is unfrozen on activation and frozen again only when
-the playback is over and the last node has settled.
+The diff is computed from two scans in the browser; there is no diff route that
+returns added/removed sets. `Tree` merges base-only nodes into the layout (so the
+base structure is complete), hides added nodes until their turn, and removes each
+ghost after its exit animation. The layout is unfrozen on activation and frozen
+again only when the playback is over and the last node has settled.
+
+### Timeline replay (incremental)
+
+```
+TimelineSlider ──grove:timelinecommit { sha, nextSha }──► TimelineTree
+                                                            ├─ cache hit? → show immediately
+                                                            ├─ GET /api/git/scan-diff?ref=sha&base=shownSha
+                                                            ├─ mergeScanDelta(previousScan, nodes, removed)
+                                                            ├─ GET /api/git/scan-diff?ref=nextSha&base=sha   (prefetch)
+                                                            └─ <Tree stableDiffLayout diff={{ base: previousScan }}>
+```
+
+A commit is a delta, not a new world: `/api/git/scan-diff` signs each node
+(id + kind + label + version + hash) and answers only the changed ones, falling
+back to `{ full: true, scan }` when the base is unknown. The client keeps the
+previous node objects for unchanged ids, so `buildLinks`, icons and the layout
+memoise on identity; `stableDiffLayout` then freezes the force pass and seeds new
+nodes on a deterministic ring around their parent instead of re-running the O(N²)
+settle. `useDiffPlayback` batches the choreography (≤ `DIFF_MAX_STEPS` siblings)
+so a huge commit cannot queue thousands of renders.
 
 ### TechConfig
 
@@ -272,6 +292,7 @@ URL with credentials.
 | Route                             | Response                                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `GET /api/git/scan?ref=`          | `{ scan, ref, projectPath }` — node map at a ref (supports `WORKTREE`)                         |
+| `GET /api/git/scan-diff?ref=&base=` | `{ full: false, nodes, removed }` — only what changed, or `{ full: true, scan }`            |
 | `GET /api/git/branches`           | `{ local, remote }`                                                                            |
 | `GET /api/git/status`             | `{ remote, ahead, behind, available }`                                                         |
 | `POST /api/git/fetch`             | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }`                           |

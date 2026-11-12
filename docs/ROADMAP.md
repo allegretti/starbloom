@@ -136,6 +136,17 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - **Ganho medido** no grafo deste repositório (1.156 nós montados), A/B na mesma build em Chrome headless (ANGLE Metal / Apple M3, `autoQuality:false`, montagem instantânea): **4.521 → 3.823 draw calls (−698, −15,4%)**, triângulos idênticos (4.144.566) e 9.256 → 8.558 meshes. As 832 malhas de ícone por nó viram 134 partes instanciadas em 20 grupos.
   - Reprodução: `?perf=1` grava `window.__grovePerf` e `?instancing=off` força o caminho antigo na mesma build, ou `yarn measure:draw-calls --ab <url>` mede os dois braços via CDP. O protocolo completo está em `docs/PERFORMANCE.md`; ambos são diagnósticos locais, não settings.
 
+### [x] Pós-`v0.3.8` — Replay incremental da timeline (Concluído, não lançado)
+
+- [x] **Scan por delta**: `GET /api/git/scan-diff?ref=&base=` devolve só os nós que mudaram (`nodes`/`removed`) e cai para o scan completo (`full: true`) quando não há base confiável. Assinatura por nó (id + kind + label + version + hash) e LRU dos últimos scans no servidor.
+- [x] **Cache de specifiers por blob SHA** (`scripts/scanProject.mjs`): um commit que muda um arquivo só re-parseia aquele arquivo; `clearScanCaches()` é chamado ao trocar de projeto.
+- [x] **Merge copy-on-write no cliente** (`src/lib/scanDeltaMerge.ts`): nós inalterados mantêm a identidade do objeto anterior, então os memos do grafo continuam válidos.
+- [x] **Prefetch do próximo commit**: `TimelineTree` busca o scan de `nextSha` enquanto o commit atual anima. É a mesma requisição que o passo faria, só antecipada.
+- [x] **Layout estável no replay** (`stableDiffLayout`): a física O(N²) não reaquece a cada commit; nós novos são semeados num anel determinístico (FNV-1a por id) ao redor do pai.
+- [x] **Coreografia em lotes**: `useDiffPlayback` agenda no máximo `DIFF_MAX_STEPS = 24` passos em vez de 1 render por nó (antes: 643 nós ≈ 58 s de animação).
+- [x] **`buildLinks` sem O(N²)**: um pai válido é um prefixo do filho seguido de um caractere de fronteira, então a busca é O(len(id)); equivalência validada em 10.389 nós reais, 0 divergências.
+- [x] **Medições** (storybook, 90.522 commits, 10.404 nós, Chrome headless/SwiftShader — piso, não teto): scan do servidor ~380–600 ms → ~265–290 ms; requisição por commit 1,2–2,6 s / ~2,7 MB → 315–508 ms / ~0,4–1,8 KB; commit seguinte pronto em 1–80 ms (mediana 26 ms) por causa do prefetch. Cadência do replay: **~15,9 s → ~1,4 s por commit** em regime, **4,5–5,1 s** nos commits de bump de versão que alteram milhares de nós, e ~13 s no seek que cruza o working tree inteiro (evento único).
+
 ### [x] `v0.4.0` — Ecossistema Git Universal & Multi-Forge (Concluído)
 
 - [x] **1. Suporte a Provedores Git & Forges Remotas (Multi-Forge)**:
