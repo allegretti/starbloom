@@ -418,10 +418,6 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail` (drives 2D camera position & FOV frustum cone)                         |
 | `grove:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }` (smoothly translates orbit target and eye vector)                            |
 | `grove:minimaptoggle`        | `StatusBar` / Key M → `Minimap`              | `{ open?: boolean }` (toggles radar HUD open, collapsed, or hidden)                         |
-| `grove:timemachinetoggle`    | Key T → `TimeMachineDock`                    | `{ active?: boolean }` (toggles historical commit dock)                                     |
-| `grove:timemachinecommit`    | `TimeMachineDock` → `HomeTree`               | `TimeMachineCommitDetail` (seeks 3D tree to commit & computes diff)                         |
-| `grove:timemachinescan`      | `HomeTree` → `TimeMachineDock`               | `TimeMachineScanDetail` (updates loading/ready/error status)                                |
-| `grove:timemachineexit`      | `TimeMachineDock` → `HomeTree` / `StatusBar` | none (exits historical scrub & restores working tree)                                       |
 
 ### Git online (remote + manual fetch)
 

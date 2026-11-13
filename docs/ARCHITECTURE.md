@@ -83,7 +83,7 @@ or by the persistent chrome — never inside `Page.canvas`.
 GET /api/git/scan?ref=<ref>
         │  { scan: Record<nodeId, TechConfig> }
         ▼
-useTreeData (shared controller: scan, ref, diff, time machine)
+useTreeData (shared controller: scan, ref, diff)
         │  holds `data` state, syncs ref from URL + grove:branchchange
         ▼
 <HomeTree / HomeD3Tree data={data} onNodeClick={…} />

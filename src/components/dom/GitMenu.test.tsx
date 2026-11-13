@@ -1,12 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import GitToolbar, { GitMenu } from './GitToolbar';
+import { GitMenu } from './GitMenu';
 
 vi.mock('next/router', () => ({
   useRouter: () => ({ query: {} }),
 }));
 
-describe('GitToolbar and GitMenu', () => {
+describe('GitMenu', () => {
   const defaultStatus = {
     remote: {
       name: 'origin',
@@ -20,16 +20,6 @@ describe('GitToolbar and GitMenu', () => {
   };
 
   const branches = { local: ['main', 'feature'], remote: ['origin/main'] };
-
-  it('renders secondary navigation toolbar with GlobalNav tabs', () => {
-    render(<GitToolbar branches={branches} status={defaultStatus} offline={false} />);
-
-    // Renders navigation tabs
-    expect(screen.getByText('Project')).toBeDefined();
-    expect(screen.getByText('Timeline')).toBeDefined();
-    expect(screen.getByText('Diagnostics')).toBeDefined();
-    expect(screen.getByText('Settings')).toBeDefined();
-  });
 
   it('renders GitMenu user chip button and opens unified popover on click', () => {
     render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
