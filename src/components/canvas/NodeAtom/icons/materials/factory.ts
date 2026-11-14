@@ -29,45 +29,11 @@ export function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
 
   if (!cached) {
     const primary = theme.primary;
-    const textBackground = theme.textBackground;
-    const hoverPrimary = theme.hoverPrimary ?? theme.primary;
-    const connection = theme.connection ?? theme.primary;
 
     const primaryMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
       color: primary,
       roughness,
       metalness,
-    });
-
-    const secondaryMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-      color: primary,
-      roughness,
-      metalness,
-    });
-
-    const accentMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-      color: hoverPrimary,
-      roughness: highQuality ? 0.2 : 0.8,
-      metalness: highQuality ? 0.1 : 0,
-    });
-
-    const plateMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-      color: textBackground,
-      roughness,
-      metalness: 0,
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-    });
-
-    const backPlateMaterial: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
-      color: textBackground,
-      roughness,
-      metalness: 0,
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-      opacity: 0,
     });
 
     const orbitalColor = new THREE.Color(primary).multiplyScalar(0.75);
@@ -83,29 +49,21 @@ export function getOrCreateMaterials(theme: ColorTheme, highQuality = true) {
       roughness: highQuality ? 0.35 : 0.95,
     });
 
-    const connectionMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
-      color: connection,
-      transparent: true,
-      opacity: 0.4,
-    });
-
     cached = {
       primaryMaterial,
-      secondaryMaterial,
-      accentMaterial,
-      plateMaterial,
-      backPlateMaterial,
+      secondaryMaterial: primaryMaterial,
+      accentMaterial: primaryMaterial,
+      plateMaterial: primaryMaterial,
+      backPlateMaterial: primaryMaterial,
       orbitalMaterial,
       nucleusMaterial,
-      connectionMaterial,
+      connectionMaterial: primaryMaterial as unknown as THREE.MeshBasicMaterial,
     };
 
     materialCache.set(key, cached);
   } else {
     cached.primaryMaterial.roughness = roughness;
     cached.primaryMaterial.metalness = metalness;
-    cached.secondaryMaterial.roughness = roughness;
-    cached.secondaryMaterial.metalness = metalness;
     cached.orbitalMaterial.roughness = highQuality ? 0.3 : 0.95;
     cached.orbitalMaterial.metalness = highQuality ? 0.3 : 0;
     cached.nucleusMaterial.roughness = roughness;

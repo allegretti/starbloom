@@ -165,7 +165,7 @@ export function useForceLayout(
 
       const parentPos = node.parentId ? positionsRef.current.get(node.parentId) : undefined;
       let seed: THREE.Vector3;
-      if (parentPos && keepLayout) {
+      if (parentPos && stableLayout) {
         // Deterministic ring around the parent: no simulation is going to push
         // these apart, so spread them by id instead of relying on repulsion.
         const hash = stableHash(node.id);
@@ -213,8 +213,8 @@ export function useForceLayout(
       isFrozenRef.current = true;
     }
 
-    // Pre-warm layout off-screen when fastPhysics is enabled so nodes start near equilibrium
-    if (fastPhysics && nodesArray.length > 2 && !keepLayout) {
+    // Pre-warm layout off-screen when fastPhysics or stableLayout is enabled so nodes start near equilibrium
+    if ((fastPhysics || stableLayout) && nodesArray.length > 2 && !keepLayout) {
       const prewarmPosList: THREE.Vector3[] = [];
       const prewarmForceList: THREE.Vector3[] = [];
       for (let i = 0; i < nodesArray.length; i++) {
@@ -322,7 +322,7 @@ export function useForceLayout(
 
     // Pin unrevealed child nodes at their parent's current position so they
     // don't drift away before being revealed.
-    if (activeIds) {
+    if (activeIds && !stableLayout) {
       // Remove any IDs from prevActiveIdsRef that are no longer in activeIds
       if (prevActiveIdsRef.current.size > activeIds.size) {
         prevActiveIdsRef.current.clear();

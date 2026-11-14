@@ -70,7 +70,7 @@ export function ArchitectureMesh({
       if (geo.attributes['color']) geo.attributes['color'].needsUpdate = true;
     }
     syncedPositionsRef.current = false;
-  }, [totalVertices]);
+  }, [totalVertices, activeLinks]);
 
   // Update vertex colors whenever selectedNodeId or intensity changes
   useEffect(() => {
@@ -197,11 +197,18 @@ export function ArchitectureMesh({
     [],
   );
 
+  useEffect(() => {
+    return () => {
+      material.dispose();
+      geometryRef.current?.dispose();
+    };
+  }, [material]);
+
   if (!enabled || activeLinks.length === 0) return null;
 
   return (
     <lineSegments ref={lineSegmentsRef} material={material} frustumCulled={false} raycast={noopRaycast}>
-      <bufferGeometry ref={geometryRef} />
+      <bufferGeometry key={totalVertices} ref={geometryRef} />
     </lineSegments>
   );
 }

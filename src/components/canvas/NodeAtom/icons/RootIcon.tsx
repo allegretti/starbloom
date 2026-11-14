@@ -2,6 +2,9 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
+import { useSettings } from '@/context/SettingsContext';
+import { getAdaptiveTier } from '@/lib/adaptivePerformance';
+import { prefersReducedMotion } from '@/lib/motion';
 
 const CUBE_SIZE = 2.4;
 const bodyMat = new THREE.MeshStandardMaterial({
@@ -15,9 +18,15 @@ const edgeGeo = new THREE.EdgesGeometry(bodyGeo);
 
 export function RootIcon({ position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const { settings } = useSettings();
 
   useFrame((_, delta) => {
-    if (groupRef.current) {
+    if (
+      groupRef.current &&
+      settings?.rotateOrbitals !== false &&
+      getAdaptiveTier() === 0 &&
+      !prefersReducedMotion()
+    ) {
       groupRef.current.rotation.y += delta * 0.3;
       groupRef.current.rotation.x += delta * 0.15;
     }

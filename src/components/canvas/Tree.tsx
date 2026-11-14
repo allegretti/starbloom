@@ -37,7 +37,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
-import { diffScans, getDiffLayoutData } from '@/lib/gitDiff';
+import { diffScans } from '@/lib/gitDiff';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
@@ -645,10 +645,21 @@ export default function Tree({
   // Current data + the base-only nodes that are still visible during diff.
   const rawLayoutData = useMemo(() => {
     if (!diff || removedIds.length === 0) return data;
-    return getDiffLayoutData(diff.base, data, diff.baseRef);
+    const merged: Record<string, TechConfig> = { ...data };
+    for (let i = 0; i < removedIds.length; i++) {
+      const id = removedIds[i]!;
+      const cfg = diff.base[id];
+      if (cfg && !(id in merged)) {
+        merged[id] = cfg;
+      }
+    }
+    return merged;
   }, [data, diff, removedIds]);
 
-  const architectureLinks = useMemo(() => buildArchitectureLinks(rawLayoutData), [rawLayoutData]);
+  const architectureLinks = useMemo(
+    () => (settings.showArchitectureMesh ? buildArchitectureLinks(rawLayoutData) : []),
+    [rawLayoutData, settings.showArchitectureMesh],
+  );
   const links = useMemo(() => buildLinks(rawLayoutData), [rawLayoutData]);
   const parentOf = useMemo(() => buildParentMap(links), [links]);
 
@@ -1417,6 +1428,22 @@ export default function Tree({
   const lastBroadcastCamPos = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
   const lastBroadcastTarget = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
   const minimapFrameRef = useRef(0);
+  const framingCacheRef = useRef<{
+    activeNodes: typeof visibleNodes;
+    s: number;
+    py: number;
+    fov: number;
+    visWidth: number;
+    height: number;
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    centerWorldX: number;
+    centerWorldY: number;
+    centerWorldZ: number;
+    maxDistNeeded: number;
+  } | null>(null);
 
   // Auto-framing: smoothly recede camera backwards as nodes sprout and layout expands,
   // ensuring no 3D node gets clipped out of the viewport. Halts if the user
@@ -1521,39 +1548,114 @@ export default function Tree({
 
     const s = scale ?? 0.5;
     const py = positionY ?? -4;
+    const frozenNow = isFrozen();
+    const fov = perspCam?.fov ?? 0;
+    const visWidth = size.width > 0 ? Math.max(320, size.width - settingsWidthRef.current) : 1200;
+    const cachedFraming = framingCacheRef.current;
 
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
+    let centerWorldX = 0;
+    let centerWorldY = 0;
+    let centerWorldZ = 0;
+    let maxDistNeeded = 25;
 
-    for (let i = 0; i < activeNodes.length; i++) {
-      const node = activeNodes[i];
-      if (!node) continue;
-      const pos = positions.get(node.id);
-      if (!pos) continue;
+    if (
+      frozenNow &&
+      cachedFraming &&
+      cachedFraming.activeNodes === activeNodes &&
+      cachedFraming.s === s &&
+      cachedFraming.py === py &&
+      cachedFraming.fov === fov &&
+      cachedFraming.visWidth === visWidth &&
+      cachedFraming.height === size.height
+    ) {
+      ({ minX, maxX, minY, maxY, centerWorldX, centerWorldY, centerWorldZ, maxDistNeeded } = cachedFraming);
+    } else {
+      let minZ = Infinity;
+      let maxZ = -Infinity;
 
-      const wx = pos.x * s;
-      const wy = py + pos.y * s;
-      const wz = (pos.z ?? 0) * s;
+      for (let i = 0; i < activeNodes.length; i++) {
+        const node = activeNodes[i];
+        if (!node) continue;
+        const pos = positions.get(node.id);
+        if (!pos) continue;
 
-      if (wx < minX) minX = wx;
-      if (wx > maxX) maxX = wx;
-      if (wy < minY) minY = wy;
-      if (wy > maxY) maxY = wy;
-      if (wz < minZ) minZ = wz;
-      if (wz > maxZ) maxZ = wz;
+        const wx = pos.x * s;
+        const wy = py + pos.y * s;
+        const wz = (pos.z ?? 0) * s;
+
+        if (wx < minX) minX = wx;
+        if (wx > maxX) maxX = wx;
+        if (wy < minY) minY = wy;
+        if (wy > maxY) maxY = wy;
+        if (wz < minZ) minZ = wz;
+        if (wz > maxZ) maxZ = wz;
+      }
+
+      if (minX === Infinity) return;
+
+      // Geometric center of the active grove in world space
+      centerWorldX = (minX + maxX) / 2;
+      centerWorldY = (minY + maxY) / 2;
+      centerWorldZ = (minZ + maxZ) / 2;
+
+      // Calculate distance/zoom required from the center to comfortably fit all nodes,
+      // accounting for orbital rings, text label plates, and depth variations.
+      const atomPadding = 4.5;
+      if (perspCam) {
+        const vFovRad = (perspCam.fov * Math.PI) / 180;
+        const tanHalfVFov = Math.tan(vFovRad / 2);
+        const aspect = size.height > 0 ? visWidth / size.height : 1.6;
+        const tanHalfHFov = tanHalfVFov * aspect;
+
+        for (let i = 0; i < activeNodes.length; i++) {
+          const node = activeNodes[i];
+          if (!node) continue;
+          const pos = positions.get(node.id);
+          if (!pos) continue;
+
+          const wx = pos.x * s;
+          const wy = py + pos.y * s;
+          const wz = (pos.z ?? 0) * s;
+
+          const dx = Math.abs(wx - centerWorldX) + atomPadding;
+          const dy = Math.abs(wy - centerWorldY) + atomPadding;
+          const dz = wz - centerWorldZ;
+
+          const distX = dx / tanHalfHFov + dz;
+          const distY = dy / tanHalfVFov + dz;
+
+          if (distX > maxDistNeeded) maxDistNeeded = distX;
+          if (distY > maxDistNeeded) maxDistNeeded = distY;
+        }
+      }
+
+      if (frozenNow) {
+        framingCacheRef.current = {
+          activeNodes,
+          s,
+          py,
+          fov,
+          visWidth,
+          height: size.height,
+          minX,
+          maxX,
+          minY,
+          maxY,
+          centerWorldX,
+          centerWorldY,
+          centerWorldZ,
+          maxDistNeeded,
+        };
+      } else {
+        framingCacheRef.current = null;
+      }
     }
 
-    if (minX === Infinity) return;
-
-    // Geometric center of the active grove in world space
-    const centerWorldX = (minX + maxX) / 2;
-    const centerWorldY = (minY + maxY) / 2;
-    const centerWorldZ = (minZ + maxZ) / 2;
-
+    const atomPadding = 4.5;
     const target = controls.target as THREE.Vector3;
 
     if (isPanelResizingRef.current && selectedId === null && focusPhaseRef.current === 'idle') {
@@ -1575,40 +1677,6 @@ export default function Tree({
       }
       // Drag already snapped both axes; nothing left to glide after release.
       panelRecenterRef.current = false;
-    }
-
-    // Calculate distance/zoom required from the center to comfortably fit all nodes,
-    // accounting for orbital rings, text label plates, and depth variations.
-    const atomPadding = 4.5;
-    let maxDistNeeded = 25;
-
-    if (perspCam) {
-      const vFovRad = (perspCam.fov * Math.PI) / 180;
-      const tanHalfVFov = Math.tan(vFovRad / 2);
-      const visibleWidth = size.width > 0 ? Math.max(320, size.width - settingsWidthRef.current) : 1200;
-      const aspect = size.height > 0 ? visibleWidth / size.height : 1.6;
-      const tanHalfHFov = tanHalfVFov * aspect;
-
-      for (let i = 0; i < activeNodes.length; i++) {
-        const node = activeNodes[i];
-        if (!node) continue;
-        const pos = positions.get(node.id);
-        if (!pos) continue;
-
-        const wx = pos.x * s;
-        const wy = py + pos.y * s;
-        const wz = (pos.z ?? 0) * s;
-
-        const dx = Math.abs(wx - centerWorldX) + atomPadding;
-        const dy = Math.abs(wy - centerWorldY) + atomPadding;
-        const dz = wz - centerWorldZ;
-
-        const distX = dx / tanHalfHFov + dz;
-        const distY = dy / tanHalfVFov + dz;
-
-        if (distX > maxDistNeeded) maxDistNeeded = distX;
-        if (distY > maxDistNeeded) maxDistNeeded = distY;
-      }
     }
 
     let desiredZoom = 20;
@@ -1686,7 +1754,7 @@ export default function Tree({
           }
         }
 
-        const curDist = camera.position.distanceTo(target);
+        const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
         broadcastCameraDistance(curDist);
 
         if (t >= 1) {
@@ -1730,7 +1798,7 @@ export default function Tree({
         }
       }
 
-      const curDist = camera.position.distanceTo(target);
+      const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
       broadcastCameraDistance(curDist);
 
       if (t >= 1) {
@@ -1762,7 +1830,7 @@ export default function Tree({
         }
       }
 
-      const curDist = camera.position.distanceTo(target);
+      const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
       broadcastCameraDistance(curDist);
 
       if (t >= 1) {
@@ -1786,27 +1854,29 @@ export default function Tree({
         const shiftY = wy - target.y;
         const shiftZ = wz - target.z;
 
-        // Immediately update orbit controls target so the node stays dead center
-        target.x = wx;
-        target.y = wy;
-        target.z = wz;
+        if (Math.abs(shiftX) > 1e-4 || Math.abs(shiftY) > 1e-4 || Math.abs(shiftZ) > 1e-4) {
+          // Immediately update orbit controls target so the node stays dead center
+          target.x = wx;
+          target.y = wy;
+          target.z = wz;
 
-        // Shift camera position in exact lockstep so viewing angle and perspective are preserved
-        camera.position.x += shiftX;
-        camera.position.y += shiftY;
-        camera.position.z += shiftZ;
+          // Shift camera position in exact lockstep so viewing angle and perspective are preserved
+          camera.position.x += shiftX;
+          camera.position.y += shiftY;
+          camera.position.z += shiftZ;
 
-        if (typeof controls.update === 'function') {
-          setProgrammaticCamera(true);
-          try {
-            controls.update();
-          } finally {
-            setProgrammaticCamera(false);
+          if (typeof controls.update === 'function') {
+            setProgrammaticCamera(true);
+            try {
+              controls.update();
+            } finally {
+              setProgrammaticCamera(false);
+            }
           }
-        }
 
-        const curDist = camera.position.distanceTo(target);
-        broadcastCameraDistance(curDist);
+          const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
+          broadcastCameraDistance(curDist);
+        }
       }
       return;
     }
@@ -1918,7 +1988,7 @@ export default function Tree({
     const assemblySettled = !revealAll && revealedCount >= nodesArray.length;
     const canInstance = canInstanceIcons({
       assemblySettled,
-      diffActive: Boolean(diffResult),
+      diffActive: !stableDiffLayout && Boolean(diffResult),
       measurementDisabled: isIconInstancingDisabledForMeasurement(),
     });
     if (!canInstance) return [];
@@ -2216,6 +2286,7 @@ export default function Tree({
       {/* Invisible backdrop sphere to catch clicks in the void below all 3D content */}
       <mesh
         name='scene-void-backdrop'
+        visible={false}
         scale={800}
         renderOrder={-1000}
         raycast={noopRaycast}

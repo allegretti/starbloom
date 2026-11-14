@@ -2,6 +2,9 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
+import { useSettings } from '@/context/SettingsContext';
+import { getAdaptiveTier } from '@/lib/adaptivePerformance';
+import { prefersReducedMotion } from '@/lib/motion';
 
 const TEETH = 8;
 const BODY_RADIUS = 1.5;
@@ -48,13 +51,22 @@ function getGearMaterials(primary: string) {
 
 export function GearIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const { settings } = useSettings();
   const { bodyMat, holeMat } = useMemo(() => getGearMaterials(theme.primary), [theme.primary]);
 
   useFrame((_, delta) => {
-    if (groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.3;
-      groupRef.current.rotation.x += delta * 0.15;
+    const group = groupRef.current;
+    if (
+      !group ||
+      group.parent?.visible === false ||
+      settings?.rotateOrbitals === false ||
+      getAdaptiveTier() > 0 ||
+      prefersReducedMotion()
+    ) {
+      return;
     }
+    group.rotation.y += delta * 0.3;
+    group.rotation.x += delta * 0.15;
   });
 
   return (

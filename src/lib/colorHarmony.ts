@@ -231,11 +231,11 @@ export function resolveHarmonicColors(
     }
   }
 
-  // Pre-populate result with clones
+  // Pre-populate result with original references; copy-on-write only when colors are overridden
   for (const name of names) {
     const orig = techMap[name];
     if (orig) {
-      result[name] = { ...orig };
+      result[name] = orig;
     }
   }
 

@@ -108,21 +108,33 @@ export function InstancedIconMesh({
     angles: new Map<string, { x: number; y: number }>(),
     hoverScales: new Map<string, number>(),
     yaws: new Map<string, number>(),
+    prevMatrices: new Float32Array(0),
+    syncedCount: 0,
   });
 
   // Keep the instance buffer as a dynamic buffer: physics and icon rotation can
   // change every frame.
   useEffect(() => {
+    scratch.current.syncedCount = 0;
     for (const mesh of meshesRef.current) {
       if (mesh) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     }
-  }, [parts.length, ids.length]);
+  }, [parts, ids]);
 
   useFrame(({ camera }, delta) => {
     if (parts.length === 0 || ids.length === 0) return;
 
     const { matrix, part, scale, quaternion, iconQuaternion, yawQuaternion, euler, angles, hoverScales, yaws } =
       scratch.current;
+    const neededLen = ids.length * 16;
+    if (scratch.current.prevMatrices.length < neededLen) {
+      scratch.current.prevMatrices = new Float32Array(neededLen);
+      scratch.current.syncedCount = 0;
+    }
+    const prevMatrices = scratch.current.prevMatrices;
+    const forceFullSync = scratch.current.syncedCount !== ids.length;
+    let anyDirty = false;
+
     const billboard = lodLevel === 2;
     // Mirrors SvgIcon: rotation only advances at full detail, and the 2D
     // impostor has no hover scaling (it is a billboarded sprite).
@@ -171,7 +183,7 @@ export function InstancedIconMesh({
         if (Math.abs(hoverScale - targetHover) > 0.001) {
           hoverScale = THREE.MathUtils.lerp(hoverScale, targetHover, Math.min(delta * 12, 1));
           hoverScales.set(id, hoverScale);
-        } else {
+        } else if (hoverScale !== targetHover) {
           hoverScale = targetHover;
           hoverScales.set(id, hoverScale);
         }
@@ -198,8 +210,10 @@ export function InstancedIconMesh({
             const targetYaw = Math.atan2(position.x - parentPosition.x, position.z - parentPosition.z);
             let diffAngle = targetYaw - yaw;
             diffAngle = Math.atan2(Math.sin(diffAngle), Math.cos(diffAngle));
-            yaw += diffAngle * 0.08;
-            yaws.set(id, yaw);
+            if (Math.abs(diffAngle) > 1e-5) {
+              yaw += diffAngle * 0.08;
+              yaws.set(id, yaw);
+            }
           }
 
           euler.set(angle.x, angle.y, 0, 'XYZ');
@@ -211,17 +225,36 @@ export function InstancedIconMesh({
         matrix.compose(position, quaternion, scale);
       }
 
-      for (let p = 0; p < parts.length; p++) {
-        const mesh = meshesRef.current[p];
-        if (!mesh) continue;
-        part.multiplyMatrices(matrix, parts[p]!.base);
-        mesh.setMatrixAt(i, part);
+      const offset = i * 16;
+      const me = matrix.elements;
+      let changed = forceFullSync;
+      if (!changed) {
+        for (let k = 0; k < 16; k++) {
+          if (me[k] !== prevMatrices[offset + k]) {
+            changed = true;
+            break;
+          }
+        }
+      }
+
+      if (changed) {
+        prevMatrices.set(me, offset);
+        anyDirty = true;
+        for (let p = 0; p < parts.length; p++) {
+          const mesh = meshesRef.current[p];
+          if (!mesh) continue;
+          part.multiplyMatrices(matrix, parts[p]!.base);
+          mesh.setMatrixAt(i, part);
+        }
       }
     }
 
-    for (let p = 0; p < parts.length; p++) {
-      const mesh = meshesRef.current[p];
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    scratch.current.syncedCount = ids.length;
+    if (anyDirty) {
+      for (let p = 0; p < parts.length; p++) {
+        const mesh = meshesRef.current[p];
+        if (mesh) mesh.instanceMatrix.needsUpdate = true;
+      }
     }
   });
 

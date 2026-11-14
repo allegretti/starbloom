@@ -1,6 +1,6 @@
 import { memo, useRef, useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { Sparkles, Text, Box } from '@react-three/drei';
+import { Sparkles, Text } from '@react-three/drei';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
 
 import { Plate } from './parts';
@@ -38,6 +38,22 @@ const sharedHitboxMaterial = new THREE.MeshBasicMaterial({
 const sharedSimpleBadgeGeo = new THREE.CircleGeometry(0.5, 16);
 const sharedImpostorParentQuat = new THREE.Quaternion();
 const sharedImpostorInvQuat = new THREE.Quaternion();
+const sharedModifiedBadgeBoxGeo = new THREE.BoxGeometry(0.95, 0.95, 0.2);
+const sharedModifiedBadgeBoxMat = new THREE.MeshBasicMaterial({
+  color: '#451a03',
+  transparent: true,
+  opacity: 0.88,
+});
+const simpleBadgeMatCache = new Map<string, THREE.MeshBasicMaterial>();
+
+function getSimpleBadgeMaterial(color: string): THREE.MeshBasicMaterial {
+  let mat = simpleBadgeMatCache.get(color);
+  if (!mat) {
+    mat = new THREE.MeshBasicMaterial({ color });
+    simpleBadgeMatCache.set(color, mat);
+  }
+  return mat;
+}
 
 function ImpostorNodeSprite({ primaryColor, scale = 1 }: { primaryColor: string; scale?: number }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -246,6 +262,15 @@ function NodeAtomComponent({
   const backPlateMaterial = backPlateMaterialRef.current!;
 
   useEffect(() => {
+    return () => {
+      frontPlateMaterialRef.current?.dispose();
+      frontPlateMaterialRef.current = null;
+      backPlateMaterialRef.current?.dispose();
+      backPlateMaterialRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     if (isRemoved) {
       frontPlateMaterial.wireframe = true;
       backPlateMaterial.wireframe = true;
@@ -365,22 +390,21 @@ function NodeAtomComponent({
       <Text color='#fbbf24' fontSize={0.75} anchorX='center' anchorY='middle' position={[0, 0, 0.1]}>
         ~
       </Text>
-      {/* @ts-ignore */}
-      <Box args={[0.95, 0.95, 0.2]} position={[0, 0, 0]}>
-        <meshBasicMaterial color='#451a03' transparent opacity={0.88} />
-      </Box>
+      <mesh geometry={sharedModifiedBadgeBoxGeo} material={sharedModifiedBadgeBoxMat} position={[0, 0, 0]} />
     </group>
   ) : null;
 
   const showBadge = settings?.badgeMode !== 'hidden';
   const isSimpleBadge = settings?.badgeMode === 'simple';
+  const simpleBadgeMat = useMemo(
+    () => getSimpleBadgeMaterial(settings?.accentColor ?? '#38bdf8'),
+    [settings?.accentColor],
+  );
 
   const badgeContent = BadgeIcon ? (
     isSimpleBadge ? (
       <group position={[0, 0, 0.1]} scale={0.4}>
-        <mesh geometry={sharedSimpleBadgeGeo}>
-          <meshBasicMaterial color={settings?.accentColor ?? '#38bdf8'} />
-        </mesh>
+        <mesh geometry={sharedSimpleBadgeGeo} material={simpleBadgeMat} />
       </group>
     ) : (
       <group scale={badgeScale}>

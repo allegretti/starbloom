@@ -365,6 +365,18 @@ export function UserParticles({
         slot.trailHistory[slot.trailHead]?.copy(slot.pos);
       }
     });
+
+    const evictionAge = GOURCE_IDLE_FADE_START + GOURCE_IDLE_FADE_DURATION + 2;
+    let evicted = false;
+    slots.forEach((s, authorKey) => {
+      if (!s.isCurrentAuthor && s.opacity <= 0 && s.idleTime > evictionAge) {
+        slots.delete(authorKey);
+        evicted = true;
+      }
+    });
+    if (evicted) {
+      setAuthorsList(Array.from(slots.values()));
+    }
   });
 
   return (
@@ -423,6 +435,21 @@ function UserAuthorEntity({ slot, positions, speed = 1 }: UserAuthorEntityProps)
       side: THREE.DoubleSide,
     });
   }, [avatarTexture]);
+
+  useEffect(() => {
+    return () => {
+      authorMat.dispose();
+      backdropMat.dispose();
+      coreMat.dispose();
+      ringMat.dispose();
+    };
+  }, [authorMat, backdropMat, coreMat, ringMat]);
+
+  useEffect(() => {
+    return () => {
+      avatarMat?.dispose();
+    };
+  }, [avatarMat]);
 
   // Frame update for group positioning, scale, and ring spinning
   useFrame((state) => {
@@ -555,6 +582,13 @@ function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
     return { trailGeo: geo, trailMat: mat };
   }, [slot.color]);
 
+  useEffect(() => {
+    return () => {
+      trailGeo.dispose();
+      trailMat.dispose();
+    };
+  }, [trailGeo, trailMat]);
+
   useFrame(() => {
     if (!pointsRef.current) return;
     const tier = getAdaptiveTier();
@@ -617,6 +651,13 @@ function ConicalLaserBeam({ slot, targetId, actionType, positions, speed = 1 }: 
       depthWrite: false,
     });
   }, [colors.inner]);
+
+  useEffect(() => {
+    return () => {
+      outerMaterial.dispose();
+      innerMaterial.dispose();
+    };
+  }, [outerMaterial, innerMaterial]);
 
   useFrame((state) => {
     const outerMesh = outerMeshRef.current;
@@ -717,6 +758,12 @@ function ImpactShockwave({ slot, targetId, actionType, positions, speed = 1 }: I
       depthWrite: false,
     });
   }, [colors.outer]);
+
+  useEffect(() => {
+    return () => {
+      ringMat.dispose();
+    };
+  }, [ringMat]);
 
   useFrame(() => {
     if (!groupRef.current || !meshRef.current) return;

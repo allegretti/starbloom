@@ -1,9 +1,10 @@
-import { useRef, useMemo, useEffect } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
 import { useSettings } from '@/context/SettingsContext';
-import { getOrCreateMaterials } from './materials/factory';
+import { getAdaptiveTier } from '@/lib/adaptivePerformance';
+import { prefersReducedMotion } from '@/lib/motion';
 
 function createAlignedTetrahedronGeometry(radius = 1.35) {
   const geom = new THREE.TetrahedronGeometry(radius, 0);
@@ -26,6 +27,25 @@ function createAlignedTetrahedronGeometry(radius = 1.35) {
 export const sharedTetrahedronGeometry = createAlignedTetrahedronGeometry(1.35);
 export const sharedCubeGeometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
 
+const minimalMatCache = new Map<string, THREE.MeshStandardMaterial>();
+
+function getMinimalMaterial(primary: string, wireframe: boolean, hq: boolean, active: boolean) {
+  const key = `${primary}|${wireframe ? 1 : 0}|${hq ? 1 : 0}|${active ? 1 : 0}`;
+  let mat = minimalMatCache.get(key);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color: primary,
+      roughness: hq ? 0.35 : 0.95,
+      metalness: hq ? 0.25 : 0,
+      wireframe,
+      emissive: new THREE.Color(primary),
+      emissiveIntensity: active ? 0.65 : 0.08,
+    });
+    minimalMatCache.set(key, mat);
+  }
+  return mat;
+}
+
 export function MinimalNodeIcon({
   theme,
   position = [0, 0, 0],
@@ -36,33 +56,27 @@ export function MinimalNodeIcon({
   iconStyle = 'tetrahedron',
 }: IconComponentProps) {
   const meshRef = useRef<THREE.Mesh>(null);
-  const glowTargetRef = useRef(0.08);
   const { settings } = useSettings();
   const hq = settings?.highQualityMaterials ?? true;
   const isWireframe = iconStyle === 'wireframe';
   const isCube = iconStyle === 'cube';
+  const active = hovered || selected;
 
-  const materials = useMemo(() => getOrCreateMaterials(theme, hq), [theme, hq]);
-  const material = materials.primaryMaterial;
-
-  useEffect(() => {
-    material.wireframe = isWireframe;
-    material.needsUpdate = true;
-  }, [material, isWireframe]);
+  const material = useMemo(
+    () => getMinimalMaterial(theme.primary, isWireframe, hq, active),
+    [theme.primary, isWireframe, hq, active],
+  );
 
   useFrame((_, delta) => {
-    glowTargetRef.current = hovered || selected ? 0.65 : 0.08;
-    material.emissiveIntensity = THREE.MathUtils.lerp(
-      material.emissiveIntensity,
-      glowTargetRef.current,
-      Math.min(delta * 8, 1),
-    );
-
-    if (meshRef.current && settings?.rotateOrbitals !== false) {
-      if (isCube) {
-        meshRef.current.rotation.y += delta * (hovered || selected ? 0.9 : 0.32);
-        meshRef.current.rotation.x += delta * (hovered || selected ? 0.5 : 0.18);
-      }
+    if (
+      meshRef.current &&
+      isCube &&
+      settings?.rotateOrbitals !== false &&
+      getAdaptiveTier() === 0 &&
+      !prefersReducedMotion()
+    ) {
+      meshRef.current.rotation.y += delta * (active ? 0.9 : 0.32);
+      meshRef.current.rotation.x += delta * (active ? 0.5 : 0.18);
     }
   });
 

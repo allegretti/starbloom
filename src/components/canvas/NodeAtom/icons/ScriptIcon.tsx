@@ -2,6 +2,9 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IconComponentProps } from '../types';
+import { useSettings } from '@/context/SettingsContext';
+import { getAdaptiveTier } from '@/lib/adaptivePerformance';
+import { prefersReducedMotion } from '@/lib/motion';
 
 const PAGES = 0xf5f0e0;
 const SPINE_GOLD = 0xc9a84c;
@@ -24,10 +27,16 @@ function getCoverMaterial(primary: string) {
 
 export function ScriptIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: IconComponentProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const { settings } = useSettings();
   const coverMat = useMemo(() => getCoverMaterial(theme.primary), [theme.primary]);
 
   useFrame((_, delta) => {
-    if (groupRef.current) {
+    if (
+      groupRef.current &&
+      settings?.rotateOrbitals !== false &&
+      getAdaptiveTier() === 0 &&
+      !prefersReducedMotion()
+    ) {
       groupRef.current.rotation.y += delta * 0.3;
       groupRef.current.rotation.x += delta * 0.15;
     }
