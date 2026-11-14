@@ -12,6 +12,8 @@ import path from 'node:path';
 const binaryCache = new Map();
 const BINARY_CACHE_TTL_MS = 60 * 1000;
 
+const CMD_WRAPPED_BINS = new Set(['npm', 'yarn', 'pnpm', 'npx']);
+
 /**
  * Probes a CLI binary on the host machine to check availability and version.
  * @param {string} binaryName
@@ -27,9 +29,8 @@ export async function probeBinary(binaryName, { timeoutMs = 3000, fresh = false 
     return { available: cached.available, version: cached.version };
   }
 
-  const bin = process.platform === 'win32' && !binaryName.endsWith('.cmd') && !binaryName.endsWith('.exe')
-    ? `${binaryName}.cmd`
-    : binaryName;
+  const useCmd = process.platform === 'win32' && CMD_WRAPPED_BINS.has(binaryName);
+  const bin = useCmd && !binaryName.endsWith('.cmd') ? `${binaryName}.cmd` : binaryName;
 
   return new Promise((resolve) => {
     execFile(
@@ -37,7 +38,7 @@ export async function probeBinary(binaryName, { timeoutMs = 3000, fresh = false 
       ['--version'],
       {
         timeout: timeoutMs,
-        shell: process.platform === 'win32',
+        shell: useCmd,
       },
       (error, stdout) => {
         if (error) {

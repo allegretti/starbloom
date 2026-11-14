@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import { existsSync } from 'node:fs';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import open from 'open';
 import { isSafePath } from '../../../../server/git.mjs';
 import { isJsonRequest, isSameOriginRequest } from '../../../../server/requestGuard.mjs';
@@ -25,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const projectPath = process.cwd();
   const fullPath = resolve(projectPath, path);
-  if (!fullPath.startsWith(projectPath)) {
+  if (fullPath !== projectPath && !fullPath.startsWith(projectPath + sep)) {
     return res.status(400).json({ error: 'Path outside project' });
   }
 
@@ -35,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     // Attempt opening in VS Code or Cursor first; fallback to system default editor via open()
-    exec(`code "${fullPath}"`, async (err) => {
+    execFile('code', [fullPath], async (err) => {
       if (err) {
         try {
           await open(fullPath);

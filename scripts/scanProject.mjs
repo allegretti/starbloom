@@ -237,9 +237,13 @@ export async function scanProject(rootDir, ref) {
       return scanProject(rootDir, 'WORKTREE');
     }
 
-    // Read package.json from the ref
-    const pkgContent = await git.raw(['show', `${ref}:package.json`]);
-    pkg = JSON.parse(pkgContent);
+    // Read package.json from the ref (commits created before package.json existed fall back to {})
+    try {
+      const pkgContent = await git.raw(['show', `${ref}:package.json`]);
+      pkg = JSON.parse(pkgContent);
+    } catch {
+      pkg = {};
+    }
 
     // Get all tracked files at this ref (respects .gitignore natively)
     // Using git ls-tree -r -l which lists all tracked files and their byte sizes
@@ -305,7 +309,7 @@ export async function scanProject(rootDir, ref) {
     }
 
     // Build root tree data from git-tracked files
-    const rootData = buildRootTreeFromGitFiles(trackedFiles, fileSizes, projectDeps);
+    const rootData = buildRootTreeFromGitFiles(trackedFiles, fileSizes, projectDeps, blobShas);
     Object.assign(data, rootData);
 
     // Add config nodes as individual entries in data (for Tree compatibility)
@@ -321,6 +325,7 @@ export async function scanProject(rootDir, ref) {
           scale: 0.45,
           color,
           textBgColor,
+          hash: blobShas.get(file),
           size: fileSizes.get(file) ?? 1024,
         };
         if (techIcon) {
@@ -335,6 +340,7 @@ export async function scanProject(rootDir, ref) {
           scale: 0.6,
           color,
           textBgColor,
+          hash: blobShas.get(file),
           size: fileSizes.get(file) ?? 1024,
         };
       }
@@ -413,6 +419,42 @@ export async function scanProject(rootDir, ref) {
     Object.assign(data, scanRootTree(rootDir));
     Object.assign(data, scanConfigFiles(rootDir));
 
+    try {
+      const git = simpleGit.simpleGit(rootDir);
+      const isRepo = await git.checkIsRepo().catch(() => false);
+      if (isRepo) {
+        const fileHashMap = new Map();
+        const lsFiles = await git.raw(['ls-files', '-s']).catch(() => '');
+        for (const line of lsFiles.split('\n')) {
+          const parts = line.split('\t');
+          if (parts.length === 2 && parts[0] && parts[1]) {
+            const sha = parts[0].split(' ')[1];
+            if (sha) fileHashMap.set(parts[1], sha);
+          }
+        }
+        const statusResult = await git.raw(['status', '--porcelain=v1', '-uall']).catch(() => '');
+        for (const line of statusResult.split('\n')) {
+          if (!line) continue;
+          const idx = line[0];
+          const wt = line[1];
+          const filePath = line.slice(3).trim();
+          if (idx === 'M' || wt === 'M' || idx === 'T' || wt === 'T') {
+            fileHashMap.set(filePath, `worktree-dirty-${filePath}`);
+          } else if (idx === '?' || wt === '?') {
+            fileHashMap.set(filePath, `worktree-untracked-${filePath}`);
+          }
+        }
+        for (const [nodeId, cfg] of Object.entries(data)) {
+          if (cfg && (cfg.kind === 'file' || cfg.kind === 'config')) {
+            const h = fileHashMap.get(nodeId);
+            if (h) cfg.hash = h;
+          }
+        }
+      }
+    } catch {
+      // Ignore git metadata errors in plain directories
+    }
+
     const files = Object.keys(data);
     await attachImportsToData(data, rootDir, files, null, null);
     return data;
@@ -440,7 +482,12 @@ if (isMainModule) {
  * Takes the flat list of file paths from git ls-tree and builds a hierarchical
  * structure matching what scanRootTree produces (folders with children + loose files).
  */
-export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map(), projectDeps = new Set()) {
+export function buildRootTreeFromGitFiles(
+  trackedFiles,
+  fileSizes = new Map(),
+  projectDeps = new Set(),
+  blobShas = new Map(),
+) {
   const FILE = {
     icon: null,
     color: '#9AA7B8',
@@ -476,6 +523,7 @@ export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map(), p
           label: fileName,
           kind: 'file',
           scale: 0.5,
+          hash: blobShas.get(relPath),
           size: fileSize,
         });
       }
@@ -501,6 +549,7 @@ export function buildRootTreeFromGitFiles(trackedFiles, fileSizes = new Map(), p
           label: fileName,
           kind: 'file',
           scale: 0.45,
+          hash: blobShas.get(relPath),
           size: fileSize,
         });
       }

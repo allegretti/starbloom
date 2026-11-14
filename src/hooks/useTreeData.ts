@@ -31,16 +31,10 @@ export function useTreeData(): UseTreeDataResult {
   const [diffBase, setDiffBase] = useState<string | null>(null);
   const [diffBaseData, setDiffBaseData] = useState<Record<string, TechConfig> | null>(null);
   const [revision, setRevision] = useState(0);
-  const { lastScan } = useLiveScan(3042);
+  useLiveScan(3042);
 
   const [previewDiff, setPreviewDiff] = useState<TreeDiff | null>(null);
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (lastScan) {
-      emit('grove:livescandata', lastScan);
-    }
-  }, [lastScan]);
 
   useEffect(() => {
     const urlRef = router.query['ref'] as string | undefined;
@@ -126,7 +120,7 @@ export function useTreeData(): UseTreeDataResult {
   }, [diff, data]);
 
   useGroveEvent<Record<string, TechConfig>>('grove:livescandata', (detail) => {
-    if (detail) {
+    if (detail && (ref === 'WORKTREE' || ref === 'HEAD')) {
       setData(detail);
     }
   });

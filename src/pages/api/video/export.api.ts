@@ -6,6 +6,7 @@ import {
   type ExportJobStatus,
 } from '../../../../server/videoExport.mjs';
 import { queryString, toApiError } from '@/lib/apiError';
+import { isSameOriginRequest } from '../../../../server/requestGuard.mjs';
 
 export const config = {
   api: {
@@ -26,6 +27,10 @@ export type ExportApiResponse = (ExportJobStatus & { downloadUrl: string | null 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ExportApiResponse>) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (!isSameOriginRequest(req.headers)) {
+    return res.status(403).json({ error: 'Forbidden' });
   }
 
   const rawFormat = queryString(req.query['format'], 'mp4');

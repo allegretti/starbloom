@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 
 const SAFE_PACKAGE_NAME = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i;
 
@@ -49,7 +49,7 @@ export function getPackageInfo(projectPath, packageName) {
   const pkgDir = resolve(nodeModulesDir, ...packageName.split('/'));
 
   // Ensure path is strictly within node_modules
-  if (!pkgDir.startsWith(nodeModulesDir)) {
+  if (pkgDir !== nodeModulesDir && !pkgDir.startsWith(nodeModulesDir + sep)) {
     throw new Error('Path traversal detected');
   }
 

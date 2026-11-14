@@ -40,8 +40,8 @@ const FILE = {
   yTarget: 0,
 };
 
-// VCS metadata is not project content.
-const EXCLUDED_DIRS = new Set(['.git']);
+// VCS metadata, dependencies and generated build output are excluded.
+const EXCLUDED_DIRS = new Set(['.git', 'node_modules', '.next', 'out', 'dist', 'build', 'coverage']);
 // package.json itself and files about package.json already have their own nodes.
 const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
 const CONFIG_PATTERNS = new Set(CONFIG_FILE_PATTERNS);

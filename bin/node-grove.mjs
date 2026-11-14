@@ -201,7 +201,7 @@ program
       console.log('  press Ctrl+C to stop');
 
       if (opts.open) {
-        open(grove.url);
+        open(grove.url).catch(() => {});
       }
     } catch (err) {
       cleanup();

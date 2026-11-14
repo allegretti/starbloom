@@ -5,10 +5,10 @@
 import express from 'express';
 import { WebSocket, WebSocketServer } from 'ws';
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import open from 'open';
 import { scanProject } from '../scripts/scanProject.mjs';
 import { createScanDeltaTracker } from '../scripts/scanDelta.mjs';
@@ -101,11 +101,25 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   // Watch for file system changes in the project directory
   // When files change, trigger a rescan
   let fsWatch = null;
+  let watchTimer = null;
   try {
     fsWatch = watch(absProjectPath, { recursive: true }, (eventType, filename) => {
       if (filename && (eventType === 'change' || eventType === 'rename')) {
+        const rel = String(filename).replace(/\\/g, '/');
+        if (
+          rel === '.git' ||
+          rel.startsWith('.git/') ||
+          rel.includes('/.git/') ||
+          rel === 'node_modules' ||
+          rel.startsWith('node_modules/') ||
+          rel.includes('/node_modules/')
+        ) {
+          return;
+        }
         // Debounce: wait a bit before rescan to avoid too many triggers
-        setTimeout(() => {
+        if (watchTimer) clearTimeout(watchTimer);
+        watchTimer = setTimeout(() => {
+          watchTimer = null;
           rescan().catch(() => {
             // A transient read error during a rescan must not crash the server.
           });
@@ -135,7 +149,10 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
-  app.post('/api/rescan', async (_req, res) => {
+  app.post('/api/rescan', async (req, res) => {
+    if (!isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
     try {
       res.json(await rescan());
     } catch (err) {
@@ -243,6 +260,32 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
   });
 
+  // GET /api/git/log?ref=<ref> - recent commit log for a ref
+  app.get('/api/git/log', async (req, res) => {
+    const ref = typeof req.query.ref === 'string' && req.query.ref ? req.query.ref : 'HEAD';
+    if (!isSafeRef(ref)) {
+      return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
+    }
+
+    try {
+      if (!(await isGitRepo(absProjectPath))) {
+        return res.json([]);
+      }
+      const log = await runGit(absProjectPath, ['log', ref, '--oneline', '--format=%H|%an|%ad|%s', '-50']);
+      const entries = log
+        .split('\n')
+        .filter((line) => line.trim())
+        .map((entry) => {
+          const [hash = '', author = '', date = '', ...rest] = entry.split('|');
+          return { hash, shortHash: hash.substring(0, 7), author, date, message: rest.join('|') };
+        });
+      res.json(entries);
+    } catch (err) {
+      const code = err instanceof GitError ? err.code : 'GIT';
+      res.status(code === 'NO_GIT' ? 503 : 500).json({ error: 'failed to get log', code });
+    }
+  });
+
   // GET /api/git/timeline?ref=<ref>&limit=<n> - first-parent history, oldest first
   app.get('/api/git/timeline', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -292,7 +335,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     try {
       if (ref === 'WORKTREE' || !(await isGitRepo(absProjectPath))) {
         const fullPath = resolve(absProjectPath, path);
-        if (!fullPath.startsWith(absProjectPath)) {
+        if (fullPath !== absProjectPath && !fullPath.startsWith(absProjectPath + sep)) {
           return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
         }
         const stat = statSync(fullPath);
@@ -378,7 +421,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   });
 
   // POST /api/file/open - Open file in external editor (VS Code or default OS editor)
-  app.post('/api/file/open', (req, res) => {
+  app.post('/api/file/open', express.json(), (req, res) => {
     if (!isJsonRequest(req.headers) || !isSameOriginRequest(req.headers)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
@@ -387,13 +430,13 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       return res.status(400).json({ error: 'Invalid or missing file path' });
     }
     const fullPath = resolve(absProjectPath, path);
-    if (!fullPath.startsWith(absProjectPath)) {
+    if (fullPath !== absProjectPath && !fullPath.startsWith(absProjectPath + sep)) {
       return res.status(400).json({ error: 'Path outside project' });
     }
     if (!existsSync(fullPath)) {
       return res.status(404).json({ error: 'File not found' });
     }
-    exec(`code "${fullPath}"`, async (err) => {
+    execFile('code', [fullPath], async (err) => {
       if (err) {
         try {
           await open(fullPath);
@@ -452,6 +495,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
 
   // POST /api/video/export - upload recording buffer or create export job
   app.post('/api/video/export', express.raw({ type: '*/*', limit: '150mb' }), async (req, res) => {
+    if (!isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
     try {
       const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
       const fps = Number(req.query.fps) || 60;
@@ -566,6 +612,15 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   });
 
   server.on('close', () => {
+    if (watchTimer) {
+      clearTimeout(watchTimer);
+      watchTimer = null;
+    }
+    try {
+      fsWatch?.close();
+    } catch {
+      // Ignore watcher close errors
+    }
     for (const client of clients) {
       try {
         client.terminate();

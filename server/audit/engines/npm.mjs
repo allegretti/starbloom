@@ -55,7 +55,8 @@ export function parseNpmAudit(rawOutput) {
     for (const nodePath of nodes) {
       const parts = nodePath.split('node_modules/').filter(Boolean);
       if (parts.length > 0) {
-        const rootName = parts[0].replace(/\/.*$/, '');
+        const segs = parts[0].split('/').filter(Boolean);
+        const rootName = segs[0]?.startsWith('@') && segs.length >= 2 ? `${segs[0]}/${segs[1]}` : segs[0];
         if (rootName && rootName !== moduleName) {
           topLevelParents.add(rootName);
         }

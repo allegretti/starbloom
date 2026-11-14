@@ -23,6 +23,7 @@ function ensureRoot() {
  * @returns {string} jobId
  */
 export function createExportJob({ format = 'mp4', fps = 60 } = {}) {
+  cleanupOldJobs();
   ensureRoot();
   const id = `job_${Date.now()}_${randomBytes(4).toString('hex')}`;
   const dir = join(EXPORTS_ROOT, id);

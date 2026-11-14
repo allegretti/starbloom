@@ -40,11 +40,12 @@ const auditCache = new Map();
  * @param {number} timeoutMs
  * @returns {Promise<{ ok: boolean, stdout: string, error?: string }>}
  */
+const CMD_WRAPPED_BINS = new Set(['npm', 'yarn', 'pnpm', 'npx']);
+
 function spawnAuditProcess(command, args, cwd, timeoutMs) {
   return new Promise((resolve) => {
-    const bin = process.platform === 'win32' && !command.endsWith('.cmd') && !command.endsWith('.exe')
-      ? `${command}.cmd`
-      : command;
+    const useCmd = process.platform === 'win32' && CMD_WRAPPED_BINS.has(command);
+    const bin = useCmd && !command.endsWith('.cmd') ? `${command}.cmd` : command;
 
     execFile(
       bin,
@@ -53,7 +54,7 @@ function spawnAuditProcess(command, args, cwd, timeoutMs) {
         cwd,
         timeout: timeoutMs,
         maxBuffer: 30 * 1024 * 1024, // 30MB buffer
-        shell: process.platform === 'win32',
+        shell: useCmd,
       },
       (error, stdout) => {
         // Many audit tools exit with 1 or non-zero when vulnerabilities are found; that is expected output.

@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import { isSafeRef, runGit, runGitBuffer, isGitRepo } from '../../../../server/git.mjs';
 import { ApiError, isSafePath, queryString, toApiError } from '@/lib/apiError';
 
@@ -42,7 +42,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (ref === 'WORKTREE' || !(await isGitRepo(process.cwd()))) {
       const projectPath = process.cwd();
       const fullPath = resolve(projectPath, path);
-      if (!fullPath.startsWith(projectPath)) {
+      if (fullPath !== projectPath && !fullPath.startsWith(projectPath + sep)) {
         return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
       }
 
