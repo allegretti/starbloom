@@ -5,6 +5,10 @@
  * powering Gource-style 3D particle animations and visual replay.
  */
 
+import { hslToHex } from './colorHarmony';
+
+export { hslToHex };
+
 /**
  * Generates a stable 32-bit integer hash from a string.
  */
@@ -15,56 +19,6 @@ export function hashString(str: string): number {
     hash |= 0; // Convert to 32bit integer
   }
   return hash;
-}
-
-/**
- * Converts HSL components (h in [0, 360], s in [0, 100], l in [0, 100]) to hex string (#rrggbb).
- */
-export function hslToHex(h: number, s: number, l: number): string {
-  const normH = ((h % 360) + 360) % 360;
-  const normS = Math.max(0, Math.min(100, s)) / 100;
-  const normL = Math.max(0, Math.min(100, l)) / 100;
-
-  const c = (1 - Math.abs(2 * normL - 1)) * normS;
-  const x = c * (1 - Math.abs(((normH / 60) % 2) - 1));
-  const m = normL - c / 2;
-
-  let r = 0;
-  let g = 0;
-  let b = 0;
-
-  if (normH < 60) {
-    r = c;
-    g = x;
-    b = 0;
-  } else if (normH < 120) {
-    r = x;
-    g = c;
-    b = 0;
-  } else if (normH < 180) {
-    r = 0;
-    g = c;
-    b = x;
-  } else if (normH < 240) {
-    r = 0;
-    g = x;
-    b = c;
-  } else if (normH < 300) {
-    r = x;
-    g = 0;
-    b = c;
-  } else {
-    r = c;
-    g = 0;
-    b = x;
-  }
-
-  const toHex = (val: number) => {
-    const hex = Math.round((val + m) * 255).toString(16);
-    return hex.padStart(2, '0');
-  };
-
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 /**

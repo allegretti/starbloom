@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { emit } from '@/lib/groveEvents';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
@@ -383,6 +383,8 @@ export const SettingsContext = createContext<SettingsContextValue>({
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<GroveSettings>(DEFAULT_SETTINGS);
+  const settingsRef = useRef<GroveSettings>(settings);
+  settingsRef.current = settings;
   const [profileState, setProfileState] = useState<ProfileState>({ baseline: 'default', customizedKeys: [] });
 
   // Load from localStorage on mount
@@ -433,6 +435,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
 
       const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      settingsRef.current = loadedSettings;
       setSettings(loadedSettings);
       if (migrated) {
         try {
@@ -484,24 +487,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const updateSetting = useCallback(
     <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => {
-      setSettings((prev) => {
-        const next = { ...prev, [key]: value };
-        updateProfileState(next);
-        persistAndNotify(next);
-        return next;
-      });
+      const next = { ...settingsRef.current, [key]: value };
+      settingsRef.current = next;
+      setSettings(next);
+      updateProfileState(next);
+      persistAndNotify(next);
     },
     [persistAndNotify, updateProfileState],
   );
 
   const updateMultiple = useCallback(
     (partial: Partial<GroveSettings>) => {
-      setSettings((prev) => {
-        const next = { ...prev, ...partial };
-        updateProfileState(next);
-        persistAndNotify(next);
-        return next;
-      });
+      const next = { ...settingsRef.current, ...partial };
+      settingsRef.current = next;
+      setSettings(next);
+      updateProfileState(next);
+      persistAndNotify(next);
     },
     [persistAndNotify, updateProfileState],
   );
@@ -510,22 +511,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     (presetKey: PresetKey, mode: 'merge' | 'replace' = 'replace') => {
       const target = SETTINGS_PRESETS[presetKey];
       if (!target) return;
-      setSettings((prev) => {
-        const baseline = getPresetSettings(presetKey);
-        const customizedKeys = mode === 'merge' ? profileState.customizedKeys : [];
-        const next: GroveSettings = { ...baseline };
-        for (const key of customizedKeys) Object.assign(next, { [key]: prev[key] });
-        updateProfileState(next, presetKey);
-        persistAndNotify(next);
-        return next;
-      });
+      const prev = settingsRef.current;
+      const baseline = getPresetSettings(presetKey);
+      const customizedKeys = mode === 'merge' ? profileState.customizedKeys : [];
+      const next: GroveSettings = { ...baseline };
+      for (const key of customizedKeys) Object.assign(next, { [key]: prev[key] });
+      settingsRef.current = next;
+      setSettings(next);
+      updateProfileState(next, presetKey);
+      persistAndNotify(next);
     },
     [persistAndNotify, profileState.customizedKeys, updateProfileState],
   );
 
   const resetDefaults = useCallback(
     (persist = true) => {
-      setSettings({ ...DEFAULT_SETTINGS });
+      const defaultsCopy = { ...DEFAULT_SETTINGS };
+      settingsRef.current = defaultsCopy;
+      setSettings(defaultsCopy);
       const defaultProfile: ProfileState = { baseline: 'default', customizedKeys: [] };
       setProfileState(defaultProfile);
       if (persist) {
@@ -549,12 +552,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       try {
         const parsed = JSON.parse(jsonString);
         if (typeof parsed !== 'object' || parsed === null) return false;
-        setSettings((prev) => {
-          const next = { ...prev, ...parsed };
-          updateProfileState(next);
-          persistAndNotify(next);
-          return next;
-        });
+        const next = { ...settingsRef.current, ...parsed };
+        settingsRef.current = next;
+        setSettings(next);
+        updateProfileState(next);
+        persistAndNotify(next);
         return true;
       } catch {
         return false;

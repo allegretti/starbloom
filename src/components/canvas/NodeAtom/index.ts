@@ -13,7 +13,6 @@ export {
   getSvgIconMeta,
 } from './icons';
 export type { InstancedIconGroup, SvgIconMeta } from './icons';
-export { default as IconBase } from './icons/IconBase';
 export * from './parts';
 export { useForceLayout } from './useForceLayout';
 export type { ForceNodeData, ForceLink } from './useForceLayout';

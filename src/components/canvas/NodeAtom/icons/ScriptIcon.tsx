@@ -31,12 +31,7 @@ export function ScriptIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: 
   const coverMat = useMemo(() => getCoverMaterial(theme.primary), [theme.primary]);
 
   useFrame((_, delta) => {
-    if (
-      groupRef.current &&
-      settings?.rotateOrbitals !== false &&
-      getAdaptiveTier() === 0 &&
-      !prefersReducedMotion()
-    ) {
+    if (groupRef.current && settings?.rotateOrbitals !== false && getAdaptiveTier() === 0 && !prefersReducedMotion()) {
       groupRef.current.rotation.y += delta * 0.3;
       groupRef.current.rotation.x += delta * 0.15;
     }

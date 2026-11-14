@@ -43,7 +43,6 @@ export {
   MinimalNodeIcon,
   createSvgIcon,
 };
-export { default as IconBase } from './IconBase';
 export { default as SvgIcon } from './SvgIcon';
 export { InstancedIconMesh } from './InstancedIconMesh';
 export {

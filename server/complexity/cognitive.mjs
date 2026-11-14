@@ -43,9 +43,7 @@ function createLineIndex(source) {
 function isFunctionNode(node) {
   if (!node || typeof node !== 'object') return false;
   return (
-    node.type === 'FunctionDeclaration' ||
-    node.type === 'FunctionExpression' ||
-    node.type === 'ArrowFunctionExpression'
+    node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression'
   );
 }
 
@@ -68,7 +66,9 @@ function analyzeFunction(fnNode, fnName, lineIndex, sourceCode, initialNesting =
   const sloc = Math.max(1, endLoc.line - startLoc.line + 1);
   const paramsCount = Array.isArray(fnNode.params?.items)
     ? fnNode.params.items.length
-    : (Array.isArray(fnNode.params) ? fnNode.params.length : 0);
+    : Array.isArray(fnNode.params)
+      ? fnNode.params.length
+      : 0;
 
   /**
    * Recursive AST walker for complexity calculations.
