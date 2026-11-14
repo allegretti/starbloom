@@ -255,6 +255,18 @@ export function SpotlightSearch() {
     // 2. Abre a sidebar correspondente (inspeção ou arquivo)
     if (item.kind === 'file' || item.kind === 'config') {
       emit('grove:inspect', { type: 'file', path: item.id });
+    } else if (item.id === 'npm-scripts') {
+      const scripts: Record<string, string> = {};
+      for (const [id, cfg] of Object.entries(scanData)) {
+        if (id.startsWith('script:')) {
+          const scriptName = id.slice('script:'.length);
+          scripts[scriptName] = cfg.command || `yarn run ${scriptName}`;
+        }
+      }
+      emit('grove:inspect', {
+        type: 'scripts-group',
+        scripts,
+      });
     } else if (item.kind === 'script') {
       emit('grove:inspect', {
         type: 'script',
@@ -277,7 +289,7 @@ export function SpotlightSearch() {
         ref: 'WORKTREE',
       });
     }
-  }, []);
+  }, [scanData]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Tab') {

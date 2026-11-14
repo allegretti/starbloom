@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import HomeTree from '@/components/canvas/HomeTree';
+import HomeD3Tree from '@/components/d3/HomeD3Tree';
+import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/groveEvents';
 import { getPreviousPath } from '@/lib/navigationHistory';
@@ -78,6 +80,7 @@ function getCardBorderClass(severity: string): string {
 
 export default function DiagnosticsPage() {
   const { t } = useTranslation();
+  const { settings } = useSettings();
   let router: ReturnType<typeof useRouter> | null = null;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -330,7 +333,9 @@ export default function DiagnosticsPage() {
   };
 
   return (
-    <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
+    <>
+      {settings.viewMode === '2d' && <HomeD3Tree />}
+      <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
       {/* 3D background hint */}
       <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
         <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-[14px]'>
@@ -1240,7 +1245,8 @@ export default function DiagnosticsPage() {
           </>
         )}
       </StudioPanel>
-    </div>
+      </div>
+    </>
   );
 }
 

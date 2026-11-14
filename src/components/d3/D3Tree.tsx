@@ -238,7 +238,7 @@ export function D3Tree({
       });
 
     nodeGroups.call(dragBehavior);
-  }, [nodes, simulation, getNodeById]);
+  }, [nodes.length, simulation, getNodeById]);
 
   // Broadcast graph metrics to StatusBar
   useEffect(() => {
@@ -558,7 +558,7 @@ export function D3Tree({
 
               const isGhost = src.diffState === 'removed' || tgt.diffState === 'removed';
               const isAdded = src.diffState === 'added' || tgt.diffState === 'added';
-              const isParentLink = selectedNodeId ? link.target === selectedNodeId : false;
+              const isParentLink = selectedNodeId ? tgt.id === selectedNodeId : false;
               const baseWidth = (settings.connectionLineWidth ?? 0.025) > 0.1 ? settings.connectionLineWidth : 1.2;
               const strokeWidth = isParentLink ? baseWidth * 2 : baseWidth;
 

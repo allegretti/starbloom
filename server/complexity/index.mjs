@@ -43,9 +43,9 @@ async function listSourceFiles(projectPath) {
 
   // Try git ls-files with stage/hash first: output is "<mode> <sha> <stage>\t<path>"
   try {
-    const gitRes = await runGit(['ls-files', '-s'], projectPath);
-    if (gitRes.stdout) {
-      const lines = gitRes.stdout.split('\n');
+    const stdout = await runGit(projectPath, ['ls-files', '-s']);
+    if (stdout) {
+      const lines = stdout.split('\n');
       for (const line of lines) {
         if (!line.trim()) continue;
         const tabIndex = line.indexOf('\t');
@@ -121,9 +121,9 @@ async function listSourceFiles(projectPath) {
 async function computeGitChurn(projectPath) {
   const churnMap = new Map();
   try {
-    const gitRes = await runGit(['log', '--name-only', '--format=', '--since=6.months'], projectPath);
-    if (gitRes.stdout) {
-      const lines = gitRes.stdout.split('\n');
+    const stdout = await runGit(projectPath, ['log', '--name-only', '--format=', '--since=6.months']);
+    if (stdout) {
+      const lines = stdout.split('\n');
       for (const line of lines) {
         const trimmed = line.trim();
         if (trimmed) {

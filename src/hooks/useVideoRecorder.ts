@@ -6,6 +6,7 @@ import { setAdaptiveActive, resetAdaptivePerformance } from '@/lib/adaptivePerfo
 export interface VideoRecordOptions {
   fps?: 30 | 60;
   format?: 'mp4' | 'webm';
+  resolution?: '1080p' | '4k';
   fileName?: string;
   overlays?: VideoOverlayRenderOptions;
   getOverlays?: () => VideoOverlayRenderOptions;
@@ -65,9 +66,11 @@ export function useVideoRecorder() {
 
       if (hasOverlayRequest) {
         try {
+          const targetW = options.resolution === '4k' ? 3840 : canvas.width || 1920;
+          const targetH = options.resolution === '4k' ? 2160 : canvas.height || 1080;
           const compositeCanvas = document.createElement('canvas');
-          compositeCanvas.width = canvas.width || 1920;
-          compositeCanvas.height = canvas.height || 1080;
+          compositeCanvas.width = targetW;
+          compositeCanvas.height = targetH;
           const ctx = compositeCanvas.getContext('2d');
 
           if (ctx && typeof (compositeCanvas as any).captureStream === 'function') {
@@ -83,9 +86,11 @@ export function useVideoRecorder() {
             isLoopActiveRef.current = true;
             const renderLoop = () => {
               if (!isLoopActiveRef.current) return;
-              if (compositeCanvas.width !== canvas.width || compositeCanvas.height !== canvas.height) {
-                compositeCanvas.width = canvas.width;
-                compositeCanvas.height = canvas.height;
+              const frameW = options.resolution === '4k' ? 3840 : canvas.width || 1920;
+              const frameH = options.resolution === '4k' ? 2160 : canvas.height || 1080;
+              if (compositeCanvas.width !== frameW || compositeCanvas.height !== frameH) {
+                compositeCanvas.width = frameW;
+                compositeCanvas.height = frameH;
               }
               const currentOverlays = options.getOverlays ? options.getOverlays() : options.overlays;
               if (currentOverlays) {
@@ -121,7 +126,7 @@ export function useVideoRecorder() {
       const mimeType = getSupportedMimeType();
       const recorder = new MediaRecorder(targetStream, {
         mimeType,
-        videoBitsPerSecond: 8_000_000, // 8 Mbps high-definition
+        videoBitsPerSecond: options.resolution === '4k' ? 16_000_000 : 8_000_000,
       });
 
       chunksRef.current = [];

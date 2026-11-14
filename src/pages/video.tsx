@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTimeline, useTimelinePlayback } from '@/hooks/useTimeline';
 import { useVideoRecorder } from '@/hooks/useVideoRecorder';
-import { filterCommits, listAuthors } from '@/lib/timelineTypes';
+import { filterCommits, listAuthors, type TimelineScanDetail } from '@/lib/timelineTypes';
 import TimelineTree from '@/components/canvas/TimelineTree';
 import { RecordingHud } from '@/components/dom/VideoExport/RecordingHud';
 import { VideoIcon, RefreshCwIcon } from '@/components/dom/NavIcons';
@@ -78,15 +78,30 @@ export default function VideoPage() {
   // Set default project title from repository name or scan
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const detected = window.location.pathname.split('/')[1] || document.title.replace(' — Node Grove', '');
-      if (detected && detected !== 'video' && detected !== 'Node Grove') {
+      const seg = window.location.pathname.split('/')[1];
+      const ignoredRoutes = new Set(['video', 'timeline', 'diagnostics', 'settings']);
+      const detected = (seg && !ignoredRoutes.has(seg) ? seg : '') || document.title.replace(' — Node Grove', '');
+      if (detected && !ignoredRoutes.has(detected) && detected !== 'Node Grove') {
         setProjectTitle(detected);
       }
     }
   }, []);
 
+  const [readySha, setReadySha] = useState<string | null>(null);
+  const readyIndex = useMemo(() => {
+    if (!readySha) return null;
+    const idx = filteredCommits.findIndex((c) => c.sha === readySha);
+    return idx >= 0 ? idx : null;
+  }, [readySha, filteredCommits]);
+
+  useGroveEvent<TimelineScanDetail>('grove:timelinescan', (detail) => {
+    if (detail?.status === 'ready') {
+      setReadySha(detail.sha);
+    }
+  });
+
   // Playback engine
-  const { index, setIndex, setIsPlaying, speed, setSpeed } = useTimelinePlayback(filteredCommits.length, null, true);
+  const { index, setIndex, setIsPlaying, speed, setSpeed } = useTimelinePlayback(filteredCommits.length, readyIndex, true);
 
   const activeCommit = filteredCommits[index] ?? null;
 
@@ -100,18 +115,20 @@ export default function VideoPage() {
     if (activeCommit) {
       emit('grove:timelinecommit', {
         sha: activeCommit.sha,
+        nextSha: filteredCommits[index + 1]?.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
         speed,
       });
     }
-  }, [activeCommit, speed]);
+  }, [activeCommit, filteredCommits, index, speed]);
 
   // Respond when canvas requests current commit
   useGroveEvent('grove:timelinerequest', () => {
     if (activeCommit) {
       emit('grove:timelinecommit', {
         sha: activeCommit.sha,
+        nextSha: filteredCommits[index + 1]?.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
         speed,
@@ -194,26 +211,52 @@ export default function VideoPage() {
     authors,
   ]);
 
+  const countTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearRenderTimers = useCallback(() => {
+    if (countTimerRef.current !== null) {
+      clearInterval(countTimerRef.current);
+      countTimerRef.current = null;
+    }
+    if (startTimerRef.current !== null) {
+      clearTimeout(startTimerRef.current);
+      startTimerRef.current = null;
+    }
+    if (introTimerRef.current !== null) {
+      clearTimeout(introTimerRef.current);
+      introTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearRenderTimers(), [clearRenderTimers]);
+
   // Execute rendering flow: Countdown -> Title Card (2s) -> Playback & Record -> Auto Stop
   const handleStartRender = useCallback(() => {
     if (isRecording || isProcessing) return;
 
+    clearRenderTimers();
     // Reset playback to start
     setIndex(0);
     setIsPlaying(false);
     setCountdown(3);
 
-    const countTimer = setInterval(() => {
+    countTimerRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev === null || prev <= 1) {
-          clearInterval(countTimer);
+          if (countTimerRef.current !== null) {
+            clearInterval(countTimerRef.current);
+            countTimerRef.current = null;
+          }
           return null;
         }
         return prev - 1;
       });
     }, 1000);
 
-    setTimeout(() => {
+    startTimerRef.current = setTimeout(() => {
+      startTimerRef.current = null;
       // Start recording canvas
       const now = new Date();
       const dateStr = now.toISOString().slice(0, 10);
@@ -222,6 +265,7 @@ export default function VideoPage() {
       const started = startRecording({
         fps,
         format,
+        resolution,
         fileName: filename,
         adaptivePerformance,
         getOverlays: () => overlaysRef.current,
@@ -231,7 +275,8 @@ export default function VideoPage() {
 
       if (showTitleCard) {
         setIsIntroActive(true);
-        setTimeout(() => {
+        introTimerRef.current = setTimeout(() => {
+          introTimerRef.current = null;
           setIsIntroActive(false);
           setIsPlaying(true);
         }, 2200);
@@ -242,10 +287,12 @@ export default function VideoPage() {
   }, [
     isRecording,
     isProcessing,
+    clearRenderTimers,
     setIndex,
     setIsPlaying,
     projectTitle,
     format,
+    resolution,
     startRecording,
     fps,
     adaptivePerformance,
@@ -253,11 +300,12 @@ export default function VideoPage() {
   ]);
 
   const handleStopRender = useCallback(() => {
+    clearRenderTimers();
     stopRecording();
     setIsPlaying(false);
     setIsIntroActive(false);
     setCountdown(null);
-  }, [stopRecording, setIsPlaying]);
+  }, [clearRenderTimers, stopRecording, setIsPlaying]);
 
   const installCmd = capabilities.installCommand || 'brew install ffmpeg';
 
@@ -615,7 +663,7 @@ export default function VideoPage() {
                   <span>⏱️</span> Speed
                 </span>
                 <div className='flex gap-1'>
-                  {[0.5, 1, 2, 4].map((s) => (
+                  {[0.5, 1, 2, 5].map((s) => (
                     <button
                       key={s}
                       type='button'

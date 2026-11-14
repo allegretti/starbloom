@@ -193,7 +193,11 @@ export default function InspectorSidebar({
   color = 'blue',
 }: InspectorSidebarProps) {
   const { t } = useTranslation();
-  const { complexityReport: contextComplexityReport } = useDiagnostics();
+  const {
+    auditReport: contextAuditReport,
+    outdatedReport: contextOutdatedReport,
+    complexityReport: contextComplexityReport,
+  } = useDiagnostics();
   const { settings } = useSettings();
 
   // --- Package Mode State ---
@@ -228,24 +232,26 @@ export default function InspectorSidebar({
   const [aggregatorFilter, setAggregatorFilter] = useState('');
 
   // --- Audit Report State ---
-  const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
+  const [eventAuditReport, setEventAuditReport] = useState<AuditReport | null>(null);
+  const auditReport = eventAuditReport ?? contextAuditReport;
 
   useEffect(() => {
     const handleAudit = (e: Event) => {
       const detail = (e as CustomEvent<AuditReport>).detail;
-      if (detail) setAuditReport(detail);
+      if (detail) setEventAuditReport(detail);
     };
     window.addEventListener('grove:auditreport', handleAudit);
     return () => window.removeEventListener('grove:auditreport', handleAudit);
   }, []);
 
   // --- Outdated Report State ---
-  const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
+  const [eventOutdatedReport, setEventOutdatedReport] = useState<OutdatedReport | null>(null);
+  const outdatedReport = eventOutdatedReport ?? contextOutdatedReport;
 
   useEffect(() => {
     const handleOutdated = (e: Event) => {
       const detail = (e as CustomEvent<OutdatedReport>).detail;
-      if (detail) setOutdatedReport(detail);
+      if (detail) setEventOutdatedReport(detail);
     };
     window.addEventListener('grove:outdatedreport', handleOutdated);
     return () => window.removeEventListener('grove:outdatedreport', handleOutdated);
@@ -1032,7 +1038,14 @@ export default function InspectorSidebar({
             <button
               type='button'
               onClick={() => {
-                emit('grove:inspect', { type: 'scripts-group', scripts: {} });
+                const scripts: Record<string, string> = {};
+                for (const [id, cfg] of Object.entries(scanData)) {
+                  if (id.startsWith('script:')) {
+                    const scriptName = id.slice('script:'.length);
+                    scripts[scriptName] = cfg.command || `yarn run ${scriptName}`;
+                  }
+                }
+                emit('grove:inspect', { type: 'scripts-group', scripts });
               }}
               className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'>
               {t('inspector.viewAllScripts')}

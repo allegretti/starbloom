@@ -48,6 +48,31 @@ const TONE_CLASSES: Record<'added' | 'removed' | 'modified', { active: string; i
   },
 };
 
+interface PersistedDiffSelectorState {
+  currentRef: string;
+  base: string;
+  result: DiffResultDetail | null;
+  isIsolated: boolean;
+  activeLayer: DiffLayer;
+}
+
+const DEFAULT_PERSISTED_STATE: PersistedDiffSelectorState = {
+  currentRef: 'WORKTREE',
+  base: '',
+  result: null,
+  isIsolated: false,
+  activeLayer: 'all',
+};
+
+let lastDiffSelectorState: PersistedDiffSelectorState = { ...DEFAULT_PERSISTED_STATE };
+
+/**
+ * Reset persisted module-level DiffSelector state (intended for tests).
+ */
+export function resetDiffSelectorState(): void {
+  lastDiffSelectorState = { ...DEFAULT_PERSISTED_STATE };
+}
+
 /**
  * "Compare with…" control.
  *
@@ -58,16 +83,33 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   const router = useRouter();
   const { t } = useTranslation();
   const queryRef = router.query['ref'] as string | undefined;
-  const [currentRef, setCurrentRef] = useState<string>(() => queryRef || 'WORKTREE');
+  const resolvedRef = queryRef || 'WORKTREE';
+  const matchesCached = lastDiffSelectorState.currentRef === resolvedRef;
+
+  const [currentRef, setCurrentRef] = useState<string>(resolvedRef);
 
   useEffect(() => {
     if (queryRef) setCurrentRef(queryRef);
   }, [queryRef]);
 
-  const [base, setBase] = useState('');
-  const [result, setResult] = useState<DiffResultDetail | null>(null);
-  const [isIsolated, setIsIsolated] = useState(false);
-  const [activeLayer, setActiveLayer] = useState<DiffLayer>('all');
+  const [base, setBase] = useState(() => (matchesCached ? lastDiffSelectorState.base : ''));
+  const [result, setResult] = useState<DiffResultDetail | null>(() =>
+    matchesCached ? lastDiffSelectorState.result : null,
+  );
+  const [isIsolated, setIsIsolated] = useState(() => (matchesCached ? lastDiffSelectorState.isIsolated : false));
+  const [activeLayer, setActiveLayer] = useState<DiffLayer>(() =>
+    matchesCached ? lastDiffSelectorState.activeLayer : 'all',
+  );
+
+  useEffect(() => {
+    lastDiffSelectorState = {
+      currentRef,
+      base,
+      result,
+      isIsolated,
+      activeLayer,
+    };
+  }, [currentRef, base, result, isIsolated, activeLayer]);
 
   const hasChanges = Boolean(result && (result.added > 0 || result.removed > 0 || result.modified > 0));
 

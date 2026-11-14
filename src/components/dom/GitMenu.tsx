@@ -277,7 +277,7 @@ export function GitMenu({
             <span className='text-[11px] font-semibold uppercase tracking-wider text-white/45'>
               {t('git.visualDiff')}
             </span>
-            <div className='box-border flex w-full items-center [&>*]:w-full'>
+            <div className='box-border flex w-full flex-col items-stretch [&>*]:w-full'>
               <DiffSelector branches={branches} />
             </div>
           </div>

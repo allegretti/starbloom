@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import DiffSelector from './DiffSelector';
+import DiffSelector, { resetDiffSelectorState } from './DiffSelector';
 import BranchSelector from './BranchSelector';
 
 const push = vi.fn();
@@ -22,6 +22,7 @@ function listen<T>(name: string) {
 beforeEach(() => {
   query = {};
   push.mockClear();
+  resetDiffSelectorState();
 });
 afterEach(() => {
   vi.restoreAllMocks();

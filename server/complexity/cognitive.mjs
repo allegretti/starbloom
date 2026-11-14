@@ -330,9 +330,6 @@ export function analyzeSourceComplexity(filename, sourceText) {
       const name = inferFunctionName(node, parent, startLoc.line);
       const fnMetrics = analyzeFunction(node, name, lineIndex, sourceText, nesting);
       functions.push(fnMetrics);
-
-      // Look for inner functions with nesting + 1
-      findFunctions(node.body, node, nesting + 1);
       return;
     }
 

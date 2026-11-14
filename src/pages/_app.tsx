@@ -31,7 +31,10 @@ function AppShell({
   layoutRef: React.MutableRefObject<HTMLDivElement | undefined>;
 }) {
   const { settings } = useSettings();
-  const is2D = settings.viewMode === '2d';
+  const router = useRouter();
+  const routeSupports2D =
+    router.pathname === '/' || router.pathname === '/settings' || router.pathname === '/diagnostics';
+  const is2D = settings.viewMode === '2d' && routeSupports2D;
 
   return (
     // @ts-ignore
@@ -66,7 +69,9 @@ function AppOverlays() {
     router = null;
   }
 
-  if (settings.viewMode === '2d') return <Navigator />;
+  const supports2D =
+    router?.pathname === '/' || router?.pathname === '/settings' || router?.pathname === '/diagnostics';
+  if (settings.viewMode === '2d' && supports2D) return <Navigator />;
   if (router?.pathname === '/timeline') return <Minimap />;
   return null;
 }

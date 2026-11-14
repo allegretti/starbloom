@@ -369,8 +369,6 @@ export function useD3ForceTree({
     mergedMap,
     diffStateMap,
     nodeStyle,
-    width,
-    height,
     autoFreeze,
     proportionalSizing,
     minNodeScale,
@@ -384,12 +382,9 @@ export function useD3ForceTree({
     }
   };
 
-  const getNodeById = useCallback(
-    (id: string): D3NodeDatum | undefined => {
-      return nodeMapRef.current.get(id) || nodes.find((n) => n.id === id);
-    },
-    [nodes],
-  );
+  const getNodeById = useCallback((id: string): D3NodeDatum | undefined => {
+    return nodeMapRef.current.get(id);
+  }, []);
 
   return {
     nodes,

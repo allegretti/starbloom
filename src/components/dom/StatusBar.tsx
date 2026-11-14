@@ -263,7 +263,9 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   const isTimeline = currentPath === '/timeline';
   const isSettings = currentPath === '/settings';
-  const isProject = !isTimeline && !isSettings;
+  const isVideo = currentPath === '/video';
+  const isDiagnostics = currentPath === '/diagnostics';
+  const isProject = !isTimeline && !isSettings && !isVideo && !isDiagnostics;
   const { t } = useTranslation();
   const { settings, updateSetting, updateMultiple } = useSettings();
   const [metrics, setMetrics] = useState<GraphMetricsDetail>({
