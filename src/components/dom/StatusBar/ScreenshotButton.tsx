@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -53,7 +53,7 @@ export function ScreenshotButton({ onScreenshot }: ScreenshotButtonProps) {
   // The status bar is a fixed, low bar at the bottom of the screen: the popover is
   // positioned from the gear and rendered `fixed` so a scrolling/overflowing
   // ancestor can never clip it.
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!isOpen) return;
     const place = () => {
       const rect = gearRef.current?.getBoundingClientRect();
@@ -91,16 +91,15 @@ export function ScreenshotButton({ onScreenshot }: ScreenshotButtonProps) {
   const capture = () => onScreenshot({ highRes: resolution === '4k', copyToClipboard: action === 'clipboard' });
 
   const toggle = () => {
-    setIsOpen((open) => {
-      const next = !open;
-      if (!next) return false;
+    const next = !isOpen;
+    if (next) {
       // Open on the very first paint: `fixed` + inline offsets, no clipped ancestor.
       const rect = gearRef.current?.getBoundingClientRect();
       if (rect) {
         setAnchor({ right: Math.max(8, window.innerWidth - rect.right), bottom: window.innerHeight - rect.top + 6 });
       }
-      return true;
-    });
+    }
+    setIsOpen(next);
   };
 
   return (
