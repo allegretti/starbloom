@@ -47,7 +47,7 @@ Keep these principles front and center when designing or reviewing changes:
 
 4. **Localhost Isolation & Security:**
    - The Express server strictly binds to `127.0.0.1` (never `0.0.0.0`).
-   - Mutations (`/api/script/run`, `/api/git/fetch`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser.
+   - Mutations (`/api/scripts/run`, `/api/git/fetch`, `/api/video/export`, `/api/rescan`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser.
    - Git operations are read-only and local; git stderr is sanitized to prevent credential/token leaks.
 
 5. **Lean Package Distribution:**
@@ -88,18 +88,19 @@ src/
 │   └── dom/
 │       ├── Layout.tsx           # forwardRef → Canvas eventSource
 │       ├── AppHeader.tsx        # persistent chrome: brand, navigation, remote chip
-│       ├── GitToolbar.tsx       # branch selector, diff selector, remote & user menu
+│       ├── GitMenu.tsx          # branch selector, diff selector & remote menu
 │       ├── StatusBar.tsx        # bottom fixed bar shell: state, keyboard, overlays
 │       ├── StatusBar/           # bar sections: metrics, project tools, capture, camera zoom
 │       ├── RemoteChip.tsx       # remote label + ahead/behind + fetch button
 │       ├── BranchSelector.tsx   # git branch dropdown (with Working Tree support)
 │       ├── DiffSelector.tsx     # base-ref dropdown + +/-/~ counts
 │       ├── SpotlightSearch/     # ⌘K Command Palette: real-time search & 3D cinematic focus
-│       ├── AuditModal/          # Security CVE inspection, severity filters & 3D focus
-│       ├── VideoExport/         # Recording HUD & 60fps MP4/WebM export modal
+│       ├── Minimap/             # 2D radar minimap HUD (timeline)
+│       ├── Navigator.tsx        # 2D navigator HUD (2D mode)
+│       ├── PresentationHud/     # Orbital tour controls HUD (P / Space)
+│       ├── StudioPanel/         # Resizable studio side panel shell
 │       ├── Timeline/            # CommitList, TimelineSlider & playback controls
-│       ├── InspectorSidebar.tsx # Package metadata, CVEs, terminal script runner
-│       ├── FileSidebar.tsx      # File contents at a git ref
+│       ├── InspectorSidebar.tsx # Package metadata, CVEs, file preview & script runner
 │       ├── Instructions.tsx     # Transient control hints (dismisses)
 │       └── NodeGroveLogo.tsx    # Brand mark (inline SVG)
 ├── lib/
@@ -114,28 +115,30 @@ src/
 │   ├── _app.tsx                 # DOM + persistent Canvas + <AppHeader>
 │   ├── index.tsx                # Home: DOM shell + HomeTree canvas
 │   ├── timeline.tsx             # Timeline: DOM replay dock + TimelineTree canvas
+│   ├── diagnostics.tsx          # Diagnostics: security, outdated & code quality tabs
+│   ├── video.tsx                # Video Studio: 1080p/4K recording & title card composer
 │   ├── settings.tsx             # Settings: preferences, theme, 2D/3D toggle
 │   └── api/
-│       ├── git/                 # branches | fetch | log | scan | show | status | timeline
+│       ├── git/                 # branches | fetch | log | scan | scan-diff | show | status | timeline
 │       ├── video/               # capabilities | export | status | download
-│       ├── audit/               # report (yarn audit --json streaming)
-│       └── script/              # run (interactive npm script executor)
+│       ├── audit/               # report (multi-engine vulnerability report)
+│       └── scripts/             # run (interactive npm script executor)
 ├── config/
 │   ├── techIcons.ts             # TechConfig type
-│   └── config.tsx               # <Header> SEO/meta
+│   └── config.tsx               # <Header> title/icons/viewport
 ├── context/
 │   ├── InteractionContext.tsx
+│   ├── DiagnosticsContext.tsx
 │   └── SettingsContext.tsx
 ├── hooks/
 │   ├── useTreeData.ts           # Shared scan, diff, and time machine controller
 │   ├── useLiveScan.ts           # Live project watcher WebSocket receiver
 │   ├── useTimeline.ts           # Git history log stream and replay
 │   └── useVideoRecorder.ts      # WebM frame stream capture & HUD
-├── i18n/                        # client-side i18n (no route-based locales)
-│   ├── index.ts                 # LOCALES, translate, detectLocale, storage
-│   ├── I18nContext.tsx          # <I18nProvider> + useTranslation (English fallback)
-│   └── locales/                 # en.ts (source of truth) + pt, de, it, es
-└── templates/                   # copy-paste templates (Scroll, Shader, postprocess)
+└── i18n/                        # client-side i18n (no route-based locales)
+    ├── index.ts                 # LOCALES, translate, detectLocale, storage
+    ├── I18nContext.tsx          # <I18nProvider> + useTranslation (English fallback)
+    └── locales/                 # en.ts (source of truth) + pt, de, it, es
 
 scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
            verifyGitRemote.mjs (yarn verify:git)
@@ -169,7 +172,7 @@ Page.canvas = () => <HomeTree />; // 3D
 `Scene` mounts once and persists across routes; only `children` swap.
 
 > ⚠️ `Page.canvas` renders **inside the R3F canvas** — it can only return 3D
-> elements. DOM belongs in the default export. (This trip-up is why `FileSidebar`
+> elements. DOM belongs in the default export. (This trip-up is why `InspectorSidebar`
 > is rendered by the DOM `Page`, not by `HomeTree`.)
 
 ### 2. Data contract
@@ -213,8 +216,8 @@ had no caller and was removed. `/api/git/scan-diff` is different: it returns how
 **scan** differs from a previous one (see "Timeline replay" below), not the
 visual diff.
 
-- `src/lib/gitDiff.ts` compares **presence only** (`added` / `removed` sets).
-  Version-based `changed` is deferred (see `docs/ROADMAP.md`).
+- `src/lib/gitDiff.ts` compares both presence (`added` / `removed`) and content/version
+  hashes (`modified` sets).
 - `HomeTree` owns both scans. `DiffSelector` emits `grove:diffbasechange` and
   only renders the counts it gets back through `grove:diffresult`.
 - `Tree` receives `diff={{ baseRef, base }}` and:
@@ -307,9 +310,10 @@ These come from a real profiling session; breaking them regresses FPS hard:
    `iconStyle`) are drawn by `InstancedIconMesh`: one `InstancedMesh` per icon
    part instead of one mesh per node. Grouping lives in `icons/instancing.ts`
    and is purely structural — it never depends on node count and never lowers
-   fidelity. It only engages once assembly and diff playback are over, so every
-   animated node keeps the per-node path; custom icons (`ReactAtomIcon`,
-   `FolderIcon`, crates, scripts) always stay per node. `lodLevel` is a prop
+   fidelity. It only engages once assembly and interactive diff playback are over
+   (when `stableDiffLayout` is enabled in `TimelineTree`, `InstancedIconMesh` stays
+   active during commit replay); custom icons (`ReactAtomIcon`, `FolderIcon`, crates,
+   scripts) always stay per node. `lodLevel` is a prop
    (0 full, 1 single face, 2 billboarded impostor); `Tree` passes 0 today, so
    Auto-quality never trades instanced icon fidelity for draw calls — geometric
    LOD stays a per-node decision for non-instanced icons. Measure with `?perf=1`
@@ -382,7 +386,7 @@ refs, so a ref starting with `-` cannot become an option.
 | `/api/package/outdated`      | `{ summary, packages }` — registry packument outdated & deprecation     |
 | `/api/analysis/complexity`   | `{ threshold, summary, files }` — cognitive complexity & hotspots       |
 | `/api/env/toolchain`         | `{ binaries, project }` — detected package managers & audit engines     |
-| `/api/script/run` (POST)     | streams real-time stdout/stderr of npm script execution                 |
+| `/api/scripts/run` (POST)    | streams real-time stdout/stderr of npm script execution                 |
 
 Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
 client because it can contain a remote URL with a token.
@@ -397,7 +401,6 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:diffisolate`          | `DiffSelector` / Key I → `Tree`              | `{ isolate: boolean }` (toggles changed subgraph isolation)                                 |
 | `grove:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }` (filters diff layer halos & scope) |
 | `grove:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer?: string }` (triggers cinematic camera flight to diff cluster)                     |
-| `grove:fileopen`             | node click → DOM                             | `{ path, ref }` → opens `<FileSidebar>`                                                     |
 | `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none; re-read branches/status and both scans                                                |
 | `grove:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`                                  |
 | `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                                                              |
@@ -406,9 +409,8 @@ Cross-component communication uses `window` CustomEvents:
 | `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }` (triggers 2s orbital flight & halo)                                   |
 | `grove:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }` (indexes graph for ⌘K instant search)                                       |
 | `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }` (triggers shutter flash & toast)                                 |
-| `grove:videoexportcompleted` | `VideoExport` → `StatusBar`                  | `{ success, jobId, downloadUrl }` (triggers toast)                                          |
 | `grove:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
-| `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (opens the audit modal overlay)                                                        |
+| `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (navigates to `/diagnostics?tab=security`)                                             |
 | `grove:complexityreport`     | `StatusBar` → `Tree` / `InspectorSidebar`    | `ComplexityReport` (updates instanced 3D complexity halos)                                  |
 | `grove:openqualitymodal`     | `StatusBar` / `InspectorSidebar` → Diagnostics | none (navigates to diagnostics code quality tab)                             |
 | `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD           | `{ active?: boolean }` (toggles 3D orbital tour)                                            |

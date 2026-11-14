@@ -200,9 +200,15 @@ export function ArchitectureMesh({
   useEffect(() => {
     return () => {
       material.dispose();
-      geometryRef.current?.dispose();
     };
   }, [material]);
+
+  useEffect(() => {
+    const geo = geometryRef.current;
+    return () => {
+      geo?.dispose();
+    };
+  }, [totalVertices, enabled, activeLinks.length]);
 
   if (!enabled || activeLinks.length === 0) return null;
 

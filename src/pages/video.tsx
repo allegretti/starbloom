@@ -101,7 +101,11 @@ export default function VideoPage() {
   });
 
   // Playback engine
-  const { index, setIndex, setIsPlaying, speed, setSpeed } = useTimelinePlayback(filteredCommits.length, readyIndex, true);
+  const { index, setIndex, setIsPlaying, speed, setSpeed } = useTimelinePlayback(
+    filteredCommits.length,
+    readyIndex,
+    true,
+  );
 
   const activeCommit = filteredCommits[index] ?? null;
 

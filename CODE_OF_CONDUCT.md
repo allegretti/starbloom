@@ -59,7 +59,9 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders at **allegretti@github.com** or via GitHub issues.
+reported to the community leaders via
+[GitHub Security Advisories](https://github.com/allegretti/node-grove/security/advisories/new)
+or GitHub issues.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

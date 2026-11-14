@@ -21,7 +21,9 @@ select. `Esc` closes the active overlay or deselects the current node.
 | Key             | Action                                                          |
 | --------------- | --------------------------------------------------------------- |
 | `⌘K` / `Ctrl+K` | Open the Spotlight search (command palette)                     |
+| `⌘,` / `Ctrl+,` | Open Settings                                                   |
 | `P`             | Toggle the presentation tour (orbital fly-through)              |
+| `Space`         | Pause / resume presentation tour (or play / pause on `/timeline`) |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
 | `H`             | Toggle the commit history list (Timeline route only)            |
 | `Esc`           | Close the active modal / overlay / dropdown                     |

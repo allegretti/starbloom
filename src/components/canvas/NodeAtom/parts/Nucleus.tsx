@@ -18,12 +18,7 @@ export default function Nucleus({ material, hovered = false }: NucleusProps) {
   const { settings } = useSettings();
 
   useFrame(({ clock }) => {
-    if (
-      meshRef.current &&
-      settings?.rotateOrbitals !== false &&
-      getAdaptiveTier() === 0 &&
-      !prefersReducedMotion()
-    ) {
+    if (meshRef.current && settings?.rotateOrbitals !== false && getAdaptiveTier() === 0 && !prefersReducedMotion()) {
       const speed = hovered ? 2.0 : 1.2;
       const amplitude = hovered ? 0.14 : 0.08;
       const breath = 1 + Math.sin(clock.getElapsedTime() * speed) * amplitude;

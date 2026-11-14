@@ -6,8 +6,8 @@ We provide security updates and patches for the following versions:
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 0.x     | :white_check_mark: |
 | 1.x     | :white_check_mark: |
-| < 1.0   | :x:                |
 
 ---
 
@@ -25,8 +25,7 @@ Node Grove runs strictly on `127.0.0.1` as a local developer inspection tool.
 
 If you discover a security vulnerability within Node Grove, please **do not open a public issue**. Instead, follow responsible disclosure:
 
-1. Send an email describing the issue, impact, and steps to reproduce to **allegretti@github.com**.
-2. Alternatively, create a [Private Security Advisory](https://github.com/allegretti/node-grove/security/advisories/new) directly on GitHub.
-3. We will acknowledge receipt of your report within 48 hours and work with you to patch and publish an advisory.
+1. Open a [Private Security Advisory](https://github.com/allegretti/node-grove/security/advisories/new) directly on GitHub describing the issue, impact, and steps to reproduce.
+2. We will acknowledge receipt of your report within 48 hours and work with you to patch and publish an advisory.
 
 Thank you for helping keep Node Grove secure for everyone!

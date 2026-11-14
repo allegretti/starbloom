@@ -2027,6 +2027,7 @@ export default function Tree({
     modifiedSet,
     exitingSet,
     collapsingSet,
+    stableDiffLayout,
   ]);
 
   const instancedIconIds = useMemo(() => collectInstancedIds(instancedIconGroups), [instancedIconGroups]);

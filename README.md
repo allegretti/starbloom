@@ -7,8 +7,6 @@ Your Node.js project as a living 3D universe. Every dependency, script, config f
 
 **Then press record.** Node Grove exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo and title card, export in 1080p or 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
 
-<!-- TODO: add demo GIF/video here before launch (docs/assets/demo.gif) -->
-
 Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine. The Auto-quality optimizer is **on by default**, so heavy projects adapt their visual detail (labels and beyond) to your machine's frame rate without any setup.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
@@ -55,7 +53,7 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Scroll**: Smooth zoom in/out.
 - **Shift + Drag**: Pan camera in 3D.
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
-- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Radar Minimap), <kbd>Q</kbd> (Code Quality & Complexity), <kbd>U</kbd> (Security Diagnostics), <kbd>S</kbd> (4K Screenshot).
+- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Radar Minimap), <kbd>P</kbd> (Presentation Tour), <kbd>I</kbd> (Diff Isolation), <kbd>S</kbd> (4K Screenshot).
 
 ---
 
@@ -128,11 +126,11 @@ console.log(grove.url); // http://127.0.0.1:3042
 - **Massive Technology Catalog (640+ Technologies)**: Over 640 curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
 - **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
 - **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
-- **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams (plus <kbd>T</kbd> shortcut on Project view for historical commit dock).
+- **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams.
 - **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
-- **Code Quality & Cognitive Complexity Engine**: Pure Rust-speed JavaScript/TypeScript AST parsing powered by `oxc-parser`. Implements the official SonarSource Cognitive Complexity specification (G. Ann Campbell whitepaper) alongside cyclomatic complexity, git commit churn analysis, and composite architectural hotspot detection (`cognitiveSum * log2(churn + 2)`). Visual 3D complexity halos and interactive code quality dashboard (<kbd>Q</kbd>).
-- **Universal Multi-Engine Security Auditing**: Real-time vulnerability auditing adapting to whatever toolchain is installed on the user's machine (`npm`, `yarn` Classic/Berry, `pnpm`, `bun`, or local `osv-scanner`). When no native package manager or security scanner is installed, automatically falls back to built-in normalized lockfile parsers and bulk NPM advisory queries (`registry.npmjs.org/-/npm/v1/security/advisories/bulk`) with zero network leakage of private scoped packages. Visualized via color-coded 3D security rings (<kbd>U</kbd>).
+- **Code Quality & Cognitive Complexity Engine**: Pure Rust-speed JavaScript/TypeScript AST parsing powered by `oxc-parser`. Implements the official SonarSource Cognitive Complexity specification (G. Ann Campbell whitepaper) alongside cyclomatic complexity, git commit churn analysis, and composite architectural hotspot detection (`cognitiveSum * log2(churn + 2)`). Visual 3D complexity halos and interactive code quality dashboard (via `/diagnostics`).
+- **Universal Multi-Engine Security Auditing**: Real-time vulnerability auditing adapting to whatever toolchain is installed on the user's machine (`npm`, `yarn` Classic/Berry, `pnpm`, `bun`, or local `osv-scanner`). When no native package manager or security scanner is installed, automatically falls back to built-in normalized lockfile parsers and bulk NPM advisory queries (`registry.npmjs.org/-/npm/v1/security/advisories/bulk`) with zero network leakage of private scoped packages. Visualized via color-coded 3D security rings (via `/diagnostics`).
 - **Registry Outdated & Deprecated Package Detection**: Fast, direct package registry packument analysis (Dependabot-style) for direct dependencies and devDependencies without invoking fragile package manager CLIs. Detects major, minor, patch updates, deprecated releases (with official deprecation reason), and stale/abandoned packages (>2 years without updates). SemVer-aware 3D halos with dedicated tabs in `/diagnostics`.
 - **Video Studio (`/video`)**: Export videos of your project being built over time, with a title card, your own logo, date and commit overlay, top contributors, 1080p or 4K, 30 or 60 fps, and no watermark. An adaptive engine keeps recording smooth at 60 fps. MP4 needs [ffmpeg](https://ffmpeg.org) (run `node-grove --setup-ffmpeg` for guided install); without it the export falls back to WebM, which some apps such as LinkedIn and PowerPoint may not accept.
 - **FPS-Driven Auto-quality (on by default)**: Compares the measured frame rate against your target and relaxes the heaviest visual features in a fixed cascade — including lazy label virtualization — with hysteresis, a cooldown and an observation window. Nothing is downgraded by node count alone, and every step is restored automatically when the frame rate recovers.
@@ -175,6 +173,7 @@ yarn lint           # prettier + eslint
 yarn build          # production build
 yarn export         # compile static UI bundle into out/ (used by CLI)
 yarn verify:git     # verify git integration plumbing
+yarn verify:security # scan git history for secrets/tokens
 ```
 
 > **Package Manager**: Node Grove strictly uses **Yarn** (`yarn.lock`). Do not use `npm` or create `package-lock.json`.

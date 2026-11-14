@@ -73,10 +73,11 @@ src/
 │       ├── Layout.tsx           # EventSource bridge to R3F Canvas
 │       ├── AppHeader.tsx        # Persistent top chrome with brand and navigation
 │       ├── StatusBar/           # Footer + autoQuality.ts (FPS monitor & cascade)
+│       ├── GitMenu.tsx          # Branch selector, diff selector & remote menu
 │       ├── SpotlightSearch/     # ⌘K Command Palette with 3D camera flight
 │       ├── InspectorSidebar.tsx # Package metadata, script runner, and file preview
-│       ├── AuditModal/          # Security CVE inspection and 3D focus
-│       ├── VideoExport/         # Recording HUD and MP4/WebM export
+│       ├── PresentationHud/     # Orbital tour controls HUD (P / Space)
+│       ├── StudioPanel/         # Resizable studio side panel shell
 │       ├── Timeline/            # Commit list, slider and playback controls
 │       ├── Minimap/             # 2D radar HUD (timeline)
 │       └── Navigator.tsx        # 2D navigator (2D mode)

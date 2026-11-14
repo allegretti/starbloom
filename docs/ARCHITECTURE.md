@@ -71,8 +71,8 @@ pages/_app.tsx (App)
 ```
 
 The 3D `<Scene>` is **strictly unmounted in 2D mode** (`viewMode === '2d'`), so
-the D3 view costs zero WebGL. Overlays that need DOM (Inspector, FileSidebar,
-Spotlight, AuditModal, Video Studio) are rendered by the page's default export
+the D3 view costs zero WebGL. Overlays that need DOM (InspectorSidebar,
+Spotlight, Diagnostics, Video Studio) are rendered by the page's default export
 or by the persistent chrome — never inside `Page.canvas`.
 
 ---
@@ -107,10 +107,10 @@ contract for commit replay.
 DiffSelector ──grove:diffbasechange──► HomeTree
                                        ├─ GET /api/git/scan?ref=<base>
                                        └─ <Tree diff={{ baseRef, base }}>
-                                            ├─ diffScans(base, data) → added / removed
+                                            ├─ diffScans(base, data) → added / removed / modified
                                             ├─ useDiffPlayback → entered / exiting / gone
                                             └─ ghosts stay in the layout until their exit ends
-HomeTree ──grove:diffresult {baseRef, added, removed}──► DiffSelector (+N / −M)
+HomeTree ──grove:diffresult {baseRef, added, removed, modified}──► DiffSelector (+N / −M / ~K)
 ```
 
 The diff is computed from two scans in the browser; there is no diff route that
@@ -337,7 +337,6 @@ Cross-cutting UI events are `window` CustomEvents:
 | `grove:diffisolate`          | `DiffSelector` / Key `I` → `Tree`            | `{ isolate }` — changed-subgraph isolation                  |
 | `grove:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }`    |
 | `grove:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer? }` — cinematic flight to the diff cluster          |
-| `grove:fileopen`             | node click → DOM                             | `{ path, ref }` → `FileSidebar`                             |
 | `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none                                                        |
 | `grove:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
 | `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                              |
@@ -430,7 +429,7 @@ TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
 Next 13.5.11 → React 18.2.0
 @react-three/fiber 8.10.1 → three 0.149.0
 @react-three/drei 9.56.5 → three 0.149.0
-Tailwind CSS v3 · clsx · tailwind-merge · class-variance-authority · lenis
+Tailwind CSS v3 · clsx · tailwind-merge
 server: express · commander · open · simple-git
 ```
 
@@ -463,6 +462,9 @@ Plate materials are shared per theme; a node taking part in a diff clones its
 plate material so its fade opacity stays private (the clone mirrors the shared
 colour for hover and is disposed when the node leaves the diff).
 
-Known remaining opportunities: instancing the 2D impostors and grouping icons by
-`iconRegistry` key (draw calls — not the physics loop — dominate large graphs).
-Shadow maps remain permanently disabled across all scenes for optimal framerate.
+Repeated SVG icons sharing `(iconKey, color, iconStyle)` are instanced via
+`InstancedIconMesh` (`icons/instancing.ts`) once assembly finishes (and stay
+instanced across commits under `stableDiffLayout`). Known remaining opportunities:
+instancing custom non-SVG icons and 2D impostors (draw calls — not the physics
+loop — dominate large graphs). Shadow maps remain permanently disabled across all
+scenes for optimal framerate.

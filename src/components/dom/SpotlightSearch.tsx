@@ -246,50 +246,53 @@ export function SpotlightSearch() {
   }, [effectiveQuery, effectiveLayer]);
 
   // Ação de seleção de um nó: foco cinemático 3D e inspeção
-  const handleSelect = useCallback((item: SpotlightItemData) => {
-    setOpen(false);
+  const handleSelect = useCallback(
+    (item: SpotlightItemData) => {
+      setOpen(false);
 
-    // 1. Foco cinemático de câmera no nó 3D selecionado
-    emit('grove:selectnode', { nodeId: item.id });
+      // 1. Foco cinemático de câmera no nó 3D selecionado
+      emit('grove:selectnode', { nodeId: item.id });
 
-    // 2. Abre a sidebar correspondente (inspeção ou arquivo)
-    if (item.kind === 'file' || item.kind === 'config') {
-      emit('grove:inspect', { type: 'file', path: item.id });
-    } else if (item.id === 'npm-scripts') {
-      const scripts: Record<string, string> = {};
-      for (const [id, cfg] of Object.entries(scanData)) {
-        if (id.startsWith('script:')) {
-          const scriptName = id.slice('script:'.length);
-          scripts[scriptName] = cfg.command || `yarn run ${scriptName}`;
+      // 2. Abre a sidebar correspondente (inspeção ou arquivo)
+      if (item.kind === 'file' || item.kind === 'config') {
+        emit('grove:inspect', { type: 'file', path: item.id });
+      } else if (item.id === 'npm-scripts') {
+        const scripts: Record<string, string> = {};
+        for (const [id, cfg] of Object.entries(scanData)) {
+          if (id.startsWith('script:')) {
+            const scriptName = id.slice('script:'.length);
+            scripts[scriptName] = cfg.command || `yarn run ${scriptName}`;
+          }
         }
+        emit('grove:inspect', {
+          type: 'scripts-group',
+          scripts,
+        });
+      } else if (item.kind === 'script') {
+        emit('grove:inspect', {
+          type: 'script',
+          name: item.name,
+          command: item.command,
+        });
+      } else if (item.kind === 'dep' || item.kind === 'devDep') {
+        emit('grove:inspect', {
+          type: 'package',
+          name: item.id,
+          kind: item.kind,
+          label: item.name,
+        });
+      } else if (item.kind === 'folder' || item.kind === 'group') {
+        emit('grove:inspect', {
+          type: 'aggregator',
+          id: item.id,
+          label: item.name || item.id,
+          kind: item.kind,
+          ref: 'WORKTREE',
+        });
       }
-      emit('grove:inspect', {
-        type: 'scripts-group',
-        scripts,
-      });
-    } else if (item.kind === 'script') {
-      emit('grove:inspect', {
-        type: 'script',
-        name: item.name,
-        command: item.command,
-      });
-    } else if (item.kind === 'dep' || item.kind === 'devDep') {
-      emit('grove:inspect', {
-        type: 'package',
-        name: item.id,
-        kind: item.kind,
-        label: item.name,
-      });
-    } else if (item.kind === 'folder' || item.kind === 'group') {
-      emit('grove:inspect', {
-        type: 'aggregator',
-        id: item.id,
-        label: item.name || item.id,
-        kind: item.kind,
-        ref: 'WORKTREE',
-      });
-    }
-  }, [scanData]);
+    },
+    [scanData],
+  );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Tab') {

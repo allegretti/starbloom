@@ -364,16 +364,7 @@ export function useD3ForceTree({
     return () => {
       simulationRef.current?.stop();
     };
-  }, [
-    data,
-    mergedMap,
-    diffStateMap,
-    nodeStyle,
-    autoFreeze,
-    proportionalSizing,
-    minNodeScale,
-    maxNodeScale,
-  ]);
+  }, [data, mergedMap, diffStateMap, nodeStyle, autoFreeze, proportionalSizing, minNodeScale, maxNodeScale]);
 
   const reheat = () => {
     if (simulationRef.current) {
