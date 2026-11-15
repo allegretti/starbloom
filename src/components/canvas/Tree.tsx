@@ -456,16 +456,25 @@ export default function Tree({
   const onNodeClickRef = useRef(onNodeClick);
   onNodeClickRef.current = onNodeClick;
 
-  const handleAtomPointerOver = useCallback((nodeId: string) => {
-    setHoveredNodeId(nodeId);
-  }, []);
+  const handleAtomPointerOver = useCallback(
+    (nodeId: string) => {
+      if (timelineMode) return;
+      setHoveredNodeId(nodeId);
+    },
+    [timelineMode],
+  );
 
-  const handleAtomPointerOut = useCallback((nodeId: string) => {
-    setHoveredNodeId((curr) => (curr === nodeId ? null : curr));
-  }, []);
+  const handleAtomPointerOut = useCallback(
+    (nodeId: string) => {
+      if (timelineMode) return;
+      setHoveredNodeId((curr) => (curr === nodeId ? null : curr));
+    },
+    [timelineMode],
+  );
 
   const handleAtomClick = useCallback(
     (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
+      if (timelineMode) return;
       // 1. Ignora cliques com coordenadas na faixa do painel de settings à direita
       if (typeof window !== 'undefined') {
         const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
@@ -522,7 +531,7 @@ export default function Tree({
         onNodeClickRef.current?.(nodeId);
       }
     },
-    [camera, handleSelect],
+    [camera, handleSelect, timelineMode],
   );
 
   const handlePointerMissed = useCallback(
@@ -721,9 +730,24 @@ export default function Tree({
     addedIds,
     removedIds,
     collapsedIds: unchangedIds,
-    staggerMs: settings.diffStaggerMs,
-    transitionSeconds: settings.diffTransitionDuration,
+    staggerMs: timelineMode ? Math.max(12, Math.round(65 / Math.max(1, speed))) : settings.diffStaggerMs,
+    preRollMs: timelineMode ? 0 : undefined,
+    transitionSeconds: timelineMode
+      ? Math.max(0.14, Math.min(settings.diffTransitionDuration, 0.34 / Math.sqrt(Math.max(1, speed))))
+      : settings.diffTransitionDuration,
   });
+
+  // In timeline mode, diff halos stay visible 1s longer than laser beams, then fade out over 1s
+  const timelineHaloLifespan = useMemo(
+    () =>
+      timelineMode
+        ? {
+            holdSeconds: Math.max(0.3, settings.timelineBeamDuration) + 1.0,
+            fadeSeconds: 1.0,
+          }
+        : undefined,
+    [timelineMode, settings.timelineBeamDuration],
+  );
 
   const addedSet = useMemo(() => new Set(addedIds), [addedIds]);
   const removedSet = useMemo(() => new Set(removedIds), [removedIds]);
@@ -947,7 +971,7 @@ export default function Tree({
         return () => clearTimeout(timer);
       }
       prevDiffRef.current = diff;
-      if (!stableDiffLayoutRef.current) handleUnfreeze();
+      handleUnfreeze();
     }
   }, [diff, handleUnfreeze]);
 
@@ -1074,7 +1098,8 @@ export default function Tree({
             return;
           }
 
-          if (frozen && entry.synced) return;
+          const wasSynced = entry.synced;
+          if (frozen && wasSynced) return;
 
           group.position.set(pos.x, pos.y, pos.z);
           entry.synced = true;
@@ -1084,10 +1109,14 @@ export default function Tree({
             const dx = pos.x - parentPos.x;
             const dz = pos.z - parentPos.z;
             const targetYaw = Math.atan2(dx, dz);
-            const current = group.rotation.y;
-            let diffAngle = targetYaw - current;
-            diffAngle = Math.atan2(Math.sin(diffAngle), Math.cos(diffAngle));
-            group.rotation.y = current + diffAngle * 0.08;
+            if (!wasSynced) {
+              group.rotation.y = targetYaw;
+            } else {
+              const current = group.rotation.y;
+              let diffAngle = targetYaw - current;
+              diffAngle = Math.atan2(Math.sin(diffAngle), Math.cos(diffAngle));
+              group.rotation.y = current + diffAngle * 0.08;
+            }
           }
         });
         exitingActiveRef.current = hasExiting;
@@ -1127,8 +1156,10 @@ export default function Tree({
     // 1. Standard: all nodes below epsilon (0.01)
     // 2. Low energy: average speed across the whole graph is microscopic (< 0.003)
     // 3. Safety convergence cap: simulation ran undisturbed for > 240 frames (~4s) and avgSpeed < 0.008
-    const isQuiet = maxSpeed < SETTLE_EPSILON || avgSpeed < 0.003;
-    const isTimedSettled = activeFramesRef.current > 240 && avgSpeed < 0.008;
+    const isQuiet = maxSpeed < SETTLE_EPSILON || (avgSpeed < 0.003 && maxSpeed < SETTLE_EPSILON * 2.2);
+    const isTimedSettled = stableDiffLayout
+      ? activeFramesRef.current > 120
+      : activeFramesRef.current > 240 && avgSpeed < 0.008 && maxSpeed < SETTLE_EPSILON * 3.5;
 
     if (isQuiet || isTimedSettled) {
       settleCounterRef.current += 1;
@@ -1198,10 +1229,47 @@ export default function Tree({
   const userInteractedRef = useRef(false);
   const timelineFollowPausedRef = useRef(false);
   const timelineGraphCenterRef = useRef(new THREE.Vector3());
+  const timelineTargetVelRef = useRef(new THREE.Vector3());
+  const timelineAngleVelRef = useRef(0);
+  const timelineElevVelRef = useRef(0);
+  const timelineDistVelRef = useRef(0);
+
+  const resetTimelineCameraVelocities = useCallback(() => {
+    timelineTargetVelRef.current.set(0, 0, 0);
+    timelineAngleVelRef.current = 0;
+    timelineElevVelRef.current = 0;
+    timelineDistVelRef.current = 0;
+  }, []);
+
+  const timelineResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimelineResumeTimer = useCallback(() => {
+    if (timelineResumeTimerRef.current !== null) {
+      clearTimeout(timelineResumeTimerRef.current);
+      timelineResumeTimerRef.current = null;
+    }
+  }, []);
+
+  const timelinePlayingRef = useRef(true);
+  const scheduleTimelineResume = useCallback(() => {
+    if (!timelineMode || !timelinePlayingRef.current) return;
+    clearTimelineResumeTimer();
+    timelineResumeTimerRef.current = setTimeout(() => {
+      timelineResumeTimerRef.current = null;
+      if (!timelinePlayingRef.current) return;
+      timelineFollowPausedRef.current = false;
+      userInteractedRef.current = false;
+      resetTimelineCameraVelocities();
+      resetInteractions();
+    }, 3000);
+  }, [timelineMode, clearTimelineResumeTimer, resetTimelineCameraVelocities, resetInteractions]);
+
+  useEffect(() => clearTimelineResumeTimer, [clearTimelineResumeTimer]);
   const timelineGraphPosSizeRef = useRef(-1);
   const timelineTargetIdsRef = useRef<string[]>([]);
   const timelineHasClusteredRef = useRef(false);
   const isFittingRef = useRef(false);
+  const isSlowFittingRef = useRef(false);
   const isPanelResizingRef = useRef(false);
   const fitDistanceRef = useRef(25);
   const wasFrozenRef = useRef<boolean | null>(null);
@@ -1255,12 +1323,20 @@ export default function Tree({
   if (rotated || zoomed || moved) {
     if (isFittingRef.current) {
       isFittingRef.current = false;
+      isSlowFittingRef.current = false;
     }
     if (focusPhaseRef.current === 'idle' || focusPhaseRef.current === 'tracking-node') {
       userInteractedRef.current = true;
       timelineFollowPausedRef.current = true;
+      resetTimelineCameraVelocities();
     }
   }
+
+  useEffect(() => {
+    if (timelineMode && (rotated || zoomed || moved)) {
+      scheduleTimelineResume();
+    }
+  }, [timelineMode, rotated, zoomed, moved, scheduleTimelineResume]);
 
   // Automatically fit camera view when switching between 2D and 3D mode
   useEffect(() => {
@@ -1270,7 +1346,7 @@ export default function Tree({
   }, [settings.viewMode, resetInteractions]);
 
   // Handle Fit Camera and user camera interaction events
-  useGroveEvent<{ preview?: boolean }>('grove:fitcamera', (detail) => {
+  useGroveEvent<{ preview?: boolean; slow?: boolean }>('grove:fitcamera', (detail) => {
     // Do not disrupt user's custom viewpoint on Settings preview mount/resize
     if (detail?.preview && userInteractedRef.current) {
       return;
@@ -1278,8 +1354,14 @@ export default function Tree({
     if (selectedId !== null) {
       handleSelect(null);
     }
+    if (timelineMode) {
+      clearTimelineResumeTimer();
+      timelineFollowPausedRef.current = true;
+      resetTimelineCameraVelocities();
+    }
     userInteractedRef.current = false;
     isFittingRef.current = true;
+    isSlowFittingRef.current = Boolean(detail?.slow);
     resetInteractions();
   });
 
@@ -1290,8 +1372,11 @@ export default function Tree({
   useGroveEvent('grove:usercamerainteraction', () => {
     userInteractedRef.current = true;
     timelineFollowPausedRef.current = true;
+    resetTimelineCameraVelocities();
+    scheduleTimelineResume();
     if (isFittingRef.current) {
       isFittingRef.current = false;
+      isSlowFittingRef.current = false;
     }
     if (isPresentationActiveRef.current) {
       setIsPresentationActive(false);
@@ -1302,7 +1387,10 @@ export default function Tree({
   useGroveEvent('grove:camerapan', () => {
     userInteractedRef.current = true;
     timelineFollowPausedRef.current = true;
+    resetTimelineCameraVelocities();
+    scheduleTimelineResume();
     isFittingRef.current = false;
+    isSlowFittingRef.current = false;
     if (isPresentationActiveRef.current) {
       setIsPresentationActive(false);
       emit('grove:presentationtoggle', { active: false });
@@ -1310,10 +1398,16 @@ export default function Tree({
   });
 
   useGroveEvent<{ playing?: boolean }>('grove:timelineplay', (detail) => {
+    timelinePlayingRef.current = Boolean(detail?.playing);
+    resetTimelineCameraVelocities();
     if (detail?.playing) {
+      clearTimelineResumeTimer();
       timelineFollowPausedRef.current = false;
       userInteractedRef.current = false;
+      isSlowFittingRef.current = false;
       resetInteractions();
+    } else {
+      clearTimelineResumeTimer();
     }
   });
 
@@ -1914,8 +2008,10 @@ export default function Tree({
     }
 
     // Timeline camera director: rotate & zoom smoothly toward the active commit cluster
+    // (keep full-project framing on the initial commit 'EMPTY_ROOT'; unlock cluster zoom after)
     if (
       timelineMode &&
+      diff?.baseRef !== 'EMPTY_ROOT' &&
       settings.timelineCameraFollow &&
       settings.showTimelineAvatar &&
       !timelineFollowPausedRef.current &&
@@ -1964,16 +2060,16 @@ export default function Tree({
         }
 
         const desiredAngle = Math.atan2(outX, outZ);
-        const desiredClusterDist = Math.max(18, Math.min(48, clusterWorldRadius * 2.6 + 18));
+        const desiredClusterDist = Math.max(24, Math.min(46, clusterWorldRadius * 2.1 + 22));
         const ELEVATION_SLOPE = 0.36;
-        const HORIZ_FACTOR = Math.sqrt(1 - ELEVATION_SLOPE * ELEVATION_SLOPE);
 
         scratchDir.set(clusterWorldX, clusterWorldY, clusterWorldZ);
 
         if (prefersReducedMotion()) {
           target.copy(scratchDir);
           const posDist = orthoCam ? Math.max(1, camera.position.distanceTo(target)) : desiredClusterDist;
-          const hDist = posDist * HORIZ_FACTOR;
+          const horizFactor = Math.sqrt(1 - ELEVATION_SLOPE * ELEVATION_SLOPE);
+          const hDist = posDist * horizFactor;
           camera.position.set(
             target.x + Math.sin(desiredAngle) * hDist,
             target.y + posDist * ELEVATION_SLOPE,
@@ -2000,10 +2096,10 @@ export default function Tree({
         }
 
         const dt = Math.min(delta, 0.05);
-        const targetAlpha = 1 - Math.exp(-3.2 * dt);
-        target.lerp(scratchDir, targetAlpha);
+        const zeta = 1.0;
 
         const dx = camera.position.x - target.x;
+        const dy = camera.position.y - target.y;
         const dz = camera.position.z - target.z;
         const curHoriz = Math.hypot(dx, dz);
         const curAngle = curHoriz > 0.01 ? Math.atan2(dx, dz) : desiredAngle;
@@ -2012,20 +2108,66 @@ export default function Tree({
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
 
-        const maxRadStep = Math.min(
-          Math.abs(angleDiff),
-          Math.max(0.85 * dt, Math.abs(angleDiff) * (1 - Math.exp(-2.4 * dt))),
-        );
-        const nextAngle = curAngle + Math.sign(angleDiff) * maxRadStep;
-
+        const desiredElevAngle = Math.asin(ELEVATION_SLOPE);
+        const curElevAngle = Math.atan2(dy, Math.max(0.01, curHoriz));
         const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
-        const nextDist = THREE.MathUtils.lerp(curDist, desiredClusterDist, 1 - Math.exp(-2.6 * dt));
+        const distDiff = desiredClusterDist - curDist;
+
+        const targetErrSq =
+          (scratchDir.x - target.x) * (scratchDir.x - target.x) +
+          (scratchDir.y - target.y) * (scratchDir.y - target.y) +
+          (scratchDir.z - target.z) * (scratchDir.z - target.z);
+
+        // Deadband: once converged, stop mutating camera/OrbitControls so damping never
+        // introduces perpetual micro-oscillations after the last commit finishes.
+        if (
+          targetErrSq < 0.002 &&
+          Math.abs(angleDiff) < 0.004 &&
+          Math.abs(desiredElevAngle - curElevAngle) < 0.004 &&
+          Math.abs(distDiff) < 0.15
+        ) {
+          resetTimelineCameraVelocities();
+          return;
+        }
+
+        // Critically damped 2nd-order spring on target for smooth ease-in/out without overshoot pulse
+        const omegaT = 2.4;
+        const targetVel = timelineTargetVelRef.current;
+        const dampT = 2 * zeta * omegaT;
+        const stiffT = omegaT * omegaT;
+        targetVel.x += ((scratchDir.x - target.x) * stiffT - targetVel.x * dampT) * dt;
+        targetVel.y += ((scratchDir.y - target.y) * stiffT - targetVel.y * dampT) * dt;
+        targetVel.z += ((scratchDir.z - target.z) * stiffT - targetVel.z * dampT) * dt;
+        target.x += targetVel.x * dt;
+        target.y += targetVel.y * dt;
+        target.z += targetVel.z * dt;
+
+        const omegaA = 1.8;
+        const accelA = angleDiff * (omegaA * omegaA) - timelineAngleVelRef.current * (2 * zeta * omegaA);
+        timelineAngleVelRef.current = THREE.MathUtils.clamp(timelineAngleVelRef.current + accelA * dt, -2.0, 2.0);
+        const nextAngle = curAngle + timelineAngleVelRef.current * dt;
+
+        const omegaE = 2.0;
+        const accelE =
+          (desiredElevAngle - curElevAngle) * (omegaE * omegaE) - timelineElevVelRef.current * (2 * zeta * omegaE);
+        timelineElevVelRef.current += accelE * dt;
+        const nextElevAngle = THREE.MathUtils.clamp(curElevAngle + timelineElevVelRef.current * dt, -0.35, 1.25);
+
+        // Gently ignore tiny zoom jitter (< 2.5 units) so small nearby commits don't pump zoom
+        const effectiveDistDiff = Math.abs(distDiff) > 2.5 ? distDiff : 0;
+        const omegaD = 1.8;
+        const accelD = effectiveDistDiff * (omegaD * omegaD) - timelineDistVelRef.current * (2 * zeta * omegaD);
+        timelineDistVelRef.current += accelD * dt;
+        if (effectiveDistDiff === 0 && Math.abs(timelineDistVelRef.current) < 0.05) {
+          timelineDistVelRef.current = 0;
+        }
+        const nextDist = Math.max(6, curDist + timelineDistVelRef.current * dt);
 
         const posDist = orthoCam ? Math.max(1, camera.position.distanceTo(target)) : nextDist;
-        const hDist = posDist * HORIZ_FACTOR;
+        const hDist = posDist * Math.cos(nextElevAngle);
         camera.position.set(
           target.x + Math.sin(nextAngle) * hDist,
-          target.y + posDist * ELEVATION_SLOPE,
+          target.y + posDist * Math.sin(nextElevAngle),
           target.z + Math.cos(nextAngle) * hDist,
         );
         camera.lookAt(target);
@@ -2063,7 +2205,8 @@ export default function Tree({
     // Pan camera: move target and camera eye position together to prevent camera tilt/rotation.
     // Panel-driven re-centring only moves the horizontal axis, so the user's
     // current vertical framing and depth are preserved.
-    const lerpSpeed = Math.min(1, delta * 2.5);
+    const fitSpeedMul = isFittingRef.current && isSlowFittingRef.current ? 0.5 : 1;
+    const lerpSpeed = Math.min(1, delta * 2.5 * fitSpeedMul);
     const holdVertical = panelRecenterRef.current && !isFittingRef.current;
     const preserveDepthForPanel = (panelRecenterRef.current || isPanelResizingRef.current) && !isFittingRef.current;
     const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
@@ -2094,7 +2237,7 @@ export default function Tree({
         const currentZoom = orthoCam.zoom;
         const newZoom =
           isFittingRef.current || desiredZoom < currentZoom - 0.1
-            ? THREE.MathUtils.lerp(currentZoom, desiredZoom, Math.min(1, delta * 3.5))
+            ? THREE.MathUtils.lerp(currentZoom, desiredZoom, Math.min(1, delta * 3.5 * fitSpeedMul))
             : currentZoom;
 
         if (Math.abs(newZoom - currentZoom) > 0.02) {
@@ -2111,6 +2254,7 @@ export default function Tree({
           Math.abs(target.y - centerWorldY) < 0.1
         ) {
           isFittingRef.current = false;
+          isSlowFittingRef.current = false;
         }
       } else {
         const currentDistance = camera.position.distanceTo(target);
@@ -2118,11 +2262,12 @@ export default function Tree({
         // Smoothly dolly distance towards desiredDistance
         const newDistance =
           isFittingRef.current || desiredDistance > currentDistance + 0.05
-            ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0))
+            ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0 * fitSpeedMul))
             : currentDistance;
 
         if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
           isFittingRef.current = false;
+          isSlowFittingRef.current = false;
         }
 
         if (Math.abs(newDistance - currentDistance) > 0.05) {
@@ -2253,8 +2398,8 @@ export default function Tree({
           // detail. LOD is a prop, never an automatic choice, so Auto-quality
           // can trade labels/stars for FPS but never icon fidelity.
           lodLevel={0}
-          hoveredId={hoveredNodeId}
-          selectedId={selectedId}
+          hoveredId={timelineMode ? null : hoveredNodeId}
+          selectedId={timelineMode ? null : selectedId}
           occlusion={instancedIconOcclusion}
           parents={parentOf}
         />
@@ -2286,9 +2431,9 @@ export default function Tree({
               kind={config.kind}
               label={config.label}
               scale={nodeScale}
-              onNodeClick={handleAtomClick}
-              onNodePointerOver={handleAtomPointerOver}
-              onNodePointerOut={handleAtomPointerOut}
+              onNodeClick={timelineMode ? undefined : handleAtomClick}
+              onNodePointerOver={timelineMode ? undefined : handleAtomPointerOver}
+              onNodePointerOut={timelineMode ? undefined : handleAtomPointerOut}
               primaryColor={config.color}
               textBgColor={config.textBgColor ?? config.color}
               Icon={Icon ?? DefaultIcon}
@@ -2296,7 +2441,8 @@ export default function Tree({
               diffState={isAdded ? 'added' : isRemoved ? 'removed' : isModified ? 'modified' : 'unchanged'}
               entering={isAdded || (!revealAll && revealedCount < nodesArray.length) || isSprouting}
               exiting={isExiting}
-              selected={node.id === selectedId}
+              selected={!timelineMode && node.id === selectedId}
+              interactive={!timelineMode}
               instancedIcon={instancedIconIds.has(node.id)}
             />
           </PhysicsNode>
@@ -2304,7 +2450,7 @@ export default function Tree({
       })}
 
       {settings.showDiffHalos !== false &&
-        enteredAddedIds.length > 0 &&
+        (timelineMode || enteredAddedIds.length > 0) &&
         (diffLayer === 'all' || diffLayer === 'added') && (
           <DiffHalos
             ids={enteredAddedIds.filter((id) => !excludedHaloIds.has(id))}
@@ -2313,11 +2459,12 @@ export default function Tree({
             scales={nodeScales}
             isFrozen={isFrozen}
             pulse
+            timedLifespan={timelineHaloLifespan}
           />
         )}
 
       {settings.showDiffHalos !== false &&
-        exitingVisibleIds.length > 0 &&
+        (timelineMode || exitingVisibleIds.length > 0) &&
         (diffLayer === 'all' || diffLayer === 'removed') && (
           <DiffHalos
             ids={exitingVisibleIds.filter((id) => !excludedHaloIds.has(id))}
@@ -2326,11 +2473,12 @@ export default function Tree({
             scales={nodeScales}
             isFrozen={isFrozen}
             pulse
+            timedLifespan={timelineHaloLifespan}
           />
         )}
 
       {settings.showDiffHalos !== false &&
-        modifiedIds.length > 0 &&
+        (timelineMode || modifiedIds.length > 0) &&
         (diffLayer === 'all' || diffLayer === 'modified') && (
           <DiffHalos
             ids={modifiedIds.filter((id) => !excludedHaloIds.has(id))}
@@ -2339,6 +2487,7 @@ export default function Tree({
             scales={nodeScales}
             isFrozen={isFrozen}
             pulse
+            timedLifespan={timelineHaloLifespan}
           />
         )}
 

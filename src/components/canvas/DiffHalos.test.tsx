@@ -77,4 +77,49 @@ describe('DiffHalos', () => {
     expect((outer.material as THREE.MeshBasicMaterial).opacity).toBeGreaterThan(0.05);
     await renderer.unmount();
   });
+
+  it('holds timed halos for holdSeconds and fades out linearly over fadeSeconds across updates', async () => {
+    const pos = positions(['a', 'b']);
+    const renderer = await ReactThreeTestRenderer.create(
+      <DiffHalos
+        ids={['a']}
+        color='#34d399'
+        positions={pos}
+        scales={new Map()}
+        isFrozen={() => true}
+        timedLifespan={{ holdSeconds: 2.8, fadeSeconds: 1.0 }}
+      />,
+    );
+
+    // Advance 2.0s (< 2.8s hold): instanceOpacity stays 1.0
+    await renderer.advanceFrames(40, 0.05);
+    const [core] = instanced(renderer) as [THREE.InstancedMesh];
+    expect(core.count).toBe(1);
+    const opacityAttr = core.geometry.getAttribute('instanceOpacity') as THREE.InstancedBufferAttribute;
+    expect(opacityAttr.getX(0)).toBeCloseTo(1, 3);
+
+    // Commit 2 replaces ids with ['b'] — 'a' must continue aging & fading out independently
+    await renderer.update(
+      <DiffHalos
+        ids={['b']}
+        color='#34d399'
+        positions={pos}
+        scales={new Map()}
+        isFrozen={() => true}
+        timedLifespan={{ holdSeconds: 2.8, fadeSeconds: 1.0 }}
+      />,
+    );
+
+    // Advance 1.3s more -> 'a' at 3.3s (50% through 1.0s fadeout), 'b' at 1.3s (full opacity)
+    await renderer.advanceFrames(26, 0.05);
+    expect(core.count).toBe(2);
+    expect(opacityAttr.getX(0)).toBeCloseTo(0.5, 1);
+    expect(opacityAttr.getX(1)).toBeCloseTo(1.0, 3);
+
+    // Advance 0.6s more -> 'a' expires (> 3.8s), leaving only 'b'
+    await renderer.advanceFrames(12, 0.05);
+    expect(core.count).toBe(1);
+
+    await renderer.unmount();
+  });
 });

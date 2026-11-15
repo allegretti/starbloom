@@ -97,8 +97,6 @@ interface AuthorSlot {
 }
 
 // Shared geometry singletons across all authors & frames
-const sphereGeo = new THREE.SphereGeometry(0.55, 20, 20);
-const coreGeo = new THREE.SphereGeometry(0.28, 12, 12);
 const avatarBackdropGeo = new THREE.CircleGeometry(0.66, 32);
 const avatarPhotoGeo = new THREE.CircleGeometry(0.6, 32);
 const avatarRingGeo = new THREE.RingGeometry(0.62, 0.72, 32);
@@ -134,8 +132,10 @@ function useAvatarTexture(url: string | null): THREE.Texture | null {
     loader.load(
       url,
       (loaded) => {
-        loaded.generateMipmaps = true;
-        loaded.minFilter = THREE.LinearMipmapLinearFilter;
+        loaded.encoding = THREE.sRGBEncoding;
+        loaded.generateMipmaps = false;
+        loaded.minFilter = THREE.LinearFilter;
+        loaded.magFilter = THREE.LinearFilter;
         avatarTextureCache.set(url, loaded);
         if (active) setTexture(loaded);
       },
@@ -366,8 +366,8 @@ export function UserParticles({
         }
       }
 
-      // Fade out inactive historical authors
-      if (!slot.isCurrentAuthor && slot.idleTime > GOURCE_IDLE_FADE_START) {
+      // Fade out any author once idle (including the last committer after the final commit)
+      if (slot.idleTime > GOURCE_IDLE_FADE_START) {
         const fadeElapsed = slot.idleTime - GOURCE_IDLE_FADE_START;
         slot.opacity = Math.max(0, 1.0 - fadeElapsed / GOURCE_IDLE_FADE_DURATION);
       } else {
@@ -468,6 +468,37 @@ export function UserParticles({
         slot.pos.copy(scratchCamLocal).addScaledVector(scratchDir, MIN_CAM_LOCAL_DIST);
       }
 
+      // Guard 4: keep avatar and its label inside the visible viewport so it never clips off-screen
+      state.camera.updateMatrixWorld();
+      const safeTreeScale = Math.max(0.05, treeScale);
+      scratchWorldPos.set(
+        slot.pos.x * safeTreeScale,
+        treePositionY + slot.pos.y * safeTreeScale,
+        slot.pos.z * safeTreeScale,
+      );
+      // Ensure the avatar is in front of the camera plane before NDC projection
+      scratchWorldPos.applyMatrix4(state.camera.matrixWorldInverse);
+      const minForwardWorld = Math.max(2.0, MIN_CAM_LOCAL_DIST * safeTreeScale);
+      let adjustedView = false;
+      if (scratchWorldPos.z > -minForwardWorld) {
+        scratchWorldPos.z = -minForwardWorld;
+        adjustedView = true;
+      }
+      scratchWorldPos.applyMatrix4(state.camera.matrixWorld);
+      scratchWorldPos.project(state.camera);
+      const clampedX = THREE.MathUtils.clamp(scratchWorldPos.x, -0.82, 0.82);
+      const clampedY = THREE.MathUtils.clamp(scratchWorldPos.y, -0.74, 0.82);
+      if (adjustedView || clampedX !== scratchWorldPos.x || clampedY !== scratchWorldPos.y) {
+        scratchWorldPos
+          .set(clampedX, clampedY, THREE.MathUtils.clamp(scratchWorldPos.z, -0.99, 0.9999))
+          .unproject(state.camera);
+        slot.pos.set(
+          scratchWorldPos.x / safeTreeScale,
+          (scratchWorldPos.y - treePositionY) / safeTreeScale,
+          scratchWorldPos.z / safeTreeScale,
+        );
+      }
+
       // Update trail ring buffer
       if (slot.vel.lengthSq() > 0.06) {
         slot.trailHead = (slot.trailHead + 1) % TRAIL_LENGTH;
@@ -480,7 +511,7 @@ export function UserParticles({
     <group name='user-particles'>
       {authorsList.map((slot) => (
         <group key={slot.name} name={`author-${slot.name}`}>
-          <UserAuthorEntity slot={slot} positions={positions} reducedMotion={reducedMotion} />
+          <UserAuthorEntity slot={slot} positions={positions} reducedMotion={reducedMotion} treeScale={treeScale} />
         </group>
       ))}
     </group>
@@ -491,15 +522,24 @@ interface UserAuthorEntityProps {
   slot: AuthorSlot;
   positions?: Map<string, THREE.Vector3>;
   reducedMotion?: boolean;
+  treeScale?: number;
 }
 
-function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthorEntityProps) {
+function UserAuthorEntity({ slot, positions, reducedMotion = false, treeScale = 1 }: UserAuthorEntityProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const avatarTexture = useAvatarTexture(slot.avatarUrl);
 
   const authorMat = useMemo(() => {
-    return new THREE.MeshBasicMaterial({ color: slot.color, transparent: true, opacity: 0.95 });
+    return new THREE.MeshBasicMaterial({
+      color: slot.color,
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      depthTest: false,
+      depthWrite: false,
+    });
   }, [slot.color]);
 
   const backdropMat = useMemo(() => {
@@ -508,11 +548,10 @@ function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthor
       transparent: true,
       opacity: 0.92,
       side: THREE.DoubleSide,
+      toneMapped: false,
+      depthTest: false,
+      depthWrite: false,
     });
-  }, []);
-
-  const coreMat = useMemo(() => {
-    return new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 });
   }, []);
 
   const ringMat = useMemo(() => {
@@ -521,6 +560,9 @@ function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthor
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.9,
+      toneMapped: false,
+      depthTest: false,
+      depthWrite: false,
     });
   }, [slot.color]);
 
@@ -530,6 +572,9 @@ function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthor
       map: avatarTexture,
       transparent: true,
       side: THREE.DoubleSide,
+      toneMapped: false,
+      depthTest: false,
+      depthWrite: false,
     });
   }, [avatarTexture]);
 
@@ -537,10 +582,9 @@ function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthor
     return () => {
       authorMat.dispose();
       backdropMat.dispose();
-      coreMat.dispose();
       ringMat.dispose();
     };
-  }, [authorMat, backdropMat, coreMat, ringMat]);
+  }, [authorMat, backdropMat, ringMat]);
 
   useEffect(() => {
     return () => {
@@ -554,14 +598,20 @@ function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthor
       meshGroupRef.current.position.copy(slot.pos);
       meshGroupRef.current.visible = slot.opacity > 0.01;
 
-      const activityScale = 1.0 + (slot.idleTime < 0.8 ? (0.8 - slot.idleTime) * 0.2 : 0);
-
-      // Compute true world distance to camera and cap scale so zoomed-in avatars don't eclipse nodes
+      // Maintain fixed 2D apparent screen-space size regardless of camera distance or zoom
       meshGroupRef.current.getWorldPosition(scratchWorldPos);
-      const distToCam = state.camera.position.distanceTo(scratchWorldPos);
-      const perspectiveScale = Math.max(0.55, Math.min(2.2, distToCam / 22.0));
-      const totalScale = activityScale * 1.05 * perspectiveScale;
-      meshGroupRef.current.scale.set(totalScale, totalScale, totalScale);
+      const safeTreeScale = Math.max(0.05, treeScale);
+      let screenUnitScale: number;
+      if ((state.camera as THREE.OrthographicCamera).isOrthographicCamera) {
+        const orthoCam = state.camera as THREE.OrthographicCamera;
+        screenUnitScale = 57.75 / (Math.max(1, orthoCam.zoom) * safeTreeScale);
+      } else {
+        const perspCam = state.camera as THREE.PerspectiveCamera;
+        const distToCam = Math.max(0.1, state.camera.position.distanceTo(scratchWorldPos));
+        const fov = typeof perspCam.fov === 'number' && perspCam.fov > 0 ? perspCam.fov : 50;
+        screenUnitScale = (distToCam * Math.tan((fov * Math.PI) / 360) * 0.125) / safeTreeScale;
+      }
+      meshGroupRef.current.scale.setScalar(screenUnitScale);
 
       // Update material opacities smoothly
       authorMat.opacity = 0.95 * slot.opacity;
@@ -578,44 +628,51 @@ function UserAuthorEntity({ slot, positions, reducedMotion = false }: UserAuthor
   return (
     <>
       <group ref={meshGroupRef}>
-        {/* Core glowing sphere / Avatar Photo Billboard */}
+        {/* Flat unlit 2D Avatar Photo / Initials Billboard */}
         {/* @ts-ignore */}
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
-          <mesh position={[0, 0, -0.01]} geometry={avatarBackdropGeo} material={backdropMat} />
+          <mesh position={[0, 0, -0.01]} geometry={avatarBackdropGeo} material={backdropMat} renderOrder={20} />
           {avatarMat ? (
-            <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={avatarMat} />
+            <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={avatarMat} renderOrder={21} />
           ) : (
             <>
-              <mesh geometry={sphereGeo} material={authorMat} />
-              <mesh geometry={coreGeo} material={coreMat} />
+              <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={authorMat} renderOrder={21} />
               {/* @ts-ignore */}
               <Text
                 position={[0, 0, 0.03]}
-                fontSize={0.34}
+                fontSize={0.38}
                 color='#ffffff'
                 outlineWidth={0.04}
                 outlineColor='#0f172a'
                 textAlign='center'
                 anchorX='center'
-                anchorY='middle'>
+                anchorY='middle'
+                renderOrder={23}
+                material-toneMapped={false}
+                material-depthTest={false}
+                material-depthWrite={false}>
                 {slot.initials}
               </Text>
             </>
           )}
 
           {/* Halo Ring framing the avatar */}
-          <mesh ref={ringRef} position={[0, 0, 0.02]} geometry={avatarRingGeo} material={ringMat} />
+          <mesh ref={ringRef} position={[0, 0, 0.02]} geometry={avatarRingGeo} material={ringMat} renderOrder={22} />
 
           {/* Author Name Tag (positioned underneath the avatar) */}
           {/* @ts-ignore */}
           <Text
             position={[0, -0.92, 0.02]}
-            fontSize={0.28}
+            fontSize={0.295}
             color='#ffffff'
             outlineWidth={0.045}
             outlineColor='#020617'
             anchorX='center'
-            anchorY='top'>
+            anchorY='top'
+            renderOrder={23}
+            material-toneMapped={false}
+            material-depthTest={false}
+            material-depthWrite={false}>
             {slot.name}
           </Text>
         </Billboard>
@@ -693,7 +750,7 @@ function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
     trailMat.opacity = (tier === 1 ? 0.3 : 0.55) * slot.opacity;
   });
 
-  return <points ref={pointsRef} geometry={trailGeo} material={trailMat} />;
+  return <points ref={pointsRef} geometry={trailGeo} material={trailMat} renderOrder={3} />;
 }
 
 // Conical Tapered Laser Beam with independent real-time lifespan and live target lookup
@@ -808,8 +865,20 @@ function ConicalLaserBeam({ slot, beam, actionType, positions }: ConicalLaserBea
 
   return (
     <>
-      <mesh ref={outerMeshRef} name={`laser-${actionType}`} geometry={taperedBeamGeo} material={outerMaterial} />
-      <mesh ref={innerMeshRef} name={`laser-core-${actionType}`} geometry={coreBeamGeo} material={innerMaterial} />
+      <mesh
+        ref={outerMeshRef}
+        name={`laser-${actionType}`}
+        geometry={taperedBeamGeo}
+        material={outerMaterial}
+        renderOrder={4}
+      />
+      <mesh
+        ref={innerMeshRef}
+        name={`laser-core-${actionType}`}
+        geometry={coreBeamGeo}
+        material={innerMaterial}
+        renderOrder={4}
+      />
     </>
   );
 }
@@ -873,7 +942,7 @@ function ImpactShockwave({ slot, beam, actionType, positions }: ImpactShockwaveP
     <group ref={groupRef}>
       {/* @ts-ignore */}
       <Billboard follow={true}>
-        <mesh ref={meshRef} geometry={shockwaveRingGeo} material={ringMat} />
+        <mesh ref={meshRef} geometry={shockwaveRingGeo} material={ringMat} renderOrder={4} />
       </Billboard>
     </group>
   );

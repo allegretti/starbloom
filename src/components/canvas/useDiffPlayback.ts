@@ -30,6 +30,7 @@ interface DiffPlaybackParams {
   removedIds: string[];
   collapsedIds?: string[];
   staggerMs?: number;
+  preRollMs?: number;
   transitionSeconds?: number;
 }
 
@@ -47,6 +48,7 @@ export function useDiffPlayback({
   removedIds,
   collapsedIds = EMPTY_ARRAY,
   staggerMs = DIFF_STAGGER_MS,
+  preRollMs = DIFF_PRE_ROLL_MS,
   transitionSeconds = DIFF_TRANSITION_S,
 }: DiffPlaybackParams): DiffPlayback {
   const [entered, setEntered] = useState<string[]>([]);
@@ -111,8 +113,9 @@ export function useDiffPlayback({
       );
     }
 
+    const preRoll = Math.max(0, preRollMs);
     for (let step = 0; step < steps; step++) {
-      const start = DIFF_PRE_ROLL_MS + step * stagger;
+      const start = preRoll + step * stagger;
 
       const enteredBatch = added.slice(step * addedPerStep, (step + 1) * addedPerStep);
       if (enteredBatch.length > 0) {
@@ -157,7 +160,7 @@ export function useDiffPlayback({
     }
 
     return () => timers.forEach((timer) => clearTimeout(timer));
-  }, [active, addedKey, removedKey, collapsedKey, staggerMs, transitionSeconds]);
+  }, [active, addedKey, removedKey, collapsedKey, staggerMs, preRollMs, transitionSeconds]);
 
   return {
     entered,

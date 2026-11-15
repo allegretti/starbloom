@@ -1,7 +1,8 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { useThree } from '@react-three/fiber';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { forwardRef } from 'react';
+import { forwardRef, useEffect } from 'react';
 import { UserParticles } from './UserParticles';
 
 vi.mock('@react-three/drei', async () => {
@@ -234,6 +235,189 @@ describe('UserParticles', () => {
     const avatarPos = entityGroup!.position;
     expect(avatarPos.distanceTo(positions.get('t1')!)).toBeGreaterThanOrEqual(3.0);
     expect(avatarPos.distanceTo(positions.get('t2')!)).toBeGreaterThanOrEqual(3.0);
+
+    await renderer.unmount();
+  });
+
+  it('maintains constant 2D apparent screen-space size regardless of camera distance or treeScale', async () => {
+    const CameraController = ({ camPos }: { camPos: [number, number, number] }) => {
+      const { camera } = useThree();
+      useEffect(() => {
+        camera.position.set(camPos[0], camPos[1], camPos[2]);
+        camera.lookAt(0, 0, 0);
+      }, [camera, camPos]);
+      return null;
+    };
+
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('n1', new THREE.Vector3(0, 0, 0));
+
+    const nearCam: [number, number, number] = [0, 0, 20];
+    const farCam: [number, number, number] = [0, 0, 80];
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <CameraController camPos={nearCam} />
+        <UserParticles
+          author={{ name: 'Alice' }}
+          targetActions={[{ id: 'n1', type: 'modified' }]}
+          positions={positions}
+        />
+      </>,
+    );
+
+    await renderer.advanceFrames(10, 0.033);
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const entityGroup = particlesGroup?.children.find((c) => c.name === 'author-Alice')?.children[0];
+    expect(entityGroup).toBeDefined();
+
+    const posNear = entityGroup!.position.clone();
+    const distNear = posNear.distanceTo(new THREE.Vector3(...nearCam));
+    const scaleNear = entityGroup!.scale.x;
+
+    await renderer.update(
+      <>
+        <CameraController camPos={farCam} />
+        <UserParticles
+          author={{ name: 'Alice' }}
+          targetActions={[{ id: 'n1', type: 'modified' }]}
+          positions={positions}
+        />
+      </>,
+    );
+    await renderer.advanceFrames(10, 0.033);
+
+    const posFar = entityGroup!.position.clone();
+    const distFar = posFar.distanceTo(new THREE.Vector3(...farCam));
+    const scaleFar = entityGroup!.scale.x;
+
+    // Apparent screen ratio (worldScale / cameraDistance) stays constant near vs far
+    expect(scaleFar).toBeGreaterThan(scaleNear * 2.0);
+    expect(scaleNear / distNear).toBeCloseTo(scaleFar / distFar, 3);
+
+    // Compensates inversely for parent treeScale so world avatar size remains unchanged
+    await renderer.update(
+      <>
+        <CameraController camPos={farCam} />
+        <UserParticles
+          author={{ name: 'Alice' }}
+          targetActions={[{ id: 'n1', type: 'modified' }]}
+          positions={positions}
+          treeScale={0.5}
+        />
+      </>,
+    );
+    await renderer.advanceFrames(2, 0.033);
+    expect(entityGroup!.scale.x).toBeCloseTo(scaleFar * 2, 2);
+
+    await renderer.unmount();
+  });
+
+  it('renders author avatar with unlit flat 2D materials (toneMapped: false, depthTest: false, depthWrite: false)', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('n1', new THREE.Vector3(6, 0, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles author={{ name: 'Alice' }} targetActions={[{ id: 'n1', type: 'added' }]} positions={positions} />,
+    );
+    await renderer.advanceFrames(5, 0.033);
+
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const entityGroup = particlesGroup?.children.find((c) => c.name === 'author-Alice')?.children[0];
+    expect(entityGroup).toBeDefined();
+
+    const avatarDiscMeshes: THREE.Mesh[] = [];
+    const textMeshes: THREE.Mesh[] = [];
+    entityGroup!.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const m = obj as THREE.Mesh;
+        if (m.name === 'text-mesh') {
+          textMeshes.push(m);
+        } else {
+          avatarDiscMeshes.push(m);
+        }
+      }
+    });
+
+    expect(avatarDiscMeshes.length).toBeGreaterThanOrEqual(3);
+    for (const m of avatarDiscMeshes) {
+      expect(m.geometry).not.toBeInstanceOf(THREE.SphereGeometry);
+      const mat = m.material as THREE.MeshBasicMaterial;
+      expect(mat.toneMapped).toBe(false);
+      expect(mat.depthTest).toBe(false);
+      expect(mat.depthWrite).toBe(false);
+      expect(m.renderOrder).toBeGreaterThanOrEqual(20);
+    }
+
+    expect(textMeshes.length).toBe(2);
+    for (const tm of textMeshes) {
+      expect(tm.userData['material-toneMapped']).toBe(false);
+      expect(tm.userData['material-depthTest']).toBe(false);
+      expect(tm.userData['material-depthWrite']).toBe(false);
+      expect(tm.userData['renderOrder']).toBe(23);
+    }
+
+    await renderer.unmount();
+  });
+
+  it('clamps avatar inside visible viewport bounds even when target nodes are off-screen', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('far-node', new THREE.Vector3(250, 0, 0));
+
+    let activeCam: THREE.Camera | null = null;
+    const CamSpy = () => {
+      const { camera } = useThree();
+      activeCam = camera;
+      return null;
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <CamSpy />
+        <UserParticles
+          author={{ name: 'Alice' }}
+          targetActions={[{ id: 'far-node', type: 'modified' }]}
+          positions={positions}
+        />
+      </>,
+    );
+
+    await renderer.advanceFrames(30, 0.033);
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const entityGroup = particlesGroup?.children.find((c) => c.name === 'author-Alice')?.children[0];
+    expect(entityGroup).toBeDefined();
+    expect(activeCam).not.toBeNull();
+
+    const projected = entityGroup!.position.clone().project(activeCam!);
+    expect(Math.abs(projected.x)).toBeLessThanOrEqual(0.85);
+    expect(projected.y).toBeGreaterThanOrEqual(-0.76);
+    expect(projected.y).toBeLessThanOrEqual(0.85);
+
+    await renderer.unmount();
+  });
+
+  it('fades out the last commit author after idle period ends', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('n1', new THREE.Vector3(4, 0, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'FinalAuthor' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+      />,
+    );
+
+    // Within active/hold window (< 4.0s idle): visible
+    await renderer.advanceFrames(20, 0.05);
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const entityGroup = particlesGroup?.children.find((c) => c.name === 'author-FinalAuthor')?.children[0];
+    expect(entityGroup).toBeDefined();
+    expect(entityGroup!.visible).toBe(true);
+
+    // Advance past 4.0s idle + 2.0s fadeout = 6.5s total without new commits
+    await renderer.advanceFrames(115, 0.05);
+    expect(entityGroup!.visible).toBe(false);
 
     await renderer.unmount();
   });
