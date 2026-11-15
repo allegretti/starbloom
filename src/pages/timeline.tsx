@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -100,6 +100,21 @@ export default function TimelinePage() {
   useEffect(() => {
     emit('grove:timelineplay', { playing: isPlaying });
   }, [isPlaying]);
+
+  // When playback finishes at the final commit, frame the entire project with a slow fit-screen
+  const wasPlayingRef = useRef(isPlaying);
+  useEffect(() => {
+    const justFinished =
+      wasPlayingRef.current && !isPlaying && filteredCommits.length > 0 && index >= filteredCommits.length - 1;
+    wasPlayingRef.current = isPlaying;
+    if (!justFinished) return;
+
+    const delayMs = Math.max(1200, Math.round(1800 / speed));
+    const timer = setTimeout(() => {
+      emit('grove:fitcamera', { slow: true });
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [isPlaying, index, filteredCommits.length, speed]);
 
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
