@@ -100,12 +100,14 @@ function NodeAtomComponent({
   entering = false,
   exiting = false,
   selected = false,
+  interactive = true,
   kind,
   iconStyle,
   instancedIcon = false,
 }: NodeAtomProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
+  const isHovered = interactive && hovered;
   const { settings } = useSettings();
   const transitionSecRef = useRef(ENTER_SECONDS);
   transitionSecRef.current = Math.max(0.08, settings?.diffTransitionDuration ?? ENTER_SECONDS);
@@ -119,6 +121,9 @@ function NodeAtomComponent({
   const fadeRef = useRef(animateIn ? 0 : 1);
   const phaseRef = useRef<'enter' | 'exit' | 'idle'>(animateIn ? 'enter' : 'idle');
   const activeRef = useRef(animateIn);
+  // Keep initial JSX scale constant so React re-renders never overwrite an
+  // in-flight useFrame entrance/exit scale transition.
+  const initialScaleRef = useRef(scale * (animateIn ? 0.0001 : 1));
 
   // Diff nodes get one short particle burst on entrance (pooled by time, not
   // persistent: no per-frame work once the burst ends).
@@ -217,7 +222,7 @@ function NodeAtomComponent({
     groupRef,
     labelMode: settings?.labelMode ?? 'proximity',
     selected,
-    hovered,
+    hovered: isHovered,
     isDiff: isDiffActive,
     isAdded,
     nearDistance,
@@ -293,6 +298,7 @@ function NodeAtomComponent({
   }, [materials, frontPlateMaterial, backPlateMaterial]);
 
   const handlePointerOver = (e?: ThreeEvent<PointerEvent>) => {
+    if (!interactive) return;
     e?.stopPropagation?.();
     setHovered(true);
     onPointerOver?.(e);
@@ -300,6 +306,7 @@ function NodeAtomComponent({
     updateMaterialsOnHover(frontPlateMaterial, backPlateMaterial, materials.hoverStates, materials.defaultStates, true);
   };
   const handlePointerOut = (e?: ThreeEvent<PointerEvent>) => {
+    if (!interactive) return;
     e?.stopPropagation?.();
     setHovered(false);
     onPointerOut?.(e);
@@ -313,6 +320,7 @@ function NodeAtomComponent({
     );
   };
   const handleClick = (e?: ThreeEvent<MouseEvent>) => {
+    if (!interactive) return;
     e?.stopPropagation?.();
     // 1. Ignora cliques com coordenadas dentro da largura do painel de settings
     if (typeof window !== 'undefined') {
@@ -428,8 +436,15 @@ function NodeAtomComponent({
   // The tiny start scale only belongs to an *active* entrance/exit. Deriving it
   // from `animateIn` collapsed every atom on any unrelated re-render (e.g.
   // changing node size in Settings) once its entrance had already finished.
+  // Sync group scale when `scale` or `exiting` updates while no animation is active.
+  useEffect(() => {
+    if (!activeRef.current && groupRef.current) {
+      groupRef.current.scale.setScalar(exiting ? 0.0001 : scale);
+    }
+  }, [scale, exiting]);
+
   return (
-    <group ref={groupRef} key={'atom'} position={position} scale={scale * (activeRef.current ? 0.0001 : 1)}>
+    <group ref={groupRef} key={'atom'} position={position} scale={initialScaleRef.current}>
       {/* Hit box com eventos de mouse integrados */}
       <mesh
         name='hitbox'
@@ -437,9 +452,9 @@ function NodeAtomComponent({
         material={sharedHitboxMaterial}
         scale={[hitboxScale, hitboxScale, hitboxScale]}
         position={[0, 0, 0]}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}
+        onPointerOver={interactive ? handlePointerOver : undefined}
+        onPointerOut={interactive ? handlePointerOut : undefined}
+        onClick={interactive ? handleClick : undefined}
       />
 
       {isLabelVisible && platesMounted && (
@@ -452,9 +467,9 @@ function NodeAtomComponent({
             fadeRef={plateFadeRef}
             textColor={labelColor}
             badge={badge}
-            onClick={handleClick}
-            onPointerOver={handlePointerOver}
-            onPointerOut={handlePointerOut}
+            onClick={interactive ? handleClick : undefined}
+            onPointerOver={interactive ? handlePointerOver : undefined}
+            onPointerOut={interactive ? handlePointerOut : undefined}
           />
 
           <Plate
@@ -465,9 +480,9 @@ function NodeAtomComponent({
             fadeRef={plateFadeRef}
             textColor={labelColor}
             badge={badge}
-            onClick={handleClick}
-            onPointerOver={handlePointerOver}
-            onPointerOut={handlePointerOut}
+            onClick={interactive ? handleClick : undefined}
+            onPointerOver={interactive ? handlePointerOver : undefined}
+            onPointerOut={interactive ? handlePointerOut : undefined}
           />
         </>
       )}

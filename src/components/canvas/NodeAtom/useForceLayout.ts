@@ -155,6 +155,8 @@ export function useForceLayout(
         positionsRef.current.delete(id);
         velocitiesRef.current.delete(id);
         forcesRef.current.delete(id);
+        settledFramesRef.current.delete(id);
+        prevVelocitiesRef.current.delete(id);
       }
     }
 
@@ -166,12 +168,12 @@ export function useForceLayout(
       const parentPos = node.parentId ? positionsRef.current.get(node.parentId) : undefined;
       let seed: THREE.Vector3;
       if (parentPos && stableLayout) {
-        // Deterministic ring around the parent: no simulation is going to push
-        // these apart, so spread them by id instead of relying on repulsion.
+        // Deterministic ring around the parent near natural rest distance so
+        // new commit nodes glide into place without blasting neighbors (no pulse).
         const hash = stableHash(node.id);
         const angle = ((hash % 4096) / 4096) * Math.PI * 2;
-        const ring = 0.5 + (((hash >>> 13) % 32) / 32) * 1.5;
-        const lift = (((hash >>> 6) % 16) / 16 - 0.5) * 0.6;
+        const ring = 2.4 + (((hash >>> 13) % 32) / 32) * 1.4;
+        const lift = (((hash >>> 6) % 16) / 16 - 0.5) * 0.8;
         seed = new THREE.Vector3(
           parentPos.x + Math.cos(angle) * ring,
           parentPos.y + lift,
@@ -198,6 +200,7 @@ export function useForceLayout(
       positionsRef.current.set(node.id, seed);
       velocitiesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
       forcesRef.current.set(node.id, new THREE.Vector3(0, 0, 0));
+      settledFramesRef.current.set(node.id, 0);
     }
 
     if (!keepLayout) {
@@ -207,10 +210,9 @@ export function useForceLayout(
       settledFramesRef.current.clear();
       prevVelocitiesRef.current.clear();
     } else {
-      // A replay must not pay for a repulsion pass per frame while the tree is
-      // already laid out: freeze it right away, even if the previous commit was
-      // still settling when this one arrived.
-      isFrozenRef.current = true;
+      // Keep physics fluid when commits arrive; Tree's auto-freeze settles it cleanly once quiet.
+      isFrozenRef.current = false;
+      prevVelocitiesRef.current.clear();
     }
 
     // Pre-warm layout off-screen when fastPhysics or stableLayout is enabled so nodes start near equilibrium
@@ -369,7 +371,7 @@ export function useForceLayout(
     const activePosList = activePosListRef.current;
     const activeForceList = activeForceListRef.current;
     const activeSleepList = activeSleepListRef.current;
-    const settleThreshold = fastPhysics ? 8 : 20;
+    const settleThreshold = fastPhysics || stableLayout ? 8 : 20;
     let activeCount = 0;
 
     for (let idx = 0; idx < nodesArray.length; idx++) {
@@ -382,7 +384,8 @@ export function useForceLayout(
       if (p && f) {
         activePosList[activeCount] = p;
         activeForceList[activeCount] = f;
-        activeSleepList[activeCount] = fastPhysics && (settledFramesRef.current.get(id) ?? 0) >= settleThreshold;
+        activeSleepList[activeCount] =
+          fastPhysics && !stableLayout && (settledFramesRef.current.get(id) ?? 0) >= settleThreshold;
         activeCount++;
       }
     }
@@ -517,6 +520,7 @@ export function useForceLayout(
 
       if (node.fixed) {
         vel.set(0, 0, 0);
+        f.set(0, 0, 0);
         continue;
       }
 
@@ -534,14 +538,16 @@ export function useForceLayout(
       const isSelfSettled = currentSettleFrames >= settleThreshold;
       const equilibriumForceSq = fastPhysics ? 0.85 : 0.25;
 
-      // When a node and all its children have settled, freeze velocity if forces are near equilibrium
-      if (isSelfSettled && (!hasChildren || allChildrenSettled)) {
+      // When a node and all its children have settled, freeze velocity if forces are near equilibrium.
+      // Skipped in stableLayout so repulsion never toggles discontinuously and causes micro-tremors;
+      // Tree's auto-freeze settles the whole graph smoothly once quiet.
+      if (!stableLayout && isSelfSettled && (!hasChildren || allChildrenSettled)) {
         if (f.lengthSq() < equilibriumForceSq) {
           vel.set(0, 0, 0);
           f.set(0, 0, 0);
           continue;
         } else {
-          // Strong external force: wake up node and children
+          // Strong external force: wake up node and cascade to direct children
           settledFramesRef.current.set(node.id, 0);
           if (hasChildren) {
             children!.forEach((cId) => settledFramesRef.current.set(cId, 0));
@@ -553,8 +559,9 @@ export function useForceLayout(
       const degree = nodeDegrees.get(node.id) ?? 1;
       const mass = 1.0 + 0.35 * Math.max(0, degree - 1);
 
+      const effectiveDamping = stableLayout ? Math.min(damping, 0.62) : damping;
       vel.addScaledVector(f, DT / mass);
-      vel.multiplyScalar(damping);
+      vel.multiplyScalar(effectiveDamping);
 
       // Anti-wobble: quench velocity when direction reverses across an equilibrium point
       const prevVel = prevVelocitiesRef.current.get(node.id);

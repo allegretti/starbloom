@@ -58,6 +58,8 @@ export interface NodeAtomProps {
   exiting?: boolean;
   /** Selected node in 3D scene (focused by camera). */
   selected?: boolean;
+  /** Whether pointer hover and click selection are enabled on this atom (disabled in timeline). */
+  interactive?: boolean;
   iconStyle?: 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
   /**
    * The parent `<Tree>` already draws this node's icon through an
