@@ -229,6 +229,7 @@ export function TimelineTree() {
       author={settings.showTimelineAvatar ? currentAuthor : null}
       speed={speed}
       stableDiffLayout
+      timelineMode
     />
   );
 }

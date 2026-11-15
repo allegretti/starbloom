@@ -47,6 +47,8 @@ import type { MinimapNodeData } from '@/components/dom/Minimap';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
 import { calculateSizeBounds, calculateNodeScale } from '@/lib/nodeSize';
 import { UserParticles, AuthorInfo, TargetAction } from './UserParticles';
+import { computeActionCluster, computeGraphCenter } from '@/lib/graphHull';
+import { prefersReducedMotion } from '@/lib/motion';
 import type {
   DiffIsolateDetail,
   DiffFilterDetail,
@@ -94,6 +96,8 @@ interface TreeProps extends GroupProps {
    * is enough there.
    */
   stableDiffLayout?: boolean;
+  /** Enables Timeline camera director (rotates & zooms smoothly toward active commit clusters) */
+  timelineMode?: boolean;
 }
 
 const EMPTY_IDS: string[] = [];
@@ -339,6 +343,7 @@ export default function Tree({
   targetActions,
   speed = 1,
   stableDiffLayout = false,
+  timelineMode = false,
   ...props
 }: TreeProps) {
   const { camera, size } = useThree();
@@ -1191,6 +1196,11 @@ export default function Tree({
 
   const { rotated, zoomed, moved, resetInteractions } = useInteractions();
   const userInteractedRef = useRef(false);
+  const timelineFollowPausedRef = useRef(false);
+  const timelineGraphCenterRef = useRef(new THREE.Vector3());
+  const timelineGraphPosSizeRef = useRef(-1);
+  const timelineTargetIdsRef = useRef<string[]>([]);
+  const timelineHasClusteredRef = useRef(false);
   const isFittingRef = useRef(false);
   const isPanelResizingRef = useRef(false);
   const fitDistanceRef = useRef(25);
@@ -1248,6 +1258,7 @@ export default function Tree({
     }
     if (focusPhaseRef.current === 'idle' || focusPhaseRef.current === 'tracking-node') {
       userInteractedRef.current = true;
+      timelineFollowPausedRef.current = true;
     }
   }
 
@@ -1278,6 +1289,7 @@ export default function Tree({
 
   useGroveEvent('grove:usercamerainteraction', () => {
     userInteractedRef.current = true;
+    timelineFollowPausedRef.current = true;
     if (isFittingRef.current) {
       isFittingRef.current = false;
     }
@@ -1289,10 +1301,19 @@ export default function Tree({
 
   useGroveEvent('grove:camerapan', () => {
     userInteractedRef.current = true;
+    timelineFollowPausedRef.current = true;
     isFittingRef.current = false;
     if (isPresentationActiveRef.current) {
       setIsPresentationActive(false);
       emit('grove:presentationtoggle', { active: false });
+    }
+  });
+
+  useGroveEvent<{ playing?: boolean }>('grove:timelineplay', (detail) => {
+    if (detail?.playing) {
+      timelineFollowPausedRef.current = false;
+      userInteractedRef.current = false;
+      resetInteractions();
     }
   });
 
@@ -1892,6 +1913,147 @@ export default function Tree({
       });
     }
 
+    // Timeline camera director: rotate & zoom smoothly toward the active commit cluster
+    if (
+      timelineMode &&
+      settings.timelineCameraFollow &&
+      settings.showTimelineAvatar &&
+      !timelineFollowPausedRef.current &&
+      !userInteractedRef.current &&
+      selectedId === null &&
+      !isFittingRef.current &&
+      focusPhaseRef.current === 'idle' &&
+      !recenteringForPanel
+    ) {
+      if (positions.size > 0 && positions.size !== timelineGraphPosSizeRef.current) {
+        timelineGraphPosSizeRef.current = positions.size;
+        timelineGraphCenterRef.current.copy(computeGraphCenter(positions));
+      }
+
+      const targetIds = timelineTargetIdsRef.current;
+      targetIds.length = 0;
+      for (let i = 0; i < computedTargetActions.length; i++) {
+        targetIds.push(computedTargetActions[i]!.id);
+      }
+      if (targetIds.length === 0 && targetNodeIds) {
+        for (let i = 0; i < targetNodeIds.length; i++) {
+          targetIds.push(targetNodeIds[i]!);
+        }
+      }
+
+      const cluster = computeActionCluster(targetIds, positions);
+      if (cluster) {
+        timelineHasClusteredRef.current = true;
+
+        const clusterWorldX = cluster.center.x * s;
+        const clusterWorldY = py + cluster.center.y * s;
+        const clusterWorldZ = (cluster.center.z ?? 0) * s;
+        const graphWorldX = timelineGraphCenterRef.current.x * s;
+        const graphWorldZ = (timelineGraphCenterRef.current.z ?? 0) * s;
+        const clusterWorldRadius = cluster.radius * s;
+
+        let outX = clusterWorldX - graphWorldX;
+        let outZ = clusterWorldZ - graphWorldZ;
+        if (Math.hypot(outX, outZ) < 0.05) {
+          outX = camera.position.x - target.x;
+          outZ = camera.position.z - target.z;
+          if (Math.hypot(outX, outZ) < 0.05) {
+            outX = 0;
+            outZ = 1;
+          }
+        }
+
+        const desiredAngle = Math.atan2(outX, outZ);
+        const desiredClusterDist = Math.max(18, Math.min(48, clusterWorldRadius * 2.6 + 18));
+        const ELEVATION_SLOPE = 0.36;
+        const HORIZ_FACTOR = Math.sqrt(1 - ELEVATION_SLOPE * ELEVATION_SLOPE);
+
+        scratchDir.set(clusterWorldX, clusterWorldY, clusterWorldZ);
+
+        if (prefersReducedMotion()) {
+          target.copy(scratchDir);
+          const posDist = orthoCam ? Math.max(1, camera.position.distanceTo(target)) : desiredClusterDist;
+          const hDist = posDist * HORIZ_FACTOR;
+          camera.position.set(
+            target.x + Math.sin(desiredAngle) * hDist,
+            target.y + posDist * ELEVATION_SLOPE,
+            target.z + Math.cos(desiredAngle) * hDist,
+          );
+          camera.lookAt(target);
+
+          if (orthoCam) {
+            orthoCam.zoom = Math.max(2, VIRTUAL_ORTHO_CONSTANT / desiredClusterDist);
+            orthoCam.updateProjectionMatrix();
+          }
+
+          if (typeof controls.update === 'function') {
+            setProgrammaticCamera(true);
+            try {
+              controls.update();
+            } finally {
+              setProgrammaticCamera(false);
+            }
+          }
+
+          broadcastCameraDistance(desiredClusterDist);
+          return;
+        }
+
+        const dt = Math.min(delta, 0.05);
+        const targetAlpha = 1 - Math.exp(-3.2 * dt);
+        target.lerp(scratchDir, targetAlpha);
+
+        const dx = camera.position.x - target.x;
+        const dz = camera.position.z - target.z;
+        const curHoriz = Math.hypot(dx, dz);
+        const curAngle = curHoriz > 0.01 ? Math.atan2(dx, dz) : desiredAngle;
+
+        let angleDiff = desiredAngle - curAngle;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+        const maxRadStep = Math.min(
+          Math.abs(angleDiff),
+          Math.max(0.85 * dt, Math.abs(angleDiff) * (1 - Math.exp(-2.4 * dt))),
+        );
+        const nextAngle = curAngle + Math.sign(angleDiff) * maxRadStep;
+
+        const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
+        const nextDist = THREE.MathUtils.lerp(curDist, desiredClusterDist, 1 - Math.exp(-2.6 * dt));
+
+        const posDist = orthoCam ? Math.max(1, camera.position.distanceTo(target)) : nextDist;
+        const hDist = posDist * HORIZ_FACTOR;
+        camera.position.set(
+          target.x + Math.sin(nextAngle) * hDist,
+          target.y + posDist * ELEVATION_SLOPE,
+          target.z + Math.cos(nextAngle) * hDist,
+        );
+        camera.lookAt(target);
+
+        if (orthoCam) {
+          orthoCam.zoom = Math.max(2, VIRTUAL_ORTHO_CONSTANT / nextDist);
+          orthoCam.updateProjectionMatrix();
+        }
+
+        if (typeof controls.update === 'function') {
+          setProgrammaticCamera(true);
+          try {
+            controls.update();
+          } finally {
+            setProgrammaticCamera(false);
+          }
+        }
+
+        broadcastCameraDistance(nextDist);
+        return;
+      }
+
+      // Hold steady on empty/merge commits once timeline framing has engaged
+      if (timelineHasClusteredRef.current) {
+        return;
+      }
+    }
+
     // While a node is selected, or if user manually navigated (and is not explicitly fitting),
     // preserve the user's camera viewpoint and zoom distance without auto-framing away.
     // Panel-driven re-centring is the exception: a resize must realign the grove
@@ -2287,6 +2449,9 @@ export default function Tree({
           targetActions={computedTargetActions}
           positions={positions}
           speed={speed}
+          beamDuration={settings.timelineBeamDuration}
+          treeScale={scale}
+          treePositionY={positionY}
         />
       )}
 

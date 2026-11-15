@@ -140,4 +140,101 @@ describe('UserParticles', () => {
 
     await renderer.unmount();
   });
+
+  it('keeps laser beam visible for its full real-time beamDuration regardless of high speed (100x)', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('src/app.ts', new THREE.Vector3(8, 0, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Fast Replay' }}
+        targetActions={[{ id: 'src/app.ts', type: 'added' }]}
+        positions={positions}
+        speed={100}
+        beamDuration={1.8}
+      />,
+    );
+
+    // Advance 0.5s in real wall-clock time (10 frames * 0.05s) — beam must remain visible despite 100x speed
+    await renderer.advanceFrames(10, 0.05);
+    const beamMid = renderer.scene.findByProps({ name: 'laser-added' });
+    expect((beamMid.instance as THREE.Mesh).visible).toBe(true);
+
+    // Advance past 1.8s total real time (30 more frames * 0.05s = 2.0s total)
+    await renderer.advanceFrames(30, 0.05);
+    expect((beamMid.instance as THREE.Mesh).visible).toBe(false);
+
+    await renderer.unmount();
+  });
+
+  it('preserves commit-1 laser beam across commit-2 while spawning new commit beam', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('node-a', new THREE.Vector3(6, 0, 0));
+    positions.set('node-b', new THREE.Vector3(-6, 0, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[{ id: 'node-a', type: 'added' }]}
+        positions={positions}
+        speed={20}
+        beamDuration={1.8}
+      />,
+    );
+
+    await renderer.advanceFrames(5, 0.06); // 0.3s
+    const commit1Beam = renderer.scene.findByProps({ name: 'laser-added' });
+    expect((commit1Beam.instance as THREE.Mesh).visible).toBe(true);
+
+    // Next commit touches a different file 300ms later
+    await renderer.update(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[{ id: 'node-b', type: 'modified' }]}
+        positions={positions}
+        speed={20}
+        beamDuration={1.8}
+      />,
+    );
+
+    await renderer.advanceFrames(5, 0.06); // commit-1 beam at 0.6s (< 1.8s), commit-2 beam at 0.3s
+    const addedBeam = renderer.scene.findByProps({ name: 'laser-added' });
+    const modifiedBeam = renderer.scene.findByProps({ name: 'laser-modified' });
+    expect((addedBeam.instance as THREE.Mesh).visible).toBe(true);
+    expect((modifiedBeam.instance as THREE.Mesh).visible).toBe(true);
+
+    await renderer.unmount();
+  });
+
+  it('converges avatar to a lateral vantage point with >= 3.0 clearance from target nodes', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('root', new THREE.Vector3(0, 0, 0));
+    positions.set('t1', new THREE.Vector3(12, 0, 0));
+    positions.set('t2', new THREE.Vector3(13, 1, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[
+          { id: 't1', type: 'modified' },
+          { id: 't2', type: 'added' },
+        ]}
+        positions={positions}
+      />,
+    );
+
+    // Let camera default position and SmoothDamp settle
+    await renderer.advanceFrames(60, 0.033);
+
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const authorWrapper = particlesGroup?.children.find((c) => c.name === 'author-Alice');
+    const entityGroup = authorWrapper?.children[0];
+    expect(entityGroup).toBeDefined();
+
+    const avatarPos = entityGroup!.position;
+    expect(avatarPos.distanceTo(positions.get('t1')!)).toBeGreaterThanOrEqual(3.0);
+    expect(avatarPos.distanceTo(positions.get('t2')!)).toBeGreaterThanOrEqual(3.0);
+
+    await renderer.unmount();
+  });
 });

@@ -388,4 +388,114 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     await renderer.unmount();
   });
+
+  it('rotates and zooms toward the active commit cluster in timelineMode', async () => {
+    const timelineTreeData: Record<string, TechConfig> = {
+      ...sampleTreeData,
+      lodash: { label: 'lodash', kind: 'dep', color: '#3b82f6', icon: 'node', scale: 1.0 },
+      axios: { label: 'axios', kind: 'dep', color: '#8b5cf6', icon: 'node', scale: 1.0 },
+      three: { label: 'three', kind: 'dep', color: '#ffffff', icon: 'three', scale: 1.1 },
+      vitest: { label: 'vitest', kind: 'devDep', color: '#22c55e', icon: 'vitest', scale: 1.0 },
+      eslint: { label: 'eslint', kind: 'devDep', color: '#6366f1', icon: 'eslint', scale: 1.0 },
+      tailwind: { label: 'tailwindcss', kind: 'dep', color: '#38bdf8', icon: 'tailwind', scale: 1.0 },
+    };
+
+    const target = new THREE.Vector3(0, 0, 0);
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree
+          data={timelineTreeData}
+          timelineMode
+          author={{ name: 'Alice' }}
+          targetActions={[{ id: 'react', type: 'added' }]}
+        />
+      </InteractionProvider>,
+    );
+
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    // Start far away looking along straight +Z axis
+    testCamera.position.set(0, 0, 110);
+    const startAngle = Math.atan2(testCamera.position.x - target.x, testCamera.position.z - target.z);
+
+    // Advance frames so force layout seeds nodes and timeline director smoothly zooms & orbits toward cluster
+    await renderer.advanceFrames(60, 0.03);
+
+    const endDist = testCamera.position.distanceTo(target);
+    const endAngle = Math.atan2(testCamera.position.x - target.x, testCamera.position.z - target.z);
+
+    // Camera should zoom closer than 65 (well inside initial 110, approaching clamp [18, 48])
+    expect(endDist).toBeLessThan(65);
+    expect(endDist).toBeGreaterThanOrEqual(17);
+    // Camera azimuth/elevation should engage around cluster (non-zero Y elevation or rotated azimuth)
+    expect(Math.abs(endAngle - startAngle) + Math.abs(testCamera.position.y)).toBeGreaterThan(0.1);
+
+    await renderer.unmount();
+  });
+
+  it('pauses timeline camera follow on grove:usercamerainteraction and resumes only on grove:timelineplay', async () => {
+    const timelineTreeData: Record<string, TechConfig> = {
+      ...sampleTreeData,
+      lodash: { label: 'lodash', kind: 'dep', color: '#3b82f6', icon: 'node', scale: 1.0 },
+      axios: { label: 'axios', kind: 'dep', color: '#8b5cf6', icon: 'node', scale: 1.0 },
+      three: { label: 'three', kind: 'dep', color: '#ffffff', icon: 'three', scale: 1.1 },
+    };
+
+    const target = new THREE.Vector3(0, 0, 0);
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree
+          data={timelineTreeData}
+          timelineMode
+          author={{ name: 'Alice' }}
+          targetActions={[{ id: 'react', type: 'modified' }]}
+        />
+      </InteractionProvider>,
+    );
+
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    await renderer.advanceFrames(25, 0.03);
+
+    // Simulate user grabbing the camera manually
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    testCamera.position.set(12, 6, 95);
+
+    // Director must stay paused and leave manual camera position untouched
+    await renderer.advanceFrames(25, 0.03);
+    expect(testCamera.position.x).toBeCloseTo(12, 4);
+    expect(testCamera.position.z).toBeCloseTo(95, 4);
+
+    // Playing: false must NOT resume camera follow
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:timelineplay', { detail: { playing: false } }));
+    });
+    await renderer.advanceFrames(20, 0.03);
+    expect(testCamera.position.z).toBeCloseTo(95, 4);
+
+    // Playing: true resumes timeline camera follow smoothly toward cluster
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:timelineplay', { detail: { playing: true } }));
+    });
+    await renderer.advanceFrames(50, 0.03);
+    expect(testCamera.position.distanceTo(target)).toBeLessThan(65);
+
+    await renderer.unmount();
+  });
 });
