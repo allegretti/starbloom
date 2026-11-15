@@ -570,6 +570,12 @@ export const de: Messages = {
   'settings.sparklesDesc': 'Partikelfunken ausstoßen, wenn hinzugefügte oder ausgewählte Knoten erscheinen',
   'settings.diffHalos': 'Diff-Halos und Leuchtringe',
   'settings.diffHalosDesc': 'Neon-instanzierte Ringe um geänderte Knoten rendern',
+  'settings.timelineCameraFollow': 'Timeline-Kameraverfolgung',
+  'settings.timelineCameraFollowDesc':
+    'Kamera während Timeline und Video automatisch zu jedem Commit-Cluster drehen und zoomen.',
+  'settings.timelineBeamDuration': 'Dauer der Avatar-Laserstrahlen',
+  'settings.timelineBeamDurationDesc':
+    'Echtzeitdauer (in Sekunden) jedes Laserstrahls, unabhängig von der Wiedergabegeschwindigkeit.',
   'settings.studio.tab.diagnostics': 'Diagnose',
   'settings.studio.diagnostics.title': 'Diagnose',
   'settings.studio.diagnostics.desc':
@@ -635,6 +641,8 @@ export const de: Messages = {
   'settings.aria.boxSize': 'Boxgröße',
   'settings.aria.diffTransition': 'Dauer des Diff-Übergangs',
   'settings.aria.diffStagger': 'Staffelungsintervall des Diff',
+  'settings.aria.timelineCameraFollow': 'Timeline-Kameraverfolgung',
+  'settings.aria.timelineBeamDuration': 'Dauer der Avatar-Laserstrahlen',
   'settings.aria.sparkles': 'Funken anzeigen',
   'settings.aria.diffHalos': 'Diff-Halos anzeigen',
   'settings.preset.default.name': 'Ausgewogen (Standard)',

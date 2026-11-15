@@ -592,6 +592,12 @@ export const en = {
   'settings.sparklesDesc': 'Emit particle sparkles when added or selected nodes appear',
   'settings.diffHalos': 'Diff Halos & Glow Rings',
   'settings.diffHalosDesc': 'Render neon instanced rings around changed nodes',
+  'settings.timelineCameraFollow': 'Timeline Camera Follow',
+  'settings.timelineCameraFollowDesc':
+    'Automatically rotate and zoom toward each commit cluster during timeline and video playback.',
+  'settings.timelineBeamDuration': 'Avatar Laser Beam Duration',
+  'settings.timelineBeamDurationDesc':
+    'Real-time persistence (in seconds) of author laser beams regardless of playback speed.',
   'settings.studio.tab.diagnostics': 'Diagnostics',
   'settings.studio.diagnostics.title': 'Diagnostics',
   'settings.studio.diagnostics.desc': 'Choose how security, complexity and freshness diagnostics light up the grove.',
@@ -656,6 +662,8 @@ export const en = {
   'settings.aria.boxSize': 'Box size',
   'settings.aria.diffTransition': 'Diff transition duration',
   'settings.aria.diffStagger': 'Diff stagger interval',
+  'settings.aria.timelineCameraFollow': 'Timeline camera follow',
+  'settings.aria.timelineBeamDuration': 'Avatar laser beam duration',
   'settings.aria.sparkles': 'Show sparkles',
   'settings.aria.diffHalos': 'Show diff halos',
   'settings.preset.default.name': 'Default Balanced',

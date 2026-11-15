@@ -573,6 +573,12 @@ export const pt: Messages = {
   'settings.sparklesDesc': 'Emitir faíscas de partículas quando nós adicionados ou selecionados aparecem',
   'settings.diffHalos': 'Halos de diff e anéis de brilho',
   'settings.diffHalosDesc': 'Renderizar anéis neon instanciados ao redor dos nós alterados',
+  'settings.timelineCameraFollow': 'Câmera seguir timeline',
+  'settings.timelineCameraFollowDesc':
+    'Girar e aproximar o mapa automaticamente nos nós editados durante a timeline e o vídeo.',
+  'settings.timelineBeamDuration': 'Duração do raio do avatar',
+  'settings.timelineBeamDurationDesc':
+    'Tempo real (em segundos) em que cada raio permanece aceso, independente da velocidade.',
   'settings.studio.tab.diagnostics': 'Diagnósticos',
   'settings.studio.diagnostics.title': 'Diagnósticos',
   'settings.studio.diagnostics.desc':
@@ -638,6 +644,8 @@ export const pt: Messages = {
   'settings.aria.boxSize': 'Tamanho da caixa',
   'settings.aria.diffTransition': 'Duração da transição do diff',
   'settings.aria.diffStagger': 'Intervalo de escalonamento do diff',
+  'settings.aria.timelineCameraFollow': 'Câmera seguir timeline',
+  'settings.aria.timelineBeamDuration': 'Duração do raio do avatar',
   'settings.aria.sparkles': 'Mostrar faíscas',
   'settings.aria.diffHalos': 'Mostrar halos de diff',
   'settings.preset.default.name': 'Equilibrado padrão',

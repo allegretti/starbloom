@@ -571,6 +571,12 @@ export const it: Messages = {
   'settings.sparklesDesc': 'Emette scintille particellari quando appaiono nodi aggiunti o selezionati',
   'settings.diffHalos': 'Aloni del diff e anelli luminosi',
   'settings.diffHalosDesc': 'Rendering di anelli neon istanziati attorno ai nodi modificati',
+  'settings.timelineCameraFollow': 'Inseguimento camera nella timeline',
+  'settings.timelineCameraFollowDesc':
+    'Ruota e ingrandisce automaticamente la mappa sul gruppo di nodi modificati durante timeline e video.',
+  'settings.timelineBeamDuration': 'Durata raggi laser dell’avatar',
+  'settings.timelineBeamDurationDesc':
+    'Persistenza in tempo reale (secondi) dei raggi laser dell’autore indipendentemente dalla velocità.',
   'settings.studio.tab.diagnostics': 'Diagnostica',
   'settings.studio.diagnostics.title': 'Diagnostica',
   'settings.studio.diagnostics.desc':
@@ -636,6 +642,8 @@ export const it: Messages = {
   'settings.aria.boxSize': 'Dimensione scatola',
   'settings.aria.diffTransition': 'Durata della transizione del diff',
   'settings.aria.diffStagger': 'Intervallo di sfalsamento del diff',
+  'settings.aria.timelineCameraFollow': 'Inseguimento camera nella timeline',
+  'settings.aria.timelineBeamDuration': 'Durata raggi laser dell’avatar',
   'settings.aria.sparkles': 'Mostra scintille',
   'settings.aria.diffHalos': 'Mostra aloni del diff',
   'settings.preset.default.name': 'Bilanciato predefinito',

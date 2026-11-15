@@ -576,6 +576,12 @@ export const es: Messages = {
   'settings.sparklesDesc': 'Emitir destellos de partículas cuando aparecen nodos añadidos o seleccionados',
   'settings.diffHalos': 'Halos del diff y anillos de brillo',
   'settings.diffHalosDesc': 'Renderizar anillos neón instanciados alrededor de los nodos modificados',
+  'settings.timelineCameraFollow': 'Seguimiento de cámara en timeline',
+  'settings.timelineCameraFollowDesc':
+    'Rotar y acercar el mapa automáticamente hacia los nodos de cada commit en timeline y vídeo.',
+  'settings.timelineBeamDuration': 'Duración del láser del avatar',
+  'settings.timelineBeamDurationDesc':
+    'Persistencia en tiempo real (en segundos) de cada láser sin depender de la velocidad.',
   'settings.studio.tab.diagnostics': 'Diagnósticos',
   'settings.studio.diagnostics.title': 'Diagnósticos',
   'settings.studio.diagnostics.desc':
@@ -641,6 +647,8 @@ export const es: Messages = {
   'settings.aria.boxSize': 'Tamaño de la caja',
   'settings.aria.diffTransition': 'Duración de la transición del diff',
   'settings.aria.diffStagger': 'Intervalo de escalonado del diff',
+  'settings.aria.timelineCameraFollow': 'Seguimiento de cámara en timeline',
+  'settings.aria.timelineBeamDuration': 'Duración del láser del avatar',
   'settings.aria.sparkles': 'Mostrar destellos',
   'settings.aria.diffHalos': 'Mostrar halos del diff',
   'settings.preset.default.name': 'Equilibrado predeterminado',
