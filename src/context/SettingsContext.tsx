@@ -78,6 +78,8 @@ export interface GroveSettings {
 
   // Timeline & Avatars
   showTimelineAvatar: boolean;
+  timelineCameraFollow: boolean;
+  timelineBeamDuration: number;
 
   // Diagnostics & Halos
   treatHighComplexityAsError: boolean;
@@ -169,6 +171,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
 
   viewMode: '3d',
   showTimelineAvatar: true,
+  timelineCameraFollow: true,
+  timelineBeamDuration: 1.8,
   treatHighComplexityAsError: true,
   devMode: false,
   // Auto-quality is on by default: it is the single owner of FPS-driven
