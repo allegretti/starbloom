@@ -1903,6 +1903,7 @@ export default function Tree({
     // current vertical framing and depth are preserved.
     const lerpSpeed = Math.min(1, delta * 2.5);
     const holdVertical = panelRecenterRef.current && !isFittingRef.current;
+    const preserveDepthForPanel = (panelRecenterRef.current || isPanelResizingRef.current) && !isFittingRef.current;
     const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
     const nextTargetY = holdVertical ? target.y : THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
     const nextTargetZ = holdVertical ? target.z : THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
@@ -1921,50 +1922,55 @@ export default function Tree({
 
     if (panelRecenterRef.current && Math.abs(centerWorldX - nextTargetX) < 0.05) {
       panelRecenterRef.current = false;
+      if (!isFittingRef.current) {
+        userInteractedRef.current = true;
+      }
     }
 
-    if (orthoCam) {
-      const currentZoom = orthoCam.zoom;
-      const newZoom =
-        isFittingRef.current || desiredZoom < currentZoom - 0.1
-          ? THREE.MathUtils.lerp(currentZoom, desiredZoom, Math.min(1, delta * 3.5))
-          : currentZoom;
+    if (!preserveDepthForPanel) {
+      if (orthoCam) {
+        const currentZoom = orthoCam.zoom;
+        const newZoom =
+          isFittingRef.current || desiredZoom < currentZoom - 0.1
+            ? THREE.MathUtils.lerp(currentZoom, desiredZoom, Math.min(1, delta * 3.5))
+            : currentZoom;
 
-      if (Math.abs(newZoom - currentZoom) > 0.02) {
-        orthoCam.zoom = newZoom;
-        orthoCam.updateProjectionMatrix();
-        const curDist = VIRTUAL_ORTHO_CONSTANT / newZoom;
-        broadcastCameraDistance(curDist);
+        if (Math.abs(newZoom - currentZoom) > 0.02) {
+          orthoCam.zoom = newZoom;
+          orthoCam.updateProjectionMatrix();
+          const curDist = VIRTUAL_ORTHO_CONSTANT / newZoom;
+          broadcastCameraDistance(curDist);
+        }
+
+        if (
+          isFittingRef.current &&
+          Math.abs(desiredZoom - currentZoom) < 0.1 &&
+          Math.abs(target.x - centerWorldX) < 0.1 &&
+          Math.abs(target.y - centerWorldY) < 0.1
+        ) {
+          isFittingRef.current = false;
+        }
+      } else {
+        const currentDistance = camera.position.distanceTo(target);
+
+        // Smoothly dolly distance towards desiredDistance
+        const newDistance =
+          isFittingRef.current || desiredDistance > currentDistance + 0.05
+            ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0))
+            : currentDistance;
+
+        if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
+          isFittingRef.current = false;
+        }
+
+        if (Math.abs(newDistance - currentDistance) > 0.05) {
+          broadcastCameraDistance(newDistance);
+        }
+
+        scratchDir.subVectors(camera.position, target).normalize();
+        if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
+        camera.position.copy(target).addScaledVector(scratchDir, newDistance);
       }
-
-      if (
-        isFittingRef.current &&
-        Math.abs(desiredZoom - currentZoom) < 0.1 &&
-        Math.abs(target.x - centerWorldX) < 0.1 &&
-        Math.abs(target.y - centerWorldY) < 0.1
-      ) {
-        isFittingRef.current = false;
-      }
-    } else {
-      const currentDistance = camera.position.distanceTo(target);
-
-      // Smoothly dolly distance towards desiredDistance
-      const newDistance =
-        isFittingRef.current || desiredDistance > currentDistance + 0.05
-          ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0))
-          : currentDistance;
-
-      if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
-        isFittingRef.current = false;
-      }
-
-      if (Math.abs(newDistance - currentDistance) > 0.05) {
-        broadcastCameraDistance(newDistance);
-      }
-
-      scratchDir.subVectors(camera.position, target).normalize();
-      if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
-      camera.position.copy(target).addScaledVector(scratchDir, newDistance);
     }
 
     if (typeof controls.update === 'function') {

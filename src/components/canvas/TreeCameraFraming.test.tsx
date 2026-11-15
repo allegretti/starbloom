@@ -309,4 +309,83 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     await renderer.unmount();
   });
+
+  it('preserves zoom distance (does not zoom out) when opening or closing a panel', async () => {
+    const target = new THREE.Vector3();
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    await renderer.advanceFrames(320, 0.016);
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    // Simulate user zooming in much closer than fitDistance (~25+).
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    const dir = new THREE.Vector3().subVectors(testCamera.position, target).normalize();
+    testCamera.position.copy(target).addScaledVector(dir, 10);
+    await renderer.advanceFrames(2, 0.016);
+    expect(testCamera.position.distanceTo(target)).toBeCloseTo(10, 1);
+
+    // Open a panel and let horizontal recentering finish.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 640 } }));
+    });
+    await renderer.advanceFrames(120, 0.016);
+    expect(testCamera.position.distanceTo(target)).toBeCloseTo(10, 1);
+
+    // Close the panel and let horizontal recentering finish.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+    });
+    await renderer.advanceFrames(120, 0.016);
+    expect(testCamera.position.distanceTo(target)).toBeCloseTo(10, 1);
+
+    await renderer.unmount();
+  });
+
+  it('preserves zoom distance when deselecting a node even with a pending panel layout change', async () => {
+    const target = new THREE.Vector3();
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} selectedNodeId='react' />
+      </InteractionProvider>,
+    );
+
+    // Let flight-to-node complete so the camera is zoomed in on the node.
+    await renderer.advanceFrames(140, 0.016);
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+    const zoomedDistance = testCamera.position.distanceTo(target);
+
+    // Trigger a panel layout change while the node is selected, then deselect.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 640 } }));
+    });
+    await renderer.update(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} selectedNodeId={null} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(120, 0.016);
+
+    expect(testCamera.position.distanceTo(target)).toBeCloseTo(zoomedDistance, 1);
+
+    await renderer.unmount();
+  });
 });
