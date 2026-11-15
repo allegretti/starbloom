@@ -101,7 +101,7 @@ export default function VideoPage() {
   });
 
   // Playback engine
-  const { index, setIndex, setIsPlaying, speed, setSpeed } = useTimelinePlayback(
+  const { index, setIndex, isPlaying, setIsPlaying, speed, setSpeed } = useTimelinePlayback(
     filteredCommits.length,
     readyIndex,
     true,
@@ -113,6 +113,11 @@ export default function VideoPage() {
   useEffect(() => {
     emit('grove:timelinespeed', { speed });
   }, [speed]);
+
+  // Broadcast play/pause transitions so 3D timeline camera follow can resume on Play
+  useEffect(() => {
+    emit('grove:timelineplay', { playing: isPlaying });
+  }, [isPlaying]);
 
   // Broadcast active commit to 3D canvas
   useEffect(() => {

@@ -96,6 +96,11 @@ export default function TimelinePage() {
     emit('grove:timelinespeed', { speed });
   }, [speed]);
 
+  // Broadcast play/pause transitions so 3D timeline camera follow can resume on Play
+  useEffect(() => {
+    emit('grove:timelineplay', { playing: isPlaying });
+  }, [isPlaying]);
+
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
     if (activeCommit) {

@@ -2360,9 +2360,14 @@ export default function SettingsPage() {
               t('settings.sparkles'),
               t('settings.diffTransition'),
               t('settings.diffStagger'),
+              t('settings.timelineCameraFollow'),
+              t('settings.timelineBeamDuration'),
               'diff',
               'sparkle',
               'stagger',
+              'timeline',
+              'avatar',
+              'laser',
             ]) && (
               <section className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
@@ -2457,6 +2462,58 @@ export default function SettingsPage() {
                       value={settings.diffStaggerMs}
                       ariaLabel={t('settings.aria.diffStagger')}
                       onChange={(val) => updateSetting('diffStaggerMs', val)}
+                    />
+                  </SettingRow>
+                )}
+
+                {matchesSearch(
+                  t('settings.timelineCameraFollow'),
+                  t('settings.timelineCameraFollowDesc'),
+                  'timeline',
+                  'camera',
+                  'avatar',
+                ) && (
+                  <SettingRow
+                    label={t('settings.timelineCameraFollow')}
+                    description={t('settings.timelineCameraFollowDesc')}
+                    isModified={isSettingModified(settings, 'timelineCameraFollow')}
+                    onReset={() => resetSingle('timelineCameraFollow')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.timelineCameraFollow}
+                        ariaLabel={t('settings.aria.timelineCameraFollow')}
+                        onChange={(checked) => updateSetting('timelineCameraFollow', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.timelineBeamDuration'),
+                  t('settings.timelineBeamDurationDesc'),
+                  'timeline',
+                  'laser',
+                  'beam',
+                  'avatar',
+                ) && (
+                  <SettingRow
+                    label={t('settings.timelineBeamDuration')}
+                    description={t('settings.timelineBeamDurationDesc')}
+                    isModified={isSettingModified(settings, 'timelineBeamDuration')}
+                    onReset={() => resetSingle('timelineBeamDuration')}
+                    resetTitle={t('settings.studio.resetItem')}>
+                    <SliderControl
+                      min={0.5}
+                      max={4.0}
+                      step={0.1}
+                      unit='s'
+                      defaultValue={DEFAULT_SETTINGS.timelineBeamDuration}
+                      minLabel='0.5s'
+                      maxLabel='4.0s'
+                      value={settings.timelineBeamDuration}
+                      ariaLabel={t('settings.aria.timelineBeamDuration')}
+                      onChange={(val) => updateSetting('timelineBeamDuration', val)}
                     />
                   </SettingRow>
                 )}
