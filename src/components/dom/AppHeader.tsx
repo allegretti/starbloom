@@ -38,14 +38,8 @@ export function GlobalNav() {
     }
   });
 
-  let currentPath = '/';
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    const router = useRouter();
-    currentPath = router?.pathname || '/';
-  } catch {
-    currentPath = '/';
-  }
+  const router = useRouter();
+  const currentPath = router?.pathname || '/';
 
   return (
     <nav
@@ -117,13 +111,7 @@ export interface AppHeaderProps {
 export function AppHeader({ gitProps }: AppHeaderProps = {}) {
   const { t } = useTranslation();
   const lastNonSettingsPathRef = useRef<string>('/');
-  let routerInstance: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    routerInstance = useRouter();
-  } catch {
-    routerInstance = null;
-  }
+  const routerInstance = useRouter();
 
   const currentPathname = routerInstance?.pathname || '/';
   useEffect(() => {

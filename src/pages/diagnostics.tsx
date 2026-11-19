@@ -81,13 +81,7 @@ function getCardBorderClass(severity: string): string {
 export default function DiagnosticsPage() {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useRouter();
 
   // Diagnostics Tab state (Security vs Quality vs Outdated)
   const tabQuery = router?.query?.['tab'];

@@ -252,13 +252,7 @@ function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
 }
 
 export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useRouter();
   const currentPath = propPathname || router?.pathname || '/';
 
   const isTimeline = currentPath === '/timeline';

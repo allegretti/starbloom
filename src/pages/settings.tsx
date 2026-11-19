@@ -118,13 +118,7 @@ interface PageProps {
 
 export default function SettingsPage() {
   const { t, resetLocale } = useTranslation();
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useRouter();
   const { settings, updateSetting, applyPreset, resetDefaults, exportJson, importJson } = useSettings();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
