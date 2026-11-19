@@ -14,12 +14,30 @@ export const config = {
   },
 };
 
-async function readStreamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+export const MAX_VIDEO_UPLOAD_BYTES = 150 * 1024 * 1024;
+
+export class PayloadTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`Upload exceeds maximum allowed size (${Math.round(maxBytes / (1024 * 1024))}MB)`);
+    this.name = 'PayloadTooLargeError';
   }
-  return Buffer.concat(chunks as any);
+}
+
+export async function readStreamToBuffer(
+  stream: NodeJS.ReadableStream,
+  maxBytes = MAX_VIDEO_UPLOAD_BYTES,
+): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  for await (const chunk of stream) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.byteLength;
+    if (totalBytes > maxBytes) {
+      throw new PayloadTooLargeError(maxBytes);
+    }
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks);
 }
 
 export type ExportApiResponse = (ExportJobStatus & { downloadUrl: string | null }) | { error: string };
@@ -55,6 +73,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       downloadUrl: job.hasOutput ? `/api/video/download?jobId=${jobId}` : null,
     });
   } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return res.status(413).json({ error: err.message });
+    }
     const { status, body } = toApiError(err, 'video export failed');
     res.status(status).json(body);
   }

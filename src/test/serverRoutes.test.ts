@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -212,6 +212,27 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     const body = (await res.json()) as { ok: boolean; code: string };
     expect(body.ok).toBe(false);
     expect(body.code).toBe('NO_REMOTE');
+  });
+
+  it('POST /api/file/open rejects symlinks pointing outside the project root', async () => {
+    const outsideDir = mkdtempSync(join(tmpdir(), 'node-grove-outside-'));
+    const outsideFile = join(outsideDir, 'secret.txt');
+    const linkPath = join(fixture.projectPath, 'escape-link.txt');
+    writeFileSync(outsideFile, 'secret');
+    symlinkSync(outsideFile, linkPath);
+    try {
+      const res = await fetch(`${baseUrl}/api/file/open`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+        body: JSON.stringify({ path: 'escape-link.txt' }),
+      });
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as { error: string };
+      expect(body.error).toBe('Path outside project');
+    } finally {
+      rmSync(linkPath, { force: true });
+      rmSync(outsideDir, { recursive: true, force: true });
+    }
   });
 
   it('serves the static UI and the 404 fallback', async () => {

@@ -4,7 +4,7 @@
 
 import express from 'express';
 import { WebSocket, WebSocketServer } from 'ws';
-import { existsSync, readFileSync, statSync, watch } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
 import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
@@ -436,16 +436,27 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     if (!existsSync(fullPath)) {
       return res.status(404).json({ error: 'File not found' });
     }
-    execFile('code', [fullPath], async (err) => {
+    let realProjectPath;
+    let realFullPath;
+    try {
+      realProjectPath = realpathSync(absProjectPath);
+      realFullPath = realpathSync(fullPath);
+    } catch {
+      return res.status(404).json({ error: 'File not found' });
+    }
+    if (realFullPath !== realProjectPath && !realFullPath.startsWith(realProjectPath + sep)) {
+      return res.status(400).json({ error: 'Path outside project' });
+    }
+    execFile('code', [realFullPath], async (err) => {
       if (err) {
         try {
-          await open(fullPath);
+          await open(realFullPath);
         } catch {
           // ignore
         }
       }
     });
-    res.json({ ok: true, path, fullPath });
+    res.json({ ok: true, path, fullPath: realFullPath });
   });
 
   // GET /api/package/info?name=<name> - package metadata from node_modules/package.json

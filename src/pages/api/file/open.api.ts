@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { resolve, sep } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import open from 'open';
 import { isSafePath } from '../../../../server/git.mjs';
@@ -33,18 +33,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(404).json({ error: 'File not found' });
   }
 
+  let realProjectPath: string;
+  let realFullPath: string;
+  try {
+    realProjectPath = realpathSync(projectPath);
+    realFullPath = realpathSync(fullPath);
+  } catch {
+    return res.status(404).json({ error: 'File not found' });
+  }
+  if (realFullPath !== realProjectPath && !realFullPath.startsWith(realProjectPath + sep)) {
+    return res.status(400).json({ error: 'Path outside project' });
+  }
+
   try {
     // Attempt opening in VS Code or Cursor first; fallback to system default editor via open()
-    execFile('code', [fullPath], async (err) => {
+    execFile('code', [realFullPath], async (err) => {
       if (err) {
         try {
-          await open(fullPath);
+          await open(realFullPath);
         } catch {
           // ignore
         }
       }
     });
-    return res.status(200).json({ ok: true, path, fullPath });
+    return res.status(200).json({ ok: true, path, fullPath: realFullPath });
   } catch (err) {
     return res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to open file' });
   }
