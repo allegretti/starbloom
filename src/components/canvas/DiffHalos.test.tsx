@@ -122,4 +122,41 @@ describe('DiffHalos', () => {
 
     await renderer.unmount();
   });
+
+  it('skips per-frame instance matrix uploads once frozen without pulse', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <DiffHalos ids={['a']} color='#0f0' positions={positions(['a'])} scales={new Map()} isFrozen={() => true} />,
+    );
+    await renderer.advanceFrames(1, 0.016);
+    const [core] = instanced(renderer) as [THREE.InstancedMesh];
+    const versionAfterFirst = core.instanceMatrix.version;
+
+    await renderer.advanceFrames(5, 0.016);
+    expect(core.instanceMatrix.version).toBe(versionAfterFirst);
+    await renderer.unmount();
+  });
+
+  it('stops per-frame uploads once all timed halos expire even when pulse is true', async () => {
+    const renderer = await ReactThreeTestRenderer.create(
+      <DiffHalos
+        ids={['a']}
+        color='#34d399'
+        positions={positions(['a'])}
+        scales={new Map()}
+        isFrozen={() => false}
+        pulse
+        timedLifespan={{ holdSeconds: 0.1, fadeSeconds: 0.1 }}
+      />,
+    );
+    // Advance past total lifespan (0.2s)
+    await renderer.advanceFrames(6, 0.05);
+    const [core] = instanced(renderer) as [THREE.InstancedMesh];
+    expect(core.count).toBe(0);
+    const versionAfterExpire = core.instanceMatrix.version;
+
+    // Subsequent frames must early-return without uploading matrices
+    await renderer.advanceFrames(5, 0.05);
+    expect(core.instanceMatrix.version).toBe(versionAfterExpire);
+    await renderer.unmount();
+  });
 });

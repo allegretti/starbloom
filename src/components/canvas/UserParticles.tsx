@@ -107,12 +107,47 @@ const taperedBeamGeo = new THREE.CylinderGeometry(0.035, 0.14, 1, 8, 1, true);
 const coreBeamGeo = new THREE.CylinderGeometry(0.014, 0.045, 1, 6, 1, true);
 
 // Shared avatar texture cache to prevent duplicate network downloads
+export const MAX_AVATAR_TEXTURES = 64;
 const avatarTextureCache = new Map<string, THREE.Texture | null>();
+
+export function getCachedAvatarTexture(url: string): THREE.Texture | null | undefined {
+  if (!avatarTextureCache.has(url)) return undefined;
+  const entry = avatarTextureCache.get(url) ?? null;
+  // Refresh LRU recency
+  avatarTextureCache.delete(url);
+  avatarTextureCache.set(url, entry);
+  return entry;
+}
+
+export function setCachedAvatarTexture(
+  url: string,
+  texture: THREE.Texture | null,
+  maxSize = MAX_AVATAR_TEXTURES,
+): void {
+  if (avatarTextureCache.has(url)) {
+    const existing = avatarTextureCache.get(url);
+    if (existing && existing !== texture) existing.dispose();
+    avatarTextureCache.delete(url);
+  }
+  avatarTextureCache.set(url, texture);
+  while (avatarTextureCache.size > maxSize) {
+    const oldestKey = avatarTextureCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const oldestTex = avatarTextureCache.get(oldestKey);
+    avatarTextureCache.delete(oldestKey);
+    oldestTex?.dispose();
+  }
+}
+
+export function clearAvatarTextureCache(): void {
+  avatarTextureCache.forEach((tex) => tex?.dispose());
+  avatarTextureCache.clear();
+}
 
 function useAvatarTexture(url: string | null): THREE.Texture | null {
   const [texture, setTexture] = useState<THREE.Texture | null>(() => {
     if (!url) return null;
-    return avatarTextureCache.get(url) ?? null;
+    return getCachedAvatarTexture(url) ?? null;
   });
 
   useEffect(() => {
@@ -120,8 +155,9 @@ function useAvatarTexture(url: string | null): THREE.Texture | null {
       setTexture(null);
       return;
     }
-    if (avatarTextureCache.has(url)) {
-      setTexture(avatarTextureCache.get(url) ?? null);
+    const cached = getCachedAvatarTexture(url);
+    if (cached !== undefined) {
+      setTexture(cached);
       return;
     }
 
@@ -136,13 +172,13 @@ function useAvatarTexture(url: string | null): THREE.Texture | null {
         loaded.generateMipmaps = false;
         loaded.minFilter = THREE.LinearFilter;
         loaded.magFilter = THREE.LinearFilter;
-        avatarTextureCache.set(url, loaded);
+        setCachedAvatarTexture(url, loaded);
         if (active) setTexture(loaded);
       },
       undefined,
       () => {
         // Fallback gracefully on 404 or CORS errors
-        avatarTextureCache.set(url, null);
+        setCachedAvatarTexture(url, null);
         if (active) setTexture(null);
       },
     );

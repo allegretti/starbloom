@@ -101,19 +101,36 @@ export default function TimelinePage() {
     emit('grove:timelineplay', { playing: isPlaying });
   }, [isPlaying]);
 
-  // When playback finishes at the final commit, frame the entire project with a slow fit-screen
+  // When playback finishes at the final commit, frame the entire project with a slow fit-screen.
+  // Cancel if the user manually interacts with the camera before the delayed fit fires.
   const wasPlayingRef = useRef(isPlaying);
+  const pendingAutoFitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelPendingAutoFit = () => {
+    if (pendingAutoFitRef.current !== null) {
+      clearTimeout(pendingAutoFitRef.current);
+      pendingAutoFitRef.current = null;
+    }
+  };
+
+  useGroveEvent('grove:usercamerainteraction', cancelPendingAutoFit);
+  useGroveEvent('grove:camerapan', cancelPendingAutoFit);
+  useGroveEvent<{ slow?: boolean }>('grove:fitcamera', (detail) => {
+    if (!detail?.slow) cancelPendingAutoFit();
+  });
+
   useEffect(() => {
     const justFinished =
       wasPlayingRef.current && !isPlaying && filteredCommits.length > 0 && index >= filteredCommits.length - 1;
     wasPlayingRef.current = isPlaying;
     if (!justFinished) return;
 
+    cancelPendingAutoFit();
     const delayMs = Math.max(1200, Math.round(1800 / speed));
-    const timer = setTimeout(() => {
+    pendingAutoFitRef.current = setTimeout(() => {
+      pendingAutoFitRef.current = null;
       emit('grove:fitcamera', { slow: true });
     }, delayMs);
-    return () => clearTimeout(timer);
+    return cancelPendingAutoFit;
   }, [isPlaying, index, filteredCommits.length, speed]);
 
   // Broadcast the selected commit to the 3D canvas

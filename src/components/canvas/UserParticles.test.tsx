@@ -3,7 +3,12 @@ import { useThree } from '@react-three/fiber';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { forwardRef, useEffect } from 'react';
-import { UserParticles } from './UserParticles';
+import {
+  UserParticles,
+  clearAvatarTextureCache,
+  getCachedAvatarTexture,
+  setCachedAvatarTexture,
+} from './UserParticles';
 
 vi.mock('@react-three/drei', async () => {
   const actual = await vi.importActual<typeof import('@react-three/drei')>('@react-three/drei');
@@ -420,5 +425,32 @@ describe('UserParticles', () => {
     expect(entityGroup!.visible).toBe(false);
 
     await renderer.unmount();
+  });
+
+  it('evicts least-recently-used avatar textures and disposes them when exceeding cache cap', () => {
+    clearAvatarTextureCache();
+    const t1 = new THREE.Texture();
+    const t2 = new THREE.Texture();
+    const t3 = new THREE.Texture();
+    const d1 = vi.spyOn(t1, 'dispose');
+    const d2 = vi.spyOn(t2, 'dispose');
+    const d3 = vi.spyOn(t3, 'dispose');
+
+    setCachedAvatarTexture('https://example.com/1.png', t1, 2);
+    setCachedAvatarTexture('https://example.com/2.png', t2, 2);
+    // Touch t1 so t2 becomes least-recently-used
+    expect(getCachedAvatarTexture('https://example.com/1.png')).toBe(t1);
+
+    setCachedAvatarTexture('https://example.com/3.png', t3, 2);
+    expect(d2).toHaveBeenCalledTimes(1);
+    expect(d1).not.toHaveBeenCalled();
+    expect(d3).not.toHaveBeenCalled();
+    expect(getCachedAvatarTexture('https://example.com/2.png')).toBeUndefined();
+    expect(getCachedAvatarTexture('https://example.com/1.png')).toBe(t1);
+    expect(getCachedAvatarTexture('https://example.com/3.png')).toBe(t3);
+
+    clearAvatarTextureCache();
+    expect(d1).toHaveBeenCalledTimes(1);
+    expect(d3).toHaveBeenCalledTimes(1);
   });
 });

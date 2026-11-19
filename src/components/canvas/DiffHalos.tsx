@@ -174,7 +174,15 @@ export function DiffHalos({
   useFrame(({ clock }, delta) => {
     const timedMap = timedMapRef.current;
     const hasTimedActive = Boolean(timedLifespan && timedMap.size > 0);
-    if (!hasTimedActive && isFrozen() && !dirtyRef.current && !pulse) return;
+    const hasActiveStatic = !timedLifespan && ids.length > 0;
+    if (
+      !hasTimedActive &&
+      !dirtyRef.current &&
+      (isFrozen() || Boolean(timedLifespan)) &&
+      (!pulse || !hasActiveStatic)
+    ) {
+      return;
+    }
 
     const core = coreRef.current;
     const outer = outerRef.current;
@@ -261,7 +269,7 @@ export function DiffHalos({
     core.instanceMatrix.needsUpdate = true;
     outer.instanceMatrix.needsUpdate = true;
 
-    dirtyRef.current = isFrozen() && !pulse && !hasTimedActive;
+    dirtyRef.current = false;
   });
 
   return (
