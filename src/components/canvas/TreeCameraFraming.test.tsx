@@ -498,4 +498,91 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     await renderer.unmount();
   });
+
+  it('does not auto-resume timeline follow after 3s when playback is stopped and grove:fitcamera is triggered', async () => {
+    vi.useFakeTimers();
+    try {
+      const target = new THREE.Vector3(0, 0, 0);
+      const cameraRef: { current: THREE.Camera | null } = { current: null };
+      const captureCamera = (camera: THREE.Camera) => {
+        cameraRef.current = camera;
+      };
+
+      const renderer = await ReactThreeTestRenderer.create(
+        <InteractionProvider>
+          <RegisterTestControls target={target} onCamera={captureCamera} />
+          <Tree
+            data={sampleTreeData}
+            timelineMode
+            author={{ name: 'Alice' }}
+            targetActions={[{ id: 'react', type: 'modified' }]}
+          />
+        </InteractionProvider>,
+      );
+
+      const testCamera = cameraRef.current;
+      if (!testCamera) throw new Error('Test camera was not registered');
+
+      // Playback ends
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('grove:timelineplay', { detail: { playing: false } }));
+      });
+      // User clicks Fit Screen
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      });
+      await renderer.advanceFrames(60, 0.03);
+      const fittedDistance = testCamera.position.distanceTo(target);
+
+      // Simulate user interaction and advance 4 seconds (> 3s resume timer)
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+        vi.advanceTimersByTime(4000);
+      });
+      await renderer.advanceFrames(40, 0.03);
+
+      // Camera must NOT zoom back into cluster follow
+      expect(testCamera.position.distanceTo(target)).toBeCloseTo(fittedDistance, 1);
+      await renderer.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('interpolates camera slower when grove:fitcamera is dispatched with slow: true', async () => {
+    const runFitAndMeasureDelta = async (slow: boolean) => {
+      const target = new THREE.Vector3(0, 0, 0);
+      const cameraRef: { current: THREE.Camera | null } = { current: null };
+      const captureCamera = (camera: THREE.Camera) => {
+        cameraRef.current = camera;
+      };
+
+      const renderer = await ReactThreeTestRenderer.create(
+        <InteractionProvider>
+          <RegisterTestControls target={target} onCamera={captureCamera} />
+          <Tree data={sampleTreeData} timelineMode />
+        </InteractionProvider>,
+      );
+
+      const testCamera = cameraRef.current;
+      if (!testCamera) throw new Error('Test camera was not registered');
+
+      // Start zoomed far out so fitcamera must dolly inward
+      testCamera.position.set(0, 0, 120);
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { slow } }));
+      });
+      await renderer.advanceFrames(10, 0.03);
+      const distAfter = testCamera.position.distanceTo(target);
+      await renderer.unmount();
+      return 120 - distAfter;
+    };
+
+    const normalProgress = await runFitAndMeasureDelta(false);
+    const slowProgress = await runFitAndMeasureDelta(true);
+
+    expect(normalProgress).toBeGreaterThan(0);
+    expect(slowProgress).toBeGreaterThan(0);
+    expect(slowProgress).toBeLessThan(normalProgress);
+  });
 });
