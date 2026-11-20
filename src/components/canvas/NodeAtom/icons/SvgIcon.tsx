@@ -176,20 +176,27 @@ function createSafeExtrudeGeometry(
   }
 }
 
+interface SvgShapePath extends THREE.ShapePath {
+  userData?: {
+    style?: {
+      fill?: string;
+    };
+  };
+}
+
 /**
  * Parses and processes SVG paths into extruded 3D layers, preserving original SVG colors
  * when multiple colors exist and applying subtle Z-offsets to avoid z-fighting between overlapping layers.
  */
-export function processSvgData(data: { paths: THREE.ShapePath[] }, shapeGap = 0): SvgGeometryLayer[] {
-  const hasAnyFill = data.paths.some((p: any) => p.userData?.style?.fill !== 'none');
+export function processSvgData(data: { paths: SvgShapePath[] }, shapeGap = 0): SvgGeometryLayer[] {
+  const hasAnyFill = data.paths.some((p) => p.userData?.style?.fill !== 'none');
   const colorSet = new Set<string>();
 
   for (const path of data.paths) {
-    const anyPath = path as any;
-    if (hasAnyFill && anyPath.userData?.style?.fill === 'none') continue;
-    const fill = anyPath.userData?.style?.fill;
-    if (fill && fill !== 'none' && fill !== 'currentColor' && anyPath.color) {
-      colorSet.add('#' + anyPath.color.getHexString());
+    if (hasAnyFill && path.userData?.style?.fill === 'none') continue;
+    const fill = path.userData?.style?.fill;
+    if (fill && fill !== 'none' && fill !== 'currentColor' && path.color) {
+      colorSet.add('#' + path.color.getHexString());
     }
   }
 
@@ -202,14 +209,13 @@ export function processSvgData(data: { paths: THREE.ShapePath[] }, shapeGap = 0)
   const grouped: PathGroup[] = [];
 
   for (const path of data.paths) {
-    const anyPath = path as any;
-    if (hasAnyFill && anyPath.userData?.style?.fill === 'none') continue;
+    if (hasAnyFill && path.userData?.style?.fill === 'none') continue;
     const shapes = SVGLoader.createShapes(path);
     if (!shapes || shapes.length === 0) continue;
 
-    const fill = anyPath.userData?.style?.fill;
+    const fill = path.userData?.style?.fill;
     const colorHex =
-      fill && fill !== 'none' && fill !== 'currentColor' && anyPath.color ? '#' + anyPath.color.getHexString() : null;
+      fill && fill !== 'none' && fill !== 'currentColor' && path.color ? '#' + path.color.getHexString() : null;
 
     const last = grouped[grouped.length - 1];
     if (shapeGap === 0 && last && last.colorHex === colorHex) {

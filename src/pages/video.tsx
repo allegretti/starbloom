@@ -672,11 +672,11 @@ export default function VideoPage() {
                   <span>⏱️</span> Speed
                 </span>
                 <div className='flex gap-1'>
-                  {[0.5, 1, 2, 5].map((s) => (
+                  {([0.5, 1, 2, 5] as const).map((s) => (
                     <button
                       key={s}
                       type='button'
-                      onClick={() => setSpeed(s as any)}
+                      onClick={() => setSpeed(s)}
                       className={cn(
                         'rounded px-2 py-0.5 text-xs font-semibold transition',
                         speed === s ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-400 hover:text-white',

@@ -61,13 +61,7 @@ function AppShell({
  */
 function AppOverlays() {
   const { settings } = useSettings();
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useRouter();
 
   const supports2D =
     router?.pathname === '/' || router?.pathname === '/settings' || router?.pathname === '/diagnostics';
@@ -115,13 +109,7 @@ interface PageProps {
  */
 export default function App({ Component, pageProps }: AppProps<PageProps>) {
   const ref = useRef();
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useRouter();
 
   useEffect(() => {
     if (router?.asPath) {

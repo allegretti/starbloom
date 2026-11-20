@@ -73,10 +73,14 @@ export function useVideoRecorder() {
           compositeCanvas.height = targetH;
           const ctx = compositeCanvas.getContext('2d');
 
-          if (ctx && typeof (compositeCanvas as any).captureStream === 'function') {
+          const capturableCanvas = compositeCanvas as HTMLCanvasElement & {
+            captureStream?: (frameRate?: number) => MediaStream;
+          };
+          if (ctx && typeof capturableCanvas.captureStream === 'function') {
             let logoImg: HTMLImageElement | null = null;
             const initial = options.getOverlays ? options.getOverlays() : options.overlays;
-            const customLogoSrc = (initial as any)?.customLogo;
+            const customLogoSrc =
+              initial && 'customLogo' in initial ? (initial as { customLogo?: unknown }).customLogo : undefined;
             if (customLogoSrc && typeof customLogoSrc === 'string') {
               logoImg = new Image();
               logoImg.crossOrigin = 'anonymous';
