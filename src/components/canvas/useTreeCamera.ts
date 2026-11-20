@@ -11,19 +11,13 @@ import { computeActionCluster, computeGraphCenter } from '@/lib/graphHull';
 import { prefersReducedMotion } from '@/lib/motion';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import { setProgrammaticCamera } from './physicsControl';
+import { calculateFocusDistance, computeFramingBounds, computeOrthoDesiredZoom, easeInOutQuint } from './cameraMath';
 import type { ForceNodeData } from './NodeAtom';
 import type { TargetAction } from './UserParticles';
 
-const scratchDir = new THREE.Vector3();
+export { calculateFocusDistance };
 
-/**
- * Calculates cinematic camera focal distance when selecting a 3D node.
- * Proportional to the node's rendered scale (file weight) so every node
- * frames comfortably in the viewport without extreme close-ups.
- */
-export function calculateFocusDistance(nodeScale: number): number {
-  return Math.max(6.5, nodeScale * 9.5);
-}
+const scratchDir = new THREE.Vector3();
 
 /** HUD readout for the zoom percentage (called every frame while the camera moves). */
 function broadcastCameraDistance(distance: number): void {
@@ -550,64 +544,17 @@ export function useTreeCamera({
     ) {
       ({ minX, maxX, minY, maxY, centerWorldX, centerWorldY, centerWorldZ, maxDistNeeded } = cachedFraming);
     } else {
-      let minZ = Infinity;
-      let maxZ = -Infinity;
-
-      for (let i = 0; i < activeNodes.length; i++) {
-        const node = activeNodes[i];
-        if (!node) continue;
-        const pos = positions.get(node.id);
-        if (!pos) continue;
-
-        const wx = pos.x * s;
-        const wy = py + pos.y * s;
-        const wz = (pos.z ?? 0) * s;
-
-        if (wx < minX) minX = wx;
-        if (wx > maxX) maxX = wx;
-        if (wy < minY) minY = wy;
-        if (wy > maxY) maxY = wy;
-        if (wz < minZ) minZ = wz;
-        if (wz > maxZ) maxZ = wz;
-      }
-
-      if (minX === Infinity) return;
-
-      // Geometric center of the active grove in world space
-      centerWorldX = (minX + maxX) / 2;
-      centerWorldY = (minY + maxY) / 2;
-      centerWorldZ = (minZ + maxZ) / 2;
-
-      // Calculate distance/zoom required from the center to comfortably fit all nodes,
-      // accounting for orbital rings, text label plates, and depth variations.
-      const atomPadding = 4.5;
-      if (perspCam) {
-        const vFovRad = (perspCam.fov * Math.PI) / 180;
-        const tanHalfVFov = Math.tan(vFovRad / 2);
-        const aspect = size.height > 0 ? visWidth / size.height : 1.6;
-        const tanHalfHFov = tanHalfVFov * aspect;
-
-        for (let i = 0; i < activeNodes.length; i++) {
-          const node = activeNodes[i];
-          if (!node) continue;
-          const pos = positions.get(node.id);
-          if (!pos) continue;
-
-          const wx = pos.x * s;
-          const wy = py + pos.y * s;
-          const wz = (pos.z ?? 0) * s;
-
-          const dx = Math.abs(wx - centerWorldX) + atomPadding;
-          const dy = Math.abs(wy - centerWorldY) + atomPadding;
-          const dz = wz - centerWorldZ;
-
-          const distX = dx / tanHalfHFov + dz;
-          const distY = dy / tanHalfVFov + dz;
-
-          if (distX > maxDistNeeded) maxDistNeeded = distX;
-          if (distY > maxDistNeeded) maxDistNeeded = distY;
-        }
-      }
+      const computed = computeFramingBounds(
+        activeNodes,
+        positions,
+        s,
+        py,
+        perspCam ? perspCam.fov : null,
+        visWidth,
+        size.height,
+      );
+      if (!computed) return;
+      ({ minX, maxX, minY, maxY, centerWorldX, centerWorldY, centerWorldZ, maxDistNeeded } = computed);
 
       if (frozenNow) {
         framingCacheRef.current = {
@@ -631,7 +578,6 @@ export function useTreeCamera({
       }
     }
 
-    const atomPadding = 4.5;
     const target = controls.target as THREE.Vector3;
 
     if (isPanelResizingRef.current && selectedId === null && focusPhaseRef.current === 'idle') {
@@ -655,24 +601,9 @@ export function useTreeCamera({
       panelRecenterRef.current = false;
     }
 
-    let desiredZoom = 20;
-    if (orthoCam) {
-      const rawVpWidth =
-        orthoCam.right > orthoCam.left ? orthoCam.right - orthoCam.left : size.width > 0 ? size.width : 1200;
-      const vpWidth = Math.max(320, rawVpWidth - settingsWidthRef.current);
-      const vpHeight =
-        orthoCam.top > orthoCam.bottom ? orthoCam.top - orthoCam.bottom : size.height > 0 ? size.height : 800;
-
-      const contentWidth = maxX - minX + 2 * atomPadding;
-      const contentHeight = maxY - minY + 2 * atomPadding;
-
-      const neededWorldWidth = Math.max(10, contentWidth * 1.35);
-      const neededWorldHeight = Math.max(10, contentHeight * 1.35);
-
-      const zoomX = vpWidth / neededWorldWidth;
-      const zoomY = vpHeight / neededWorldHeight;
-      desiredZoom = Math.max(0.5, Math.min(80, Math.min(zoomX, zoomY)));
-    }
+    const desiredZoom = orthoCam
+      ? computeOrthoDesiredZoom({ minX, maxX, minY, maxY }, orthoCam, size.width, size.height, settingsWidthRef.current)
+      : 20;
 
     // Add 30% safety margin for comfortable framing and UI breathing room in 3D,
     // or map virtual distance for StatusBar in 2D
@@ -698,7 +629,7 @@ export function useTreeCamera({
 
       focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / FOCUS_FLIGHT_DURATION);
       const t = focusProgressRef.current;
-      const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+      const ease = easeInOutQuint(t);
 
       const pos = positions.get(selectedId);
       if (pos) {
@@ -749,7 +680,7 @@ export function useTreeCamera({
 
       focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / 1.8);
       const t = focusProgressRef.current;
-      const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+      const ease = easeInOutQuint(t);
 
       flightEndTarget.current.set(centerWorldX, centerWorldY, centerWorldZ);
       if (orthoCam) {
@@ -792,7 +723,7 @@ export function useTreeCamera({
 
       focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / 1.3);
       const t = focusProgressRef.current;
-      const ease = t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+      const ease = easeInOutQuint(t);
 
       target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
       camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
