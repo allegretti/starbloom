@@ -1,6 +1,9 @@
 import React from 'react';
-import { DEFAULT_SETTINGS, type GroveSettings } from '@/context/SettingsContext';
+import { DEFAULT_SETTINGS, type GroveSettings, type PresetKey } from '@/context/SettingsContext';
 import { cn } from '@/lib/cn';
+
+export type PendingAction =
+  { type: 'reset-defaults' | 'reset-ui' | 'reset-all' } | { type: 'profile'; preset: PresetKey } | null;
 
 export type StudioTabKey =
   | 'general'
