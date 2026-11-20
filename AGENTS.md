@@ -42,7 +42,7 @@ Keep these principles front and center when designing or reviewing changes:
    - The UI is opened by the CLI on `127.0.0.1` and only by the developer running it: nobody shares a link to it, no crawler indexes it, no bot parses it.
    - **Never add** OpenGraph/Twitter cards, `robots` directives, sitemaps, canonical URLs, structured data or social preview images. `src/config.tsx` carries only the tab title, the icon set and the viewport.
    - **Never add** PWA surface: no `manifest.json`, no Service Worker/workbox, no `beforeinstallprompt` handling, no offline caching layer. The CLI's own Express server is the offline story — the bundle in `out/` is served fresh on every run, and a cache between the user and a new build would only risk serving a stale bundle after an update.
-   - Zero telemetry: no analytics, no external tracking, no phoning home. Everything stays on the developer's machine.
+   - Zero telemetry: no analytics, no external tracking, no phoning home. Everything stays on the developer's machine. (Optional GitHub author avatar images in Timeline are controlled by `settings.loadRemoteAvatars` — enabled by default for visual polish and toggleable off for 100% air-gapped/offline mode.)
    - `public/robots.txt` stays empty by design; do not populate it.
 
 4. **Localhost Isolation & Security:**
@@ -65,6 +65,7 @@ src/
 │   │   ├── Camera.tsx           # Perspective camera with auto-framing
 │   │   ├── Camera2D.tsx         # Orthographic camera for 2D mode
 │   │   ├── Tree.tsx             # Generic consumer of Record<nodeId, TechConfig>
+│   │   ├── useTreeCamera.ts     # Camera framing, cinematic flights & timeline director
 │   │   ├── TimelineTree.tsx     # 3D canvas for commit replay with continuous diff
 │   │   ├── UserParticles.tsx    # Gource-style 3D author particles & additive lasers
 │   │   ├── AuditHalos.tsx       # Instanced 3D vulnerability rings (critical/high/moderate)
@@ -351,13 +352,9 @@ These come from a real profiling session; breaking them regresses FPS hard:
 
 ### Add an icon
 
-1. Create `NodeAtom/icons/MyIcon.tsx` (props: `IconComponentProps`).
-2. Register it in `icons/index.ts` (`iconRegistry.myicon = MyIcon`).
-3. Map the tech → icon key in the scanner: `scripts/scanProject.mjs` (`KNOWN_TECH`)
-   **and** `src/pages/api/git/scan.api.ts` (the live endpoint used by the app).
-
-> There are (currently) **two** sources of icon assignment: the scanner used by
-> the CLI (`.mjs`) and the Next API route (`scan.api.ts`). Keep them in sync.
+1. Add the technology definition (colors, `svgPath`, `variant`, matching rules) to the single source of truth `scripts/techCatalog.mjs` (re-exported with types by `src/config/techCatalog.ts`).
+2. For custom procedural 3D icons (`svgPath: null`), create `NodeAtom/icons/MyIcon.tsx` (props: `IconComponentProps`) and register it in `icons/index.ts` (`iconRegistry.myicon = MyIcon`).
+3. Both the CLI Express server and Next.js `/api/git/scan` delegate to `scripts/scanProject.mjs` + `scripts/techCatalog.mjs`, so icon assignment is automatically in sync everywhere.
 
 ---
 
