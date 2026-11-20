@@ -78,6 +78,7 @@ export interface GroveSettings {
 
   // Timeline & Avatars
   showTimelineAvatar: boolean;
+  loadRemoteAvatars: boolean;
   timelineCameraFollow: boolean;
   timelineBeamDuration: number;
 
@@ -171,6 +172,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
 
   viewMode: '3d',
   showTimelineAvatar: true,
+  loadRemoteAvatars: true,
   timelineCameraFollow: true,
   timelineBeamDuration: 1.8,
   treatHighComplexityAsError: true,

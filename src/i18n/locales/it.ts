@@ -572,6 +572,9 @@ export const it: Messages = {
   'settings.diffHalos': 'Aloni del diff e anelli luminosi',
   'settings.diffHalosDesc': 'Rendering di anelli neon istanziati attorno ai nodi modificati',
   'settings.timelineCameraFollow': 'Inseguimento camera nella timeline',
+  'settings.loadRemoteAvatars': 'Immagini avatar autori',
+  'settings.loadRemoteAvatarsDesc':
+    'Carica le foto profilo da GitHub nella timeline; disattiva per la modalità 100% offline con sole iniziali.',
   'settings.timelineCameraFollowDesc':
     'Ruota e ingrandisce automaticamente la mappa sul gruppo di nodi modificati durante timeline e video.',
   'settings.timelineBeamDuration': 'Durata raggi laser dell’avatar',
@@ -643,6 +646,7 @@ export const it: Messages = {
   'settings.aria.diffTransition': 'Durata della transizione del diff',
   'settings.aria.diffStagger': 'Intervallo di sfalsamento del diff',
   'settings.aria.timelineCameraFollow': 'Inseguimento camera nella timeline',
+  'settings.aria.loadRemoteAvatars': 'Immagini avatar autori',
   'settings.aria.timelineBeamDuration': 'Durata raggi laser dell’avatar',
   'settings.aria.sparkles': 'Mostra scintille',
   'settings.aria.diffHalos': 'Mostra aloni del diff',

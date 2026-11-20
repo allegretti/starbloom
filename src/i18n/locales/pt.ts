@@ -576,6 +576,9 @@ export const pt: Messages = {
   'settings.timelineCameraFollow': 'Câmera seguir timeline',
   'settings.timelineCameraFollowDesc':
     'Girar e aproximar o mapa automaticamente nos nós editados durante a timeline e o vídeo.',
+  'settings.loadRemoteAvatars': 'Imagens de avatar dos autores',
+  'settings.loadRemoteAvatarsDesc':
+    'Carregar fotos de perfil do GitHub na timeline; desative para modo 100% offline usando apenas iniciais.',
   'settings.timelineBeamDuration': 'Duração do raio do avatar',
   'settings.timelineBeamDurationDesc':
     'Tempo real (em segundos) em que cada raio permanece aceso, independente da velocidade.',
@@ -645,6 +648,7 @@ export const pt: Messages = {
   'settings.aria.diffTransition': 'Duração da transição do diff',
   'settings.aria.diffStagger': 'Intervalo de escalonamento do diff',
   'settings.aria.timelineCameraFollow': 'Câmera seguir timeline',
+  'settings.aria.loadRemoteAvatars': 'Imagens de avatar dos autores',
   'settings.aria.timelineBeamDuration': 'Duração do raio do avatar',
   'settings.aria.sparkles': 'Mostrar faíscas',
   'settings.aria.diffHalos': 'Mostrar halos de diff',

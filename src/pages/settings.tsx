@@ -1381,6 +1381,7 @@ export default function SettingsPage() {
               t('settings.diffTransition'),
               t('settings.diffStagger'),
               t('settings.timelineCameraFollow'),
+              t('settings.loadRemoteAvatars'),
               t('settings.timelineBeamDuration'),
               'diff',
               'sparkle',
@@ -1504,6 +1505,31 @@ export default function SettingsPage() {
                         checked={settings.timelineCameraFollow}
                         ariaLabel={t('settings.aria.timelineCameraFollow')}
                         onChange={(checked) => updateSetting('timelineCameraFollow', checked)}
+                      />
+                    }
+                  />
+                )}
+
+                {matchesSearch(
+                  t('settings.loadRemoteAvatars'),
+                  t('settings.loadRemoteAvatarsDesc'),
+                  'timeline',
+                  'avatar',
+                  'image',
+                  'offline',
+                  'privacy',
+                ) && (
+                  <SettingRow
+                    label={t('settings.loadRemoteAvatars')}
+                    description={t('settings.loadRemoteAvatarsDesc')}
+                    isModified={isSettingModified(settings, 'loadRemoteAvatars')}
+                    onReset={() => resetSingle('loadRemoteAvatars')}
+                    resetTitle={t('settings.studio.resetItem')}
+                    inlineControl={
+                      <ToggleSwitch
+                        checked={settings.loadRemoteAvatars}
+                        ariaLabel={t('settings.aria.loadRemoteAvatars')}
+                        onChange={(checked) => updateSetting('loadRemoteAvatars', checked)}
                       />
                     }
                   />

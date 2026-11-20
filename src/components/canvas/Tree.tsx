@@ -1553,6 +1553,7 @@ export default function Tree({
           beamDuration={settings.timelineBeamDuration}
           treeScale={scale}
           treePositionY={positionY}
+          loadRemoteAvatars={settings.loadRemoteAvatars}
         />
       )}
 

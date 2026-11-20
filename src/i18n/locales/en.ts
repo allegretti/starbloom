@@ -595,6 +595,9 @@ export const en = {
   'settings.timelineCameraFollow': 'Timeline Camera Follow',
   'settings.timelineCameraFollowDesc':
     'Automatically rotate and zoom toward each commit cluster during timeline and video playback.',
+  'settings.loadRemoteAvatars': 'Author Avatar Images',
+  'settings.loadRemoteAvatarsDesc':
+    'Load author profile pictures from GitHub in the timeline; disable for a 100% offline initials-only mode.',
   'settings.timelineBeamDuration': 'Avatar Laser Beam Duration',
   'settings.timelineBeamDurationDesc':
     'Real-time persistence (in seconds) of author laser beams regardless of playback speed.',
@@ -663,6 +666,7 @@ export const en = {
   'settings.aria.diffTransition': 'Diff transition duration',
   'settings.aria.diffStagger': 'Diff stagger interval',
   'settings.aria.timelineCameraFollow': 'Timeline camera follow',
+  'settings.aria.loadRemoteAvatars': 'Author avatar images',
   'settings.aria.timelineBeamDuration': 'Avatar laser beam duration',
   'settings.aria.sparkles': 'Show sparkles',
   'settings.aria.diffHalos': 'Show diff halos',

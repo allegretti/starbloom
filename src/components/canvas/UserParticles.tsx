@@ -34,6 +34,8 @@ export interface UserParticlesProps {
   treeScale?: number;
   /** Parent Tree vertical world offset (used to transform world camera coordinates into local space) */
   treePositionY?: number;
+  /** Whether to fetch remote avatar images (e.g. GitHub avatars); when false, uses local initials only */
+  loadRemoteAvatars?: boolean;
 }
 
 export function getActionLaserColors(type: ActionType): { outer: string; inner: string } {
@@ -204,6 +206,7 @@ export function UserParticles({
   beamDuration = 1.8,
   treeScale = 1,
   treePositionY = 0,
+  loadRemoteAvatars = true,
 }: UserParticlesProps) {
   const authorsMapRef = useRef<Map<string, AuthorSlot>>(new Map());
   const [authorsList, setAuthorsList] = useState<AuthorSlot[]>([]);
@@ -547,7 +550,13 @@ export function UserParticles({
     <group name='user-particles'>
       {authorsList.map((slot) => (
         <group key={slot.name} name={`author-${slot.name}`}>
-          <UserAuthorEntity slot={slot} positions={positions} reducedMotion={reducedMotion} treeScale={treeScale} />
+          <UserAuthorEntity
+            slot={slot}
+            positions={positions}
+            reducedMotion={reducedMotion}
+            treeScale={treeScale}
+            loadRemoteAvatars={loadRemoteAvatars}
+          />
         </group>
       ))}
     </group>
@@ -559,12 +568,19 @@ interface UserAuthorEntityProps {
   positions?: Map<string, THREE.Vector3>;
   reducedMotion?: boolean;
   treeScale?: number;
+  loadRemoteAvatars?: boolean;
 }
 
-function UserAuthorEntity({ slot, positions, reducedMotion = false, treeScale = 1 }: UserAuthorEntityProps) {
+function UserAuthorEntity({
+  slot,
+  positions,
+  reducedMotion = false,
+  treeScale = 1,
+  loadRemoteAvatars = true,
+}: UserAuthorEntityProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
-  const avatarTexture = useAvatarTexture(slot.avatarUrl);
+  const avatarTexture = useAvatarTexture(loadRemoteAvatars ? slot.avatarUrl : null);
 
   const authorMat = useMemo(() => {
     return new THREE.MeshBasicMaterial({

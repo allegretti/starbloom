@@ -577,6 +577,9 @@ export const es: Messages = {
   'settings.diffHalos': 'Halos del diff y anillos de brillo',
   'settings.diffHalosDesc': 'Renderizar anillos neón instanciados alrededor de los nodos modificados',
   'settings.timelineCameraFollow': 'Seguimiento de cámara en timeline',
+  'settings.loadRemoteAvatars': 'Imágenes de avatar de autores',
+  'settings.loadRemoteAvatarsDesc':
+    'Cargar fotos de perfil de GitHub en la timeline; desactiva para modo 100% offline solo con iniciales.',
   'settings.timelineCameraFollowDesc':
     'Rotar y acercar el mapa automáticamente hacia los nodos de cada commit en timeline y vídeo.',
   'settings.timelineBeamDuration': 'Duración del láser del avatar',
@@ -648,6 +651,7 @@ export const es: Messages = {
   'settings.aria.diffTransition': 'Duración de la transición del diff',
   'settings.aria.diffStagger': 'Intervalo de escalonado del diff',
   'settings.aria.timelineCameraFollow': 'Seguimiento de cámara en timeline',
+  'settings.aria.loadRemoteAvatars': 'Imágenes de avatar de autores',
   'settings.aria.timelineBeamDuration': 'Duración del láser del avatar',
   'settings.aria.sparkles': 'Mostrar destellos',
   'settings.aria.diffHalos': 'Mostrar halos del diff',

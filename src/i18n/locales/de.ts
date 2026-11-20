@@ -571,6 +571,9 @@ export const de: Messages = {
   'settings.diffHalos': 'Diff-Halos und Leuchtringe',
   'settings.diffHalosDesc': 'Neon-instanzierte Ringe um geänderte Knoten rendern',
   'settings.timelineCameraFollow': 'Timeline-Kameraverfolgung',
+  'settings.loadRemoteAvatars': 'Autoren-Avatarbilder',
+  'settings.loadRemoteAvatarsDesc':
+    'Profilbilder von GitHub in der Timeline laden; deaktivieren für 100% Offline-Modus mit Initialen.',
   'settings.timelineCameraFollowDesc':
     'Kamera während Timeline und Video automatisch zu jedem Commit-Cluster drehen und zoomen.',
   'settings.timelineBeamDuration': 'Dauer der Avatar-Laserstrahlen',
@@ -642,6 +645,7 @@ export const de: Messages = {
   'settings.aria.diffTransition': 'Dauer des Diff-Übergangs',
   'settings.aria.diffStagger': 'Staffelungsintervall des Diff',
   'settings.aria.timelineCameraFollow': 'Timeline-Kameraverfolgung',
+  'settings.aria.loadRemoteAvatars': 'Autoren-Avatarbilder',
   'settings.aria.timelineBeamDuration': 'Dauer der Avatar-Laserstrahlen',
   'settings.aria.sparkles': 'Funken anzeigen',
   'settings.aria.diffHalos': 'Diff-Halos anzeigen',

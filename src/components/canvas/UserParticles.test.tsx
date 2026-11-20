@@ -453,4 +453,25 @@ describe('UserParticles', () => {
     expect(d1).toHaveBeenCalledTimes(1);
     expect(d3).toHaveBeenCalledTimes(1);
   });
+
+  it('skips remote TextureLoader requests when loadRemoteAvatars is false', async () => {
+    clearAvatarTextureCache();
+    const loadSpy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture());
+    try {
+      const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(2, 0, 0)]]);
+      const renderer = await ReactThreeTestRenderer.create(
+        <UserParticles
+          author={{ name: 'allegretti', email: '12345+allegretti@users.noreply.github.com' }}
+          targetActions={[{ id: 'n1', type: 'added' }]}
+          positions={positions}
+          loadRemoteAvatars={false}
+        />,
+      );
+      await renderer.advanceFrames(5, 0.05);
+      expect(loadSpy).not.toHaveBeenCalled();
+      await renderer.unmount();
+    } finally {
+      loadSpy.mockRestore();
+    }
+  });
 });

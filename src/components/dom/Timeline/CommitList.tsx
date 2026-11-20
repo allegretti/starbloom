@@ -3,6 +3,7 @@ import type { TimelineCommit, TimelineFilter } from '@/lib/timelineTypes';
 import { getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from '@/lib/authorColorMap';
 import TimelineFilters from './TimelineFilters';
 import { useTranslation } from '@/i18n/I18nContext';
+import { useSettings } from '@/context/SettingsContext';
 import { formatDate } from '@/lib/formatDate';
 import { cn } from '@/lib/cn';
 
@@ -32,6 +33,7 @@ export function CommitList({
   error,
 }: CommitListProps) {
   const { t, locale } = useTranslation();
+  const { settings } = useSettings();
   const [activeTab, setActiveTab] = useState<'commits' | 'authors'>('commits');
   const activeRowRef = useRef<HTMLButtonElement | null>(null);
 
@@ -136,7 +138,9 @@ export function CommitList({
                 const isPast = i <= activeOrderIndex;
                 const authorColor = getAuthorColor(commit.authorName);
                 const authorInitials = getAuthorInitials(commit.authorName);
-                const authorAvatarUrl = getAuthorAvatarUrl(commit.authorEmail, commit.authorName);
+                const authorAvatarUrl = settings.loadRemoteAvatars
+                  ? getAuthorAvatarUrl(commit.authorEmail, commit.authorName)
+                  : null;
 
                 return (
                   <li key={commit.sha} role='presentation'>
@@ -235,7 +239,9 @@ export function CommitList({
                 const color = getAuthorColor(author.name);
                 const initials = getAuthorInitials(author.name);
                 const sampleCommit = commits.find((c) => c.authorName === author.name);
-                const avatarUrl = getAuthorAvatarUrl(sampleCommit?.authorEmail, author.name);
+                const avatarUrl = settings.loadRemoteAvatars
+                  ? getAuthorAvatarUrl(sampleCommit?.authorEmail, author.name)
+                  : null;
                 const percent = totalCommits > 0 ? (author.count / totalCommits) * 100 : 0;
 
                 return (
