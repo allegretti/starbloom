@@ -25,7 +25,7 @@ import {
   runGit,
   runGitBuffer,
 } from './git.mjs';
-import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
+import { isJsonRequest, isSameOriginRequest, isVideoUploadRequest } from './requestGuard.mjs';
 import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
 import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
 import { hasFfmpeg, getFfmpegInstallInfo } from './ffmpegWrapper.mjs';
@@ -504,27 +504,40 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     });
   });
 
-  // POST /api/video/export - upload recording buffer or create export job
-  app.post('/api/video/export', express.raw({ type: '*/*', limit: '150mb' }), async (req, res) => {
+  // Reject a foreign origin before express.raw buffers up to 150 MB of body.
+  const guardVideoUpload = (req, res, next) => {
     if (!isSameOriginRequest(req.headers)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
-    try {
-      const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
-      const fps = Number(req.query.fps) || 60;
-      const jobId = createExportJob({ format, fps });
-
-      if (Buffer.isBuffer(req.body) && req.body.length > 0) {
-        await processVideoUpload(jobId, req.body);
-        const status = getExportJob(jobId);
-        return res.json({ jobId, ...status, downloadUrl: `/api/video/download?jobId=${jobId}` });
-      }
-
-      res.json({ jobId, status: 'queued' });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
+    if (!isVideoUploadRequest(req.headers)) {
+      return res.status(415).json({ error: 'Unsupported media type' });
     }
-  });
+    next();
+  };
+
+  // POST /api/video/export - upload recording buffer or create export job
+  app.post(
+    '/api/video/export',
+    guardVideoUpload,
+    express.raw({ type: '*/*', limit: '150mb' }),
+    async (req, res) => {
+      try {
+        const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
+        const fps = Number(req.query.fps) || 60;
+        const jobId = createExportJob({ format, fps });
+
+        if (Buffer.isBuffer(req.body) && req.body.length > 0) {
+          await processVideoUpload(jobId, req.body);
+          const status = getExportJob(jobId);
+          return res.json({ jobId, ...status, downloadUrl: `/api/video/download?jobId=${jobId}` });
+        }
+
+        res.json({ jobId, status: 'queued' });
+      } catch (err) {
+        res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
+      }
+    },
+  );
 
   // GET /api/video/status?jobId=<id>
   app.get('/api/video/status', (req, res) => {
@@ -617,6 +630,13 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const server = createServer(app);
 
   server.on('upgrade', (request, socket, head) => {
+    // Browsers send Origin on the WebSocket handshake. Reject a page from
+    // another site before the socket is upgraded, so a malicious tab cannot
+    // subscribe to (or drive) the live scan stream.
+    if (!isSameOriginRequest(request.headers)) {
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(request, socket, head, (ws) => {
       wss.emit('connection', ws, request);
     });
