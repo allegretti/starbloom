@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isSameOriginRequest, isJsonRequest } from '../../server/requestGuard.mjs';
+import { isSameOriginRequest, isJsonRequest, isVideoUploadRequest } from '../../server/requestGuard.mjs';
 import { isIgnoredPath, parseGitignore, toRegex } from '../../scripts/gitignore.mjs';
 import {
   CONFIG_FILE_PATTERNS,
@@ -37,6 +37,15 @@ describe('requestGuard', () => {
     expect(isSameOriginRequest({ origin: 'http://localhost:3000', host: 'localhost:3000' })).toBe(true);
     expect(isSameOriginRequest({ origin: 'https://evil.example', host: 'localhost:3000' })).toBe(false);
     expect(isSameOriginRequest({ origin: 'not a url', host: 'localhost:3000' })).toBe(false);
+  });
+
+  it('accepts video uploads and raw binary bodies only', () => {
+    expect(isVideoUploadRequest({ 'content-type': 'video/webm' })).toBe(true);
+    expect(isVideoUploadRequest({ 'content-type': 'video/webm;codecs=vp9' })).toBe(true);
+    expect(isVideoUploadRequest({ 'content-type': 'application/octet-stream' })).toBe(true);
+    expect(isVideoUploadRequest({})).toBe(true);
+    expect(isVideoUploadRequest({ 'content-type': 'text/plain' })).toBe(false);
+    expect(isVideoUploadRequest({ 'content-type': 'application/x-www-form-urlencoded' })).toBe(false);
   });
 });
 
