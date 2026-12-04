@@ -647,6 +647,23 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     throw err;
   }
 
+  // `out/BUILD_VERSION` is written by `yarn export`. A mismatch means the UI
+  // bundle and the server come from different package versions (typically a
+  // global install updated without rebuilding), which mixes API contracts.
+  const buildVersionFile = join(outDir, 'BUILD_VERSION');
+  if (existsSync(buildVersionFile)) {
+    const bundleVersion = readFileSync(buildVersionFile, 'utf8').trim();
+    const serverVersion = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ).version;
+    if (bundleVersion && bundleVersion !== serverVersion) {
+      console.warn(
+        `[node-grove] UI bundle is v${bundleVersion} but the server is v${serverVersion}. ` +
+          'Run `yarn export` (from the repo) or reinstall the package.',
+      );
+    }
+  }
+
   app.use(express.static(outDir, { extensions: ['html', ''] }));
   app.use((_req, res) => {
     const notFound = join(outDir, '404.html');
