@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import open from 'open';
-import { scanProject } from '../scripts/scanProject.mjs';
+import { getScanDiagnostics, scanProject } from '../scripts/scanProject.mjs';
 import { createScanDeltaTracker } from '../scripts/scanDelta.mjs';
 import {
   FETCH_MESSAGES,
@@ -229,7 +229,12 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     try {
       const data = await scanProject(absProjectPath, ref);
       scanDelta.remember(ref, data);
-      res.json({ scan: data, ref, projectPath: absProjectPath });
+      res.json({
+        scan: data,
+        ref,
+        projectPath: absProjectPath,
+        diagnostics: getScanDiagnostics(data),
+      });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
     }
@@ -252,9 +257,23 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
       const data = await scanProject(absProjectPath, ref);
       const delta = scanDelta.delta(base, ref, data);
       if (delta.full) {
-        return res.json({ full: true, ref, base, scan: data, projectPath: absProjectPath });
+        return res.json({
+          full: true,
+          ref,
+          base,
+          scan: data,
+          projectPath: absProjectPath,
+          diagnostics: getScanDiagnostics(data),
+        });
       }
-      res.json({ full: false, ref, base, nodes: delta.nodes, removed: delta.removed });
+      res.json({
+        full: false,
+        ref,
+        base,
+        nodes: delta.nodes,
+        removed: delta.removed,
+        diagnostics: getScanDiagnostics(data),
+      });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan-diff failed' });
     }

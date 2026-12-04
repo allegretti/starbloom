@@ -3,6 +3,7 @@ import { isSafeRef } from '../../../../server/git.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { scanDelta } from '@/lib/scanDeltaState';
 import { scanAtRef } from './scan.api';
+import type { ScanDiagnostics } from '../../../../scripts/scanProject.mjs';
 
 /**
  * Delta between two commits, used by the timeline replay.
@@ -23,6 +24,7 @@ export type ScanDiffResponse =
       base: string;
       scan: Record<string, any>;
       projectPath: string;
+      diagnostics: ScanDiagnostics | null;
     }
   | {
       full: false;
@@ -30,6 +32,7 @@ export type ScanDiffResponse =
       base: string;
       nodes: Record<string, any>;
       removed: string[];
+      diagnostics: ScanDiagnostics | null;
     }
   | ApiError;
 
@@ -42,11 +45,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   const projectPath = process.cwd();
   try {
-    const { scan, ref: effectiveRef } = await scanAtRef(projectPath, ref);
+    const { scan, ref: effectiveRef, diagnostics } = await scanAtRef(projectPath, ref);
     const delta = scanDelta.delta(base, effectiveRef, scan);
 
     if (delta.full) {
-      return res.status(200).json({ full: true, ref: effectiveRef, base, scan, projectPath });
+      return res.status(200).json({ full: true, ref: effectiveRef, base, scan, projectPath, diagnostics });
     }
 
     res.status(200).json({
@@ -55,6 +58,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       base,
       nodes: delta.nodes,
       removed: delta.removed,
+      diagnostics,
     });
   } catch (err) {
     const { status, body } = toApiError(err, 'scan-diff failed');
