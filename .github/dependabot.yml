@@ -1,0 +1,39 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      production-minor-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      development-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+    # Build-time pins documented in SECURITY.md / AGENTS.md. Majors for these
+    # packages need a coordinated migration (React 19 / R3F 9 / Next 14), so
+    # version updates stay blocked while security updates still come through.
+    ignore:
+      - dependency-name: next
+        versions: ['>=14.0.0']
+        applies-to: version-updates
+      - dependency-name: three
+        versions: ['>=0.150.0']
+        applies-to: version-updates
+      - dependency-name: '@react-three/fiber'
+        versions: ['>=9.0.0']
+        applies-to: version-updates
+      - dependency-name: '@react-three/drei'
+        versions: ['>=10.0.0']
+        applies-to: version-updates
+      - dependency-name: three-mesh-bvh
+        versions: ['>=0.6.0']
+        applies-to: version-updates
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
