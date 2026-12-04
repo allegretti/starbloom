@@ -197,14 +197,14 @@ describe('buildRootTreeFromGitFiles', () => {
     expect(Object.keys(tree)).toContain('docs/keep.md');
   });
 
-  // On the hosted macOS runner, spawning this script via execFileSync makes
-  // spawnSync wait for the stdout pipe's EOF, which times out even though the
-  // audit itself printed "Security Audit Passed". The dedicated
+  // Spawning this script via execFileSync from Vitest's worker thread makes
+  // spawnSync wait for the stdout pipe's EOF and time out on macOS, even though
+  // the audit itself printed "Security Audit Passed". The dedicated
   // `yarn verify:security` CI step already runs this exact script directly,
-  // so skip the redundant child-process invocation on macOS CI only.
-  const isMacOsCI = process.platform === 'darwin' && Boolean(process.env['CI']);
+  // so skip the redundant child-process invocation on macOS.
+  const isMacOs = process.platform === 'darwin';
 
-  it.skipIf(isMacOsCI)('runs auditSecrets without detecting any secret leaks', async () => {
+  it.skipIf(isMacOs)('runs auditSecrets without detecting any secret leaks', async () => {
     const { execFileSync } = await import('node:child_process');
     const output = execFileSync('node', ['scripts/auditSecrets.mjs'], {
       encoding: 'utf8',
