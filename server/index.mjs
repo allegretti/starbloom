@@ -12,6 +12,7 @@ import { execFile } from 'node:child_process';
 import open from 'open';
 import { getScanDiagnostics, scanProject } from '../scripts/scanProject.mjs';
 import { createScanDeltaTracker } from '../scripts/scanDelta.mjs';
+import { createConcurrencyLimiter } from './concurrency.mjs';
 import {
   FETCH_MESSAGES,
   GitError,
@@ -84,6 +85,8 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   // Signatures of the last scanned refs so a playback step only ships the nodes
   // that changed instead of the whole (multi-megabyte) scan.
   const scanDelta = createScanDeltaTracker();
+  // Expensive routes run at most two at a time per lane; the rest queue.
+  const withConcurrencyLimit = createConcurrencyLimiter(2);
   let wss;
   const clients = new Set();
   const rescan = async () => {
@@ -227,7 +230,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
 
     try {
-      const data = await scanProject(absProjectPath, ref);
+      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, ref));
       scanDelta.remember(ref, data);
       res.json({
         scan: data,
@@ -254,7 +257,7 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
 
     try {
-      const data = await scanProject(absProjectPath, ref);
+      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, ref));
       const delta = scanDelta.delta(base, ref, data);
       if (delta.full) {
         return res.json({
@@ -583,7 +586,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     const fresh = req.query.fresh === 'true';
     const engine = typeof req.query.engine === 'string' ? req.query.engine : 'auto';
     try {
-      const report = await runAudit({ projectPath: absProjectPath, fresh, engine });
+      const report = await withConcurrencyLimit('audit', () =>
+        runAudit({ projectPath: absProjectPath, fresh, engine }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Audit execution failed' });
@@ -595,7 +600,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     res.setHeader('Cache-Control', 'no-store');
     const fresh = req.query.fresh === 'true';
     try {
-      const report = await runOutdated({ projectPath: absProjectPath, fresh });
+      const report = await withConcurrencyLimit('outdated', () =>
+        runOutdated({ projectPath: absProjectPath, fresh }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Outdated check failed' });
@@ -607,7 +614,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     res.setHeader('Cache-Control', 'no-store');
     const fresh = req.query.fresh === 'true';
     try {
-      const report = await detectToolchain(absProjectPath, { fresh });
+      const report = await withConcurrencyLimit('toolchain', () =>
+        detectToolchain(absProjectPath, { fresh }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Toolchain detection failed' });
@@ -620,7 +629,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     const fresh = req.query.fresh === 'true';
     const threshold = parseInt(String(req.query.threshold || '15'), 10) || 15;
     try {
-      const report = await runComplexityAnalysis({ projectPath: absProjectPath, threshold, fresh });
+      const report = await withConcurrencyLimit('complexity', () =>
+        runComplexityAnalysis({ projectPath: absProjectPath, threshold, fresh }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Complexity analysis failed' });
