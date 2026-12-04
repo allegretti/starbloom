@@ -15,6 +15,7 @@ import {
   detectFolderTech,
 } from '../../scripts/configFilePatterns.mjs';
 import { buildRootTreeFromGitFiles, getScanDiagnostics, scanProject } from '../../scripts/scanProject.mjs';
+import { readBlobsBatch } from '../../server/git.mjs';
 
 describe('requestGuard', () => {
   it('accepts JSON content types only', () => {
@@ -222,6 +223,38 @@ describe('buildRootTreeFromGitFiles', () => {
       timeout: 60_000,
     });
     expect(output).toContain('Security Audit Passed');
+  });
+});
+
+describe('readBlobsBatch', () => {
+  it('reads multiple blobs from one cat-file batch', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const root = mkdtempSync(join(tmpdir(), 'grove-blobs-'));
+    const git = (args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+
+    writeFileSync(join(root, 'a.txt'), 'hello\n');
+    writeFileSync(join(root, 'b.txt'), 'world\n');
+    git(['init', '--quiet']);
+    git(['add', '-A']);
+    git(['commit', '--quiet', '-m', 'first']);
+
+    const list = git(['ls-tree', '-r', 'HEAD'])
+      .trim()
+      .split('\n')
+      .map((line) => {
+        const [meta, path] = line.split('\t');
+        return { path: path ?? '', sha: meta?.split(/\s+/)[2] ?? '' };
+      });
+
+    const blobs = await readBlobsBatch(root, list);
+    expect(blobs.get('a.txt')).toBe('hello\n');
+    expect(blobs.get('b.txt')).toBe('world\n');
+
+    rmSync(root, { recursive: true, force: true });
   });
 });
 

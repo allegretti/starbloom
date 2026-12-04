@@ -456,8 +456,11 @@ export function readBlobsBatch(repoPath, list) {
     cp.stdout.on('data', (chunk) => {
       let offset = 0;
 
-      while (offset < chunk.length && itemIndex < list.length) {
+      while (offset < chunk.length) {
         if (phase === 'header') {
+          // The last object's trailer is consumed before this check; extra
+          // output after the requested blobs is ignored.
+          if (itemIndex >= list.length) break;
           const newline = chunk.indexOf(0x0a, offset);
           if (newline === -1) {
             headerChunks.push(chunk.subarray(offset));
