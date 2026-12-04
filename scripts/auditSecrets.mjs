@@ -68,7 +68,7 @@ for (const file of SENSITIVE_FILENAMES) {
   if (existsSync(file)) {
     // Check if tracked by git
     try {
-      const isTracked = execFileSync('git', ['ls-files', file], { encoding: 'utf8' }).trim();
+      const isTracked = execFileSync('git', ['ls-files', file], { encoding: 'utf8', timeout: 30_000 }).trim();
       if (isTracked) {
         console.error(`❌ CRITICAL: Sensitive file "${file}" is tracked by git!`);
         issuesFound++;
@@ -82,7 +82,7 @@ console.log('   ✓ Filename scan completed.');
 console.log('\n🔍 Check 2: Scanning all tracked files in working tree...');
 let trackedFiles = [];
 try {
-  trackedFiles = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
+  trackedFiles = execFileSync('git', ['ls-files'], { encoding: 'utf8', timeout: 30_000 })
     .split('\n')
     .map((f) => f.trim())
     .filter(Boolean);
@@ -127,6 +127,8 @@ try {
   const gitLogDiff = execFileSync('git', ['log', '-p', '--no-color', '-n', '150'], {
     encoding: 'utf8',
     maxBuffer: 50 * 1024 * 1024,
+    // Never let a stalled git process hang the audit (and the CI job) forever.
+    timeout: 30_000,
   });
 
   const diffLines = gitLogDiff.split('\n');

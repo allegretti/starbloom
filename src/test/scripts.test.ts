@@ -199,7 +199,12 @@ describe('buildRootTreeFromGitFiles', () => {
 
   it('runs auditSecrets without detecting any secret leaks', async () => {
     const { execFileSync } = await import('node:child_process');
-    const output = execFileSync('node', ['scripts/auditSecrets.mjs'], { encoding: 'utf8' });
+    const output = execFileSync('node', ['scripts/auditSecrets.mjs'], {
+      encoding: 'utf8',
+      // execFileSync has no timeout by default: on a stalled CI runner this
+      // test would block forever. Fail fast instead.
+      timeout: 60_000,
+    });
     expect(output).toContain('Security Audit Passed');
   });
 });
@@ -211,6 +216,7 @@ describe('scanProject at a git ref', () => {
     const git = (args: string[]) =>
       execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
         encoding: 'utf8',
+        timeout: 60_000,
       });
 
     mkdirSync(join(root, 'src'), { recursive: true });
