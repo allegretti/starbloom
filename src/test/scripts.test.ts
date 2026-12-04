@@ -14,7 +14,7 @@ import {
   isConfigFile,
   detectFolderTech,
 } from '../../scripts/configFilePatterns.mjs';
-import { buildRootTreeFromGitFiles, scanProject } from '../../scripts/scanProject.mjs';
+import { buildRootTreeFromGitFiles, getScanDiagnostics, scanProject } from '../../scripts/scanProject.mjs';
 
 describe('requestGuard', () => {
   it('accepts JSON content types only', () => {
@@ -290,6 +290,21 @@ describe('scanProject package labels', () => {
     // Also verify icons/colors are still assigned properly
     expect(data['eslint-config-next']?.icon).toBe('eslint');
     expect(data['react']?.icon).toBe('react');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('attaches scan diagnostics without turning them into a tree node', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'grove-scan-diagnostics-'));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'diagnostics-fixture' }));
+
+    const data = await scanProject(root);
+    expect(getScanDiagnostics(data)).toEqual({
+      unreadFiles: [],
+      unreadFileCount: 0,
+      error: null,
+    });
+    expect(Object.keys(data)).not.toContain('diagnostics');
+
     rmSync(root, { recursive: true, force: true });
   });
 });
