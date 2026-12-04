@@ -6,7 +6,7 @@ Guide for engineers and contributors setting up, developing, testing, and debugg
 
 ## 1. Prerequisites
 
-- **Node.js** >= 18 to run the CLI (`package.json` engines); Node 24 is recommended for development. CI covers Node 18, 20, 22 and 24 on Ubuntu, plus Node 24 on macOS and Windows
+- **Node.js** `^20.19.0 || >=22.12.0` to run the CLI (`package.json` engines; the floor comes from `oxc-parser`); Node 24 is recommended for development (`.nvmrc`). CI covers Node 20.19, 22 and 24 on Ubuntu, plus Node 24 on macOS and Windows
 - **Yarn** 4.x (Berry — strictly `yarn.lock`, no `npm` or `package-lock.json`)
 - **Git** (Node Grove reads project history and status via Git)
 

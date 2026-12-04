@@ -15,7 +15,7 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 
 ## Quickstart
 
-Requires Node.js 18 or newer.
+Requires Node.js `^20.19.0 || >=22.12.0` (Node 24 recommended). The floor comes from `oxc-parser`, used by the code-quality engine.
 
 Run directly against your local project:
 
