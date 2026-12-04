@@ -28,7 +28,7 @@ Node Grove is a **developer tool running locally on the user's machine** (`127.0
 1. **Zero Runtime SSR:** In production, Next.js does not run a server. Express serves static files from `out/` and exposes local git APIs. Next.js is only a build-time compiler (SSG).
 2. **Anti-Hydration Mismatch:** Any component reading client state (`localStorage`, `sessionStorage`, `window`) must guard initial render with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) to prevent SSR HTML vs client Virtual DOM mismatch.
 3. **Offline-First & Zero Telemetry:** No analytics, no phone-home, no cookies. Local operations only.
-4. **Localhost Isolation:** Server binds to `127.0.0.1`. Mutating endpoints require same-origin headers via `requestGuard.mjs`.
+4. **Localhost Isolation:** Server binds to `127.0.0.1`. Mutating endpoints require same-origin headers via `requestGuard.mjs`; the WebSocket upgrade checks `Origin`, and video uploads are rejected before the body is buffered.
 5. **Lean Distribution:** Only `bin/`, `server/`, `scripts/`, `out/`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` are packaged for npm. Build tools stay in `devDependencies`.
 
 ---
@@ -290,8 +290,8 @@ URL with credentials.
 
 | Route                             | Response                                                                                       |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `GET /api/git/scan?ref=`          | `{ scan, ref, projectPath }` — node map at a ref (supports `WORKTREE`)                         |
-| `GET /api/git/scan-diff?ref=&base=` | `{ full: false, nodes, removed }` — only what changed, or `{ full: true, scan }`            |
+| `GET /api/git/scan?ref=`          | `{ scan, ref, projectPath, diagnostics }` — node map at a ref (supports `WORKTREE`)             |
+| `GET /api/git/scan-diff?ref=&base=` | `{ full: false, nodes, removed, diagnostics }` — only what changed, or `{ full: true, scan, diagnostics }` |
 | `GET /api/git/branches`           | `{ local, remote }`                                                                            |
 | `GET /api/git/status`             | `{ remote, ahead, behind, available }`                                                         |
 | `POST /api/git/fetch`             | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }`                           |

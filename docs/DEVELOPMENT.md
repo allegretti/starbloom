@@ -22,9 +22,12 @@ yarn dev                 # Starts dev server on http://localhost:3000
 To run the CLI against a project from source:
 
 ```bash
-yarn export              # Builds the static UI into out/
+yarn export              # Builds the static UI into out/ and writes out/BUILD_VERSION
 ./bin/node-grove.mjs /path/to/some/project
 ```
+
+`yarn prepack` runs the export, checks that every `public/logos/*.svg` reached
+`out/logos`, and is what `npm publish` uses to assemble the tarball.
 
 ---
 
