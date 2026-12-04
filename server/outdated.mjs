@@ -10,6 +10,14 @@ import { fetchPackageMetadata } from './registryClient.mjs';
 
 const TWO_YEARS_MS = 24 * 30 * 24 * 60 * 60 * 1000;
 
+/** Best-effort semver parse: accepts `1.2.3`, `v1.2.3`, `^1.2.3`, `>=2 <3`. */
+function toSemver(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return semver.valid(trimmed) ?? semver.valid(semver.coerce(trimmed));
+}
+
 /**
  * Classifies the update type between current and latest versions.
  * @param {string} current
@@ -19,22 +27,19 @@ const TWO_YEARS_MS = 24 * 30 * 24 * 60 * 60 * 1000;
  */
 export function classifyUpdate(current, latest, isDeprecated = false) {
   if (isDeprecated) return 'deprecated';
-  if (!current || !latest) return 'patch';
 
-  const cleanCurr = String(current).replace(/^[^0-9]*/, '');
-  const cleanLat = String(latest).replace(/^[^0-9]*/, '');
+  const from = toSemver(current);
+  const to = toSemver(latest);
+  if (!from || !to) return 'patch';
 
-  const currParts = cleanCurr.split('.').map((p) => parseInt(p, 10) || 0);
-  const latParts = cleanLat.split('.').map((p) => parseInt(p, 10) || 0);
+  // A downgrade (or an equal version with different formatting) is not a major
+  // upgrade just because semver.diff reports the distance in reverse.
+  if (semver.gte(from, to)) return 'patch';
 
-  const currMaj = currParts[0] ?? 0;
-  const latMaj = latParts[0] ?? 0;
-  if (latMaj > currMaj) return 'major';
-
-  const currMin = currParts[1] ?? 0;
-  const latMin = latParts[1] ?? 0;
-  if (latMin > currMin) return 'minor';
-
+  const diff = semver.diff(from, to);
+  if (diff === 'major' || diff === 'minor') return diff;
+  if (diff === 'premajor') return 'major';
+  if (diff === 'preminor') return 'minor';
   return 'patch';
 }
 
