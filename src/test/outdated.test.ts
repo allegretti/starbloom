@@ -28,6 +28,17 @@ describe('server/outdated', () => {
       expect(classifyUpdate('1.0.0', '')).toBe('patch');
     });
 
+    it('classifies prereleases by the release they lead to', () => {
+      expect(classifyUpdate('1.2.3-beta.1', '2.0.0')).toBe('major');
+      expect(classifyUpdate('1.2.3-beta.1', '1.3.0-beta.1')).toBe('minor');
+      expect(classifyUpdate('1.2.3-beta.1', '1.2.3')).toBe('patch');
+    });
+
+    it('does not treat a downgrade as a major upgrade', () => {
+      expect(classifyUpdate('2.0.0', '1.9.0')).toBe('patch');
+      expect(classifyUpdate('1.2.3', '1.2.3')).toBe('patch');
+    });
+
     it('prioritizes deprecated updates over semantic versions', () => {
       expect(classifyUpdate('1.0.0', '2.0.0', true)).toBe('deprecated');
       expect(classifyUpdate('1.0.0', '1.0.1', true)).toBe('deprecated');

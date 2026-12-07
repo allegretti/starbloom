@@ -730,6 +730,8 @@ export const pt: Messages = {
   'settings.studio.group.boundary': 'Limites Espaciais & Confinamento',
   'settings.studio.group.diffFx': 'Diff Visual & Partículas',
   'settings.studio.group.backup': 'Perfis & Portabilidade JSON',
+  'settings.studio.group.autoQuality': 'Otimizador de auto-qualidade',
+  'settings.studio.group.screenshots': 'Capturas de tela',
   'settings.studio.nodeZoom': 'Zoom em Nó',
   'settings.studio.nodeZoomActive': 'Zoom em Nó Ativo',
   'settings.studio.nextNode': 'Próximo Nó ↻',

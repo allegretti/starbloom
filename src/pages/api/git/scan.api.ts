@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { isGitRepo, isSafeRef } from '../../../../server/git.mjs';
-import { scanProject } from '../../../../scripts/scanProject.mjs';
+import { getScanDiagnostics, scanProject } from '../../../../scripts/scanProject.mjs';
+import type { ScanDiagnostics } from '../../../../scripts/scanProject.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { scanDelta } from '@/lib/scanDeltaState';
 
@@ -9,6 +10,7 @@ export type ScanResponse =
       scan: Record<string, unknown>;
       ref: string;
       projectPath: string;
+      diagnostics: ScanDiagnostics | null;
     }
   | ApiError;
 
@@ -20,12 +22,16 @@ export type ScanResponse =
 export async function scanAtRef(
   projectPath: string,
   ref: string,
-): Promise<{ scan: Record<string, unknown>; ref: string }> {
+): Promise<{
+  scan: Record<string, unknown>;
+  ref: string;
+  diagnostics: ScanDiagnostics | null;
+}> {
   const isWorktree = ref === 'WORKTREE';
   const hasGit = !isWorktree && (await isGitRepo(projectPath));
   const effectiveRef = isWorktree || !hasGit ? 'WORKTREE' : ref;
   const scan = await scanProject(projectPath, effectiveRef);
-  return { scan, ref: effectiveRef };
+  return { scan, ref: effectiveRef, diagnostics: getScanDiagnostics(scan) };
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanResponse>) {
@@ -36,9 +42,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   const projectPath = process.cwd();
   try {
-    const { scan, ref: effectiveRef } = await scanAtRef(projectPath, ref);
+    const { scan, ref: effectiveRef, diagnostics } = await scanAtRef(projectPath, ref);
     scanDelta.remember(effectiveRef, scan);
-    return res.status(200).json({ scan, ref: effectiveRef, projectPath });
+    return res.status(200).json({ scan, ref: effectiveRef, projectPath, diagnostics });
   } catch (err) {
     const { status, body } = toApiError(err, 'scan failed');
     res.status(status).json(body);

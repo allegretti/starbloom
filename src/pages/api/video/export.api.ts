@@ -6,7 +6,7 @@ import {
   type ExportJobStatus,
 } from '../../../../server/videoExport.mjs';
 import { queryString, toApiError } from '@/lib/apiError';
-import { isSameOriginRequest } from '../../../../server/requestGuard.mjs';
+import { isSameOriginRequest, isVideoUploadRequest } from '../../../../server/requestGuard.mjs';
 
 export const config = {
   api: {
@@ -49,6 +49,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   if (!isSameOriginRequest(req.headers)) {
     return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  if (!isVideoUploadRequest(req.headers)) {
+    return res.status(415).json({ error: 'Unsupported media type' });
   }
 
   const rawFormat = queryString(req.query['format'], 'mp4');

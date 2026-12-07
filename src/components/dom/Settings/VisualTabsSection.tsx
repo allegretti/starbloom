@@ -9,7 +9,13 @@ import {
   ThemePresetCards,
   SettingRow,
 } from './SettingsControls';
-import { ActionButton, isSettingModified, type SettingsTabBaseProps } from './SettingsShared';
+import {
+  ActionButton,
+  SectionHero,
+  SettingsGroup,
+  isSettingModified,
+  type SettingsTabBaseProps,
+} from './SettingsShared';
 
 export interface VisualTabsSectionProps extends SettingsTabBaseProps {
   handleTestFlight: () => void;
@@ -68,75 +74,78 @@ export function VisualTabsSection({
         'glass',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.appearance.title')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.appearance.desc')}</p>
-          </div>
+          <SectionHero
+            domain='appearance'
+            title={t('settings.studio.appearance.title')}
+            description={t('settings.studio.appearance.desc')}
+          />
 
-          {matchesSearch(t('settings.themePreset'), t('settings.themePresetDesc'), 'theme', 'graphite') && (
-            <SettingRow
-              label={t('settings.themePreset')}
-              description={t('settings.themePresetDesc')}
-              isModified={isSettingModified(settings, 'themePreset')}
-              onReset={() => resetSingle('themePreset')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <ThemePresetCards
-                options={themeOptions}
-                value={settings.themePreset}
-                onChange={(val) => updateSetting('themePreset', val)}
-              />
-            </SettingRow>
-          )}
-
-          {matchesSearch(t('settings.accentColor'), t('settings.accentColorDesc'), 'accent', 'color') && (
-            <SettingRow
-              label={t('settings.accentColor')}
-              description={t('settings.accentColorDesc')}
-              isModified={isSettingModified(settings, 'accentColor')}
-              onReset={() => resetSingle('accentColor')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <ColorSwatches value={settings.accentColor} onChange={(hex) => updateSetting('accentColor', hex)} />
-            </SettingRow>
-          )}
-
-          {matchesSearch(t('settings.harmonicPalette'), t('settings.harmonicPaletteDesc'), 'harmonic', 'palette') && (
-            <SettingRow
-              label={t('settings.harmonicPalette')}
-              description={t('settings.harmonicPaletteDesc')}
-              isModified={isSettingModified(settings, 'harmonicPalette')}
-              onReset={() => resetSingle('harmonicPalette')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.harmonicPalette}
-                  ariaLabel={t('settings.aria.harmonicPalette')}
-                  onChange={(checked) => updateSetting('harmonicPalette', checked)}
+          <SettingsGroup>
+            {matchesSearch(t('settings.themePreset'), t('settings.themePresetDesc'), 'theme', 'graphite') && (
+              <SettingRow
+                label={t('settings.themePreset')}
+                description={t('settings.themePresetDesc')}
+                isModified={isSettingModified(settings, 'themePreset')}
+                onReset={() => resetSingle('themePreset')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <ThemePresetCards
+                  options={themeOptions}
+                  value={settings.themePreset}
+                  onChange={(val) => updateSetting('themePreset', val)}
                 />
-              }
-            />
-          )}
+              </SettingRow>
+            )}
 
-          {matchesSearch(t('settings.glassBlur'), t('settings.glassBlurDesc'), 'blur', 'glass') && (
-            <SettingRow
-              label={t('settings.glassBlur')}
-              description={t('settings.glassBlurDesc')}
-              isModified={isSettingModified(settings, 'uiGlassBlur')}
-              onReset={() => resetSingle('uiGlassBlur')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={4}
-                max={28}
-                step={2}
-                unit='px'
-                defaultValue={DEFAULT_SETTINGS.uiGlassBlur}
-                minLabel={t('settings.studio.scale.crystal')}
-                maxLabel={t('settings.studio.scale.frosted')}
-                value={settings.uiGlassBlur}
-                ariaLabel={t('settings.aria.glassBlur')}
-                onChange={(val) => updateSetting('uiGlassBlur', val)}
+            {matchesSearch(t('settings.accentColor'), t('settings.accentColorDesc'), 'accent', 'color') && (
+              <SettingRow
+                label={t('settings.accentColor')}
+                description={t('settings.accentColorDesc')}
+                isModified={isSettingModified(settings, 'accentColor')}
+                onReset={() => resetSingle('accentColor')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <ColorSwatches value={settings.accentColor} onChange={(hex) => updateSetting('accentColor', hex)} />
+              </SettingRow>
+            )}
+
+            {matchesSearch(t('settings.harmonicPalette'), t('settings.harmonicPaletteDesc'), 'harmonic', 'palette') && (
+              <SettingRow
+                label={t('settings.harmonicPalette')}
+                description={t('settings.harmonicPaletteDesc')}
+                isModified={isSettingModified(settings, 'harmonicPalette')}
+                onReset={() => resetSingle('harmonicPalette')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.harmonicPalette}
+                    ariaLabel={t('settings.aria.harmonicPalette')}
+                    onChange={(checked) => updateSetting('harmonicPalette', checked)}
+                  />
+                }
               />
-            </SettingRow>
-          )}
+            )}
+
+            {matchesSearch(t('settings.glassBlur'), t('settings.glassBlurDesc'), 'blur', 'glass') && (
+              <SettingRow
+                label={t('settings.glassBlur')}
+                description={t('settings.glassBlurDesc')}
+                isModified={isSettingModified(settings, 'uiGlassBlur')}
+                onReset={() => resetSingle('uiGlassBlur')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={4}
+                  max={28}
+                  step={2}
+                  unit='px'
+                  defaultValue={DEFAULT_SETTINGS.uiGlassBlur}
+                  minLabel={t('settings.studio.scale.crystal')}
+                  maxLabel={t('settings.studio.scale.frosted')}
+                  value={settings.uiGlassBlur}
+                  ariaLabel={t('settings.aria.glassBlur')}
+                  onChange={(val) => updateSetting('uiGlassBlur', val)}
+                />
+              </SettingRow>
+            )}
+          </SettingsGroup>
         </section>
       )}
 
@@ -152,76 +161,79 @@ export function VisualTabsSection({
         'cosmos',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.cosmos.title')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.cosmos.desc')}</p>
-          </div>
+          <SectionHero
+            domain='cosmos'
+            title={t('settings.studio.cosmos.title')}
+            description={t('settings.studio.cosmos.desc')}
+          />
 
-          {matchesSearch(t('settings.starSize'), t('settings.starSizeDesc'), 'star', 'size', 'cosmos') && (
-            <SettingRow
-              label={t('settings.starSize')}
-              description={t('settings.starSizeDesc')}
-              isModified={isSettingModified(settings, 'starSize')}
-              onReset={() => resetSingle('starSize')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={1}
-                max={64}
-                step={1}
-                unit='x'
-                defaultValue={DEFAULT_SETTINGS.starSize}
-                minLabel={t('settings.studio.scale.subtle')}
-                maxLabel={t('settings.studio.scale.intense')}
-                value={settings.starSize}
-                ariaLabel={t('settings.aria.starSize')}
-                onChange={(val) => updateSetting('starSize', val)}
-              />
-            </SettingRow>
-          )}
+          <SettingsGroup>
+            {matchesSearch(t('settings.starSize'), t('settings.starSizeDesc'), 'star', 'size', 'cosmos') && (
+              <SettingRow
+                label={t('settings.starSize')}
+                description={t('settings.starSizeDesc')}
+                isModified={isSettingModified(settings, 'starSize')}
+                onReset={() => resetSingle('starSize')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={1}
+                  max={64}
+                  step={1}
+                  unit='x'
+                  defaultValue={DEFAULT_SETTINGS.starSize}
+                  minLabel={t('settings.studio.scale.subtle')}
+                  maxLabel={t('settings.studio.scale.intense')}
+                  value={settings.starSize}
+                  ariaLabel={t('settings.aria.starSize')}
+                  onChange={(val) => updateSetting('starSize', val)}
+                />
+              </SettingRow>
+            )}
 
-          {matchesSearch(t('settings.starDensity'), t('settings.starDensityDesc'), 'star', 'cosmos') && (
-            <SettingRow
-              label={t('settings.starDensity')}
-              description={t('settings.starDensityDesc')}
-              isModified={isSettingModified(settings, 'starCount')}
-              onReset={() => resetSingle('starCount')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={0}
-                max={3000}
-                step={100}
-                unit='★'
-                defaultValue={DEFAULT_SETTINGS.starCount}
-                minLabel={t('settings.studio.scale.cleanSky')}
-                maxLabel={t('settings.studio.scale.nebula')}
-                value={settings.starCount}
-                ariaLabel={t('settings.aria.starCount')}
-                onChange={(val) => updateSetting('starCount', val)}
-              />
-            </SettingRow>
-          )}
+            {matchesSearch(t('settings.starDensity'), t('settings.starDensityDesc'), 'star', 'cosmos') && (
+              <SettingRow
+                label={t('settings.starDensity')}
+                description={t('settings.starDensityDesc')}
+                isModified={isSettingModified(settings, 'starCount')}
+                onReset={() => resetSingle('starCount')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={0}
+                  max={3000}
+                  step={100}
+                  unit='★'
+                  defaultValue={DEFAULT_SETTINGS.starCount}
+                  minLabel={t('settings.studio.scale.cleanSky')}
+                  maxLabel={t('settings.studio.scale.nebula')}
+                  value={settings.starCount}
+                  ariaLabel={t('settings.aria.starCount')}
+                  onChange={(val) => updateSetting('starCount', val)}
+                />
+              </SettingRow>
+            )}
 
-          {matchesSearch(t('settings.starSpeed'), t('settings.starSpeedDesc'), 'star', 'speed') && (
-            <SettingRow
-              label={t('settings.starSpeed')}
-              description={t('settings.starSpeedDesc')}
-              isModified={isSettingModified(settings, 'starSpeed')}
-              onReset={() => resetSingle('starSpeed')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={0}
-                max={3}
-                step={0.1}
-                unit='x'
-                defaultValue={DEFAULT_SETTINGS.starSpeed}
-                minLabel={t('settings.studio.scale.static')}
-                maxLabel={t('settings.studio.scale.warp')}
-                value={settings.starSpeed}
-                ariaLabel={t('settings.aria.starSpeed')}
-                onChange={(val) => updateSetting('starSpeed', val)}
-              />
-            </SettingRow>
-          )}
+            {matchesSearch(t('settings.starSpeed'), t('settings.starSpeedDesc'), 'star', 'speed') && (
+              <SettingRow
+                label={t('settings.starSpeed')}
+                description={t('settings.starSpeedDesc')}
+                isModified={isSettingModified(settings, 'starSpeed')}
+                onReset={() => resetSingle('starSpeed')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={0}
+                  max={3}
+                  step={0.1}
+                  unit='x'
+                  defaultValue={DEFAULT_SETTINGS.starSpeed}
+                  minLabel={t('settings.studio.scale.static')}
+                  maxLabel={t('settings.studio.scale.warp')}
+                  value={settings.starSpeed}
+                  ariaLabel={t('settings.aria.starSpeed')}
+                  onChange={(val) => updateSetting('starSpeed', val)}
+                />
+              </SettingRow>
+            )}
+          </SettingsGroup>
         </section>
       )}
 
@@ -230,6 +242,7 @@ export function VisualTabsSection({
              ================================================================= */}
       {showSection('camera', [
         t('settings.viewMode'),
+        t('settings.d3NodeStyle'),
         t('settings.fov'),
         t('settings.cinematicFlight'),
         'camera',
@@ -240,116 +253,119 @@ export function VisualTabsSection({
         'flight',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.tab.camera')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.camera.desc')}</p>
-          </div>
+          <SectionHero
+            domain='camera'
+            title={t('settings.studio.tab.camera')}
+            description={t('settings.camera.desc')}
+          />
 
-          {matchesSearch(t('settings.viewMode'), t('settings.viewModeDesc'), '2d', '3d', 'iso', 'view') && (
-            <SettingRow
-              label={t('settings.viewMode')}
-              description={t('settings.viewModeDesc')}
-              isModified={isSettingModified(settings, 'viewMode')}
-              onReset={() => resetSingle('viewMode')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SegmentedControl<ViewMode>
-                value={settings.viewMode}
-                onChange={(val) => updateSetting('viewMode', val)}
-                options={[
-                  { label: '3D', value: '3d' },
-                  { label: '2D', value: '2d' },
-                  { label: 'ISO', value: 'isometric' },
-                ]}
-              />
-            </SettingRow>
-          )}
+          <SettingsGroup>
+            {matchesSearch(t('settings.viewMode'), t('settings.viewModeDesc'), '2d', '3d', 'iso', 'view') && (
+              <SettingRow
+                label={t('settings.viewMode')}
+                description={t('settings.viewModeDesc')}
+                isModified={isSettingModified(settings, 'viewMode')}
+                onReset={() => resetSingle('viewMode')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SegmentedControl<ViewMode>
+                  value={settings.viewMode}
+                  onChange={(val) => updateSetting('viewMode', val)}
+                  options={[
+                    { label: '3D', value: '3d' },
+                    { label: '2D', value: '2d' },
+                    { label: 'ISO', value: 'isometric' },
+                  ]}
+                />
+              </SettingRow>
+            )}
 
-          {matchesSearch(
-            t('settings.d3NodeStyle'),
-            t('settings.d3NodeStyleDesc'),
-            '2d',
-            'svg',
-            'dots',
-            'classic',
-            'deluxe',
-          ) && (
-            <SettingRow
-              label={t('settings.d3NodeStyle')}
-              description={t('settings.d3NodeStyleDesc')}
-              indented
-              isModified={isSettingModified(settings, 'd3NodeStyle')}
-              onReset={() => resetSingle('d3NodeStyle')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SegmentedControl<D3NodeStyle>
-                value={settings.d3NodeStyle}
-                onChange={(val) => updateSetting('d3NodeStyle', val)}
-                options={[
-                  { label: t('settings.d3StyleDeluxe'), value: 'deluxe' },
-                  { label: t('settings.d3StyleClassic'), value: 'classic' },
-                ]}
-              />
-            </SettingRow>
-          )}
+            {matchesSearch(
+              t('settings.d3NodeStyle'),
+              t('settings.d3NodeStyleDesc'),
+              '2d',
+              'svg',
+              'dots',
+              'classic',
+              'deluxe',
+            ) && (
+              <SettingRow
+                label={t('settings.d3NodeStyle')}
+                description={t('settings.d3NodeStyleDesc')}
+                indented
+                isModified={isSettingModified(settings, 'd3NodeStyle')}
+                onReset={() => resetSingle('d3NodeStyle')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SegmentedControl<D3NodeStyle>
+                  value={settings.d3NodeStyle}
+                  onChange={(val) => updateSetting('d3NodeStyle', val)}
+                  options={[
+                    { label: t('settings.d3StyleDeluxe'), value: 'deluxe' },
+                    { label: t('settings.d3StyleClassic'), value: 'classic' },
+                  ]}
+                />
+              </SettingRow>
+            )}
 
-          {matchesSearch(t('settings.fov'), t('settings.fovDesc'), 'fov', 'camera') && (
-            <SettingRow
-              label={t('settings.fov')}
-              description={t('settings.fovDesc')}
-              indented
-              disabled={isOrthoView}
-              isModified={isSettingModified(settings, 'cameraFov')}
-              onReset={() => resetSingle('cameraFov')}
-              resetTitle={t('settings.studio.resetItem')}
-              disabledHint={
-                <>
-                  <span>{t('settings.studio.fovOrthoHint')}</span>
-                  <ActionButton variant='accent' onClick={() => updateSetting('viewMode', '3d')}>
-                    {t('settings.studio.switchTo3d')}
-                  </ActionButton>
-                </>
-              }>
-              <SliderControl
-                min={30}
-                max={90}
-                step={1}
-                unit='°'
+            {matchesSearch(t('settings.fov'), t('settings.fovDesc'), 'fov', 'camera') && (
+              <SettingRow
+                label={t('settings.fov')}
+                description={t('settings.fovDesc')}
+                indented
                 disabled={isOrthoView}
-                defaultValue={DEFAULT_SETTINGS.cameraFov}
-                minLabel={t('settings.studio.scale.telephoto')}
-                maxLabel={t('settings.studio.scale.wideAngle')}
-                value={settings.cameraFov}
-                ariaLabel={t('settings.aria.cameraFov')}
-                onChange={(val) => updateSetting('cameraFov', val)}
-              />
-            </SettingRow>
-          )}
+                isModified={isSettingModified(settings, 'cameraFov')}
+                onReset={() => resetSingle('cameraFov')}
+                resetTitle={t('settings.studio.resetItem')}
+                disabledHint={
+                  <>
+                    <span>{t('settings.studio.fovOrthoHint')}</span>
+                    <ActionButton variant='accent' onClick={() => updateSetting('viewMode', '3d')}>
+                      {t('settings.studio.switchTo3d')}
+                    </ActionButton>
+                  </>
+                }>
+                <SliderControl
+                  min={30}
+                  max={90}
+                  step={1}
+                  unit='°'
+                  disabled={isOrthoView}
+                  defaultValue={DEFAULT_SETTINGS.cameraFov}
+                  minLabel={t('settings.studio.scale.telephoto')}
+                  maxLabel={t('settings.studio.scale.wideAngle')}
+                  value={settings.cameraFov}
+                  ariaLabel={t('settings.aria.cameraFov')}
+                  onChange={(val) => updateSetting('cameraFov', val)}
+                />
+              </SettingRow>
+            )}
 
-          {matchesSearch(t('settings.cinematicFlight'), t('settings.cinematicFlightDesc'), 'flight', 'camera') && (
-            <SettingRow
-              label={t('settings.cinematicFlight')}
-              description={t('settings.cinematicFlightDesc')}
-              isModified={isSettingModified(settings, 'cinematicFlightDuration')}
-              onReset={() => resetSingle('cinematicFlightDuration')}
-              resetTitle={t('settings.studio.resetItem')}
-              action={
-                <ActionButton variant='accent' onClick={handleTestFlight}>
-                  {t('settings.studio.testFlight')}
-                </ActionButton>
-              }>
-              <SliderControl
-                min={0.5}
-                max={4.5}
-                step={0.1}
-                unit='s'
-                defaultValue={DEFAULT_SETTINGS.cinematicFlightDuration}
-                minLabel={t('settings.studio.scale.snappy')}
-                maxLabel={t('settings.studio.scale.cinematic')}
-                value={settings.cinematicFlightDuration}
-                ariaLabel={t('settings.aria.cinematicFlight')}
-                onChange={(val) => updateSetting('cinematicFlightDuration', val)}
-              />
-            </SettingRow>
-          )}
+            {matchesSearch(t('settings.cinematicFlight'), t('settings.cinematicFlightDesc'), 'flight', 'camera') && (
+              <SettingRow
+                label={t('settings.cinematicFlight')}
+                description={t('settings.cinematicFlightDesc')}
+                isModified={isSettingModified(settings, 'cinematicFlightDuration')}
+                onReset={() => resetSingle('cinematicFlightDuration')}
+                resetTitle={t('settings.studio.resetItem')}
+                action={
+                  <ActionButton variant='accent' onClick={handleTestFlight}>
+                    {t('settings.studio.testFlight')}
+                  </ActionButton>
+                }>
+                <SliderControl
+                  min={0.5}
+                  max={4.5}
+                  step={0.1}
+                  unit='s'
+                  defaultValue={DEFAULT_SETTINGS.cinematicFlightDuration}
+                  minLabel={t('settings.studio.scale.snappy')}
+                  maxLabel={t('settings.studio.scale.cinematic')}
+                  value={settings.cinematicFlightDuration}
+                  ariaLabel={t('settings.aria.cinematicFlight')}
+                  onChange={(val) => updateSetting('cinematicFlightDuration', val)}
+                />
+              </SettingRow>
+            )}
+          </SettingsGroup>
         </section>
       )}
     </>

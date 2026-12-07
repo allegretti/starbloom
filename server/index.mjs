@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import open from 'open';
-import { scanProject } from '../scripts/scanProject.mjs';
+import { getScanDiagnostics, scanProject } from '../scripts/scanProject.mjs';
 import { createScanDeltaTracker } from '../scripts/scanDelta.mjs';
+import { createConcurrencyLimiter } from './concurrency.mjs';
 import {
   FETCH_MESSAGES,
   GitError,
@@ -25,7 +26,7 @@ import {
   runGit,
   runGitBuffer,
 } from './git.mjs';
-import { isJsonRequest, isSameOriginRequest } from './requestGuard.mjs';
+import { isJsonRequest, isSameOriginRequest, isVideoUploadRequest } from './requestGuard.mjs';
 import { getPackageInfo, isSafePackageName } from './packageInfo.mjs';
 import { runProjectScript, isSafeScriptName } from './scriptRunner.mjs';
 import { hasFfmpeg, getFfmpegInstallInfo } from './ffmpegWrapper.mjs';
@@ -84,6 +85,8 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   // Signatures of the last scanned refs so a playback step only ships the nodes
   // that changed instead of the whole (multi-megabyte) scan.
   const scanDelta = createScanDeltaTracker();
+  // Expensive routes run at most two at a time per lane; the rest queue.
+  const withConcurrencyLimit = createConcurrencyLimiter(2);
   let wss;
   const clients = new Set();
   const rescan = async () => {
@@ -227,9 +230,14 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
 
     try {
-      const data = await scanProject(absProjectPath, ref);
+      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, ref));
       scanDelta.remember(ref, data);
-      res.json({ scan: data, ref, projectPath: absProjectPath });
+      res.json({
+        scan: data,
+        ref,
+        projectPath: absProjectPath,
+        diagnostics: getScanDiagnostics(data),
+      });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan failed' });
     }
@@ -249,12 +257,26 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     }
 
     try {
-      const data = await scanProject(absProjectPath, ref);
+      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, ref));
       const delta = scanDelta.delta(base, ref, data);
       if (delta.full) {
-        return res.json({ full: true, ref, base, scan: data, projectPath: absProjectPath });
+        return res.json({
+          full: true,
+          ref,
+          base,
+          scan: data,
+          projectPath: absProjectPath,
+          diagnostics: getScanDiagnostics(data),
+        });
       }
-      res.json({ full: false, ref, base, nodes: delta.nodes, removed: delta.removed });
+      res.json({
+        full: false,
+        ref,
+        base,
+        nodes: delta.nodes,
+        removed: delta.removed,
+        diagnostics: getScanDiagnostics(data),
+      });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'scan-diff failed' });
     }
@@ -504,27 +526,40 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     });
   });
 
-  // POST /api/video/export - upload recording buffer or create export job
-  app.post('/api/video/export', express.raw({ type: '*/*', limit: '150mb' }), async (req, res) => {
+  // Reject a foreign origin before express.raw buffers up to 150 MB of body.
+  const guardVideoUpload = (req, res, next) => {
     if (!isSameOriginRequest(req.headers)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
-    try {
-      const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
-      const fps = Number(req.query.fps) || 60;
-      const jobId = createExportJob({ format, fps });
-
-      if (Buffer.isBuffer(req.body) && req.body.length > 0) {
-        await processVideoUpload(jobId, req.body);
-        const status = getExportJob(jobId);
-        return res.json({ jobId, ...status, downloadUrl: `/api/video/download?jobId=${jobId}` });
-      }
-
-      res.json({ jobId, status: 'queued' });
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
+    if (!isVideoUploadRequest(req.headers)) {
+      return res.status(415).json({ error: 'Unsupported media type' });
     }
-  });
+    next();
+  };
+
+  // POST /api/video/export - upload recording buffer or create export job
+  app.post(
+    '/api/video/export',
+    guardVideoUpload,
+    express.raw({ type: '*/*', limit: '150mb' }),
+    async (req, res) => {
+      try {
+        const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
+        const fps = Number(req.query.fps) || 60;
+        const jobId = createExportJob({ format, fps });
+
+        if (Buffer.isBuffer(req.body) && req.body.length > 0) {
+          await processVideoUpload(jobId, req.body);
+          const status = getExportJob(jobId);
+          return res.json({ jobId, ...status, downloadUrl: `/api/video/download?jobId=${jobId}` });
+        }
+
+        res.json({ jobId, status: 'queued' });
+      } catch (err) {
+        res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
+      }
+    },
+  );
 
   // GET /api/video/status?jobId=<id>
   app.get('/api/video/status', (req, res) => {
@@ -551,7 +586,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     const fresh = req.query.fresh === 'true';
     const engine = typeof req.query.engine === 'string' ? req.query.engine : 'auto';
     try {
-      const report = await runAudit({ projectPath: absProjectPath, fresh, engine });
+      const report = await withConcurrencyLimit('audit', () =>
+        runAudit({ projectPath: absProjectPath, fresh, engine }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Audit execution failed' });
@@ -563,7 +600,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     res.setHeader('Cache-Control', 'no-store');
     const fresh = req.query.fresh === 'true';
     try {
-      const report = await runOutdated({ projectPath: absProjectPath, fresh });
+      const report = await withConcurrencyLimit('outdated', () =>
+        runOutdated({ projectPath: absProjectPath, fresh }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Outdated check failed' });
@@ -575,7 +614,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     res.setHeader('Cache-Control', 'no-store');
     const fresh = req.query.fresh === 'true';
     try {
-      const report = await detectToolchain(absProjectPath, { fresh });
+      const report = await withConcurrencyLimit('toolchain', () =>
+        detectToolchain(absProjectPath, { fresh }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Toolchain detection failed' });
@@ -588,7 +629,9 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     const fresh = req.query.fresh === 'true';
     const threshold = parseInt(String(req.query.threshold || '15'), 10) || 15;
     try {
-      const report = await runComplexityAnalysis({ projectPath: absProjectPath, threshold, fresh });
+      const report = await withConcurrencyLimit('complexity', () =>
+        runComplexityAnalysis({ projectPath: absProjectPath, threshold, fresh }),
+      );
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Complexity analysis failed' });
@@ -604,6 +647,23 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
     throw err;
   }
 
+  // `out/BUILD_VERSION` is written by `yarn export`. A mismatch means the UI
+  // bundle and the server come from different package versions (typically a
+  // global install updated without rebuilding), which mixes API contracts.
+  const buildVersionFile = join(outDir, 'BUILD_VERSION');
+  if (existsSync(buildVersionFile)) {
+    const bundleVersion = readFileSync(buildVersionFile, 'utf8').trim();
+    const serverVersion = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ).version;
+    if (bundleVersion && bundleVersion !== serverVersion) {
+      console.warn(
+        `[node-grove] UI bundle is v${bundleVersion} but the server is v${serverVersion}. ` +
+          'Run `yarn export` (from the repo) or reinstall the package.',
+      );
+    }
+  }
+
   app.use(express.static(outDir, { extensions: ['html', ''] }));
   app.use((_req, res) => {
     const notFound = join(outDir, '404.html');
@@ -617,6 +677,13 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const server = createServer(app);
 
   server.on('upgrade', (request, socket, head) => {
+    // Browsers send Origin on the WebSocket handshake. Reject a page from
+    // another site before the socket is upgraded, so a malicious tab cannot
+    // subscribe to (or drive) the live scan stream.
+    if (!isSameOriginRequest(request.headers)) {
+      socket.destroy();
+      return;
+    }
     wss.handleUpgrade(request, socket, head, (ws) => {
       wss.emit('connection', ws, request);
     });

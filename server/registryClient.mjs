@@ -123,9 +123,10 @@ export async function fetchPackageMetadata(packageName, { projectPath = process.
 
   const url = `${registryUrl}${encodedName}`;
 
+  let timer;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    timer = setTimeout(() => controller.abort(), timeoutMs);
 
     const headers = {
       // Abbreviated packument header: lightweight and fast
@@ -137,7 +138,6 @@ export async function fetchPackageMetadata(packageName, { projectPath = process.
     }
 
     const res = await fetch(url, { headers, signal: controller.signal });
-    clearTimeout(timer);
 
     if (res.status === 404) {
       return { ok: false, error: 'Package not found in registry' };
@@ -152,6 +152,8 @@ export async function fetchPackageMetadata(packageName, { projectPath = process.
     return { ok: true, data };
   } catch (err) {
     return { ok: false, error: err.message };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

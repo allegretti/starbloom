@@ -19,4 +19,21 @@ export declare function buildRootTreeFromGitFiles(
   projectDeps?: Set<string>,
 ): Record<string, ScannedNode>;
 
-export declare function scanProject(rootDir: string, ref?: string): Promise<Record<string, ScannedNode>>;
+export interface ScanDiagnostics {
+  /** Code files whose imports could not be read (capped sample). */
+  unreadFiles: string[];
+  /** Total number of code files whose imports could not be read. */
+  unreadFileCount: number;
+  /** Unexpected failure that aborted the whole import pass, if any. */
+  error: string | null;
+}
+
+export declare function scanProject(
+  rootDir: string,
+  ref?: string,
+): Promise<Record<string, ScannedNode>>;
+
+/** Reads the non-enumerable diagnostics attached to a scan result. */
+export declare function getScanDiagnostics(
+  scan: Record<string, ScannedNode>,
+): ScanDiagnostics | null;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isSameOriginRequest, isJsonRequest } from '../../server/requestGuard.mjs';
+import { isSameOriginRequest, isJsonRequest, isVideoUploadRequest } from '../../server/requestGuard.mjs';
 import { isIgnoredPath, parseGitignore, toRegex } from '../../scripts/gitignore.mjs';
 import {
   CONFIG_FILE_PATTERNS,
@@ -14,7 +14,8 @@ import {
   isConfigFile,
   detectFolderTech,
 } from '../../scripts/configFilePatterns.mjs';
-import { buildRootTreeFromGitFiles, scanProject } from '../../scripts/scanProject.mjs';
+import { buildRootTreeFromGitFiles, getScanDiagnostics, scanProject } from '../../scripts/scanProject.mjs';
+import { readBlobsBatch } from '../../server/git.mjs';
 
 describe('requestGuard', () => {
   it('accepts JSON content types only', () => {
@@ -37,6 +38,15 @@ describe('requestGuard', () => {
     expect(isSameOriginRequest({ origin: 'http://localhost:3000', host: 'localhost:3000' })).toBe(true);
     expect(isSameOriginRequest({ origin: 'https://evil.example', host: 'localhost:3000' })).toBe(false);
     expect(isSameOriginRequest({ origin: 'not a url', host: 'localhost:3000' })).toBe(false);
+  });
+
+  it('accepts video uploads and raw binary bodies only', () => {
+    expect(isVideoUploadRequest({ 'content-type': 'video/webm' })).toBe(true);
+    expect(isVideoUploadRequest({ 'content-type': 'video/webm;codecs=vp9' })).toBe(true);
+    expect(isVideoUploadRequest({ 'content-type': 'application/octet-stream' })).toBe(true);
+    expect(isVideoUploadRequest({})).toBe(true);
+    expect(isVideoUploadRequest({ 'content-type': 'text/plain' })).toBe(false);
+    expect(isVideoUploadRequest({ 'content-type': 'application/x-www-form-urlencoded' })).toBe(false);
   });
 });
 
@@ -197,14 +207,14 @@ describe('buildRootTreeFromGitFiles', () => {
     expect(Object.keys(tree)).toContain('docs/keep.md');
   });
 
-  // On the hosted macOS runner, spawning this script via execFileSync makes
-  // spawnSync wait for the stdout pipe's EOF, which times out even though the
-  // audit itself printed "Security Audit Passed". The dedicated
+  // Spawning this script via execFileSync from Vitest's worker thread makes
+  // spawnSync wait for the stdout pipe's EOF and time out on macOS, even though
+  // the audit itself printed "Security Audit Passed". The dedicated
   // `yarn verify:security` CI step already runs this exact script directly,
-  // so skip the redundant child-process invocation on macOS CI only.
-  const isMacOsCI = process.platform === 'darwin' && Boolean(process.env['CI']);
+  // so skip the redundant child-process invocation on macOS.
+  const isMacOs = process.platform === 'darwin';
 
-  it.skipIf(isMacOsCI)('runs auditSecrets without detecting any secret leaks', async () => {
+  it.skipIf(isMacOs)('runs auditSecrets without detecting any secret leaks', async () => {
     const { execFileSync } = await import('node:child_process');
     const output = execFileSync('node', ['scripts/auditSecrets.mjs'], {
       encoding: 'utf8',
@@ -213,6 +223,38 @@ describe('buildRootTreeFromGitFiles', () => {
       timeout: 60_000,
     });
     expect(output).toContain('Security Audit Passed');
+  });
+});
+
+describe('readBlobsBatch', () => {
+  it('reads multiple blobs from one cat-file batch', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const root = mkdtempSync(join(tmpdir(), 'grove-blobs-'));
+    const git = (args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+
+    writeFileSync(join(root, 'a.txt'), 'hello\n');
+    writeFileSync(join(root, 'b.txt'), 'world\n');
+    git(['init', '--quiet']);
+    git(['add', '-A']);
+    git(['commit', '--quiet', '-m', 'first']);
+
+    const list = git(['ls-tree', '-r', 'HEAD'])
+      .trim()
+      .split('\n')
+      .map((line) => {
+        const [meta, path] = line.split('\t');
+        return { path: path ?? '', sha: meta?.split(/\s+/)[2] ?? '' };
+      });
+
+    const blobs = await readBlobsBatch(root, list);
+    expect(blobs.get('a.txt')).toBe('hello\n');
+    expect(blobs.get('b.txt')).toBe('world\n');
+
+    rmSync(root, { recursive: true, force: true });
   });
 });
 
@@ -281,6 +323,21 @@ describe('scanProject package labels', () => {
     // Also verify icons/colors are still assigned properly
     expect(data['eslint-config-next']?.icon).toBe('eslint');
     expect(data['react']?.icon).toBe('react');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('attaches scan diagnostics without turning them into a tree node', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'grove-scan-diagnostics-'));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'diagnostics-fixture' }));
+
+    const data = await scanProject(root);
+    expect(getScanDiagnostics(data)).toEqual({
+      unreadFiles: [],
+      unreadFileCount: 0,
+      error: null,
+    });
+    expect(Object.keys(data)).not.toContain('diagnostics');
+
     rmSync(root, { recursive: true, force: true });
   });
 });

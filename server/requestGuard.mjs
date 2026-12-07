@@ -4,11 +4,25 @@
 // checked whenever the browser sends it.
 
 const JSON_TYPE = 'application/json';
+const VIDEO_TYPE = 'video/';
 
 export function isJsonRequest(headers) {
   return String(headers['content-type'] ?? '')
     .toLowerCase()
     .startsWith(JSON_TYPE);
+}
+
+/**
+ * A video upload is either a `video/*` body or a raw binary stream. A missing
+ * content type is tolerated for the empty-body "create a job" call.
+ */
+export function isVideoUploadRequest(headers) {
+  const type = String(headers['content-type'] ?? '')
+    .toLowerCase()
+    .split(';')[0]
+    .trim();
+  if (!type) return true;
+  return type.startsWith(VIDEO_TYPE) || type === 'application/octet-stream';
 }
 
 export function isSameOriginRequest(headers) {

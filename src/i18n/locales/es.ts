@@ -733,6 +733,8 @@ export const es: Messages = {
   'settings.studio.group.boundary': 'Límites Espaciales y Contención',
   'settings.studio.group.diffFx': 'Diff Visual y Partículas',
   'settings.studio.group.backup': 'Perfiles y Portabilidad JSON',
+  'settings.studio.group.autoQuality': 'Optimizador de auto-calidad',
+  'settings.studio.group.screenshots': 'Capturas de pantalla',
   'settings.studio.nodeZoom': 'Zoom en Nodo',
   'settings.studio.nodeZoomActive': 'Zoom en Nodo Activo',
   'settings.studio.nextNode': 'Siguiente Nodo ↻',

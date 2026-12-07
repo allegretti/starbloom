@@ -193,7 +193,35 @@ export function clearScanCaches() {
   specifiersByBlobSha.clear();
 }
 
-async function attachImportsToData(data, rootDir, files, gitInstance, ref) {
+const MAX_UNREAD_SAMPLE = 50;
+
+function createScanDiagnostics() {
+  return { unreadFiles: [], unreadFileCount: 0, error: null };
+}
+
+function noteUnreadFile(diagnostics, file) {
+  diagnostics.unreadFileCount += 1;
+  if (diagnostics.unreadFiles.length < MAX_UNREAD_SAMPLE) diagnostics.unreadFiles.push(file);
+}
+
+// Diagnostics travel on the scan object but must not become a node in the tree,
+// so the property is non-enumerable: Object.entries/JSON.stringify ignore it and
+// `getScanDiagnostics` is the only reader.
+function withDiagnostics(data, diagnostics) {
+  Object.defineProperty(data, 'diagnostics', {
+    value: diagnostics,
+    enumerable: false,
+    configurable: true,
+  });
+  return data;
+}
+
+/** Reads the diagnostics attached by `scanProject` (null for older results). */
+export function getScanDiagnostics(scan) {
+  return scan && typeof scan === 'object' ? (scan.diagnostics ?? null) : null;
+}
+
+async function attachImportsToData(data, rootDir, files, gitInstance, ref, diagnostics) {
   try {
     const knownNodes = new Set(Object.keys(data));
     const codeFiles = files.filter(isCodeFile);
@@ -209,16 +237,22 @@ async function attachImportsToData(data, rootDir, files, gitInstance, ref) {
       for (const file of codeFiles) {
         try {
           attach(file, readFileSync(join(rootDir, file), 'utf8'));
-        } catch {}
+        } catch {
+          noteUnreadFile(diagnostics, file);
+        }
       }
     } else if (gitInstance) {
       for (const file of codeFiles) {
         try {
           attach(file, await gitInstance.raw(['show', `${ref}:${file}`]));
-        } catch {}
+        } catch {
+          noteUnreadFile(diagnostics, file);
+        }
       }
     }
-  } catch {}
+  } catch (err) {
+    diagnostics.error = err instanceof Error ? err.message : String(err);
+  }
 }
 
 /**
@@ -269,6 +303,7 @@ export async function scanProject(rootDir, ref) {
     }
 
     // Build data map from git results
+    const diagnostics = createScanDiagnostics();
     const data = {
       root: ROOT_GROUP,
       'package.json': PACKAGE_JSON_GROUP,
@@ -369,7 +404,10 @@ export async function scanProject(rootDir, ref) {
         const blobContents = await readBlobsBatch(rootDir, uncached);
         for (const { path, sha } of uncached) {
           const content = blobContents.get(path);
-          if (content === undefined) continue;
+          if (content === undefined) {
+            noteUnreadFile(diagnostics, path);
+            continue;
+          }
           const specifiers = extractImportSpecifiers(content);
           cacheSpecifiers(sha, specifiers);
           const resolved = resolveSpecifiersToNodes(path, specifiers, knownNodes);
@@ -378,9 +416,9 @@ export async function scanProject(rootDir, ref) {
       }
     } catch {
       // Batch read unavailable: fall back to one `git show` per file.
-      await attachImportsToData(data, rootDir, trackedFiles, git, ref);
+      await attachImportsToData(data, rootDir, trackedFiles, git, ref, diagnostics);
     }
-    return data;
+    return withDiagnostics(data, diagnostics);
   } else {
     // Default mode: scan current working directory (existing behavior)
     try {
@@ -389,6 +427,7 @@ export async function scanProject(rootDir, ref) {
       pkg = {};
     }
 
+    const diagnostics = createScanDiagnostics();
     const data = {
       root: ROOT_GROUP,
       'package.json': PACKAGE_JSON_GROUP,
@@ -456,8 +495,8 @@ export async function scanProject(rootDir, ref) {
     }
 
     const files = Object.keys(data);
-    await attachImportsToData(data, rootDir, files, null, null);
-    return data;
+    await attachImportsToData(data, rootDir, files, null, null, diagnostics);
+    return withDiagnostics(data, diagnostics);
   }
 }
 

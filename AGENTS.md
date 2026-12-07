@@ -47,11 +47,13 @@ Keep these principles front and center when designing or reviewing changes:
 
 4. **Localhost Isolation & Security:**
    - The Express server strictly binds to `127.0.0.1` (never `0.0.0.0`).
-   - Mutations (`/api/scripts/run`, `/api/git/fetch`, `/api/video/export`, `/api/rescan`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser.
+   - Mutations (`/api/scripts/run`, `/api/git/fetch`, `/api/video/export`, `/api/rescan`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser. The WebSocket upgrade applies the same check before `handleUpgrade`, and `/api/video/export` validates the upload content type before buffering the body.
+   - Expensive routes (audit, outdated, toolchain, complexity, scan) share a small per-route queue (`server/concurrency.mjs`) so extra tabs wait instead of spawning unbounded child processes.
    - Git operations are read-only and local; git stderr is sanitized to prevent credential/token leaks.
 
 5. **Lean Package Distribution:**
    - `package.json` publishes only `bin/`, `server/`, `scripts/`, `out/`, `README.md`, and `LICENSE`. Next.js, React build tools, Vitest, and TypeScript live in `devDependencies`. The end-user downloads a tiny, instant-install artifact.
+   - `yarn prepack` exports `out/`, stamps `out/BUILD_VERSION` with the package version, and fails if any `public/logos/*.svg` is missing from `out/logos`. The CLI compares `BUILD_VERSION` with its own `package.json` on boot and warns when a global install is serving a stale bundle.
 
 ---
 
@@ -142,13 +144,15 @@ src/
     └── locales/                 # en.ts (source of truth) + pt, de, it, es
 
 scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
-           verifyGitRemote.mjs (yarn verify:git)
+           verifyGitRemote.mjs (yarn verify:git), verifyLogos.mjs,
+           writeBuildVersion.mjs
 server/    git.mjs (+ .d.mts)    shared git runner, branch/status/fetch/timeline helpers
            audit.mjs (+ .d.mts)  yarn audit parser, CVE grouping, memory TTL cache
            videoExport.mjs       job queue, WebM buffer processor, disk cleanup
            ffmpegWrapper.mjs     ffmpeg discovery, MP4 H.264/yuv420p transcode
            scriptRunner.mjs      safe package.json script executor
-           requestGuard.mjs      same-origin + JSON checks for POST
+           concurrency.mjs       per-route queue for expensive work
+           requestGuard.mjs      same-origin, JSON and video-upload checks
            index.mjs             Express server + /api/* parity routes
 bin/       node-grove.mjs (CLI entry)
 docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, OPEN_SOURCE
@@ -367,8 +371,8 @@ refs, so a ref starting with `-` cannot become an option.
 
 | Route                        | Returns                                                                 |
 | ---------------------------- | ----------------------------------------------------------------------- |
-| `/api/git/scan?ref=`         | `{ scan, ref, projectPath }` — node map at a ref                        |
-| `/api/git/scan-diff?ref=&base=` | `{ full: false, nodes, removed }` — scan delta, or `{ full: true, scan }` |
+| `/api/git/scan?ref=`         | `{ scan, ref, projectPath, diagnostics }` — node map at a ref           |
+| `/api/git/scan-diff?ref=&base=` | `{ full: false, nodes, removed, diagnostics }` — scan delta, or `{ full: true, scan, diagnostics }` |
 | `/api/git/branches`          | `{ local, remote }` — from `for-each-ref`, no bare `origin`             |
 | `/api/git/status`            | `{ remote: { name, label, webUrl } \| null, ahead, behind, available }` |
 | `/api/git/fetch` (POST)      | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |

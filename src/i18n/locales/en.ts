@@ -745,6 +745,8 @@ export const en = {
   'settings.studio.group.boundary': 'Spatial Boundary & Containment',
   'settings.studio.group.diffFx': 'Visual Diff & Particles',
   'settings.studio.group.backup': 'Profiles & JSON Portability',
+  'settings.studio.group.autoQuality': 'Auto-Quality Optimizer',
+  'settings.studio.group.screenshots': 'Screenshots',
   'settings.studio.nodeZoom': 'Node Zoom',
   'settings.studio.nodeZoomActive': 'Zoomed on Node',
   'settings.studio.nextNode': 'Next Node ↻',

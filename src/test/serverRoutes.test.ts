@@ -269,6 +269,39 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     ws.close();
   });
 
+  it('rejects a WebSocket upgrade from another origin', async () => {
+    const wsUrl = baseUrl.replace(/^http:/, 'ws:');
+    const ws = new WsClient(`${wsUrl}/`, { headers: { origin: 'https://evil.example' } });
+
+    const outcome = await new Promise<string>((resolve) => {
+      ws.once('open', () => resolve('open'));
+      ws.once('error', () => resolve('error'));
+    });
+
+    expect(outcome).toBe('error');
+    ws.terminate();
+  });
+
+  it('rejects a video export from another origin before reading the body', async () => {
+    const res = await fetch(`${baseUrl}/api/video/export`, {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', 'content-type': 'video/webm' },
+      body: 'not-a-video',
+    });
+
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects a video export with a non-video content type', async () => {
+    const res = await fetch(`${baseUrl}/api/video/export`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'not-a-video',
+    });
+
+    expect(res.status).toBe(415);
+  });
+
   it('startGrove({ port: 0 }) reports the port bound by the OS', async () => {
     const started = await startGrove({ projectPath: fixture.projectPath, port: 0, outDir: fixture.outDir });
     try {

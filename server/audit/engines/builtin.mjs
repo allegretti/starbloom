@@ -48,9 +48,10 @@ export async function runBuiltinAudit(projectPath = process.cwd(), { timeoutMs =
   }
 
   let advisoryData;
+  let timer;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    timer = setTimeout(() => controller.abort(), timeoutMs);
 
     const res = await fetch(BULK_ADVISORY_URL, {
       method: 'POST',
@@ -61,7 +62,6 @@ export async function runBuiltinAudit(projectPath = process.cwd(), { timeoutMs =
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-    clearTimeout(timer);
 
     if (!res.ok) {
       return {
@@ -84,6 +84,8 @@ export async function runBuiltinAudit(projectPath = process.cwd(), { timeoutMs =
       directDependencies: {},
       timestamp: Date.now(),
     };
+  } finally {
+    clearTimeout(timer);
   }
 
   /** @type {Map<string, object>} */

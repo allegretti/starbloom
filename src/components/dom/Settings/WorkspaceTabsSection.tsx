@@ -6,7 +6,9 @@ import { cn } from '@/lib/cn';
 import { SliderControl, ToggleSwitch, SettingRow } from './SettingsControls';
 import {
   ActionButton,
-  SubgroupHeader,
+  CollapsibleGroup,
+  SectionHero,
+  SettingsGroup,
   isSettingModified,
   type PendingAction,
   type SettingsTabBaseProps,
@@ -35,6 +37,7 @@ export function WorkspaceTabsSection({
   resetSingle,
   matchesSearch,
   showSection,
+  isSearching = false,
   isSimulatingDiff,
   handleSimulateDiff,
   activePreset,
@@ -51,6 +54,14 @@ export function WorkspaceTabsSection({
   setPendingAction,
 }: WorkspaceTabsSectionProps) {
   const { t } = useTranslation();
+  const showBackupGroup = matchesSearch(
+    t('settings.exportConfig'),
+    t('settings.importConfig'),
+    'export',
+    'import',
+    'json',
+    'backup',
+  );
   return (
     <>
       {showSection('project', [
@@ -70,116 +81,121 @@ export function WorkspaceTabsSection({
         'project',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.project.title')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.project.desc')}</p>
-          </div>
+          <SectionHero
+            domain='project'
+            title={t('settings.studio.project.title')}
+            description={t('settings.studio.project.desc')}
+          />
 
-          {matchesSearch(
-            t('settings.autoFitToScreen'),
-            t('settings.autoFitToScreenDesc'),
-            'auto-fit',
-            'framing',
-            'zoom',
-          ) && (
-            <SettingRow
-              label={t('settings.autoFitToScreen')}
-              description={t('settings.autoFitToScreenDesc')}
-              isModified={isSettingModified(settings, 'autoFitToScreen')}
-              onReset={() => resetSingle('autoFitToScreen')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.autoFitToScreen}
-                  ariaLabel={t('settings.aria.autoFitToScreen')}
-                  onChange={(checked) => updateSetting('autoFitToScreen', checked)}
-                />
-              }
-            />
-          )}
+          <SettingsGroup>
+            {matchesSearch(
+              t('settings.autoFitToScreen'),
+              t('settings.autoFitToScreenDesc'),
+              'auto-fit',
+              'framing',
+              'zoom',
+            ) && (
+              <SettingRow
+                label={t('settings.autoFitToScreen')}
+                description={t('settings.autoFitToScreenDesc')}
+                isModified={isSettingModified(settings, 'autoFitToScreen')}
+                onReset={() => resetSingle('autoFitToScreen')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.autoFitToScreen}
+                    ariaLabel={t('settings.aria.autoFitToScreen')}
+                    onChange={(checked) => updateSetting('autoFitToScreen', checked)}
+                  />
+                }
+              />
+            )}
 
-          {matchesSearch(
-            t('settings.autoFitMaxZoom'),
-            t('settings.autoFitMaxZoomDesc'),
-            'auto-fit',
-            'zoom',
-            'clamp',
-          ) && (
-            <SettingRow
-              label={t('settings.autoFitMaxZoom')}
-              description={t('settings.autoFitMaxZoomDesc')}
-              isModified={isSettingModified(settings, 'autoFitMaxZoom')}
-              onReset={() => resetSingle('autoFitMaxZoom')}
-              resetTitle={t('settings.studio.resetItem')}
-              disabled={!settings.autoFitToScreen}
-              disabledHint={t('settings.autoFitMaxZoomDisabledHint')}>
-              <SliderControl
-                min={100}
-                max={800}
-                step={25}
-                unit='%'
-                defaultValue={DEFAULT_SETTINGS.autoFitMaxZoom}
-                minLabel={'100%'}
-                maxLabel={'800%'}
-                value={settings.autoFitMaxZoom}
+            {matchesSearch(
+              t('settings.autoFitMaxZoom'),
+              t('settings.autoFitMaxZoomDesc'),
+              'auto-fit',
+              'zoom',
+              'clamp',
+            ) && (
+              <SettingRow
+                label={t('settings.autoFitMaxZoom')}
+                description={t('settings.autoFitMaxZoomDesc')}
+                indented
+                isModified={isSettingModified(settings, 'autoFitMaxZoom')}
+                onReset={() => resetSingle('autoFitMaxZoom')}
+                resetTitle={t('settings.studio.resetItem')}
                 disabled={!settings.autoFitToScreen}
-                ariaLabel={t('settings.aria.autoFitMaxZoom')}
-                onChange={(val) => updateSetting('autoFitMaxZoom', val)}
-              />
-            </SettingRow>
-          )}
-
-          {matchesSearch(
-            t('settings.occlusionCulling'),
-            t('settings.occlusionCullingDesc'),
-            'occlusion-culling',
-            'culling',
-          ) && (
-            <SettingRow
-              label={t('settings.occlusionCulling')}
-              description={t('settings.occlusionCullingDesc')}
-              isModified={isSettingModified(settings, 'occlusionCulling')}
-              onReset={() => resetSingle('occlusionCulling')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.occlusionCulling}
-                  ariaLabel={t('settings.aria.occlusionCulling')}
-                  onChange={(checked) => updateSetting('occlusionCulling', checked)}
+                disabledHint={t('settings.autoFitMaxZoomDisabledHint')}>
+                <SliderControl
+                  min={100}
+                  max={800}
+                  step={25}
+                  unit='%'
+                  defaultValue={DEFAULT_SETTINGS.autoFitMaxZoom}
+                  minLabel={'100%'}
+                  maxLabel={'800%'}
+                  value={settings.autoFitMaxZoom}
+                  disabled={!settings.autoFitToScreen}
+                  ariaLabel={t('settings.aria.autoFitMaxZoom')}
+                  onChange={(val) => updateSetting('autoFitMaxZoom', val)}
                 />
-              }
-            />
-          )}
+              </SettingRow>
+            )}
 
-          {matchesSearch(
-            t('settings.occlusionCullingDistance'),
-            t('settings.occlusionCullingDistanceDesc'),
-            'occlusion-culling-distance',
-            'distance',
-            'threshold',
-          ) && (
-            <SettingRow
-              label={t('settings.occlusionCullingDistance')}
-              description={t('settings.occlusionCullingDistanceDesc')}
-              isModified={isSettingModified(settings, 'occlusionCullingDistance')}
-              onReset={() => resetSingle('occlusionCullingDistance')}
-              resetTitle={t('settings.studio.resetItem')}
-              disabled={!settings.occlusionCulling}
-              disabledHint={t('settings.occlusionCullingDistanceDisabledHint')}>
-              <SliderControl
-                min={100}
-                max={2000}
-                step={50}
-                defaultValue={DEFAULT_SETTINGS.occlusionCullingDistance}
-                minLabel={'100 units'}
-                maxLabel={'2000 units'}
-                value={settings.occlusionCullingDistance}
-                disabled={!settings.occlusionCulling}
-                ariaLabel={t('settings.aria.occlusionCullingDistance')}
-                onChange={(val) => updateSetting('occlusionCullingDistance', val)}
+            {matchesSearch(
+              t('settings.occlusionCulling'),
+              t('settings.occlusionCullingDesc'),
+              'occlusion-culling',
+              'culling',
+            ) && (
+              <SettingRow
+                label={t('settings.occlusionCulling')}
+                description={t('settings.occlusionCullingDesc')}
+                isModified={isSettingModified(settings, 'occlusionCulling')}
+                onReset={() => resetSingle('occlusionCulling')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.occlusionCulling}
+                    ariaLabel={t('settings.aria.occlusionCulling')}
+                    onChange={(checked) => updateSetting('occlusionCulling', checked)}
+                  />
+                }
               />
-            </SettingRow>
-          )}
+            )}
+
+            {matchesSearch(
+              t('settings.occlusionCullingDistance'),
+              t('settings.occlusionCullingDistanceDesc'),
+              'occlusion-culling-distance',
+              'distance',
+              'threshold',
+            ) && (
+              <SettingRow
+                label={t('settings.occlusionCullingDistance')}
+                description={t('settings.occlusionCullingDistanceDesc')}
+                indented
+                isModified={isSettingModified(settings, 'occlusionCullingDistance')}
+                onReset={() => resetSingle('occlusionCullingDistance')}
+                resetTitle={t('settings.studio.resetItem')}
+                disabled={!settings.occlusionCulling}
+                disabledHint={t('settings.occlusionCullingDistanceDisabledHint')}>
+                <SliderControl
+                  min={100}
+                  max={2000}
+                  step={50}
+                  defaultValue={DEFAULT_SETTINGS.occlusionCullingDistance}
+                  minLabel={'100 units'}
+                  maxLabel={'2000 units'}
+                  value={settings.occlusionCullingDistance}
+                  disabled={!settings.occlusionCulling}
+                  ariaLabel={t('settings.aria.occlusionCullingDistance')}
+                  onChange={(val) => updateSetting('occlusionCullingDistance', val)}
+                />
+              </SettingRow>
+            )}
+          </SettingsGroup>
         </section>
       )}
 
@@ -197,35 +213,36 @@ export function WorkspaceTabsSection({
         'security',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.diagnostics.title')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.diagnostics.desc')}</p>
-          </div>
+          <SectionHero
+            domain='diagnostics'
+            title={t('settings.studio.diagnostics.title')}
+            description={t('settings.studio.diagnostics.desc')}
+          />
 
-          <SubgroupHeader title={t('settings.studio.group.halos')} />
-
-          {matchesSearch(
-            t('settings.treatHighComplexityAsError'),
-            t('settings.treatHighComplexityAsErrorDesc'),
-            'complexity',
-            'error',
-            'halo',
-          ) && (
-            <SettingRow
-              label={t('settings.treatHighComplexityAsError')}
-              description={t('settings.treatHighComplexityAsErrorDesc')}
-              isModified={isSettingModified(settings, 'treatHighComplexityAsError')}
-              onReset={() => resetSingle('treatHighComplexityAsError')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.treatHighComplexityAsError}
-                  ariaLabel={t('settings.aria.treatHighComplexityAsError')}
-                  onChange={(checked) => updateSetting('treatHighComplexityAsError', checked)}
-                />
-              }
-            />
-          )}
+          <CollapsibleGroup title={t('settings.studio.group.halos')} defaultOpen forceOpen={isSearching}>
+            {matchesSearch(
+              t('settings.treatHighComplexityAsError'),
+              t('settings.treatHighComplexityAsErrorDesc'),
+              'complexity',
+              'error',
+              'halo',
+            ) && (
+              <SettingRow
+                label={t('settings.treatHighComplexityAsError')}
+                description={t('settings.treatHighComplexityAsErrorDesc')}
+                isModified={isSettingModified(settings, 'treatHighComplexityAsError')}
+                onReset={() => resetSingle('treatHighComplexityAsError')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.treatHighComplexityAsError}
+                    ariaLabel={t('settings.aria.treatHighComplexityAsError')}
+                    onChange={(checked) => updateSetting('treatHighComplexityAsError', checked)}
+                  />
+                }
+              />
+            )}
+          </CollapsibleGroup>
         </section>
       )}
 
@@ -248,171 +265,173 @@ export function WorkspaceTabsSection({
         'laser',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-2.5'>
-            <div className='min-w-[200px] flex-1'>
-              <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.diff.title')}</h2>
-              <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.diff.desc')}</p>
-            </div>
+          <SectionHero
+            domain='diff'
+            title={t('settings.studio.diff.title')}
+            description={t('settings.studio.diff.desc')}
+            actions={
+              <ActionButton variant={isSimulatingDiff ? 'primary' : 'accent'} onClick={handleSimulateDiff}>
+                {isSimulatingDiff ? t('settings.studio.simulatingDiff') : t('settings.studio.simulateDiff')}
+              </ActionButton>
+            }
+          />
 
-            <ActionButton variant={isSimulatingDiff ? 'primary' : 'accent'} onClick={handleSimulateDiff}>
-              {isSimulatingDiff ? t('settings.studio.simulatingDiff') : t('settings.studio.simulateDiff')}
-            </ActionButton>
-          </div>
-
-          {matchesSearch(t('settings.diffHalos'), t('settings.diffHalosDesc'), 'diff', 'halo') && (
-            <SettingRow
-              label={t('settings.diffHalos')}
-              description={t('settings.diffHalosDesc')}
-              isModified={isSettingModified(settings, 'showDiffHalos')}
-              onReset={() => resetSingle('showDiffHalos')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.showDiffHalos}
-                  ariaLabel={t('settings.aria.diffHalos')}
-                  onChange={(checked) => updateSetting('showDiffHalos', checked)}
-                />
-              }
-            />
-          )}
-
-          {matchesSearch(t('settings.sparkles'), t('settings.sparklesDesc'), 'sparkle', 'particle') && (
-            <SettingRow
-              label={t('settings.sparkles')}
-              description={t('settings.sparklesDesc')}
-              isModified={isSettingModified(settings, 'showSparkles')}
-              onReset={() => resetSingle('showSparkles')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.showSparkles}
-                  ariaLabel={t('settings.aria.sparkles')}
-                  onChange={(checked) => updateSetting('showSparkles', checked)}
-                />
-              }
-            />
-          )}
-
-          {matchesSearch(t('settings.diffTransition'), t('settings.diffTransitionDesc'), 'diff', 'transition') && (
-            <SettingRow
-              label={t('settings.diffTransition')}
-              description={t('settings.diffTransitionDesc')}
-              isModified={isSettingModified(settings, 'diffTransitionDuration')}
-              onReset={() => resetSingle('diffTransitionDuration')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={0.15}
-                max={2.0}
-                step={0.05}
-                unit='s'
-                defaultValue={DEFAULT_SETTINGS.diffTransitionDuration}
-                minLabel={t('settings.studio.scale.snappy')}
-                maxLabel={t('settings.studio.scale.cinematic')}
-                value={settings.diffTransitionDuration}
-                ariaLabel={t('settings.aria.diffTransition')}
-                onChange={(val) => updateSetting('diffTransitionDuration', val)}
+          <CollapsibleGroup title={t('settings.studio.group.diffFx')} defaultOpen forceOpen={isSearching}>
+            {matchesSearch(t('settings.diffHalos'), t('settings.diffHalosDesc'), 'diff', 'halo') && (
+              <SettingRow
+                label={t('settings.diffHalos')}
+                description={t('settings.diffHalosDesc')}
+                isModified={isSettingModified(settings, 'showDiffHalos')}
+                onReset={() => resetSingle('showDiffHalos')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.showDiffHalos}
+                    ariaLabel={t('settings.aria.diffHalos')}
+                    onChange={(checked) => updateSetting('showDiffHalos', checked)}
+                  />
+                }
               />
-            </SettingRow>
-          )}
+            )}
 
-          {matchesSearch(t('settings.diffStagger'), t('settings.diffStaggerDesc'), 'diff', 'stagger') && (
-            <SettingRow
-              label={t('settings.diffStagger')}
-              description={t('settings.diffStaggerDesc')}
-              isModified={isSettingModified(settings, 'diffStaggerMs')}
-              onReset={() => resetSingle('diffStaggerMs')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={0}
-                max={1000}
-                step={25}
-                unit='ms'
-                defaultValue={DEFAULT_SETTINGS.diffStaggerMs}
-                minLabel='0ms'
-                maxLabel='1000ms'
-                value={settings.diffStaggerMs}
-                ariaLabel={t('settings.aria.diffStagger')}
-                onChange={(val) => updateSetting('diffStaggerMs', val)}
+            {matchesSearch(t('settings.sparkles'), t('settings.sparklesDesc'), 'sparkle', 'particle') && (
+              <SettingRow
+                label={t('settings.sparkles')}
+                description={t('settings.sparklesDesc')}
+                isModified={isSettingModified(settings, 'showSparkles')}
+                onReset={() => resetSingle('showSparkles')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.showSparkles}
+                    ariaLabel={t('settings.aria.sparkles')}
+                    onChange={(checked) => updateSetting('showSparkles', checked)}
+                  />
+                }
               />
-            </SettingRow>
-          )}
+            )}
 
-          {matchesSearch(
-            t('settings.timelineCameraFollow'),
-            t('settings.timelineCameraFollowDesc'),
-            'timeline',
-            'camera',
-            'avatar',
-          ) && (
-            <SettingRow
-              label={t('settings.timelineCameraFollow')}
-              description={t('settings.timelineCameraFollowDesc')}
-              isModified={isSettingModified(settings, 'timelineCameraFollow')}
-              onReset={() => resetSingle('timelineCameraFollow')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.timelineCameraFollow}
-                  ariaLabel={t('settings.aria.timelineCameraFollow')}
-                  onChange={(checked) => updateSetting('timelineCameraFollow', checked)}
+            {matchesSearch(t('settings.diffTransition'), t('settings.diffTransitionDesc'), 'diff', 'transition') && (
+              <SettingRow
+                label={t('settings.diffTransition')}
+                description={t('settings.diffTransitionDesc')}
+                isModified={isSettingModified(settings, 'diffTransitionDuration')}
+                onReset={() => resetSingle('diffTransitionDuration')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={0.15}
+                  max={2.0}
+                  step={0.05}
+                  unit='s'
+                  defaultValue={DEFAULT_SETTINGS.diffTransitionDuration}
+                  minLabel={t('settings.studio.scale.snappy')}
+                  maxLabel={t('settings.studio.scale.cinematic')}
+                  value={settings.diffTransitionDuration}
+                  ariaLabel={t('settings.aria.diffTransition')}
+                  onChange={(val) => updateSetting('diffTransitionDuration', val)}
                 />
-              }
-            />
-          )}
+              </SettingRow>
+            )}
 
-          {matchesSearch(
-            t('settings.loadRemoteAvatars'),
-            t('settings.loadRemoteAvatarsDesc'),
-            'timeline',
-            'avatar',
-            'image',
-            'offline',
-            'privacy',
-          ) && (
-            <SettingRow
-              label={t('settings.loadRemoteAvatars')}
-              description={t('settings.loadRemoteAvatarsDesc')}
-              isModified={isSettingModified(settings, 'loadRemoteAvatars')}
-              onReset={() => resetSingle('loadRemoteAvatars')}
-              resetTitle={t('settings.studio.resetItem')}
-              inlineControl={
-                <ToggleSwitch
-                  checked={settings.loadRemoteAvatars}
-                  ariaLabel={t('settings.aria.loadRemoteAvatars')}
-                  onChange={(checked) => updateSetting('loadRemoteAvatars', checked)}
+            {matchesSearch(t('settings.diffStagger'), t('settings.diffStaggerDesc'), 'diff', 'stagger') && (
+              <SettingRow
+                label={t('settings.diffStagger')}
+                description={t('settings.diffStaggerDesc')}
+                isModified={isSettingModified(settings, 'diffStaggerMs')}
+                onReset={() => resetSingle('diffStaggerMs')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={0}
+                  max={1000}
+                  step={25}
+                  unit='ms'
+                  defaultValue={DEFAULT_SETTINGS.diffStaggerMs}
+                  minLabel='0ms'
+                  maxLabel='1000ms'
+                  value={settings.diffStaggerMs}
+                  ariaLabel={t('settings.aria.diffStagger')}
+                  onChange={(val) => updateSetting('diffStaggerMs', val)}
                 />
-              }
-            />
-          )}
+              </SettingRow>
+            )}
 
-          {matchesSearch(
-            t('settings.timelineBeamDuration'),
-            t('settings.timelineBeamDurationDesc'),
-            'timeline',
-            'laser',
-            'beam',
-            'avatar',
-          ) && (
-            <SettingRow
-              label={t('settings.timelineBeamDuration')}
-              description={t('settings.timelineBeamDurationDesc')}
-              isModified={isSettingModified(settings, 'timelineBeamDuration')}
-              onReset={() => resetSingle('timelineBeamDuration')}
-              resetTitle={t('settings.studio.resetItem')}>
-              <SliderControl
-                min={0.5}
-                max={4.0}
-                step={0.1}
-                unit='s'
-                defaultValue={DEFAULT_SETTINGS.timelineBeamDuration}
-                minLabel='0.5s'
-                maxLabel='4.0s'
-                value={settings.timelineBeamDuration}
-                ariaLabel={t('settings.aria.timelineBeamDuration')}
-                onChange={(val) => updateSetting('timelineBeamDuration', val)}
+            {matchesSearch(
+              t('settings.timelineCameraFollow'),
+              t('settings.timelineCameraFollowDesc'),
+              'timeline',
+              'camera',
+              'avatar',
+            ) && (
+              <SettingRow
+                label={t('settings.timelineCameraFollow')}
+                description={t('settings.timelineCameraFollowDesc')}
+                isModified={isSettingModified(settings, 'timelineCameraFollow')}
+                onReset={() => resetSingle('timelineCameraFollow')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.timelineCameraFollow}
+                    ariaLabel={t('settings.aria.timelineCameraFollow')}
+                    onChange={(checked) => updateSetting('timelineCameraFollow', checked)}
+                  />
+                }
               />
-            </SettingRow>
-          )}
+            )}
+
+            {matchesSearch(
+              t('settings.loadRemoteAvatars'),
+              t('settings.loadRemoteAvatarsDesc'),
+              'timeline',
+              'avatar',
+              'image',
+              'offline',
+              'privacy',
+            ) && (
+              <SettingRow
+                label={t('settings.loadRemoteAvatars')}
+                description={t('settings.loadRemoteAvatarsDesc')}
+                isModified={isSettingModified(settings, 'loadRemoteAvatars')}
+                onReset={() => resetSingle('loadRemoteAvatars')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.loadRemoteAvatars}
+                    ariaLabel={t('settings.aria.loadRemoteAvatars')}
+                    onChange={(checked) => updateSetting('loadRemoteAvatars', checked)}
+                  />
+                }
+              />
+            )}
+
+            {matchesSearch(
+              t('settings.timelineBeamDuration'),
+              t('settings.timelineBeamDurationDesc'),
+              'timeline',
+              'laser',
+              'beam',
+              'avatar',
+            ) && (
+              <SettingRow
+                label={t('settings.timelineBeamDuration')}
+                description={t('settings.timelineBeamDurationDesc')}
+                isModified={isSettingModified(settings, 'timelineBeamDuration')}
+                onReset={() => resetSingle('timelineBeamDuration')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={0.5}
+                  max={4.0}
+                  step={0.1}
+                  unit='s'
+                  defaultValue={DEFAULT_SETTINGS.timelineBeamDuration}
+                  minLabel='0.5s'
+                  maxLabel='4.0s'
+                  value={settings.timelineBeamDuration}
+                  ariaLabel={t('settings.aria.timelineBeamDuration')}
+                  onChange={(val) => updateSetting('timelineBeamDuration', val)}
+                />
+              </SettingRow>
+            )}
+          </CollapsibleGroup>
         </section>
       )}
 
@@ -430,10 +449,11 @@ export function WorkspaceTabsSection({
         'reset',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.profiles.title')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.profiles.desc')}</p>
-          </div>
+          <SectionHero
+            domain='profiles'
+            title={t('settings.studio.profiles.title')}
+            description={t('settings.studio.profiles.desc')}
+          />
 
           {/* Full Descriptive Preset Cards */}
           {matchesSearch('preset', 'gource', 'performance', 'ultra', 'minimal') && (
@@ -466,51 +486,56 @@ export function WorkspaceTabsSection({
             </div>
           )}
 
-          {matchesSearch(t('settings.exportConfig'), 'export', 'json', 'backup') && (
-            <SettingRow label={t('settings.exportConfig')} description={t('settings.exportConfigDesc')}>
-              <div className='flex flex-wrap items-center gap-2'>
-                <ActionButton variant='accent' onClick={handleCopyJson}>
-                  {copied ? t('settings.copiedClipboard') : t('settings.copyJson')}
-                </ActionButton>
-                <ActionButton variant='ghost' onClick={handleDownloadJson}>
-                  {t('settings.studio.downloadJson')}
-                </ActionButton>
-              </div>
-            </SettingRow>
-          )}
+          {showBackupGroup && (
+            <CollapsibleGroup title={t('settings.studio.group.backup')} defaultOpen forceOpen={isSearching}>
+              {matchesSearch(t('settings.exportConfig'), 'export', 'json', 'backup') && (
+                <SettingRow label={t('settings.exportConfig')} description={t('settings.exportConfigDesc')}>
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <ActionButton variant='accent' onClick={handleCopyJson}>
+                      {copied ? t('settings.copiedClipboard') : t('settings.copyJson')}
+                    </ActionButton>
+                    <ActionButton variant='ghost' onClick={handleDownloadJson}>
+                      {t('settings.studio.downloadJson')}
+                    </ActionButton>
+                  </div>
+                </SettingRow>
+              )}
 
-          {matchesSearch(t('settings.importConfig'), 'import', 'json', 'backup') && (
-            <SettingRow label={t('settings.importConfig')} description={t('settings.importConfigDesc')}>
-              <textarea
-                rows={3}
-                placeholder='{"themePreset": "obsidian", "starCount": 500}'
-                value={jsonInput}
-                onChange={(e) => setJsonInput(e.target.value)}
-                className='w-full resize-y rounded-lg border border-white/12 bg-black/45 p-2.5 font-mono text-[0.74rem] text-slate-200 outline-none focus:border-grove-accent'
-              />
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <div className='flex flex-wrap items-center gap-2'>
-                  <ActionButton variant='primary' onClick={handleImportJson}>
-                    {t('settings.applyImported')}
-                  </ActionButton>
-                  <ActionButton variant='ghost' onClick={() => fileInputRef.current?.click()}>
-                    {t('settings.studio.uploadJson')}
-                  </ActionButton>
-                  <input
-                    ref={fileInputRef}
-                    type='file'
-                    accept='.json,application/json'
-                    onChange={handleUploadFile}
-                    className='hidden'
+              {matchesSearch(t('settings.importConfig'), 'import', 'json', 'backup') && (
+                <SettingRow label={t('settings.importConfig')} description={t('settings.importConfigDesc')}>
+                  <textarea
+                    rows={3}
+                    placeholder='{"themePreset": "obsidian", "starCount": 500}'
+                    value={jsonInput}
+                    onChange={(e) => setJsonInput(e.target.value)}
+                    className='w-full resize-y rounded-lg border border-white/12 bg-black/45 p-2.5 font-mono text-[0.74rem] text-slate-200 outline-none focus:border-grove-accent'
                   />
-                </div>
-                {importStatus && (
-                  <span className={cn('text-xs font-medium', importStatus.ok ? 'text-emerald-400' : 'text-red-400')}>
-                    {importStatus.text}
-                  </span>
-                )}
-              </div>
-            </SettingRow>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <ActionButton variant='primary' onClick={handleImportJson}>
+                        {t('settings.applyImported')}
+                      </ActionButton>
+                      <ActionButton variant='ghost' onClick={() => fileInputRef.current?.click()}>
+                        {t('settings.studio.uploadJson')}
+                      </ActionButton>
+                      <input
+                        ref={fileInputRef}
+                        type='file'
+                        accept='.json,application/json'
+                        onChange={handleUploadFile}
+                        className='hidden'
+                      />
+                    </div>
+                    {importStatus && (
+                      <span
+                        className={cn('text-xs font-medium', importStatus.ok ? 'text-emerald-400' : 'text-red-400')}>
+                        {importStatus.text}
+                      </span>
+                    )}
+                  </div>
+                </SettingRow>
+              )}
+            </CollapsibleGroup>
           )}
         </section>
       )}
@@ -527,27 +552,30 @@ export function WorkspaceTabsSection({
         'stats',
       ]) && (
         <section className='flex flex-col gap-3'>
-          <div className='border-b border-white/[0.07] pb-2'>
-            <h2 className='m-0 text-[0.95rem] font-bold text-white'>{t('settings.studio.advanced.title')}</h2>
-            <p className='mt-0.5 text-[0.76rem] leading-[1.4] text-white/50'>{t('settings.studio.advanced.desc')}</p>
-          </div>
-
-          <SettingRow
-            label={t('settings.studio.advanced.devMode')}
-            description={t('settings.studio.advanced.devModeDesc')}
-            isModified={isSettingModified(settings, 'devMode')}
-            onReset={() => resetSingle('devMode')}
-            resetTitle={t('settings.studio.resetItem')}
-            inlineControl={
-              <ToggleSwitch
-                checked={settings.devMode}
-                ariaLabel={t('settings.studio.advanced.devMode')}
-                onChange={(checked) => updateSetting('devMode', checked)}
-              />
-            }
+          <SectionHero
+            domain='advanced'
+            title={t('settings.studio.advanced.title')}
+            description={t('settings.studio.advanced.desc')}
           />
 
-          <div className='mt-2 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3'>
+          <SettingsGroup>
+            <SettingRow
+              label={t('settings.studio.advanced.devMode')}
+              description={t('settings.studio.advanced.devModeDesc')}
+              isModified={isSettingModified(settings, 'devMode')}
+              onReset={() => resetSingle('devMode')}
+              resetTitle={t('settings.studio.resetItem')}
+              inlineControl={
+                <ToggleSwitch
+                  checked={settings.devMode}
+                  ariaLabel={t('settings.studio.advanced.devMode')}
+                  onChange={(checked) => updateSetting('devMode', checked)}
+                />
+              }
+            />
+          </SettingsGroup>
+
+          <div className='mt-1 flex flex-wrap gap-2 pt-1'>
             <ActionButton variant='danger' onClick={() => setPendingAction({ type: 'reset-ui' })}>
               {t('settings.resetUiDefaults')}
             </ActionButton>

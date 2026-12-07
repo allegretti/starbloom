@@ -727,6 +727,8 @@ export const it: Messages = {
   'settings.studio.group.boundary': 'Confini Spaziali & Contenimento',
   'settings.studio.group.diffFx': 'Diff Visivo e Particelle',
   'settings.studio.group.backup': 'Profili e Portabilità JSON',
+  'settings.studio.group.autoQuality': 'Ottimizzatore auto-qualità',
+  'settings.studio.group.screenshots': 'Screenshot',
   'settings.studio.nodeZoom': 'Zoom sul Nodo',
   'settings.studio.nodeZoomActive': 'Zoom Nodo Attivo',
   'settings.studio.nextNode': 'Nodo Successivo ↻',

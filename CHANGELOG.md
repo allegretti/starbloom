@@ -2,6 +2,17 @@
 
 All notable changes and architectural milestones for Node Grove.
 
+## [Unreleased] — Release hardening (pre-open-source)
+
+- **Node floor**: `engines.node` is now `^20.19.0 || >=22.12.0`, matching `oxc-parser` (used by the complexity engine). CI covers Node 20.19.0, 22.x and 24.x; `.nvmrc` pins 24 for development.
+- **Security**: WebSocket upgrades check `Origin` before `handleUpgrade`; `/api/video/export` validates same-origin and the upload content type before `express.raw` buffers up to 150 MB; expensive routes share a two-slot per-route queue.
+- **Scanner**: `readBlobsBatch` parses `git cat-file --batch` as a stream (no quadratic buffer copies) and rejects incomplete batches. Files whose imports could not be read are counted and returned as `diagnostics` by both scan routes.
+- **Outdated**: `classifyUpdate` uses `semver`, including prereleases and downgrades.
+- **Timers**: `AbortController` timeouts are cleared in `finally`, so failed registry/advisory calls leave no timer behind.
+- **Packaging**: `prepack` verifies every `public/logos` SVG reached `out/logos`; `export` writes `out/BUILD_VERSION` and the server warns when a global install serves a stale bundle.
+- **Docs**: `SECURITY.md` documents 0.3.x support, the localhost model and the accepted Next 13 / three / fiber / drei pins; README uses the generated 642-technology count; Dependabot watches npm and GitHub Actions.
+- **Tests**: the redundant `auditSecrets` child-process test is skipped on macOS (the direct `verify:security` step still runs it).
+
 ## [Unreleased] — Replay da timeline em cadência de leitura
 
 - **Causa raiz**: cada passo da timeline rescanneava o commit inteiro (2,7 MB / 1,2–2,6 s), reaquecia a repulsão O(N²) de ~10k nós, refazia `buildLinks` em O(N²) e enfileirava um render por nó alterado. O replay andava a **~15,9 s por commit** e parecia travado.

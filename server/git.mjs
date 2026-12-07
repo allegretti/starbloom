@@ -433,43 +433,95 @@ export function readBlobsBatch(repoPath, list) {
     });
 
     const results = new Map();
-    let stdoutBuffer = Buffer.alloc(0);
+    let settled = false;
     let itemIndex = 0;
 
+    // `git cat-file --batch` emits `<sha> <type> <size>\n<content>\n` per object.
+    // Parse it as a small state machine instead of concatenating the whole
+    // stdout buffer on every chunk (which was O(n²) for large blobs).
+    /** @type {'header' | 'body' | 'trailer'} */
+    let phase = 'header';
+    /** @type {Buffer[]} */
+    let headerChunks = [];
+    /** @type {Buffer[]} */
+    let bodyChunks = [];
+    let remaining = 0;
+
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
     cp.stdout.on('data', (chunk) => {
-      stdoutBuffer = Buffer.concat([stdoutBuffer, chunk]);
-      while (itemIndex < list.length) {
-        const headerEnd = stdoutBuffer.indexOf('\n');
-        if (headerEnd === -1) break;
-        const header = stdoutBuffer.slice(0, headerEnd).toString('utf8');
-        const parts = header.split(' ');
-        if (parts[1] === 'missing') {
-          stdoutBuffer = stdoutBuffer.slice(headerEnd + 1);
-          itemIndex++;
+      let offset = 0;
+
+      while (offset < chunk.length) {
+        if (phase === 'header') {
+          // The last object's trailer is consumed before this check; extra
+          // output after the requested blobs is ignored.
+          if (itemIndex >= list.length) break;
+          const newline = chunk.indexOf(0x0a, offset);
+          if (newline === -1) {
+            headerChunks.push(chunk.subarray(offset));
+            return;
+          }
+          headerChunks.push(chunk.subarray(offset, newline));
+          const header = Buffer.concat(headerChunks).toString('utf8');
+          headerChunks = [];
+          offset = newline + 1;
+
+          const parts = header.split(' ');
+          const size = parts[1] === 'missing' ? 0 : parseInt(parts[2] ?? '', 10);
+          if (parts[1] === 'missing' || Number.isNaN(size)) {
+            // Missing object or malformed header: skip this item, keep reading.
+            itemIndex += 1;
+            continue;
+          }
+
+          remaining = size;
+          bodyChunks = [];
+          phase = 'body';
           continue;
         }
-        const size = parseInt(parts[2], 10);
-        if (isNaN(size)) {
-          stdoutBuffer = stdoutBuffer.slice(headerEnd + 1);
-          itemIndex++;
+
+        if (phase === 'body') {
+          const take = Math.min(remaining, chunk.length - offset);
+          bodyChunks.push(chunk.subarray(offset, offset + take));
+          remaining -= take;
+          offset += take;
+          if (remaining > 0) return;
+
+          const item = list[itemIndex];
+          if (item) results.set(item.path, Buffer.concat(bodyChunks).toString('utf8'));
+          bodyChunks = [];
+          itemIndex += 1;
+          phase = 'trailer';
           continue;
         }
-        if (stdoutBuffer.length < headerEnd + 1 + size + 1) {
-          break; // wait for remaining data
-        }
-        const content = stdoutBuffer.slice(headerEnd + 1, headerEnd + 1 + size).toString('utf8');
-        results.set(list[itemIndex].path, content);
-        stdoutBuffer = stdoutBuffer.slice(headerEnd + 1 + size + 1);
-        itemIndex++;
+
+        // Consume the single '\n' that terminates the object body.
+        offset += 1;
+        phase = 'header';
       }
     });
 
     cp.on('close', (code) => {
-      if (code === 0) resolve(results);
-      else reject(new GitError('GIT', `git cat-file exited with code ${code}`));
+      if (settled) return;
+      if (code !== 0) {
+        fail(new GitError('GIT', `git cat-file exited with code ${code}`));
+        return;
+      }
+      if (itemIndex !== list.length || phase !== 'header') {
+        fail(new GitError('GIT', 'git cat-file closed before all blobs were read'));
+        return;
+      }
+      settled = true;
+      resolve(results);
     });
 
-    cp.on('error', (err) => reject(toGitError(err, '')));
+    cp.on('error', (err) => fail(toGitError(err, '')));
+    cp.stdin.on('error', (err) => fail(toGitError(err, '')));
 
     for (const item of list) {
       cp.stdin.write(item.sha + '\n');
