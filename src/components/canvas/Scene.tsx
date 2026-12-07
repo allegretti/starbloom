@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useMemo } from 'react';
+import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Preload, Stars } from '@react-three/drei';
 import { ReactNode } from 'react';
@@ -90,7 +90,7 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number }) {
+export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number }) {
   const { camera, size } = useThree();
   const [offsetWidth, setOffsetWidth] = useState(0);
 
@@ -100,6 +100,25 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
   const animStartTimeRef = useRef(0);
   const isAnimatingRef = useRef(false);
   const isResizingRef = useRef(false);
+  const appliedOffsetRef = useRef(-1);
+  const appliedSizeRef = useRef({ width: 0, height: 0 });
+
+  const applyCameraOffset = useCallback(
+    (cam: THREE.PerspectiveCamera | THREE.OrthographicCamera, width: number, height: number, cur: number) => {
+      if (cur > 0.5 && width > cur * 2 + 20 && typeof cam.setViewOffset === 'function') {
+        cam.setViewOffset(width, height, cur, 0, width, height);
+      } else if (typeof cam.clearViewOffset === 'function') {
+        cam.clearViewOffset();
+      }
+      if (typeof cam.updateProjectionMatrix === 'function') {
+        cam.updateProjectionMatrix();
+      }
+      appliedOffsetRef.current = cur;
+      appliedSizeRef.current.width = width;
+      appliedSizeRef.current.height = height;
+    },
+    [],
+  );
 
   useEffect(() => {
     const readCssVar = () => {
@@ -135,7 +154,7 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
 
   // Update animation target whenever offsetWidth or viewport size changes
   useEffect(() => {
-    const target = offsetWidth > 0 && size.width > offsetWidth + 100 ? Math.round(offsetWidth / 2) : 0;
+    const target = offsetWidth > 0 && size.width > offsetWidth + 20 ? Math.round(offsetWidth / 2) : 0;
 
     if (Math.abs(targetOffsetRef.current - target) > 0.5) {
       startOffsetRef.current = currentOffsetRef.current;
@@ -145,25 +164,29 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
         // Immediate tracking during user pointer drag or reduced motion
         currentOffsetRef.current = target;
         isAnimatingRef.current = false;
+        if (camera) {
+          applyCameraOffset(
+            camera as THREE.PerspectiveCamera | THREE.OrthographicCamera,
+            size.width,
+            size.height,
+            target,
+          );
+        }
       } else {
         // Smooth ease-in-out transition for navigation and toggle
         animStartTimeRef.current = performance.now();
         isAnimatingRef.current = true;
       }
     }
-  }, [offsetWidth, size.width]);
+  }, [offsetWidth, size.width, size.height, camera, applyCameraOffset]);
 
   useFrame(() => {
     if (!camera) return;
     const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
 
-    let needsUpdate = false;
-
     if (isResizingRef.current) {
-      if (currentOffsetRef.current !== targetOffsetRef.current) {
-        currentOffsetRef.current = targetOffsetRef.current;
-        needsUpdate = true;
-      }
+      currentOffsetRef.current = targetOffsetRef.current;
+      isAnimatingRef.current = false;
     } else if (isAnimatingRef.current) {
       const elapsed = (performance.now() - animStartTimeRef.current) / 1000;
       const duration = 0.55; // 550ms ease-in-out glide
@@ -171,25 +194,20 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
       if (elapsed >= duration) {
         currentOffsetRef.current = targetOffsetRef.current;
         isAnimatingRef.current = false;
-        needsUpdate = true;
       } else {
         const progress = Math.max(0, Math.min(1, elapsed / duration));
         const eased = easeInOutCubic(progress);
         currentOffsetRef.current = startOffsetRef.current + (targetOffsetRef.current - startOffsetRef.current) * eased;
-        needsUpdate = true;
       }
     }
 
-    if (needsUpdate) {
-      const cur = currentOffsetRef.current;
-      if (cur > 0.5 && size.width > cur * 2 + 100 && typeof anyCam.setViewOffset === 'function') {
-        anyCam.setViewOffset(size.width, size.height, cur, 0, size.width, size.height);
-      } else if (typeof anyCam.clearViewOffset === 'function') {
-        anyCam.clearViewOffset();
-      }
-      if (typeof anyCam.updateProjectionMatrix === 'function') {
-        anyCam.updateProjectionMatrix();
-      }
+    const cur = currentOffsetRef.current;
+    if (
+      Math.abs(appliedOffsetRef.current - cur) > 0.01 ||
+      appliedSizeRef.current.width !== size.width ||
+      appliedSizeRef.current.height !== size.height
+    ) {
+      applyCameraOffset(anyCam, size.width, size.height, cur);
     }
   });
 
@@ -197,16 +215,8 @@ function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number
   useEffect(() => {
     if (!camera) return;
     const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
-    const cur = currentOffsetRef.current;
-    if (cur > 0.5 && size.width > cur * 2 + 100 && typeof anyCam.setViewOffset === 'function') {
-      anyCam.setViewOffset(size.width, size.height, cur, 0, size.width, size.height);
-    } else if (typeof anyCam.clearViewOffset === 'function') {
-      anyCam.clearViewOffset();
-    }
-    if (typeof anyCam.updateProjectionMatrix === 'function') {
-      anyCam.updateProjectionMatrix();
-    }
-  }, [camera, size.width, size.height, viewMode, fov]);
+    applyCameraOffset(anyCam, size.width, size.height, currentOffsetRef.current);
+  }, [camera, size.width, size.height, viewMode, fov, applyCameraOffset]);
 
   return null;
 }

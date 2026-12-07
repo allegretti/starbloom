@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
-import Scene from './Scene';
+import Scene, { CameraViewportOffset } from './Scene';
 
 describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings', () => {
   beforeEach(() => {
@@ -79,5 +82,63 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     // Decelerates smoothly near the end
     expect(easeInOutCubic(0.9)).toBeCloseTo(0.996, 3);
     expect(easeInOutCubic(1)).toBe(1);
+  });
+
+  it('calls setViewOffset immediately while dragging panel divider and clears on close', async () => {
+    let fakeNow = 1000;
+    const perfNowSpy = vi.spyOn(performance, 'now').mockImplementation(() => fakeNow);
+
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    function SetupViewport({ onCamera }: { onCamera: (cam: THREE.Camera) => void }) {
+      const { camera, set } = useThree();
+      useEffect(() => {
+        set((state) => ({
+          ...state,
+          size: { width: 1400, height: 900, top: 0, left: 0 },
+        }));
+        onCamera(camera);
+      }, [camera, onCamera, set]);
+      return null;
+    }
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <SetupViewport
+          onCamera={(cam) => {
+            cameraRef.current = cam;
+          }}
+        />
+        <CameraViewportOffset viewMode='3d' fov={45} />
+      </>,
+    );
+
+    const cam = cameraRef.current as THREE.PerspectiveCamera | null;
+    if (!cam) throw new Error('Test camera was not captured');
+    const setViewOffsetSpy = vi.spyOn(cam, 'setViewOffset');
+    const clearViewOffsetSpy = vi.spyOn(cam, 'clearViewOffset');
+
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 800 } }));
+    });
+    await renderer.advanceFrames(1, 0.016);
+    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 400, 0, 1400, 900);
+
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 360 } }));
+    });
+    await renderer.advanceFrames(1, 0.016);
+    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 180, 0, 1400, 900);
+
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+    });
+    fakeNow += 600;
+    await renderer.advanceFrames(1, 0.016);
+    expect(clearViewOffsetSpy).toHaveBeenCalled();
+
+    perfNowSpy.mockRestore();
+    await renderer.unmount();
   });
 });
