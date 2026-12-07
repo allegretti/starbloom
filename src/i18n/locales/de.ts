@@ -728,6 +728,8 @@ export const de: Messages = {
   'settings.studio.group.boundary': 'Räumliche Begrenzung & Einschränkung',
   'settings.studio.group.diffFx': 'Visueller Diff & Partikel',
   'settings.studio.group.backup': 'Profile & JSON-Portabilität',
+  'settings.studio.group.autoQuality': 'Auto-Qualitäts-Optimierer',
+  'settings.studio.group.screenshots': 'Screenshots',
   'settings.studio.nodeZoom': 'Knoten-Zoom',
   'settings.studio.nodeZoomActive': 'Zoom auf Knoten aktiv',
   'settings.studio.nextNode': 'Nächster Knoten ↻',
