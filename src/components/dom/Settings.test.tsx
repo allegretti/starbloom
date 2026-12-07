@@ -692,4 +692,43 @@ describe('SettingsPage (Grove Studio)', () => {
     window.removeEventListener('grove:panellayout', layoutSpy);
     window.removeEventListener('grove:fitcamera', fitCameraSpy);
   });
+
+  it('renders vertical left sidebar navigation with domain tabs and switches panels', () => {
+    renderWithProvider();
+
+    const tablist = screen.getByRole('tablist');
+    expect(tablist.getAttribute('aria-orientation')).toBe('vertical');
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(11);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Cosmos' }));
+    expect(screen.getByRole('tab', { name: 'Cosmos' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByText('Cosmic Star Size')).toBeTruthy();
+  });
+
+  it('toggles collapsible sections and auto-expands collapsed groups when searching', () => {
+    renderWithProvider();
+
+    const screenshotsToggle = screen.getByRole('button', { name: /Screenshots/i });
+    expect(screenshotsToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Screenshot Resolution')).toBeTruthy();
+
+    // Collapse the group
+    fireEvent.click(screenshotsToggle);
+    expect(screenshotsToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Screenshot Resolution')).toBeNull();
+
+    // Searching auto-expands the matching collapsed group
+    const searchInput = screen.getByLabelText(/Filter settings/i);
+    fireEvent.change(searchInput, { target: { value: 'Screenshot Resolution' } });
+    expect(screen.getByText('Screenshot Resolution')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Screenshots/i }).getAttribute('aria-expanded')).toBe('true');
+
+    // Clearing search returns to the user's collapsed preference
+    fireEvent.click(screen.getByLabelText('Clear search'));
+    expect(screen.getByRole('button', { name: /Screenshots/i }).getAttribute('aria-expanded')).toBe('false');
+  });
 });
