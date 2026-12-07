@@ -21,7 +21,12 @@ import { StudioPanel } from '@/components/dom/StudioPanel';
 import type { MessageKey } from '@/i18n';
 import type { TechConfig } from '@/config/techIcons';
 import type { GraphMetricsDetail } from '@/components/dom/StatusBar';
-import { ActionButton, type PendingAction, type StudioTabKey } from '@/components/dom/Settings/SettingsShared';
+import {
+  ActionButton,
+  SettingsDomainIcon,
+  type PendingAction,
+  type StudioTabKey,
+} from '@/components/dom/Settings/SettingsShared';
 import { GeneralTabSection } from '@/components/dom/Settings/GeneralTabSection';
 import { VisualTabsSection } from '@/components/dom/Settings/VisualTabsSection';
 import { AtomsTabSection } from '@/components/dom/Settings/AtomsTabSection';
@@ -271,19 +276,26 @@ export default function SettingsPage() {
   const modifiedCount = useMemo(() => countModifiedFromDefault(settings), [settings]);
   // Hiding the Auto-quality control from the status bar also turns the optimizer off.
 
-  const TABS: { key: StudioTabKey; labelKey: MessageKey; icon: string }[] = [
-    { key: 'general', labelKey: 'settings.studio.tab.general', icon: '⚙' },
-    { key: 'appearance', labelKey: 'settings.studio.tab.appearance', icon: '✦' },
-    { key: 'cosmos', labelKey: 'settings.studio.tab.cosmos', icon: '✧' },
-    { key: 'camera', labelKey: 'settings.studio.tab.camera', icon: '🎥' },
-    { key: 'atoms', labelKey: 'settings.studio.tab.atoms', icon: '💎' },
-    { key: 'physics', labelKey: 'settings.studio.tab.physics', icon: '⚡' },
-    { key: 'project', labelKey: 'settings.studio.tab.project', icon: '📁' },
-    { key: 'diagnostics', labelKey: 'settings.studio.tab.diagnostics', icon: '🩺' },
-    { key: 'diff', labelKey: 'settings.studio.tab.diff', icon: '↔' },
-    { key: 'profiles', labelKey: 'settings.studio.tab.profiles', icon: '▤' },
-    { key: 'advanced', labelKey: 'settings.studio.tab.advanced', icon: '⌘' },
+  const SIDEBAR_GROUPS: StudioTabKey[][] = [
+    ['general', 'appearance', 'cosmos', 'camera'],
+    ['atoms', 'physics'],
+    ['project', 'diagnostics', 'diff'],
+    ['profiles', 'advanced'],
   ];
+
+  const TAB_MAP: Record<StudioTabKey, MessageKey> = {
+    general: 'settings.studio.tab.general',
+    appearance: 'settings.studio.tab.appearance',
+    cosmos: 'settings.studio.tab.cosmos',
+    camera: 'settings.studio.tab.camera',
+    atoms: 'settings.studio.tab.atoms',
+    physics: 'settings.studio.tab.physics',
+    project: 'settings.studio.tab.project',
+    diagnostics: 'settings.studio.tab.diagnostics',
+    diff: 'settings.studio.tab.diff',
+    profiles: 'settings.studio.tab.profiles',
+    advanced: 'settings.studio.tab.advanced',
+  };
 
   const requestPreset = (presetKey: PresetKey) => {
     if (activePreset === 'custom') {
@@ -333,6 +345,13 @@ export default function SettingsPage() {
   const hasAnySearchMatch =
     !isSearching ||
     matchesSearch(
+      t('settings.timeFormat'),
+      t('settings.autoQualityStatusBar'),
+      t('settings.autoQualityDegradationTolerance'),
+      t('settings.autoQualityRestorationTolerance'),
+      t('settings.autoQualityObservationSeconds'),
+      t('settings.screenshotResolution'),
+      t('settings.screenshotAction'),
       t('settings.themePreset'),
       t('settings.accentColor'),
       t('settings.harmonicPalette'),
@@ -341,6 +360,7 @@ export default function SettingsPage() {
       t('settings.starDensity'),
       t('settings.starSpeed'),
       t('settings.viewMode'),
+      t('settings.d3NodeStyle'),
       t('settings.fov'),
       t('settings.cinematicFlight'),
       t('settings.iconStyle'),
@@ -360,6 +380,8 @@ export default function SettingsPage() {
       t('settings.addedLabelFadeOut'),
       t('settings.badgeMode'),
       t('settings.connectionLines'),
+      t('settings.connectionLineIntensity'),
+      t('settings.connectionLineColor'),
       t('settings.architectureMesh'),
       t('settings.meshIntensity'),
       t('settings.repulsion'),
@@ -372,13 +394,23 @@ export default function SettingsPage() {
       t('settings.assemblyBatchSize'),
       t('settings.autoFreeze'),
       t('settings.fastPhysics'),
+      t('settings.boxContained'),
+      t('settings.boxSize'),
+      t('settings.autoFitToScreen'),
+      t('settings.autoFitMaxZoom'),
+      t('settings.occlusionCulling'),
+      t('settings.occlusionCullingDistance'),
       t('settings.diffHalos'),
       t('settings.sparkles'),
       t('settings.diffTransition'),
       t('settings.diffStagger'),
+      t('settings.timelineCameraFollow'),
+      t('settings.loadRemoteAvatars'),
+      t('settings.timelineBeamDuration'),
       t('settings.treatHighComplexityAsError'),
       t('settings.exportConfig'),
       t('settings.importConfig'),
+      t('settings.studio.advanced.devMode'),
       'blur',
       'fov',
       'spring',
@@ -389,6 +421,9 @@ export default function SettingsPage() {
       'project',
       'halo',
       'complexity',
+      'avatar',
+      'offline',
+      'developer',
     );
 
   return (
@@ -455,44 +490,8 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* 2. Quick Profiles Bar + Instant Filter */}
-          <div className='flex flex-shrink-0 flex-col gap-2 border-b border-white/[0.07] bg-black/20 px-4 py-2.5'>
-            {/* Search input */}
-            <div className='relative flex items-center'>
-              <svg
-                width='13'
-                height='13'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2.2'
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                aria-hidden='true'
-                className='pointer-events-none absolute left-2.5 text-white/40'>
-                <circle cx='11' cy='11' r='8' />
-                <line x1='21' y1='21' x2='16.65' y2='16.65' />
-              </svg>
-              <input
-                type='search'
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('settings.studio.searchPlaceholder')}
-                aria-label={t('settings.studio.searchPlaceholder')}
-                className='w-full rounded-lg border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-7 text-[0.78rem] text-white placeholder:text-white/35 outline-none transition-colors focus:border-grove-accent/55 focus:bg-white/[0.07]'
-              />
-              {isSearching && (
-                <button
-                  type='button'
-                  onClick={() => setSearchQuery('')}
-                  aria-label={t('settings.studio.searchClear')}
-                  className='absolute right-2 cursor-pointer rounded px-1 text-xs text-white/50 hover:text-white'>
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {/* 1-Click Quick Presets Strip */}
+          {/* 2. Quick Profiles Bar */}
+          <div className='flex flex-shrink-0 items-center border-b border-white/[0.07] bg-black/20 px-4 py-2'>
             <div data-testid='quick-profiles-strip' className='flex flex-wrap items-center gap-1.5 py-0.5'>
               <span className='flex-shrink-0 text-[10.5px] font-semibold uppercase tracking-wider text-white/40'>
                 {t('settings.studio.profilesLabel')}:
@@ -524,116 +523,163 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* 3. Studio Domain Navigation Tabs (hidden while filtering across all domains) */}
-          {!isSearching && (
-            <div
-              role='tablist'
+          {/* 3. Two-Column Split Workspace (macOS System Settings pattern) */}
+          <div className='flex min-h-0 flex-1 overflow-hidden'>
+            {/* Left Navigation Sidebar */}
+            <nav
               aria-label={t('settings.title')}
-              className='flex flex-shrink-0 flex-wrap gap-1 border-b border-white/[0.08] bg-black/25 p-1.5'>
-              {TABS.map((tab) => {
-                const selected = activeTab === tab.key;
-                const label = t(tab.labelKey);
-                return (
-                  <button
-                    key={tab.key}
-                    type='button'
-                    role='tab'
-                    aria-selected={selected}
-                    aria-label={label}
-                    title={label}
-                    onClick={() => setActiveTab(tab.key)}
-                    className={cn(
-                      'flex min-h-[48px] flex-none cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border px-2.5 py-1.5 text-center transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
-                      selected
-                        ? 'border-grove-accent/45 bg-grove-accent/15 text-grove-accent shadow-[0_2px_10px_rgb(var(--grove-accent-rgb)/0.14)]'
-                        : 'border-transparent bg-transparent text-white/55 hover:bg-white/[0.05] hover:text-white/90',
-                    )}>
-                    <span aria-hidden='true' className='text-[13px] leading-none'>
-                      {tab.icon}
-                    </span>
-                    <span className='whitespace-nowrap text-center text-[10px] font-semibold leading-tight'>
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* 4. Scrollable Domain Content */}
-          <div role='tabpanel' className='grove-scroll flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4'>
-            {!hasAnySearchMatch && (
-              <div className='flex flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] py-10 text-center text-xs text-white/50'>
-                <span>{t('settings.studio.noResults')}</span>
+              className='flex w-[196px] flex-shrink-0 flex-col border-r border-white/[0.07] bg-black/25 max-sm:w-[148px]'>
+              {/* Sidebar Inset Search Input */}
+              <div className='border-b border-white/[0.06] p-2.5'>
+                <div className='relative flex items-center'>
+                  <svg
+                    width='12'
+                    height='12'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2.2'
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    aria-hidden='true'
+                    className='pointer-events-none absolute left-2.5 text-white/40'>
+                    <circle cx='11' cy='11' r='8' />
+                    <line x1='21' y1='21' x2='16.65' y2='16.65' />
+                  </svg>
+                  <input
+                    type='search'
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('settings.studio.searchPlaceholder')}
+                    aria-label={t('settings.studio.searchPlaceholder')}
+                    className='w-full rounded-lg border border-white/10 bg-white/[0.05] py-1.5 pl-7 pr-6 text-[0.74rem] text-white placeholder:text-white/35 outline-none transition-colors focus:border-grove-accent/55 focus:bg-white/[0.08]'
+                  />
+                  {isSearching && (
+                    <button
+                      type='button'
+                      onClick={() => setSearchQuery('')}
+                      aria-label={t('settings.studio.searchClear')}
+                      className='absolute right-1.5 cursor-pointer rounded px-1 text-[11px] text-white/50 hover:text-white'>
+                      ✕
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
 
-            {/* =================================================================
-              DOMAIN 1: GENERAL
-             ================================================================= */}
-            <GeneralTabSection
-              settings={settings}
-              updateSetting={updateSetting}
-              resetSingle={resetSingle}
-              matchesSearch={matchesSearch}
-              showSection={showSection}
-            />
+              {/* Grouped Vertical Sidebar Navigation */}
+              <div
+                role='tablist'
+                aria-orientation='vertical'
+                aria-label={t('settings.title')}
+                className='grove-scroll flex flex-1 flex-col gap-0.5 overflow-y-auto p-2'>
+                {SIDEBAR_GROUPS.map((group, groupIdx) => (
+                  <React.Fragment key={group.join('-')}>
+                    {groupIdx > 0 && <div aria-hidden='true' className='my-1.5 border-t border-white/[0.06]' />}
+                    {group.map((tabKey) => {
+                      const selected = !isSearching && activeTab === tabKey;
+                      const label = t(TAB_MAP[tabKey]);
+                      return (
+                        <button
+                          key={tabKey}
+                          type='button'
+                          role='tab'
+                          aria-selected={selected}
+                          aria-label={label}
+                          title={label}
+                          onClick={() => {
+                            if (isSearching) setSearchQuery('');
+                            setActiveTab(tabKey);
+                          }}
+                          className={cn(
+                            'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                            selected
+                              ? 'bg-grove-accent/22 text-white shadow-[inset_0_0_0_1px_rgb(var(--grove-accent-rgb)/0.45)]'
+                              : 'text-white/65 hover:bg-white/[0.05] hover:text-white',
+                          )}>
+                          <SettingsDomainIcon domain={tabKey} size='sm' />
+                          <span className='truncate text-[12.5px] font-medium leading-tight'>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </React.Fragment>
+                ))}
+              </div>
+            </nav>
 
-            <VisualTabsSection
-              settings={settings}
-              updateSetting={updateSetting}
-              resetSingle={resetSingle}
-              matchesSearch={matchesSearch}
-              showSection={showSection}
-              handleTestFlight={handleTestFlight}
-            />
+            {/* Right Scrollable Domain Content Pane */}
+            <div role='tabpanel' className='grove-scroll flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
+              {!hasAnySearchMatch && (
+                <div className='flex flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] py-10 text-center text-xs text-white/50'>
+                  <span>{t('settings.studio.noResults')}</span>
+                </div>
+              )}
 
-            <AtomsTabSection
-              settings={settings}
-              updateSetting={updateSetting}
-              resetSingle={resetSingle}
-              matchesSearch={matchesSearch}
-              showSection={showSection}
-              isNodeZoomActive={isNodeZoomActive}
-              handleToggleNodeZoom={handleToggleNodeZoom}
-              exemplarNodeIds={exemplarNodeIds}
-              handleCycleExemplarNode={handleCycleExemplarNode}
-            />
+              <GeneralTabSection
+                settings={settings}
+                updateSetting={updateSetting}
+                resetSingle={resetSingle}
+                matchesSearch={matchesSearch}
+                showSection={showSection}
+                isSearching={isSearching}
+              />
 
-            <PhysicsTabSection
-              settings={settings}
-              updateSetting={updateSetting}
-              resetSingle={resetSingle}
-              matchesSearch={matchesSearch}
-              showSection={showSection}
-              isPhysicsFrozen={isPhysicsFrozen}
-              handlePhysicsChange={handlePhysicsChange}
-            />
+              <VisualTabsSection
+                settings={settings}
+                updateSetting={updateSetting}
+                resetSingle={resetSingle}
+                matchesSearch={matchesSearch}
+                showSection={showSection}
+                isSearching={isSearching}
+                handleTestFlight={handleTestFlight}
+              />
 
-            {/* =================================================================
-              DOMAIN 5: PROJECT
-             ================================================================= */}
-            <WorkspaceTabsSection
-              settings={settings}
-              updateSetting={updateSetting}
-              resetSingle={resetSingle}
-              matchesSearch={matchesSearch}
-              showSection={showSection}
-              isSimulatingDiff={isSimulatingDiff}
-              handleSimulateDiff={handleSimulateDiff}
-              activePreset={activePreset}
-              requestPreset={requestPreset}
-              copied={copied}
-              handleCopyJson={handleCopyJson}
-              handleDownloadJson={handleDownloadJson}
-              fileInputRef={fileInputRef}
-              handleUploadFile={handleUploadFile}
-              jsonInput={jsonInput}
-              setJsonInput={setJsonInput}
-              handleImportJson={handleImportJson}
-              importStatus={importStatus}
-              setPendingAction={setPendingAction}
-            />
+              <AtomsTabSection
+                settings={settings}
+                updateSetting={updateSetting}
+                resetSingle={resetSingle}
+                matchesSearch={matchesSearch}
+                showSection={showSection}
+                isSearching={isSearching}
+                isNodeZoomActive={isNodeZoomActive}
+                handleToggleNodeZoom={handleToggleNodeZoom}
+                exemplarNodeIds={exemplarNodeIds}
+                handleCycleExemplarNode={handleCycleExemplarNode}
+              />
+
+              <PhysicsTabSection
+                settings={settings}
+                updateSetting={updateSetting}
+                resetSingle={resetSingle}
+                matchesSearch={matchesSearch}
+                showSection={showSection}
+                isSearching={isSearching}
+                isPhysicsFrozen={isPhysicsFrozen}
+                handlePhysicsChange={handlePhysicsChange}
+              />
+
+              <WorkspaceTabsSection
+                settings={settings}
+                updateSetting={updateSetting}
+                resetSingle={resetSingle}
+                matchesSearch={matchesSearch}
+                showSection={showSection}
+                isSearching={isSearching}
+                isSimulatingDiff={isSimulatingDiff}
+                handleSimulateDiff={handleSimulateDiff}
+                activePreset={activePreset}
+                requestPreset={requestPreset}
+                copied={copied}
+                handleCopyJson={handleCopyJson}
+                handleDownloadJson={handleDownloadJson}
+                fileInputRef={fileInputRef}
+                handleUploadFile={handleUploadFile}
+                jsonInput={jsonInput}
+                setJsonInput={setJsonInput}
+                handleImportJson={handleImportJson}
+                importStatus={importStatus}
+                setPendingAction={setPendingAction}
+              />
+            </div>
           </div>
         </StudioPanel>
       </div>
