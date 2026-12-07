@@ -325,11 +325,9 @@ export function SettingRow({
   return (
     <div
       className={cn(
-        'relative flex flex-col gap-2.5 rounded-xl border p-3.5 transition-colors duration-150',
-        indented && 'ml-3.5 border-l-2 border-l-grove-accent/40',
-        disabled
-          ? 'border-white/[0.05] bg-white/[0.015]'
-          : 'border-white/[0.07] bg-white/[0.025] hover:border-white/[0.13] hover:bg-white/[0.035]',
+        'relative flex flex-col gap-2 px-3.5 py-3 transition-colors duration-150',
+        indented && 'border-l-2 border-l-grove-accent/40 bg-white/[0.015] pl-7',
+        disabled ? 'opacity-70' : 'hover:bg-white/[0.02]',
       )}>
       <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
