@@ -262,7 +262,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.unmount();
   });
 
-  it('glides the grove back to the screen centre when a panel closes, without touching Y', async () => {
+  it('glides the grove back to the screen centre on X and Y when a panel closes', async () => {
     const target = new THREE.Vector3();
     const cameraRef: { current: THREE.Camera | null } = { current: null };
     const captureCamera = (camera: THREE.Camera) => {
@@ -277,27 +277,30 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     await renderer.advanceFrames(320, 0.016);
     const centeredTargetX = target.x;
+    const centeredTargetY = target.y;
     const testCamera = cameraRef.current;
     if (!testCamera) throw new Error('Test camera was not registered');
     const centeredCameraX = testCamera.position.x;
+    const centeredCameraY = testCamera.position.y;
 
-    // Open a panel (no drag) and let the horizontal glide settle.
+    // Open a panel (no drag) and let the X/Y glide settle.
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 640 } }));
     });
     await renderer.advanceFrames(120, 0.016);
 
-    // Pan away while the panel is open.
+    // Pan away on X and Y while the panel is open.
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
     });
     target.x -= 90;
     testCamera.position.x -= 90;
-    const pannedTargetY = target.y;
+    target.y -= 50;
+    testCamera.position.y -= 50;
     await renderer.advanceFrames(1, 0.016);
 
     // Closing the panel (`panellayout` is the Diagnostics/Settings/Video parity
-    // event) glides the orbit target back to the graph centre on X only.
+    // event) glides the orbit target back to the graph centre on X and Y.
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
     });
@@ -305,7 +308,8 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     expect(target.x).toBeCloseTo(centeredTargetX, 1);
     expect(testCamera.position.x).toBeCloseTo(centeredCameraX, 1);
-    expect(target.y).toBeCloseTo(pannedTargetY, 5);
+    expect(target.y).toBeCloseTo(centeredTargetY, 1);
+    expect(testCamera.position.y).toBeCloseTo(centeredCameraY, 1);
 
     await renderer.unmount();
   });

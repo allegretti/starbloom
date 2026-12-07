@@ -471,7 +471,7 @@ export function useTreeCamera({
       return;
     }
 
-    // A panel layout change always re-centres the grove horizontally, even if
+    // A panel layout change always re-centres the grove on X and Y, even if
     // the user had manually panned/rotated before, so it must bypass the
     // "user interacted" auto-framing halt below.
     const recenteringForPanel = panelRecenterRef.current && selectedId === null && focusPhaseRef.current === 'idle';
@@ -597,8 +597,6 @@ export function useTreeCamera({
           }
         }
       }
-      // Drag already snapped both axes; nothing left to glide after release.
-      panelRecenterRef.current = false;
     }
 
     const desiredZoom = orthoCam
@@ -995,15 +993,13 @@ export function useTreeCamera({
     if (selectedId !== null || (userInteractedRef.current && !isFittingRef.current && !recenteringForPanel)) return;
 
     // Pan camera: move target and camera eye position together to prevent camera tilt/rotation.
-    // Panel-driven re-centring only moves the horizontal axis, so the user's
-    // current vertical framing and depth are preserved.
+    // Panel-driven re-centring realigns both X and Y while preserving current depth/zoom.
     const fitSpeedMul = isFittingRef.current && isSlowFittingRef.current ? 0.5 : 1;
     const lerpSpeed = Math.min(1, delta * 2.5 * fitSpeedMul);
-    const holdVertical = panelRecenterRef.current && !isFittingRef.current;
     const preserveDepthForPanel = (panelRecenterRef.current || isPanelResizingRef.current) && !isFittingRef.current;
     const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
-    const nextTargetY = holdVertical ? target.y : THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
-    const nextTargetZ = holdVertical ? target.z : THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
+    const nextTargetY = THREE.MathUtils.lerp(target.y, centerWorldY, lerpSpeed);
+    const nextTargetZ = preserveDepthForPanel ? target.z : THREE.MathUtils.lerp(target.z, centerWorldZ, lerpSpeed);
 
     const deltaX = nextTargetX - target.x;
     const deltaY = nextTargetY - target.y;
@@ -1017,7 +1013,12 @@ export function useTreeCamera({
     camera.position.y += deltaY;
     camera.position.z += deltaZ;
 
-    if (panelRecenterRef.current && Math.abs(centerWorldX - nextTargetX) < 0.05) {
+    if (
+      panelRecenterRef.current &&
+      !isPanelResizingRef.current &&
+      Math.abs(centerWorldX - nextTargetX) < 0.05 &&
+      Math.abs(centerWorldY - nextTargetY) < 0.05
+    ) {
       panelRecenterRef.current = false;
       if (!isFittingRef.current) {
         userInteractedRef.current = true;
