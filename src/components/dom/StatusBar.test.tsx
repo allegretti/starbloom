@@ -407,7 +407,7 @@ describe('StatusBar', () => {
     expect(scrubber.textContent).toBe('1000%');
   });
 
-  it('dispatches grove:fitcamera and grove:camerazoom on Fit Screen click', async () => {
+  it('dispatches only grove:fitcamera on Fit Screen click', async () => {
     const fitCameraSpy = vi.fn();
     const cameraZoomSpy = vi.fn();
 
@@ -420,7 +420,7 @@ describe('StatusBar', () => {
     fireEvent.click(fitBtn);
 
     expect(fitCameraSpy).toHaveBeenCalledTimes(1);
-    expect(cameraZoomSpy).toHaveBeenCalledTimes(1);
+    expect(cameraZoomSpy).not.toHaveBeenCalled();
 
     window.removeEventListener('grove:fitcamera', fitCameraSpy);
     window.removeEventListener('grove:camerazoom', cameraZoomSpy);
@@ -518,75 +518,7 @@ describe('StatusBar', () => {
     window.removeEventListener('grove:camerazoom', zoomHandler);
   });
 
-  it('dispatches grove:capturescreenshot and shows shutter flash on screenshot button click', async () => {
-    const screenshotSpy = vi.fn();
-    window.addEventListener('grove:capturescreenshot', screenshotSpy);
-
-    await renderStatusBar({ pathname: '/timeline' });
-
-    const screenshotBtn = screen.getByLabelText('Capture screenshot');
-    fireEvent.click(screenshotBtn);
-
-    expect(screenshotSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        detail: { highRes: true, copyToClipboard: false },
-      }),
-    );
-    expect(screen.getByTestId('shutter-flash')).toBeDefined();
-
-    window.removeEventListener('grove:capturescreenshot', screenshotSpy);
-  });
-
-  it('drives the capture from the gear instant-setting popover', async () => {
-    const screenshotSpy = vi.fn();
-    window.addEventListener('grove:capturescreenshot', screenshotSpy);
-
-    await renderStatusBar({ pathname: '/timeline' });
-
-    // The gear is the only extra affordance next to the capture button.
-    expect(screen.queryByTestId('screenshot-options-popover')).toBeNull();
-    fireEvent.click(screen.getByTestId('screenshot-options-button'));
-    const popover = screen.getByTestId('screenshot-options-popover');
-    // The popover is portalled to <body>: the 38px status bar can never clip it.
-    expect(popover.parentElement).toBe(document.body);
-
-    // 4K Ultra HD is the default, so the first capture is already 2x.
-    fireEvent.click(screen.getByLabelText('Capture screenshot'));
-    expect(screenshotSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ detail: { highRes: true, copyToClipboard: false } }),
-    );
-
-    // Switching the resolution is remembered: the next capture renders at 1x.
-    fireEvent.click(screen.getByTestId('screenshot-resolution-hd'));
-    fireEvent.click(screen.getByLabelText('Capture screenshot'));
-    expect(screenshotSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ detail: { highRes: false, copyToClipboard: false } }),
-    );
-
-    // Switching the output sends the capture to the clipboard instead.
-    fireEvent.click(screen.getByTestId('screenshot-action-clipboard'));
-    fireEvent.click(screen.getByLabelText('Capture screenshot'));
-    expect(screenshotSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ detail: { highRes: false, copyToClipboard: true } }),
-    );
-
-    window.removeEventListener('grove:capturescreenshot', screenshotSpy);
-  });
-
-  it('keeps the gear popover and Settings → General on the same screenshot state', async () => {
-    await renderStatusBar({ pathname: '/timeline' });
-
-    // Opening the popover and picking HD writes the shared setting, so the
-    // Settings page row reads the very same value (one control, two surfaces).
-    fireEvent.click(screen.getByTestId('screenshot-options-button'));
-    fireEvent.click(screen.getByTestId('screenshot-resolution-hd'));
-
-    const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
-    expect(stored.screenshotResolution).toBe('hd');
-    expect(stored.screenshotAction).toBe('download');
-  });
-
-  it('triggers screenshot on S key press', async () => {
+  it('triggers screenshot and shutter flash on S key press', async () => {
     const screenshotSpy = vi.fn();
     window.addEventListener('grove:capturescreenshot', screenshotSpy);
 
@@ -598,6 +530,7 @@ describe('StatusBar', () => {
         detail: { highRes: true, copyToClipboard: false },
       }),
     );
+    expect(screen.getByTestId('shutter-flash')).toBeDefined();
 
     window.removeEventListener('grove:capturescreenshot', screenshotSpy);
   });
@@ -648,20 +581,18 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('video-export-dialog')).toBeNull();
   });
 
-  it('keeps the screenshot control on the timeline', async () => {
-    await renderStatusBar({ pathname: '/timeline' });
+  it('does not render the screenshot button on project, timeline, or 2D views', async () => {
+    const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
+    expect(screen.queryByTestId('screenshot-button')).toBeNull();
+    unmountProject();
 
-    expect(screen.getByTestId('screenshot-button')).toBeDefined();
-  });
+    const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
+    expect(screen.queryByTestId('screenshot-button')).toBeNull();
+    unmountTimeline();
 
-  it('keeps the screenshot control on the project page, after the presentation tour', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
     await renderStatusBar({ pathname: '/' });
-
-    const tourBtn = screen.getByTestId('presentation-mode-button');
-    const shotBtn = screen.getByTestId('screenshot-button');
-    expect(shotBtn).toBeDefined();
-    // Order in the toolbar: the capture control follows Auto-Tour.
-    expect(tourBtn.compareDocumentPosition(shotBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('screenshot-button')).toBeNull();
   });
 
   it('navigates to /diagnostics on grove:openauditmodal custom event', async () => {
@@ -797,14 +728,14 @@ describe('StatusBar', () => {
     expect(meshBtn.compareDocumentPosition(weightBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
-    expect(screen.getByTestId('screenshot-button')).toBeDefined();
+    expect(screen.queryByTestId('screenshot-button')).toBeNull();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     unmountProject();
 
     // Timeline page (/timeline)
     const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
     expect(screen.queryByTestId('record-video-button')).toBeNull();
-    expect(screen.getByLabelText('Capture screenshot')).toBeDefined();
+    expect(screen.queryByLabelText('Capture screenshot')).toBeNull();
     expect(screen.getByTestId('timeline-history-toggle')).toBeDefined();
     expect(screen.getByTestId('timeline-avatar-toggle')).toBeDefined();
     expect(screen.getByTestId('proportional-sizing-button')).toBeDefined();
@@ -834,13 +765,52 @@ describe('StatusBar', () => {
 
     const navBtn = screen.getByTestId('navigator-button');
     expect(navBtn).toBeTruthy();
-    // Auto-quality is 3D-only, so it must not render in the 2D view.
+    // Auto-quality and Auto-Tour are hidden in 2D mode.
     expect(screen.queryByTestId('auto-quality-control')).toBeNull();
+    expect(screen.queryByTestId('presentation-mode-button')).toBeNull();
+
+    // D3 layout switch button renders in 2D mode and toggles force <-> radial
+    const layoutBtn = screen.getByTestId('d3-layout-button');
+    expect(layoutBtn.textContent).toContain('Force-directed');
+
+    fireEvent.click(layoutBtn);
+    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').d3Layout).toBe('radial');
+    expect(layoutBtn.textContent).toContain('Radial tidy');
+
+    fireEvent.click(layoutBtn);
+    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').d3Layout).toBe('force');
+    expect(layoutBtn.textContent).toContain('Force-directed');
 
     fireEvent.click(navBtn);
     expect(navigatorSpy).toHaveBeenCalled();
 
     window.removeEventListener('grove:navigatortoggle', navigatorSpy);
+  });
+
+  it('hides the D3 layout switch in 3D mode while showing Auto-Tour', async () => {
+    await renderStatusBar({ pathname: '/' });
+
+    expect(screen.queryByTestId('d3-layout-button')).toBeNull();
+    expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
+  });
+
+  it('always switches d3NodeStyle to classic when entering 2D mode from 3D/ISO', async () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '3d', d3NodeStyle: 'deluxe' }));
+    render(
+      <SettingsProvider>
+        <StatusBar pathname='/' />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    act(() => {
+      fireEvent.click(screen.getByTestId('view-mode-button'));
+    });
+
+    const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+    expect(stored.viewMode).toBe('2d');
+    expect(stored.d3NodeStyle).toBe('classic');
+    expect(screen.getByTestId('d3-style-button').textContent).toContain('Classic (Dots)');
   });
 
   it('toggles proportional sizing when clicking the proportional-sizing-button', async () => {

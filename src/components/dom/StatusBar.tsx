@@ -6,7 +6,6 @@ import { PresentationHud } from './PresentationHud';
 import { DiagnosticsIndicator } from './StatusBar/DiagnosticsIndicator';
 import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
-import { ScreenshotButton } from './StatusBar/ScreenshotButton';
 import { CameraZoomControls } from './StatusBar/CameraZoomControls';
 import { AutoQualityControl } from './StatusBar/AutoQualityControl';
 import {
@@ -553,20 +552,39 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           </button>
 
           {settings.viewMode === '2d' && (
-            <button
-              type='button'
-              onClick={() => {
-                const nextStyle = settings.d3NodeStyle === 'deluxe' ? 'classic' : 'deluxe';
-                updateSetting('d3NodeStyle', nextStyle);
-              }}
-              title={
-                settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassicTitle') : t('status.d3StyleDeluxeTitle')
-              }
-              aria-label={settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassic') : t('status.d3StyleDeluxe')}
-              data-testid='d3-style-button'
-              className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
-              <span>{settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleDeluxe') : t('status.d3StyleClassic')}</span>
-            </button>
+            <>
+              <button
+                type='button'
+                onClick={() => {
+                  const nextStyle = settings.d3NodeStyle === 'deluxe' ? 'classic' : 'deluxe';
+                  updateSetting('d3NodeStyle', nextStyle);
+                }}
+                title={
+                  settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassicTitle') : t('status.d3StyleDeluxeTitle')
+                }
+                aria-label={settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassic') : t('status.d3StyleDeluxe')}
+                data-testid='d3-style-button'
+                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
+                <span>
+                  {settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleDeluxe') : t('status.d3StyleClassic')}
+                </span>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => {
+                  const nextLayout = settings.d3Layout === 'radial' ? 'force' : 'radial';
+                  updateSetting('d3Layout', nextLayout);
+                }}
+                title={
+                  settings.d3Layout === 'radial' ? t('status.d3LayoutForceTitle') : t('status.d3LayoutRadialTitle')
+                }
+                aria-label={settings.d3Layout === 'radial' ? t('status.d3LayoutForce') : t('status.d3LayoutRadial')}
+                data-testid='d3-layout-button'
+                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
+                <span>{settings.d3Layout === 'radial' ? t('status.d3LayoutRadial') : t('status.d3LayoutForce')}</span>
+              </button>
+            </>
           )}
 
           <MetricsBadges nodesCount={metrics.nodesCount} />
@@ -737,11 +755,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           )}
         </div>
 
-        {/* Right cluster: capture + camera. It is the group that must stay
+        {/* Right cluster: camera controls. It is the group that must stay
             reachable on a phone, so it comes first in reading order here and the
             decorative metrics in the middle are the ones that scroll. */}
         <div className='flex flex-shrink-0 items-center gap-1.5'>
-          <ScreenshotButton onScreenshot={triggerScreenshot} />
           <CameraZoomControls fitDistance={metrics.fitDistance} distance={currentDistance} />
         </div>
 
