@@ -111,35 +111,37 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
         </button>
       )}
 
-      <button
-        type='button'
-        onClick={() => emit('grove:presentationtoggle', { active: !isPresentationActive })}
-        title={isPresentationActive ? t('status.presentationStopTitle') : t('status.presentationStartTitle')}
-        aria-label={isPresentationActive ? t('status.presentationStop') : t('status.presentation')}
-        data-testid='presentation-mode-button'
-        className={cn(
-          'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 focus-visible:outline-offset-1',
-          isPresentationActive
-            ? 'border-indigo-400/50 bg-indigo-500/20 text-indigo-200 shadow-[0_0_10px_rgba(99,102,241,0.45)]'
-            : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-indigo-400/40 hover:bg-indigo-500/15 hover:text-white',
-        )}>
-        <svg
-          width='13'
-          height='13'
-          viewBox='0 0 24 24'
-          fill={isPresentationActive ? '#818cf8' : 'none'}
-          stroke='currentColor'
-          strokeWidth='2'
-          strokeLinecap='round'
-          strokeLinejoin='round'
-          aria-hidden='true'>
-          <polygon points='5 3 19 12 5 21 5 3' />
-        </svg>
-        <span className='hidden sm:inline'>
-          {isPresentationActive ? t('status.touring') : t('status.presentation')}
-        </span>
-        <ShortcutKbd>P</ShortcutKbd>
-      </button>
+      {settings.viewMode !== '2d' && (
+        <button
+          type='button'
+          onClick={() => emit('grove:presentationtoggle', { active: !isPresentationActive })}
+          title={isPresentationActive ? t('status.presentationStopTitle') : t('status.presentationStartTitle')}
+          aria-label={isPresentationActive ? t('status.presentationStop') : t('status.presentation')}
+          data-testid='presentation-mode-button'
+          className={cn(
+            'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 focus-visible:outline-offset-1',
+            isPresentationActive
+              ? 'border-indigo-400/50 bg-indigo-500/20 text-indigo-200 shadow-[0_0_10px_rgba(99,102,241,0.45)]'
+              : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-indigo-400/40 hover:bg-indigo-500/15 hover:text-white',
+          )}>
+          <svg
+            width='13'
+            height='13'
+            viewBox='0 0 24 24'
+            fill={isPresentationActive ? '#818cf8' : 'none'}
+            stroke='currentColor'
+            strokeWidth='2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'>
+            <polygon points='5 3 19 12 5 21 5 3' />
+          </svg>
+          <span className='hidden sm:inline'>
+            {isPresentationActive ? t('status.touring') : t('status.presentation')}
+          </span>
+          <ShortcutKbd>P</ShortcutKbd>
+        </button>
+      )}
     </div>
   );
 }
