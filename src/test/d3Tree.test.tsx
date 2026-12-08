@@ -207,4 +207,30 @@ describe('D3Tree', () => {
     const meshPath = container.querySelector('path[d*="Q"]');
     expect(meshPath).toBeDefined();
   });
+
+  it('defaults to classic dot style in 2D mode', () => {
+    localStorage.removeItem('grove:settings:v1');
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+
+    expect(container.querySelector('.node-classic-group')).not.toBeNull();
+    expect(container.querySelector('.node-deluxe-group')).toBeNull();
+  });
+
+  it('renders radial layout and respects panel width on fitcamera', () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ d3Layout: 'radial' }));
+    document.documentElement.style.setProperty('--grove-settings-width', '480px');
+
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+
+    expect(container.querySelectorAll('.grove-d3-links line').length).toBeGreaterThan(0);
+
+    expect(() => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      });
+    }).not.toThrow();
+
+    document.documentElement.style.setProperty('--grove-settings-width', '0px');
+    localStorage.clear();
+  });
 });

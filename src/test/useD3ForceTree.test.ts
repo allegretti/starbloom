@@ -116,4 +116,30 @@ describe('useD3ForceTree', () => {
 
     unmount();
   });
+
+  it('computes fixed coordinates without force simulation for radial layout', () => {
+    const { result, unmount } = renderHook(() =>
+      useD3ForceTree({
+        data: mockScan,
+        d3Layout: 'radial',
+        width: 1200,
+        height: 800,
+      }),
+    );
+
+    expect(result.current.nodes.length).toBe(5);
+    expect(result.current.links.length).toBeGreaterThan(0);
+    expect(result.current.simulation).toBeNull();
+    expect(result.current.isSettled).toBe(true);
+
+    for (const node of result.current.nodes) {
+      expect(Number.isFinite(node.x)).toBe(true);
+      expect(Number.isFinite(node.y)).toBe(true);
+    }
+
+    // Calling reheat on static layout is a safe no-op
+    expect(() => result.current.reheat()).not.toThrow();
+
+    unmount();
+  });
 });
