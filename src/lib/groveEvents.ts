@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react';
 
+export interface FlyToNodeDetail {
+  nodeId: string;
+  nodeIds?: string[];
+}
+
 /**
  * Typed wrapper around `window.dispatchEvent(new CustomEvent(...))`.
  *
