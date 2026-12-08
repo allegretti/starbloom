@@ -105,6 +105,7 @@ export interface GroveSettings {
   // Auto Fit to Screen
   autoFitToScreen: boolean;
   autoFitMaxZoom: number;
+  cameraFollowNewNodes: boolean;
 
   // Occlusion Culling
   occlusionCulling: boolean;
@@ -194,6 +195,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   screenshotAction: 'download',
   autoFitToScreen: true,
   autoFitMaxZoom: 400,
+  cameraFollowNewNodes: true,
   occlusionCulling: false,
   occlusionCullingDistance: 500,
   lodMode: 'off',
