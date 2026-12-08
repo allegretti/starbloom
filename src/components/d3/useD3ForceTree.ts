@@ -11,9 +11,11 @@ import {
 } from 'd3-force';
 import type { TechConfig } from '@/config/techIcons';
 import type { TreeDiff } from '@/components/canvas/Tree';
+import type { D3Layout } from '@/context/SettingsContext';
 import { buildLinks, buildParentMap, resolveEffectiveIcons } from '@/lib/treeGraph';
 import { diffScans } from '@/lib/gitDiff';
 import { calculateSizeBounds, calculateNodeScale } from '@/lib/nodeSize';
+import { radialTidyTreeLayout } from './D3Layouts';
 
 export interface D3NodeDatum extends SimulationNodeDatum {
   id: string;
@@ -41,6 +43,7 @@ export interface UseD3ForceTreeOptions {
   data: Record<string, TechConfig> | null;
   diff?: TreeDiff | null;
   nodeStyle?: D3NodeStyle;
+  d3Layout?: D3Layout;
   width?: number;
   height?: number;
   autoFreeze?: boolean;
@@ -150,6 +153,7 @@ export function useD3ForceTree({
   data,
   diff,
   nodeStyle = 'deluxe',
+  d3Layout = 'force',
   width = 1000,
   height = 800,
   autoFreeze = true,
@@ -158,6 +162,10 @@ export function useD3ForceTree({
   maxNodeScale = 2.2,
 }: UseD3ForceTreeOptions): UseD3ForceTreeResult {
   const simulationRef = useRef<Simulation<D3NodeDatum, D3LinkDatum> | null>(null);
+  const widthRef = useRef(width);
+  widthRef.current = width;
+  const heightRef = useRef(height);
+  heightRef.current = height;
   const [nodes, setNodes] = useState<D3NodeDatum[]>([]);
   const [links, setLinks] = useState<D3LinkDatum[]>([]);
   const [isSettled, setIsSettled] = useState(false);
@@ -198,6 +206,10 @@ export function useD3ForceTree({
 
   useEffect(() => {
     if (!data || Object.keys(mergedMap).length === 0) {
+      if (simulationRef.current) {
+        simulationRef.current.stop();
+        simulationRef.current = null;
+      }
       setNodes([]);
       setLinks([]);
       return;
@@ -289,9 +301,31 @@ export function useD3ForceTree({
         restLength: l.restLength,
       }));
 
-    // Setup D3 Simulation
+    // Stop any previous D3 simulation before switching or rebuilding layout
     if (simulationRef.current) {
       simulationRef.current.stop();
+      simulationRef.current = null;
+    }
+
+    if (d3Layout === 'radial') {
+      const layoutResult = radialTidyTreeLayout(mergedMap, widthRef.current, heightRef.current);
+      const posById = new Map<string, { x: number; y: number }>();
+      for (const n of layoutResult.nodes) {
+        posById.set(n.id, { x: n.x, y: n.y });
+      }
+      for (const node of newNodes) {
+        const pos = posById.get(node.id) ?? { x: 0, y: 0 };
+        node.x = pos.x;
+        node.y = pos.y;
+        node.fx = pos.x;
+        node.fy = pos.y;
+        node.vx = 0;
+        node.vy = 0;
+      }
+      setNodes([...newNodes]);
+      setLinks([...newLinks]);
+      setIsSettled(true);
+      return;
     }
 
     setNodes([...newNodes]);
@@ -364,7 +398,7 @@ export function useD3ForceTree({
     return () => {
       simulationRef.current?.stop();
     };
-  }, [data, mergedMap, diffStateMap, nodeStyle, autoFreeze, proportionalSizing, minNodeScale, maxNodeScale]);
+  }, [data, mergedMap, diffStateMap, nodeStyle, d3Layout, autoFreeze, proportionalSizing, minNodeScale, maxNodeScale]);
 
   const reheat = () => {
     if (simulationRef.current) {

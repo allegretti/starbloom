@@ -5,7 +5,7 @@ import { drag, type D3DragEvent } from 'd3-drag';
 import 'd3-transition';
 import type { TechConfig } from '@/config/techIcons';
 import type { TreeDiff } from '@/components/canvas/Tree';
-import { useSettings, ThemePreset } from '@/context/SettingsContext';
+import { useSettings, ThemePreset, type D3Layout } from '@/context/SettingsContext';
 import { THEME_CONFIGS } from '@/components/canvas/Scene';
 import { useD3ForceTree, type D3NodeDatum, type D3NodeStyle } from './useD3ForceTree';
 import { D3NodeIcon } from './D3NodeIcon';
@@ -52,6 +52,7 @@ export function D3Tree({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const fitScaleRef = useRef<number>(1);
+  const settingsWidthRef = useRef<number>(0);
   const isInitialMountRef = useRef<boolean>(true);
   const hasAutoFittedRef = useRef<boolean>(false);
 
@@ -66,12 +67,14 @@ export function D3Tree({
   transformRef.current = transform;
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
 
-  const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'deluxe';
+  const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'classic';
+  const d3Layout: D3Layout = settings.d3Layout ?? 'force';
 
   const { nodes, links, isSettled, simulation, getNodeById } = useD3ForceTree({
     data,
     diff,
     nodeStyle,
+    d3Layout,
     width: dimensions.width,
     height: dimensions.height,
     proportionalSizing: settings.proportionalSizing ?? true,
@@ -153,6 +156,29 @@ export function D3Tree({
     return () => window.removeEventListener('resize', updateSize);
   }, [mounted]);
 
+  // Track open right-hand side panel width so Fit Screen centers within remaining viewport
+  useEffect(() => {
+    const readVar = () => {
+      if (typeof window === 'undefined') return 0;
+      const val = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width'));
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    };
+    settingsWidthRef.current = readVar();
+    const onLayout = (e: Event) => {
+      const detail = (e as CustomEvent<{ width?: number }>).detail;
+      const next = detail && typeof detail.width === 'number' ? detail.width : readVar();
+      if (Number.isFinite(next) && next >= 0) {
+        settingsWidthRef.current = next;
+      }
+    };
+    window.addEventListener('grove:settingslayout', onLayout);
+    window.addEventListener('grove:panellayout', onLayout);
+    return () => {
+      window.removeEventListener('grove:settingslayout', onLayout);
+      window.removeEventListener('grove:panellayout', onLayout);
+    };
+  }, []);
+
   // Setup D3 Zoom on the SVG
   useEffect(() => {
     if (!svgRef.current) return;
@@ -182,7 +208,8 @@ export function D3Tree({
     // Initial center transform only on first mount
     if (isInitialMountRef.current) {
       isInitialMountRef.current = false;
-      const initialX = dimensions.width / 2;
+      const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+      const initialX = usableWidth / 2;
       const initialY = dimensions.height / 2;
       svgElement.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
     }
@@ -315,17 +342,15 @@ export function D3Tree({
       const padding = 100;
       const graphWidth = maxX - minX + padding * 2;
       const graphHeight = maxY - minY + padding * 2;
+      const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
 
-      const scale = Math.max(
-        0.08,
-        Math.min(2.5, Math.min(dimensions.width / graphWidth, dimensions.height / graphHeight)),
-      );
+      const scale = Math.max(0.08, Math.min(2.5, Math.min(usableWidth / graphWidth, dimensions.height / graphHeight)));
       fitScaleRef.current = scale;
 
       const centerX = (minX + maxX) / 2;
       const centerY = (minY + maxY) / 2;
 
-      const targetX = dimensions.width / 2 - centerX * scale;
+      const targetX = usableWidth / 2 - centerX * scale;
       const targetY = dimensions.height / 2 - centerY * scale;
 
       const targetTransform = zoomIdentity.translate(targetX, targetY).scale(scale);
@@ -340,29 +365,41 @@ export function D3Tree({
     [nodes, dimensions],
   );
 
-  // Auto-fit on initial settle
+  // Auto-fit on initial settle and smoothly re-fit after switching D3 layout modes
+  const prevLayoutRef = useRef<D3Layout>(d3Layout);
+  const pendingLayoutFitRef = useRef(false);
+  const nodesAtSwitchRef = useRef(nodes);
+
   useEffect(() => {
-    if (isSettled && !hasAutoFittedRef.current && nodes.length > 0) {
-      hasAutoFittedRef.current = true;
-      handleFit(true);
+    if (d3Layout !== prevLayoutRef.current) {
+      prevLayoutRef.current = d3Layout;
+      pendingLayoutFitRef.current = true;
+      nodesAtSwitchRef.current = nodes;
     }
-  }, [isSettled, nodes.length, handleFit]);
+  }, [d3Layout, nodes]);
+
+  useEffect(() => {
+    if (isSettled && nodes.length > 0) {
+      if (!hasAutoFittedRef.current) {
+        hasAutoFittedRef.current = true;
+        handleFit(true);
+      } else if (pendingLayoutFitRef.current && nodes !== nodesAtSwitchRef.current) {
+        pendingLayoutFitRef.current = false;
+        handleFit(true);
+      }
+    }
+  }, [isSettled, nodes, handleFit]);
 
   // Listen to grove:fitcamera (from StatusBar Fit button or shortcut F)
   useGroveEvent('grove:fitcamera', () => {
     handleFit(true);
   });
 
-  // Listen to grove:camerazoom from StatusBar controls & keyboard shortcuts (+, -, scrub, presets, fit)
+  // Listen to grove:camerazoom from StatusBar controls & keyboard shortcuts (+, -, scrub, presets)
   useGroveEvent<CameraZoomDetail>('grove:camerazoom', (detail) => {
     if (!svgRef.current || !zoomBehaviorRef.current || !detail) return;
     const svgElement = select(svgRef.current);
     const zoomBehavior = zoomBehaviorRef.current;
-
-    if (detail.type === 'fit') {
-      handleFit(true);
-      return;
-    }
 
     if (detail.type === 'step') {
       const step = detail.value ?? 0;
@@ -392,7 +429,8 @@ export function D3Tree({
     if (!detail || !svgRef.current || !zoomBehaviorRef.current) return;
     const { k } = transformRef.current;
     if (!(k > 0)) return;
-    const targetX = dimensions.width / 2 - detail.x * k;
+    const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+    const targetX = usableWidth / 2 - detail.x * k;
     const targetY = dimensions.height / 2 - detail.y * k;
     select(svgRef.current).call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(k));
   });
@@ -424,7 +462,8 @@ export function D3Tree({
 
     if (svgRef.current && zoomBehaviorRef.current) {
       const targetScale = Math.max(1.2, fitScaleRef.current * 1.5);
-      const targetX = dimensions.width / 2 - targetNode.x * targetScale;
+      const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+      const targetX = usableWidth / 2 - targetNode.x * targetScale;
       const targetY = dimensions.height / 2 - targetNode.y * targetScale;
 
       select(svgRef.current)
