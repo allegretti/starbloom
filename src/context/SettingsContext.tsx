@@ -7,6 +7,7 @@ export type LabelMode = 'proximity' | 'always' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
 export type ViewMode = '3d' | '2d' | 'isometric';
 export type D3NodeStyle = 'deluxe' | 'classic';
+export type D3Layout = 'force' | 'radial';
 export type TimeFormat = 'auto' | '12h' | '24h';
 export type LodMode = 'off' | 'balanced' | 'aggressive';
 export type FitMode = 'auto' | 'manual';
@@ -34,6 +35,7 @@ export interface GroveSettings {
 
   // 2D View & D3 Settings
   d3NodeStyle: D3NodeStyle;
+  d3Layout: D3Layout;
 
   // Physics Engine
   repulsionStrength: number;
@@ -133,7 +135,8 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   minNodeScale: 0.7,
   maxNodeScale: 2.2,
 
-  d3NodeStyle: 'deluxe',
+  d3NodeStyle: 'classic',
+  d3Layout: 'force',
 
   repulsionStrength: 40,
   springStrength: 0.5,
@@ -439,6 +442,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         parsed.labelDistance = 35;
         migrated = true;
       }
+      if (parsed.d3Layout !== undefined && parsed.d3Layout !== 'force' && parsed.d3Layout !== 'radial') {
+        parsed.d3Layout = 'force';
+        migrated = true;
+      }
 
       const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
       settingsRef.current = loadedSettings;
@@ -493,7 +500,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const updateSetting = useCallback(
     <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => {
-      const next = { ...settingsRef.current, [key]: value };
+      const prev = settingsRef.current;
+      const next: GroveSettings =
+        key === 'viewMode' && value === '2d' && prev.viewMode !== '2d'
+          ? { ...prev, [key]: value, d3NodeStyle: 'classic' }
+          : { ...prev, [key]: value };
       settingsRef.current = next;
       setSettings(next);
       updateProfileState(next);
@@ -504,7 +515,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const updateMultiple = useCallback(
     (partial: Partial<GroveSettings>) => {
-      const next = { ...settingsRef.current, ...partial };
+      const prev = settingsRef.current;
+      const switchingTo2d = partial.viewMode === '2d' && prev.viewMode !== '2d' && partial.d3NodeStyle === undefined;
+      const next: GroveSettings = switchingTo2d
+        ? { ...prev, ...partial, d3NodeStyle: 'classic' }
+        : { ...prev, ...partial };
       settingsRef.current = next;
       setSettings(next);
       updateProfileState(next);
