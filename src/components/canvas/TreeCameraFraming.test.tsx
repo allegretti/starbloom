@@ -589,4 +589,109 @@ describe('Tree Camera Framing & User Interaction', () => {
     expect(slowProgress).toBeGreaterThan(0);
     expect(slowProgress).toBeLessThan(normalProgress);
   });
+
+  it('flies smoothly to a newly added node in project mode without selecting it', async () => {
+    const target = new THREE.Vector3(0, 0, 0);
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+    const selectSpy = vi.fn();
+    window.addEventListener('grove:selectnode', selectSpy);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    await renderer.advanceFrames(200, 0.016);
+    testCamera.position.set(0, 0, 120);
+    await renderer.advanceFrames(5, 0.016);
+    const startAngle = Math.atan2(testCamera.position.x - target.x, testCamera.position.z - target.z);
+
+    const updatedData: Record<string, TechConfig> = {
+      ...sampleTreeData,
+      zod: {
+        label: 'zod',
+        kind: 'dep',
+        color: '#3b82f6',
+        icon: 'node',
+        scale: 1.0,
+      },
+    };
+
+    await renderer.update(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={updatedData} />
+      </InteractionProvider>,
+    );
+
+    // Advance enough frames for the cinematic flight (~2.0s) to finish
+    await renderer.advanceFrames(140, 0.02);
+
+    const endAngle = Math.atan2(testCamera.position.x - target.x, testCamera.position.z - target.z);
+
+    // Camera orbited around the grove and flew closer to the focused distance without selecting
+    expect(Math.abs(endAngle - startAngle)).toBeGreaterThan(0.01);
+    expect(testCamera.position.distanceTo(target)).toBeLessThan(20);
+    // Flight must NOT select the node
+    expect(selectSpy).not.toHaveBeenCalled();
+
+    window.removeEventListener('grove:selectnode', selectSpy);
+    await renderer.unmount();
+  });
+
+  it('does not fly to a newly added node when the user has already interacted with the camera', async () => {
+    const target = new THREE.Vector3(0, 0, 0);
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    await renderer.advanceFrames(60, 0.016);
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    });
+    testCamera.position.set(15, 5, 115);
+    const manualDistance = testCamera.position.distanceTo(target);
+
+    const updatedData: Record<string, TechConfig> = {
+      ...sampleTreeData,
+      zod: {
+        label: 'zod',
+        kind: 'dep',
+        color: '#3b82f6',
+        icon: 'node',
+        scale: 1.0,
+      },
+    };
+
+    await renderer.update(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={updatedData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(120, 0.02);
+
+    expect(testCamera.position.distanceTo(target)).toBeCloseTo(manualDistance, 2);
+
+    await renderer.unmount();
+  });
 });

@@ -17,6 +17,7 @@ import {
 } from './NodeAtom';
 import { registerUnfreeze, registerPulse, registerSprout, isProgrammaticCameraActive } from './physicsControl';
 import { useSettings } from '@/context/SettingsContext';
+import { useInteractions } from '@/context/InteractionContext';
 import { DiffHalos } from './DiffHalos';
 import { AuditHalos } from './AuditHalos';
 import { OutdatedHalos } from './OutdatedHalos';
@@ -30,7 +31,7 @@ import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
 import { diffScans } from '@/lib/gitDiff';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useGroveEvent, type FlyToNodeDetail } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
 import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
@@ -320,6 +321,7 @@ export default function Tree({
 }: TreeProps) {
   const { camera } = useThree();
   const { settings, updateSetting } = useSettings();
+  const { rotated, zoomed, moved } = useInteractions();
 
   useEffect(() => {
     const color = settings.connectionLineColor || '#ffffff';
@@ -1241,6 +1243,30 @@ export default function Tree({
     isPresentationActiveRef,
     setIsPresentationActive,
   });
+
+  // Detect newly added nodes after initial mount and smoothly fly camera without selecting
+  const prevDataIdsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const currentIds = Object.keys(data ?? {});
+    if (prevDataIdsRef.current === null) {
+      prevDataIdsRef.current = new Set(currentIds);
+      return;
+    }
+    const prevSet = prevDataIdsRef.current;
+    const newIds = currentIds.filter((id) => !prevSet.has(id));
+    prevDataIdsRef.current = new Set(currentIds);
+
+    if (
+      newIds.length > 0 &&
+      diff === null &&
+      !timelineMode &&
+      selectedId === null &&
+      !(rotated || zoomed || moved) &&
+      settings.cameraFollowNewNodes
+    ) {
+      emit<FlyToNodeDetail>('grove:flyntonode', { nodeId: newIds[0]!, nodeIds: newIds });
+    }
+  }, [data, diff, timelineMode, selectedId, rotated, zoomed, moved, settings.cameraFollowNewNodes]);
 
   // Repeated SVG icons are drawn with a handful of InstancedMeshes instead of
   // one mesh per node. Purely structural: it never depends on node count, it is

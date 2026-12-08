@@ -6,7 +6,7 @@ import type { GroveSettings } from '@/context/SettingsContext';
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
 import type { DiffLayer, DiffSubgraphFocusDetail } from '@/components/dom/DiffSelector';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useGroveEvent, type FlyToNodeDetail } from '@/lib/groveEvents';
 import { computeActionCluster, computeGraphCenter } from '@/lib/graphHull';
 import { prefersReducedMotion } from '@/lib/motion';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
@@ -157,12 +157,22 @@ export function useTreeCamera({
   const flightEndTarget = useRef(new THREE.Vector3());
   const flightEndCamPos = useRef(new THREE.Vector3());
   const prevSelectedIdRef = useRef<string | null>(null);
+  const flyTargetNodeIdRef = useRef<string | null>(null);
+  const flyTargetNodeIdsRef = useRef<string[]>([]);
+  const flightStartAngleRef = useRef(0);
+  const flightStartElevRef = useRef(0.25);
+  const flightEndElevRef = useRef(0.28);
+  const flightStartDistRef = useRef(25);
+  const settledOnNewNodeRef = useRef(false);
 
   useEffect(() => {
     if (!controls || !('target' in controls) || !camera) return;
     if (prevSelectedIdRef.current === selectedId) return;
     const prev = prevSelectedIdRef.current;
     prevSelectedIdRef.current = selectedId;
+    flyTargetNodeIdRef.current = null;
+    flyTargetNodeIdsRef.current = [];
+    settledOnNewNodeRef.current = false;
 
     if (selectedId) {
       flightStartTarget.current.copy(controls.target as THREE.Vector3);
@@ -211,6 +221,9 @@ export function useTreeCamera({
 
   // Automatically fit camera view when switching between 2D and 3D mode
   useEffect(() => {
+    flyTargetNodeIdRef.current = null;
+    flyTargetNodeIdsRef.current = [];
+    settledOnNewNodeRef.current = false;
     userInteractedRef.current = false;
     isFittingRef.current = true;
     resetInteractions();
@@ -230,10 +243,46 @@ export function useTreeCamera({
       timelineFollowPausedRef.current = true;
       resetTimelineCameraVelocities();
     }
+    flyTargetNodeIdRef.current = null;
+    flyTargetNodeIdsRef.current = [];
+    settledOnNewNodeRef.current = false;
     userInteractedRef.current = false;
     isFittingRef.current = true;
     isSlowFittingRef.current = Boolean(detail?.slow);
     resetInteractions();
+  });
+
+  useGroveEvent<FlyToNodeDetail>('grove:flyntonode', (detail) => {
+    if (!detail?.nodeId || !controls || !('target' in controls) || !camera) return;
+    if (userInteractedRef.current) return;
+    if (selectedId !== null) return;
+    if (focusPhaseRef.current === 'flying-to-node' || focusPhaseRef.current === 'tracking-node') return;
+
+    const ids = detail.nodeIds && detail.nodeIds.length > 0 ? detail.nodeIds : [detail.nodeId];
+    const cluster = computeActionCluster(ids, positions);
+    if (!cluster) return;
+
+    const curTarget = controls.target as THREE.Vector3;
+    flightStartTarget.current.copy(curTarget);
+    flightStartCamPos.current.copy(camera.position);
+
+    const startDx = camera.position.x - curTarget.x;
+    const startDy = camera.position.y - curTarget.y;
+    const startDz = camera.position.z - curTarget.z;
+    const startHoriz = Math.hypot(startDx, startDz);
+
+    flightStartDistRef.current = Math.max(1, Math.hypot(startDx, startDy, startDz));
+    flightStartAngleRef.current = startHoriz > 0.01 ? Math.atan2(startDx, startDz) : 0;
+    flightStartElevRef.current = Math.atan2(startDy, Math.max(0.01, startHoriz));
+    flightEndElevRef.current = Math.max(0.18, Math.min(0.42, flightStartElevRef.current));
+
+    flyTargetNodeIdRef.current = detail.nodeId;
+    flyTargetNodeIdsRef.current = ids;
+    settledOnNewNodeRef.current = false;
+    focusProgressRef.current = 0;
+    focusPhaseRef.current = 'flying-to-node';
+    userInteractedRef.current = false;
+    isFittingRef.current = false;
   });
 
   useGroveEvent<{ resizing: boolean }>('grove:panelresizing', (detail) => {
@@ -241,6 +290,14 @@ export function useTreeCamera({
   });
 
   useGroveEvent('grove:usercamerainteraction', () => {
+    if (flyTargetNodeIdRef.current !== null) {
+      flyTargetNodeIdRef.current = null;
+      flyTargetNodeIdsRef.current = [];
+      if (focusPhaseRef.current === 'flying-to-node') {
+        focusPhaseRef.current = 'idle';
+      }
+    }
+    settledOnNewNodeRef.current = false;
     userInteractedRef.current = true;
     timelineFollowPausedRef.current = true;
     resetTimelineCameraVelocities();
@@ -256,6 +313,14 @@ export function useTreeCamera({
   });
 
   useGroveEvent('grove:camerapan', () => {
+    if (flyTargetNodeIdRef.current !== null) {
+      flyTargetNodeIdRef.current = null;
+      flyTargetNodeIdsRef.current = [];
+      if (focusPhaseRef.current === 'flying-to-node') {
+        focusPhaseRef.current = 'idle';
+      }
+    }
+    settledOnNewNodeRef.current = false;
     userInteractedRef.current = true;
     timelineFollowPausedRef.current = true;
     resetTimelineCameraVelocities();
@@ -619,52 +684,145 @@ export function useTreeCamera({
     const maxZoomDistance = 1200 / (settings.autoFitMaxZoom / 100);
     desiredDistance = Math.min(desiredDistance, maxZoomDistance);
 
-    // 1. Cinematic flight directly to selected node (or smoothly follow moving node)
-    if (focusPhaseRef.current === 'flying-to-node' && selectedId) {
+    // 1. Cinematic flight directly to selected node or newly added node (orbital, unselected)
+    const activeFlightNodeId = selectedId ?? flyTargetNodeIdRef.current;
+    if (focusPhaseRef.current === 'flying-to-node' && activeFlightNodeId) {
+      const isSelectedFlight = selectedId !== null;
       if (userInteractedRef.current) {
-        focusPhaseRef.current = 'tracking-node';
+        if (isSelectedFlight) {
+          focusPhaseRef.current = 'tracking-node';
+        } else {
+          flyTargetNodeIdRef.current = null;
+          flyTargetNodeIdsRef.current = [];
+          focusPhaseRef.current = 'idle';
+          return;
+        }
       }
 
       focusProgressRef.current = Math.min(1, focusProgressRef.current + delta / FOCUS_FLIGHT_DURATION);
       const t = focusProgressRef.current;
       const ease = easeInOutQuint(t);
 
-      const pos = positions.get(selectedId);
-      if (pos) {
-        const wx = pos.x * s;
-        const wy = py + pos.y * s;
-        const wz = (pos.z ?? 0) * s;
+      if (isSelectedFlight) {
+        const pos = positions.get(selectedId);
+        if (pos) {
+          const wx = pos.x * s;
+          const wy = py + pos.y * s;
+          const wz = (pos.z ?? 0) * s;
 
-        flightEndTarget.current.set(wx, wy, wz);
+          flightEndTarget.current.set(wx, wy, wz);
 
-        if (orthoCam) {
-          scratchDir.subVectors(flightStartCamPos.current, flightStartTarget.current);
-          if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0, 80);
-          flightEndCamPos.current.copy(flightEndTarget.current).add(scratchDir);
-        } else {
-          const nodeScale = nodeScales.get(selectedId) ?? rawLayoutData[selectedId]?.scale ?? 1;
-          const focalDist = calculateFocusDistance(nodeScale);
-          flightEndCamPos.current.copy(flightEndTarget.current).addScaledVector(flightDesiredCamDir.current, focalDist);
-        }
+          if (orthoCam) {
+            scratchDir.subVectors(flightStartCamPos.current, flightStartTarget.current);
+            if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0, 80);
+            flightEndCamPos.current.copy(flightEndTarget.current).add(scratchDir);
+          } else {
+            const nodeScale = nodeScales.get(selectedId) ?? rawLayoutData[selectedId]?.scale ?? 1;
+            const focalDist = calculateFocusDistance(nodeScale);
+            flightEndCamPos.current
+              .copy(flightEndTarget.current)
+              .addScaledVector(flightDesiredCamDir.current, focalDist);
+          }
 
-        target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
-        camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
+          target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
+          camera.position.lerpVectors(flightStartCamPos.current, flightEndCamPos.current, ease);
 
-        if (typeof controls.update === 'function') {
-          setProgrammaticCamera(true);
-          try {
-            controls.update();
-          } finally {
-            setProgrammaticCamera(false);
+          if (typeof controls.update === 'function') {
+            setProgrammaticCamera(true);
+            try {
+              controls.update();
+            } finally {
+              setProgrammaticCamera(false);
+            }
+          }
+
+          const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
+          broadcastCameraDistance(curDist);
+
+          if (t >= 1) {
+            focusPhaseRef.current = 'tracking-node';
           }
         }
+        return;
+      }
 
-        const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
-        broadcastCameraDistance(curDist);
+      const targetIds = flyTargetNodeIdsRef.current.length > 0 ? flyTargetNodeIdsRef.current : [activeFlightNodeId];
+      const cluster = computeActionCluster(targetIds, positions);
+      if (!cluster) {
+        flyTargetNodeIdRef.current = null;
+        flyTargetNodeIdsRef.current = [];
+        focusPhaseRef.current = 'idle';
+        return;
+      }
 
-        if (t >= 1) {
-          focusPhaseRef.current = 'tracking-node';
+      const graphCenter = computeGraphCenter(positions);
+      const clusterWorldX = cluster.center.x * s;
+      const clusterWorldY = py + cluster.center.y * s;
+      const clusterWorldZ = (cluster.center.z ?? 0) * s;
+      const graphWorldX = graphCenter.x * s;
+      const graphWorldZ = (graphCenter.z ?? 0) * s;
+
+      flightEndTarget.current.set(clusterWorldX, clusterWorldY, clusterWorldZ);
+
+      let outX = clusterWorldX - graphWorldX;
+      let outZ = clusterWorldZ - graphWorldZ;
+      if (Math.hypot(outX, outZ) < 0.05) {
+        outX = flightStartCamPos.current.x - flightStartTarget.current.x;
+        outZ = flightStartCamPos.current.z - flightStartTarget.current.z;
+        if (Math.hypot(outX, outZ) < 0.05) {
+          outX = 0;
+          outZ = 1;
         }
+      }
+
+      const desiredAngle = Math.atan2(outX, outZ);
+      let angleDelta = desiredAngle - flightStartAngleRef.current;
+      while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+      while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+      const endAngle = flightStartAngleRef.current + angleDelta;
+
+      const singleNodeScale = nodeScales.get(activeFlightNodeId) ?? rawLayoutData[activeFlightNodeId]?.scale ?? 1;
+      const endDist =
+        targetIds.length <= 1
+          ? calculateFocusDistance(singleNodeScale)
+          : Math.max(14, Math.min(44, cluster.radius * s * 2.1 + 16));
+
+      target.lerpVectors(flightStartTarget.current, flightEndTarget.current, ease);
+
+      if (orthoCam) {
+        scratchDir.subVectors(flightStartCamPos.current, flightStartTarget.current);
+        if (scratchDir.lengthSq() < 0.001) scratchDir.set(0, 0, 80);
+        camera.position.copy(target).add(scratchDir);
+      } else {
+        const curAngle = THREE.MathUtils.lerp(flightStartAngleRef.current, endAngle, ease);
+        const curElev = THREE.MathUtils.lerp(flightStartElevRef.current, flightEndElevRef.current, ease);
+        const curDist = THREE.MathUtils.lerp(flightStartDistRef.current, endDist, ease);
+        const hDist = curDist * Math.cos(curElev);
+        camera.position.set(
+          target.x + Math.sin(curAngle) * hDist,
+          target.y + curDist * Math.sin(curElev),
+          target.z + Math.cos(curAngle) * hDist,
+        );
+        camera.lookAt(target);
+      }
+
+      if (typeof controls.update === 'function') {
+        setProgrammaticCamera(true);
+        try {
+          controls.update();
+        } finally {
+          setProgrammaticCamera(false);
+        }
+      }
+
+      const curDist = orthoCam ? VIRTUAL_ORTHO_CONSTANT / orthoCam.zoom : camera.position.distanceTo(target);
+      broadcastCameraDistance(curDist);
+
+      if (t >= 1) {
+        flyTargetNodeIdRef.current = null;
+        flyTargetNodeIdsRef.current = [];
+        focusPhaseRef.current = 'idle';
+        settledOnNewNodeRef.current = true;
       }
       return;
     }
@@ -990,7 +1148,11 @@ export function useTreeCamera({
     // preserve the user's camera viewpoint and zoom distance without auto-framing away.
     // Panel-driven re-centring is the exception: a resize must realign the grove
     // even after the user panned or rotated.
-    if (selectedId !== null || (userInteractedRef.current && !isFittingRef.current && !recenteringForPanel)) return;
+    if (
+      selectedId !== null ||
+      ((userInteractedRef.current || settledOnNewNodeRef.current) && !isFittingRef.current && !recenteringForPanel)
+    )
+      return;
 
     // Pan camera: move target and camera eye position together to prevent camera tilt/rotation.
     // Panel-driven re-centring realigns both X and Y while preserving current depth/zoom.
