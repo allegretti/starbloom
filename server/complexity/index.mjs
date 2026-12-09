@@ -19,6 +19,33 @@ const VALID_EXTENSIONS = new Set([
 
 const MAX_FILE_SIZE_BYTES = 1024 * 1024; // 1MB
 const DEFAULT_THRESHOLD = 15;
+const TEST_FILE_PATTERN = /\.(test|spec)\.[^./]+$/i;
+const TEST_DIR_PATTERN = /(^|\/)(__tests__|__mocks__)\//;
+
+/**
+ * Determines whether a relative path is an analyzable source file.
+ * Excludes declaration files, minified bundles, and (by default) tests.
+ * @param {string} relPath
+ * @param {boolean} [includeTests=false]
+ * @returns {boolean}
+ */
+export function isAnalyzableSourceFile(relPath, includeTests = false) {
+  const normalized = relPath.replace(/\\/g, '/');
+  const ext = path.extname(normalized).toLowerCase();
+  if (!VALID_EXTENSIONS.has(ext)) return false;
+  if (
+    normalized.endsWith('.d.ts') ||
+    normalized.endsWith('.d.mts') ||
+    normalized.endsWith('.d.cts') ||
+    normalized.endsWith('.min.js')
+  ) {
+    return false;
+  }
+  if (!includeTests && (TEST_FILE_PATTERN.test(normalized) || TEST_DIR_PATTERN.test(normalized))) {
+    return false;
+  }
+  return true;
+}
 
 /** @type {Map<string, { analysis: any, timestamp: number }>} */
 const shaCache = new Map();
@@ -35,9 +62,10 @@ function hashContent(content) {
 /**
  * Scans project for eligible JS/TS source files using git or filesystem fallback.
  * @param {string} projectPath
+ * @param {boolean} [includeTests=false]
  * @returns {Promise<Map<string, string>>} map of relativePath -> blobSha (or contentSha)
  */
-async function listSourceFiles(projectPath) {
+async function listSourceFiles(projectPath, includeTests = false) {
   /** @type {Map<string, string>} */
   const files = new Map();
 
@@ -52,9 +80,8 @@ async function listSourceFiles(projectPath) {
         if (tabIndex > 0) {
           const meta = line.slice(0, tabIndex).trim();
           const relPath = line.slice(tabIndex + 1).trim();
-          const ext = path.extname(relPath).toLowerCase();
 
-          if (VALID_EXTENSIONS.has(ext) && !relPath.endsWith('.d.ts') && !relPath.endsWith('.min.js')) {
+          if (isAnalyzableSourceFile(relPath, includeTests)) {
             const sha = meta.split(/\s+/)[1] || '';
             files.set(relPath, sha);
           }
@@ -93,8 +120,7 @@ async function listSourceFiles(projectPath) {
       if (entry.isDirectory()) {
         walkDir(fullPath, relPath);
       } else if (entry.isFile()) {
-        const ext = path.extname(name).toLowerCase();
-        if (VALID_EXTENSIONS.has(ext) && !name.endsWith('.d.ts') && !name.endsWith('.min.js')) {
+        if (isAnalyzableSourceFile(relPath, includeTests)) {
           try {
             const stat = fs.statSync(fullPath);
             if (stat.size <= MAX_FILE_SIZE_BYTES) {
@@ -143,15 +169,17 @@ async function computeGitChurn(projectPath) {
  * @param {string} [options.projectPath]
  * @param {number} [options.threshold=15]
  * @param {boolean} [options.fresh=false]
+ * @param {boolean} [options.includeTests=false]
  * @returns {Promise<object>}
  */
 export async function runComplexityAnalysis({
   projectPath = process.cwd(),
   threshold = DEFAULT_THRESHOLD,
   fresh = false,
+  includeTests = false,
 } = {}) {
   const startTime = Date.now();
-  const fileEntries = await listSourceFiles(projectPath);
+  const fileEntries = await listSourceFiles(projectPath, includeTests);
   const churnMap = await computeGitChurn(projectPath);
 
   /** @type {Record<string, any>} */

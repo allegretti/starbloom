@@ -130,6 +130,57 @@ const OUTDATED_CACHE_TTL_MS = 5 * 60 * 1000;
 let cachedOutdated = null;
 
 /**
+ * Resolves the installed version for a direct dependency without accidentally
+ * picking an older transitive copy from the lockfile graph.
+ * @param {string} name
+ * @param {string} declaredRange
+ * @param {{ packages: Map<string, { name?: string, version?: string }> }} lockGraph
+ * @param {string} [projectPath]
+ * @returns {string}
+ */
+export function resolveInstalledVersion(name, declaredRange, lockGraph, projectPath) {
+  if (projectPath) {
+    try {
+      const modPkgPath = path.join(projectPath, 'node_modules', ...name.split('/'), 'package.json');
+      if (fs.existsSync(modPkgPath)) {
+        const modPkg = JSON.parse(fs.readFileSync(modPkgPath, 'utf8'));
+        const ver = typeof modPkg?.version === 'string' ? semver.valid(modPkg.version) : null;
+        if (ver && (declaredRange === '*' || semver.satisfies(ver, declaredRange, { includePrerelease: true }))) {
+          return ver;
+        }
+      }
+    } catch {
+      // Ignore unreadable node_modules metadata and fall back to lockfile resolution.
+    }
+  }
+
+  /** @type {string[]} */
+  const versions = [];
+  if (lockGraph?.packages) {
+    for (const pkg of lockGraph.packages.values()) {
+      if (pkg?.name === name && typeof pkg.version === 'string' && pkg.version) {
+        versions.push(pkg.version);
+      }
+    }
+  }
+
+  if (versions.length > 0) {
+    try {
+      const satisfied = semver.maxSatisfying(versions, declaredRange, { includePrerelease: true });
+      if (satisfied) return satisfied;
+    } catch {
+      // Invalid semver range; fall back to highest version below.
+    }
+
+    const validVersions = versions.filter((v) => semver.valid(v)).sort(semver.rcompare);
+    if (validVersions.length > 0) return validVersions[0];
+    return versions[0];
+  }
+
+  return declaredRange.replace(/^[^0-9]*/, '') || '0.0.0';
+}
+
+/**
  * Runs registry-based outdated and deprecated checks on project direct dependencies.
  * @param {object} [options]
  * @param {string} [options.projectPath]
@@ -195,16 +246,8 @@ export async function runOutdated({
     return report;
   }
 
-  // Load lockfile graph to get installed versions
+  // Load lockfile graph to resolve installed direct dependency versions
   const lockGraph = loadProjectLockGraph(projectPath);
-
-  // Helper map of name -> installed version from lockfile
-  const installedVersions = new Map();
-  for (const pkg of lockGraph.packages.values()) {
-    if (directDeps[pkg.name] && !installedVersions.has(pkg.name)) {
-      installedVersions.set(pkg.name, pkg.version);
-    }
-  }
 
   // Fetch metadata in parallel batches
   const results = [];
@@ -212,7 +255,7 @@ export async function runOutdated({
     const chunk = directNames.slice(i, i + concurrency);
     const chunkPromises = chunk.map(async (name) => {
       const declaredRange = directDeps[name] || '*';
-      const current = installedVersions.get(name) || declaredRange.replace(/^[^0-9]*/, '') || '0.0.0';
+      const current = resolveInstalledVersion(name, declaredRange, lockGraph, projectPath);
       const meta = await fetchPackageMetadata(name, { projectPath, fresh });
       return { name, declaredRange, current, meta };
     });

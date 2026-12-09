@@ -1,5 +1,11 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { classifyUpdate, parseOutdatedOutput, clearOutdatedCache, runOutdated } from '../../server/outdated.mjs';
+import {
+  classifyUpdate,
+  parseOutdatedOutput,
+  clearOutdatedCache,
+  runOutdated,
+  resolveInstalledVersion,
+} from '../../server/outdated.mjs';
 
 describe('server/outdated', () => {
   beforeEach(() => {
@@ -108,5 +114,21 @@ describe('server/outdated', () => {
       const report2 = await runOutdated({ projectPath: process.cwd() });
       expect(report2.timestamp).toBe(report1.timestamp);
     }, 20000);
+  });
+
+  describe('resolveInstalledVersion', () => {
+    it('picks the direct version matching declaredRange over older transitive entries', () => {
+      const lockGraph = {
+        packages: new Map([
+          ['semver@6.3.1', { name: 'semver', version: '6.3.1' }],
+          ['semver@7.8.6', { name: 'semver', version: '7.8.6' }],
+          ['ws@7.5.9', { name: 'ws', version: '7.5.9' }],
+          ['ws@8.23.1', { name: 'ws', version: '8.23.1' }],
+        ]),
+      };
+
+      expect(resolveInstalledVersion('semver', '^7.8.6', lockGraph)).toBe('7.8.6');
+      expect(resolveInstalledVersion('ws', '^8.22.0', lockGraph)).toBe('8.23.1');
+    });
   });
 });

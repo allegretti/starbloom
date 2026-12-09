@@ -55,4 +55,21 @@ describe('Complexity Engine & Hotspots', () => {
     expect(second.summary.filesCount).toBe(1);
     expect(second.files['cached.ts']).toEqual(first.files['cached.ts']);
   });
+
+  it('excludes declaration files and test files by default, allowing includeTests override', async () => {
+    fs.writeFileSync(path.join(tmpDir, 'app.ts'), `export const run = (x: number) => x + 1;`);
+    fs.writeFileSync(path.join(tmpDir, 'types.d.mts'), `export declare function noop(): void;`);
+    fs.writeFileSync(path.join(tmpDir, 'app.test.ts'), `export const t = () => 1;`);
+
+    const defaultReport = await runComplexityAnalysis({ projectPath: tmpDir });
+    expect(defaultReport.summary.filesCount).toBe(1);
+    expect(defaultReport.files['app.ts']).toBeDefined();
+    expect(defaultReport.files['types.d.mts']).toBeUndefined();
+    expect(defaultReport.files['app.test.ts']).toBeUndefined();
+
+    const withTestsReport = await runComplexityAnalysis({ projectPath: tmpDir, includeTests: true });
+    expect(withTestsReport.summary.filesCount).toBe(2);
+    expect(withTestsReport.files['app.test.ts']).toBeDefined();
+    expect(withTestsReport.files['types.d.mts']).toBeUndefined();
+  });
 });

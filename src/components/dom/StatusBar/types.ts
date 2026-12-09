@@ -16,3 +16,9 @@ export interface CameraZoomDetail {
   type: 'fit' | 'preset' | 'scrub' | 'step';
   value?: number;
 }
+
+/** Options accepted by screenshot capture triggers (`S` shortcut). */
+export interface ScreenshotOptions {
+  highRes?: boolean;
+  copyToClipboard?: boolean;
+}

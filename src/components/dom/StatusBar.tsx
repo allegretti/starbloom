@@ -17,7 +17,7 @@ import {
   type RelaxationRecord,
 } from './StatusBar/autoQuality';
 import { requestFit, requestZoomStep } from './StatusBar/camera';
-import type { ScreenshotOptions } from './StatusBar/ScreenshotButton';
+import type { ScreenshotOptions } from './StatusBar/types';
 import { useSettings } from '@/context/SettingsContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useTimeouts } from '@/hooks/useTimeouts';

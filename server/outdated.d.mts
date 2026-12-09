@@ -15,6 +15,13 @@ export function classifyUpdate(
 
 export function parseOutdatedOutput(rawOutput: string): OutdatedReport;
 
+export function resolveInstalledVersion(
+  name: string,
+  declaredRange: string,
+  lockGraph: { packages: Map<string, { name?: string; version?: string }> },
+  projectPath?: string,
+): string;
+
 export function runOutdated(options?: {
   projectPath?: string;
   fresh?: boolean;
