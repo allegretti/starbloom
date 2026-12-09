@@ -422,7 +422,7 @@ export const KNOWN_FOLDER_TECH = {
   next: { icon: 'next', color: '#FFFFFF', textBgColor: '#333333' },
   jest: { icon: 'jest', color: '#99425B', textBgColor: '#7A2F45' },
   styled: { icon: 'styled', color: '#DB7093', textBgColor: '#B05070' },
-  scripts: { icon: 'scripts', color: '#8b4513', textBgColor: '#a0522d' },
+  scripts: { icon: 'scripts', color: '#f59e0b', textBgColor: '#b45309' },
   folder: { icon: 'folder', color: '#E3A857', textBgColor: '#8A6420' },
 };
 

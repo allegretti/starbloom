@@ -86,19 +86,39 @@ export function D3NodeIcon({ icon, config, size = 20, x = 0, y = 0, className }:
 
     case 'npm-scripts':
     case 'scripts':
+      return (
+        <g transform={`translate(${x}, ${y}) scale(${size / 24})`}>
+          <path d='M6 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2' fill='none' stroke={color} strokeWidth='1.5' opacity='0.65' />
+          <rect x='2' y='7' width='17' height='13' rx='2.2' fill='none' stroke={color} strokeWidth='1.8' />
+          <line x1='2' y1='11' x2='19' y2='11' stroke={color} strokeWidth='1.4' opacity='0.7' />
+          <path
+            d='m6 14 3 2.2-3 2.2'
+            fill='none'
+            stroke={color}
+            strokeWidth='1.7'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+          />
+          <line x1='11' y1='18.2' x2='15' y2='18.2' stroke={color} strokeWidth='1.8' strokeLinecap='round' />
+        </g>
+      );
+
     case 'script':
       return (
         <g transform={`translate(${x}, ${y}) scale(${size / 24})`}>
           <rect x='2' y='4' width='20' height='16' rx='2.5' fill='none' stroke={color} strokeWidth='1.8' />
+          <line x1='2' y1='8.5' x2='22' y2='8.5' stroke={color} strokeWidth='1.4' opacity='0.75' />
+          <circle cx='5.2' cy='6.3' r='0.8' fill={color} />
+          <circle cx='7.8' cy='6.3' r='0.8' fill={color} opacity='0.7' />
           <path
-            d='m7 9 4 3-4 3'
+            d='m7 12 3.5 2.5L7 17'
             fill='none'
             stroke={color}
             strokeWidth='1.8'
             strokeLinecap='round'
             strokeLinejoin='round'
           />
-          <line x1='13' y1='15' x2='17' y2='15' stroke={color} strokeWidth='2' strokeLinecap='round' />
+          <line x1='12.5' y1='17' x2='17' y2='17' stroke={color} strokeWidth='2' strokeLinecap='round' />
         </g>
       );
 

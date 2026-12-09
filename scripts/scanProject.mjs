@@ -50,8 +50,8 @@ const DEV_DEPS_GROUP = {
 
 const SCRIPTS_GROUP = {
   icon: 'scripts',
-  color: '#8b4513',
-  textBgColor: '#a0522d',
+  color: '#f59e0b',
+  textBgColor: '#b45309',
   label: 'Scripts',
   kind: 'group',
   scale: 1.2,
@@ -84,7 +84,7 @@ const KNOWN_TECH = {
 };
 
 const TYPESCRIPT_STYLE = { icon: null, color: '#3178C6', textBgColor: '#245A94', scale: 0.4 };
-const SCRIPT_STYLE = { icon: 'script', color: '#8b4513', textBgColor: '#a0522d', scale: 0.8 };
+const SCRIPT_STYLE = { icon: 'script', color: '#10b981', textBgColor: '#047857', scale: 0.8 };
 const FALLBACK_STYLE = { icon: null, scale: 0.5 };
 const FILE_NODE_DEFAULTS = {
   icon: null,
