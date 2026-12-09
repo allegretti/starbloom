@@ -21,8 +21,9 @@ function resolveHaloStyle(
   accentColor: string,
   diagnosticSources: NodeDiagnosticSources,
 ): { haloColor: string | null; haloOpacity: number } {
+  const diag = getNodeDiagnosticLevel(node.id, diagnosticSources);
+
   if (isSelected || isHovered) {
-    const diag = getNodeDiagnosticLevel(node.id, diagnosticSources);
     const color =
       diag === 'error'
         ? HALO_COLORS.selectedError
@@ -35,6 +36,8 @@ function resolveHaloStyle(
   if (node.diffState === 'added') return { haloColor: '#10b981', haloOpacity: 0.85 };
   if (node.diffState === 'removed') return { haloColor: '#ef4444', haloOpacity: 0.85 };
   if (node.diffState === 'modified') return { haloColor: '#f59e0b', haloOpacity: 0.85 };
+  if (diag === 'error') return { haloColor: '#f43f5e', haloOpacity: 0.85 };
+  if (diag === 'warning') return { haloColor: '#f59e0b', haloOpacity: 0.72 };
   return { haloColor: null, haloOpacity: 0 };
 }
 
