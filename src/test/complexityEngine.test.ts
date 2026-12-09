@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { runComplexityAnalysis, clearComplexityCache } from '../../server/complexity/index.mjs';
+import { runComplexityAnalysis, clearComplexityCache, isAnalyzableSourceFile } from '../../server/complexity/index.mjs';
 
 describe('Complexity Engine & Hotspots', () => {
   let tmpDir: string;
@@ -71,5 +71,8 @@ describe('Complexity Engine & Hotspots', () => {
     expect(withTestsReport.summary.filesCount).toBe(2);
     expect(withTestsReport.files['app.test.ts']).toBeDefined();
     expect(withTestsReport.files['types.d.mts']).toBeUndefined();
+
+    expect(isAnalyzableSourceFile('src/test/setup.ts')).toBe(false);
+    expect(isAnalyzableSourceFile('src/test/setup.ts', true)).toBe(true);
   });
 });

@@ -20,7 +20,7 @@ const VALID_EXTENSIONS = new Set([
 const MAX_FILE_SIZE_BYTES = 1024 * 1024; // 1MB
 const DEFAULT_THRESHOLD = 15;
 const TEST_FILE_PATTERN = /\.(test|spec)\.[^./]+$/i;
-const TEST_DIR_PATTERN = /(^|\/)(__tests__|__mocks__)\//;
+const TEST_DIR_PATTERN = /(^|\/)(__tests__|__mocks__|test|tests)\//;
 
 /**
  * Determines whether a relative path is an analyzable source file.
