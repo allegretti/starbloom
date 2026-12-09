@@ -172,6 +172,33 @@ describe('haloColors & getNodeDiagnosticLevel', () => {
     expect(getNodeDiagnosticLevel('src/medium.ts', { complexityReport: mockComplexity })).toBe('warning');
   });
 
+  it('returns none for high cognitive complexity and hotspot when threshold is Infinity (0% strictness)', () => {
+    const disabledReport: ComplexityReport = {
+      ok: true,
+      durationMs: 10,
+      timestamp: Date.now(),
+      threshold: Infinity,
+      summary: { filesCount: 1, functionsCount: 1, overThresholdCount: 0, avgCognitive: 40, p90Cognitive: 40 },
+      files: {
+        'src/heavy.ts': {
+          ok: true,
+          filename: 'src/heavy.ts',
+          cognitiveMax: 80,
+          cognitiveSum: 80,
+          cyclomaticMax: 12,
+          cyclomaticSum: 12,
+          sloc: 200,
+          functionsCount: 1,
+          churn: 10,
+          hotspot: 50,
+          functions: [],
+        },
+      },
+    };
+
+    expect(getNodeDiagnosticLevel('src/heavy.ts', { complexityReport: disabledReport })).toBe('none');
+  });
+
   it('detects removed in diff as error and modified as warning', () => {
     expect(getNodeDiagnosticLevel('removedNode', { removedIds: new Set(['removedNode']) })).toBe('error');
     expect(getNodeDiagnosticLevel('modNode', { modifiedIds: new Set(['modNode']) })).toBe('warning');

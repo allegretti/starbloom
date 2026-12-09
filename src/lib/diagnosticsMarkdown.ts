@@ -113,7 +113,7 @@ function formatComplexityReport(report: ComplexityReport | null): string[] {
   const lines = [
     `- Status: ${report.ok ? 'complete' : 'failed'}`,
     `- Timestamp: ${new Date(report.timestamp).toISOString()}`,
-    `- Threshold: ${report.threshold}`,
+    `- Threshold: ${Number.isFinite(report.threshold) ? report.threshold : 'Disabled (0% strictness)'}`,
     `- Analysis duration: ${report.durationMs} ms`,
   ];
   if (report.error) lines.push(`- Error: ${markdownText(report.error)}`);

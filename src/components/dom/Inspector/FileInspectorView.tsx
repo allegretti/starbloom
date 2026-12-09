@@ -2,6 +2,12 @@ import React from 'react';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import type { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import type { getNodeHierarchyInfo } from '@/lib/treeGraph';
+import {
+  getEffectiveComplexityThreshold,
+  getHotspotThresholds,
+  getWarningComplexityThreshold,
+  isComplexityDisabled,
+} from '@/lib/complexityThreshold';
 import { getNodeDiagnosticLevel } from '@/lib/haloColors';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -79,37 +85,42 @@ export function FileInspectorView({
                   treatHighComplexityAsError: settings.treatHighComplexityAsError,
                 })
               : 'none';
-          const threshold = complexityReport?.threshold || 15;
+          const threshold = getEffectiveComplexityThreshold(complexityReport);
+          const complexityDisabled = isComplexityDisabled(threshold);
+          const warningThreshold = getWarningComplexityThreshold(threshold);
+          const hotspot = getHotspotThresholds(threshold);
           const fileDiagnostics: Array<{ level: 'error' | 'warning'; message: string }> = [];
 
-          if (fileComplexity && fileComplexity.cognitiveMax >= threshold) {
-            fileDiagnostics.push({
-              level: settings.treatHighComplexityAsError ? 'error' : 'warning',
-              message: t('inspector.diagnosticCognitiveHigh', {
-                score: fileComplexity.cognitiveMax,
-                threshold,
-              }),
-            });
-          } else if (fileComplexity && fileComplexity.cognitiveMax >= Math.round(threshold / 2)) {
-            fileDiagnostics.push({
-              level: 'warning',
-              message: t('inspector.diagnosticCognitiveApproaching', {
-                score: fileComplexity.cognitiveMax,
-                threshold,
-              }),
-            });
-          }
+          if (!complexityDisabled && fileComplexity) {
+            if (fileComplexity.cognitiveMax >= threshold) {
+              fileDiagnostics.push({
+                level: settings.treatHighComplexityAsError ? 'error' : 'warning',
+                message: t('inspector.diagnosticCognitiveHigh', {
+                  score: fileComplexity.cognitiveMax,
+                  threshold,
+                }),
+              });
+            } else if (fileComplexity.cognitiveMax >= warningThreshold) {
+              fileDiagnostics.push({
+                level: 'warning',
+                message: t('inspector.diagnosticCognitiveApproaching', {
+                  score: fileComplexity.cognitiveMax,
+                  threshold,
+                }),
+              });
+            }
 
-          if (fileComplexity && fileComplexity.hotspot >= 25) {
-            fileDiagnostics.push({
-              level: settings.treatHighComplexityAsError ? 'error' : 'warning',
-              message: t('inspector.diagnosticHotspotHigh', { score: fileComplexity.hotspot }),
-            });
-          } else if (fileComplexity && fileComplexity.hotspot >= 10) {
-            fileDiagnostics.push({
-              level: 'warning',
-              message: t('inspector.diagnosticHotspotWarning', { score: fileComplexity.hotspot }),
-            });
+            if (fileComplexity.hotspot >= hotspot.high) {
+              fileDiagnostics.push({
+                level: settings.treatHighComplexityAsError ? 'error' : 'warning',
+                message: t('inspector.diagnosticHotspotHigh', { score: fileComplexity.hotspot }),
+              });
+            } else if (fileComplexity.hotspot >= hotspot.medium) {
+              fileDiagnostics.push({
+                level: 'warning',
+                message: t('inspector.diagnosticHotspotWarning', { score: fileComplexity.hotspot }),
+              });
+            }
           }
 
           return (

@@ -2,6 +2,12 @@ import React, { useMemo } from 'react';
 import * as THREE from 'three';
 import DiffHalos from '@/components/canvas/DiffHalos';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import {
+  getEffectiveComplexityThreshold,
+  getHotspotThresholds,
+  getWarningComplexityThreshold,
+  isComplexityDisabled,
+} from '@/lib/complexityThreshold';
 
 export interface ComplexityHalosProps {
   complexityReport?: ComplexityReport | null;
@@ -44,7 +50,12 @@ export function ComplexityHalos({
       return { highIds: high, mediumIds: medium };
     }
 
-    const threshold = complexityReport.threshold || 15;
+    const threshold = getEffectiveComplexityThreshold(complexityReport);
+    if (isComplexityDisabled(threshold)) {
+      return { highIds: high, mediumIds: medium };
+    }
+    const warningThreshold = getWarningComplexityThreshold(threshold);
+    const hotspot = getHotspotThresholds(threshold);
 
     positions.forEach((_, nodeId) => {
       if (excludedIds?.has(nodeId)) return;
@@ -52,9 +63,9 @@ export function ComplexityHalos({
       const fileData = complexityReport.files[nodeId];
       if (!fileData) return;
 
-      if (treatHighComplexityAsError && (fileData.cognitiveMax >= threshold || fileData.hotspot >= 25)) {
+      if (treatHighComplexityAsError && (fileData.cognitiveMax >= threshold || fileData.hotspot >= hotspot.high)) {
         high.push(nodeId);
-      } else if (fileData.cognitiveMax >= Math.round(threshold / 2) || fileData.hotspot >= 10) {
+      } else if (fileData.cognitiveMax >= warningThreshold || fileData.hotspot >= hotspot.medium) {
         medium.push(nodeId);
       }
       // Low-complexity files intentionally get no halo: only warnings and

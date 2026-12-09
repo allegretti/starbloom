@@ -156,4 +156,45 @@ describe('ComplexityHalos', () => {
     expect(instancedMeshes[0]?.count).toBe(2);
     await renderer.unmount();
   });
+
+  it('renders no complexity or hotspot halos when threshold is Infinity (0% strictness)', async () => {
+    const disabledReport: ComplexityReport = {
+      ...createMockReport(),
+      threshold: Infinity,
+      summary: {
+        ...createMockReport().summary,
+        overThresholdCount: 0,
+      },
+    };
+    const positions = new Map<string, THREE.Vector3>([
+      ['high-risk.ts', new THREE.Vector3(1, 0, 0)],
+      ['medium-risk.ts', new THREE.Vector3(2, 0, 0)],
+    ]);
+    const scales = new Map<string, number>([
+      ['high-risk.ts', 1],
+      ['medium-risk.ts', 1],
+    ]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <ComplexityHalos
+        complexityReport={disabledReport}
+        positions={positions}
+        scales={scales}
+        isFrozen={() => true}
+        enabled={true}
+      />,
+    );
+
+    await renderer.advanceFrames(1, 0.016);
+
+    const instancedMeshes: THREE.InstancedMesh[] = [];
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.InstancedMesh).isInstancedMesh) {
+        instancedMeshes.push(obj as THREE.InstancedMesh);
+      }
+    });
+
+    expect(instancedMeshes.length).toBe(0);
+    await renderer.unmount();
+  });
 });

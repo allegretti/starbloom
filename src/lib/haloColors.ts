@@ -1,6 +1,12 @@
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import {
+  getEffectiveComplexityThreshold,
+  getHotspotThresholds,
+  getWarningComplexityThreshold,
+  isComplexityDisabled,
+} from '@/lib/complexityThreshold';
 
 export const HALO_COLORS = {
   selectedWarning: '#ffe600', // Luminous Electric Gold / Yellow (strong contrast with amber/orange)
@@ -52,11 +58,14 @@ export function getNodeDiagnosticLevel(nodeId: string, sources: NodeDiagnosticSo
   // 1c. Code complexity: over threshold or high hotspot churn (only when the
   // user opted to treat high complexity as an error)
   if ((sources.treatHighComplexityAsError ?? true) && complexityReport && complexityReport.ok) {
-    const fileData = complexityReport.files[nodeId];
-    if (fileData) {
-      const threshold = complexityReport.threshold || 15;
-      if (fileData.cognitiveMax >= threshold || fileData.hotspot >= 25) {
-        return 'error';
+    const threshold = getEffectiveComplexityThreshold(complexityReport);
+    if (!isComplexityDisabled(threshold)) {
+      const fileData = complexityReport.files[nodeId];
+      if (fileData) {
+        const hotspot = getHotspotThresholds(threshold);
+        if (fileData.cognitiveMax >= threshold || fileData.hotspot >= hotspot.high) {
+          return 'error';
+        }
       }
     }
   }
@@ -90,11 +99,15 @@ export function getNodeDiagnosticLevel(nodeId: string, sources: NodeDiagnosticSo
 
   // 2c. Code complexity: medium complexity or moderate churn
   if (complexityReport && complexityReport.ok) {
-    const fileData = complexityReport.files[nodeId];
-    if (fileData) {
-      const threshold = complexityReport.threshold || 15;
-      if (fileData.cognitiveMax >= Math.round(threshold / 2) || fileData.hotspot >= 10) {
-        return 'warning';
+    const threshold = getEffectiveComplexityThreshold(complexityReport);
+    if (!isComplexityDisabled(threshold)) {
+      const fileData = complexityReport.files[nodeId];
+      if (fileData) {
+        const warningThreshold = getWarningComplexityThreshold(threshold);
+        const hotspot = getHotspotThresholds(threshold);
+        if (fileData.cognitiveMax >= warningThreshold || fileData.hotspot >= hotspot.medium) {
+          return 'warning';
+        }
       }
     }
   }
