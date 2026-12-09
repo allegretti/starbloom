@@ -10,6 +10,7 @@ import { useD3Zoom } from './useD3Zoom';
 import { D3LinksLayer } from './D3LinksLayer';
 import { D3ArchitectureMeshLayer } from './D3ArchitectureMeshLayer';
 import { D3NodesLayer } from './D3NodesLayer';
+import { D3LabelsOverlay } from './D3LabelsOverlay';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
 import type { NodeDiagnosticSources } from '@/lib/haloColors';
@@ -64,7 +65,7 @@ export function D3Tree({
     maxNodeScale: settings.maxNodeScale ?? 2.2,
   });
 
-  const { transform, fitScaleRef, handleFit, focusNode } = useD3Zoom({
+  const { transform, handleFit, focusNode } = useD3Zoom({
     svgRef,
     nodes,
     dimensions,
@@ -358,17 +359,23 @@ export function D3Tree({
           <D3NodesLayer
             nodes={nodes}
             nodeStyle={nodeStyle}
-            labelMode={settings.labelMode ?? 'proximity'}
             accentColor={settings.accentColor || '#38bdf8'}
             selectedNodeId={selectedNodeId}
             hoveredNodeId={hoveredNodeId}
-            zoomK={transform.k}
-            fitScale={fitScaleRef.current}
             diagnosticSources={diagnosticSources}
             onNodeClick={handleNodeClick}
             onNodeHover={setHoveredNodeId}
           />
         </g>
+
+        <D3LabelsOverlay
+          selectedNodeId={selectedNodeId}
+          hoveredNodeId={hoveredNodeId}
+          getNodeById={getNodeById}
+          nodeStyle={nodeStyle}
+          accentColor={settings.accentColor || '#38bdf8'}
+          transform={transform}
+        />
       </svg>
     </div>
   );

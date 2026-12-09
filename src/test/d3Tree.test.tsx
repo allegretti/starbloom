@@ -33,13 +33,18 @@ describe('D3Tree', () => {
     const nodes = container.querySelectorAll('.grove-d3-node');
     expect(nodes.length).toBe(4);
 
-    // Labels expand on hover or zoom in proximity mode
+    // Labels are hidden by default and appear in the screen-space overlay only on hover or selection
+    expect(container.querySelector('.grove-d3-label')).toBeNull();
     const rootNode = container.querySelector('[aria-label="Node: my-project"]');
     expect(rootNode).toBeDefined();
     if (rootNode) {
       fireEvent.pointerEnter(rootNode);
     }
     expect(screen.getByText('my-project')).toBeDefined();
+    if (rootNode) {
+      fireEvent.pointerLeave(rootNode);
+    }
+    expect(container.querySelector('.grove-d3-label')).toBeNull();
   });
 
   it('triggers onNodeClick and emits selection events when clicking a node', () => {
@@ -174,8 +179,17 @@ describe('D3Tree', () => {
     const nodes = container.querySelectorAll('.grove-d3-node');
     expect(nodes.length).toBe(5);
 
-    // Added node (react) and removed node (lodash) are present
-    expect(screen.getByText('react')).toBeDefined();
+    // Added node (react) and removed node (lodash) render diff halos without permanent labels
+    const reactNode = container.querySelector('[data-node-id="react"]');
+    const lodashNode = container.querySelector('[data-node-id="lodash"]');
+    expect(reactNode?.querySelector('circle[stroke="#10b981"]')).not.toBeNull();
+    expect(lodashNode?.querySelector('circle[stroke="#ef4444"]')).not.toBeNull();
+    expect(container.querySelector('.grove-d3-label')).toBeNull();
+
+    // Hovering a diff ghost reveals its label above the node
+    if (lodashNode) {
+      fireEvent.pointerEnter(lodashNode);
+    }
     expect(screen.getByText('lodash (removed)')).toBeDefined();
   });
 
@@ -231,6 +245,36 @@ describe('D3Tree', () => {
     }).not.toThrow();
 
     document.documentElement.style.setProperty('--grove-settings-width', '0px');
+    localStorage.clear();
+  });
+
+  it('shows 2D labels above nodes only on hover or select with fixed zoom-independent font size', () => {
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ labelMode: 'always' }));
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+
+    // Even when labelMode is 'always', 2D keeps labels hidden until hover or click
+    expect(container.querySelector('.grove-d3-label')).toBeNull();
+
+    const reactNode = container.querySelector('[data-node-id="react"]');
+    expect(reactNode).not.toBeNull();
+
+    // Selecting keeps the label visible in the unscaled overlay
+    act(() => {
+      fireEvent.click(reactNode!);
+    });
+    const labelGroup = container.querySelector('.grove-d3-labels-overlay [data-label-for="react"]');
+    expect(labelGroup).not.toBeNull();
+    const labelText = labelGroup?.querySelector('text');
+    expect(labelText?.getAttribute('font-size')).toBe('12');
+
+    // Zoom changes do not alter font size or place the label inside a scale(...) transform
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'preset', value: 250 } }));
+    });
+    const updatedLabelGroup = container.querySelector('.grove-d3-labels-overlay [data-label-for="react"]');
+    expect(updatedLabelGroup?.getAttribute('transform')).not.toContain('scale(');
+    expect(updatedLabelGroup?.querySelector('text')?.getAttribute('font-size')).toBe('12');
+
     localStorage.clear();
   });
 });

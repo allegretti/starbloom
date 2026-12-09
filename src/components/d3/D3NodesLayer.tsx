@@ -1,5 +1,4 @@
 import React from 'react';
-import type { LabelMode } from '@/context/SettingsContext';
 import type { D3NodeDatum, D3NodeStyle } from './useD3ForceTree';
 import { D3NodeIcon } from './D3NodeIcon';
 import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
@@ -7,28 +6,12 @@ import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from 
 export interface D3NodesLayerProps {
   nodes: D3NodeDatum[];
   nodeStyle: D3NodeStyle;
-  labelMode: LabelMode;
   accentColor: string;
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
-  zoomK: number;
-  fitScale: number;
   diagnosticSources: NodeDiagnosticSources;
   onNodeClick: (id: string, e?: React.MouseEvent) => void;
   onNodeHover: (id: string | null) => void;
-}
-
-function shouldShowNodeLabel(
-  isSelected: boolean,
-  isHovered: boolean,
-  isDiff: boolean,
-  labelMode: LabelMode,
-  isZoomedIn: boolean,
-): boolean {
-  if (isSelected) return true;
-  if (labelMode === 'hidden') return false;
-  if (isDiff || labelMode === 'always') return true;
-  return isHovered || isZoomedIn;
 }
 
 function resolveHaloStyle(
@@ -55,17 +38,8 @@ function resolveHaloStyle(
   return { haloColor: null, haloOpacity: 0 };
 }
 
-function D3DeluxeNode({
-  node,
-  isSelected,
-  shouldShowLabel,
-}: {
-  node: D3NodeDatum;
-  isSelected: boolean;
-  shouldShowLabel: boolean;
-}) {
-  const labelText = node.config.label;
-  const plateWidth = shouldShowLabel ? Math.max(68, labelText.length * 7.5 + 44) : 36;
+function D3DeluxeNode({ node, isSelected }: { node: D3NodeDatum; isSelected: boolean }) {
+  const plateWidth = 36;
   const plateHeight = 36;
   const halfW = plateWidth / 2;
   const halfH = plateHeight / 2;
@@ -94,45 +68,22 @@ function D3DeluxeNode({
         strokeLinecap='round'
         className='transition-all duration-200'
       />
-      <D3NodeIcon
-        icon={node.effectiveIcon}
-        config={node.config}
-        size={22}
-        x={shouldShowLabel ? -halfW + 8 : -11}
-        y={-11}
-      />
-      {shouldShowLabel && (
-        <text
-          x={-halfW + 36}
-          y={4}
-          fill='#f8fafc'
-          fontSize='11.5'
-          fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
-          fontWeight='600'
-          className='pointer-events-none'>
-          {labelText}
-        </text>
-      )}
+      <D3NodeIcon icon={node.effectiveIcon} config={node.config} size={22} x={-11} y={-11} />
     </g>
   );
 }
 
-/** Memoized SVG nodes layer supporting classic dots and deluxe plates. */
+/** Memoized SVG nodes layer supporting classic dots and deluxe icon badges (labels render in `D3LabelsOverlay`). */
 export const D3NodesLayer = React.memo(function D3NodesLayer({
   nodes,
   nodeStyle,
-  labelMode,
   accentColor,
   selectedNodeId,
   hoveredNodeId,
-  zoomK,
-  fitScale,
   diagnosticSources,
   onNodeClick,
   onNodeHover,
 }: D3NodesLayerProps) {
-  const isZoomedIn = fitScale > 0 ? zoomK >= fitScale * 1.35 : zoomK >= 1.25;
-
   return (
     <g className='grove-d3-nodes'>
       {nodes.map((node) => {
@@ -141,8 +92,6 @@ export const D3NodesLayer = React.memo(function D3NodesLayer({
         const isSelected = selectedNodeId === node.id;
         const isHovered = hoveredNodeId === node.id;
         const isDiffRemoved = node.diffState === 'removed';
-        const isDiff = node.diffState !== 'normal';
-        const shouldShowLabel = shouldShowNodeLabel(isSelected, isHovered, isDiff, labelMode, isZoomedIn);
         const { haloColor, haloOpacity } = resolveHaloStyle(
           node,
           isSelected,
@@ -183,21 +132,9 @@ export const D3NodesLayer = React.memo(function D3NodesLayer({
                   strokeWidth='1.5'
                   strokeOpacity='0.4'
                 />
-                {shouldShowLabel && (
-                  <text
-                    x={node.radius + 6}
-                    y={4}
-                    fill='#e2e8f0'
-                    fontSize='11'
-                    fontFamily='system-ui, -apple-system, sans-serif'
-                    fontWeight='500'
-                    className='pointer-events-none drop-shadow-sm'>
-                    {node.config.label}
-                  </text>
-                )}
               </g>
             ) : (
-              <D3DeluxeNode node={node} isSelected={isSelected} shouldShowLabel={shouldShowLabel} />
+              <D3DeluxeNode node={node} isSelected={isSelected} />
             )}
           </g>
         );
