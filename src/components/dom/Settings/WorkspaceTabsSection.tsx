@@ -1,5 +1,6 @@
 import React, { type ChangeEvent, type RefObject } from 'react';
 import { DEFAULT_SETTINGS, SETTINGS_PRESETS, type PresetKey } from '@/context/SettingsContext';
+import { strictnessToThreshold } from '@/lib/complexityThreshold';
 import { useTranslation } from '@/i18n/I18nContext';
 import type { MessageKey } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -206,9 +207,13 @@ export function WorkspaceTabsSection({
         t('settings.studio.tab.diagnostics'),
         t('settings.treatHighComplexityAsError'),
         t('settings.treatHighComplexityAsErrorDesc'),
+        t('settings.complexityStrictness'),
+        t('settings.complexityStrictnessDesc'),
         'diagnostic',
         'halo',
         'complexity',
+        'strictness',
+        'threshold',
         'cve',
         'security',
       ]) && (
@@ -241,6 +246,37 @@ export function WorkspaceTabsSection({
                   />
                 }
               />
+            )}
+
+            {matchesSearch(
+              t('settings.complexityStrictness'),
+              t('settings.complexityStrictnessDesc'),
+              'complexity',
+              'strictness',
+              'threshold',
+              'quality',
+            ) && (
+              <SettingRow
+                label={t('settings.complexityStrictness')}
+                description={t('settings.complexityStrictnessDesc')}
+                isModified={isSettingModified(settings, 'complexityStrictness')}
+                onReset={() => resetSingle('complexityStrictness')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SliderControl
+                  min={0}
+                  max={100}
+                  step={1}
+                  defaultValue={DEFAULT_SETTINGS.complexityStrictness}
+                  minLabel={t('quality.strictnessPermissive')}
+                  maxLabel={t('quality.strictnessStrict')}
+                  value={settings.complexityStrictness}
+                  ariaLabel={t('settings.aria.complexityStrictness')}
+                  formatValue={(v) =>
+                    v <= 0 ? `0% (${t('quality.strictnessOff')})` : `${v}% (≥${strictnessToThreshold(v)})`
+                  }
+                  onChange={(val) => updateSetting('complexityStrictness', val)}
+                />
+              </SettingRow>
             )}
           </CollapsibleGroup>
         </section>

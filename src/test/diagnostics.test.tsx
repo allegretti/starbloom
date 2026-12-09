@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import DiagnosticsPage from '@/pages/diagnostics';
+import { SettingsProvider } from '@/context/SettingsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
 import { recordNavigation, resetNavigationHistory } from '@/lib/navigationHistory';
 import type { AuditReport } from '@/lib/auditTypes';
@@ -598,5 +599,43 @@ describe('DiagnosticsPage', () => {
     );
 
     window.removeEventListener('grove:panellayout', layoutSpy);
+  });
+
+  it('adjusts Code Quality threshold live via the strictness slider and disables at 0%', async () => {
+    localStorage.removeItem('node-grove-settings');
+
+    await act(async () => {
+      render(
+        <SettingsProvider>
+          <I18nProvider>
+            <DiagnosticsPage />
+          </I18nProvider>
+        </SettingsProvider>,
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('tab-quality'));
+    });
+
+    const slider = screen.getByTestId('complexity-strictness-slider') as HTMLInputElement;
+    expect(slider.value).toBe('100');
+    expect(screen.getByTestId('complexity-strictness-value').textContent).toContain('100% · ≥15');
+
+    // Slide to 0%: disables threshold and resets over-threshold count to 0
+    await act(async () => {
+      fireEvent.change(slider, { target: { value: '0' } });
+    });
+
+    expect(screen.getByTestId('complexity-strictness-value').textContent).toContain('0% · Off');
+    expect(screen.getByText(/0 over threshold \(disabled\)/i)).toBeDefined();
+
+    // Reset button restores 100% (≥15)
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('complexity-strictness-reset'));
+    });
+
+    expect(screen.getByTestId('complexity-strictness-value').textContent).toContain('100% · ≥15');
+    expect(screen.getByText(/1 over threshold \(≥15\)/i)).toBeDefined();
   });
 });

@@ -16,6 +16,7 @@ export interface SliderControlProps {
   onChange: (val: number) => void;
   onRelease?: () => void;
   ariaLabel: string;
+  formatValue?: (val: number) => string;
 }
 
 export function SliderControl({
@@ -31,7 +32,9 @@ export function SliderControl({
   onChange,
   onRelease,
   ariaLabel,
+  formatValue,
 }: SliderControlProps) {
+  const displayValue = formatValue ? formatValue(value) : `${value}${unit}`;
   const span = Math.max(max - min, 0.0001);
   const defaultPercent =
     defaultValue !== undefined ? Math.max(0, Math.min(100, ((defaultValue - min) / span) * 100)) : null;
@@ -81,7 +84,7 @@ export function SliderControl({
             value={value}
             disabled={disabled}
             aria-label={ariaLabel}
-            aria-valuetext={`${value}${unit}`}
+            aria-valuetext={displayValue}
             style={sliderVars}
             onChange={(e) => onChange(parseFloat(e.target.value))}
             onPointerUp={onRelease}
@@ -90,8 +93,7 @@ export function SliderControl({
           />
         </div>
         <span className='min-w-[52px] rounded-md border border-grove-accent/25 bg-grove-accent/10 px-1.5 py-0.5 text-right font-mono text-[0.75rem] font-semibold tabular-nums text-grove-accent'>
-          {value}
-          {unit}
+          {displayValue}
         </span>
       </div>
       {(minLabel || maxLabel) && (

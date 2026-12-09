@@ -14,6 +14,12 @@ import { OutdatedTab } from '@/components/dom/Diagnostics/OutdatedTab';
 import type { AuditReport, AuditSeverity, PackageAuditSummary } from '@/lib/auditTypes';
 import type { OutdatedReport, OutdatedPackageInfo, UpdateType } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import {
+  applyComplexityStrictness,
+  getEffectiveComplexityThreshold,
+  getHotspotThresholds,
+  isComplexityDisabled,
+} from '@/lib/complexityThreshold';
 import { formatDiagnosticsReportMarkdown } from '@/lib/diagnosticsMarkdown';
 
 function getShieldClasses(severity?: string): string {
@@ -56,7 +62,16 @@ export default function DiagnosticsPage() {
   const [severityFilter, setSeverityFilter] = useState<'all' | AuditSeverity>('all');
 
   // Quality state
-  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+  const [rawComplexityReport, setRawComplexityReport] = useState<ComplexityReport | null>(null);
+  const complexityReport = useMemo(
+    () => applyComplexityStrictness(rawComplexityReport, settings.complexityStrictness),
+    [rawComplexityReport, settings.complexityStrictness],
+  );
+  useEffect(() => {
+    if (complexityReport) {
+      emit('grove:complexityreport', complexityReport);
+    }
+  }, [complexityReport]);
   const [qualityFilter, setQualityFilter] = useState<'all' | 'threshold' | 'hotspot'>('all');
   const [expandedFiles, setExpandedFiles] = useState<Set<string>>(new Set());
 
@@ -89,8 +104,7 @@ export default function DiagnosticsPage() {
 
       if (complexityRes && complexityRes.ok) {
         const compData: ComplexityReport = await complexityRes.json();
-        setComplexityReport(compData);
-        emit('grove:complexityreport', compData);
+        setRawComplexityReport(compData);
       }
     } catch {
       // Ignore network errors
@@ -204,7 +218,8 @@ export default function DiagnosticsPage() {
     if (!complexityReport || !complexityReport.files) return [];
     let list = Object.values(complexityReport.files);
     const q = search.trim().toLowerCase();
-    const threshold = complexityReport.threshold || 15;
+    const threshold = getEffectiveComplexityThreshold(complexityReport);
+    const hotspot = getHotspotThresholds(threshold);
 
     if (q) {
       list = list.filter(
@@ -215,9 +230,9 @@ export default function DiagnosticsPage() {
     }
 
     if (qualityFilter === 'threshold') {
-      list = list.filter((f) => f.cognitiveMax >= threshold);
+      list = isComplexityDisabled(threshold) ? [] : list.filter((f) => f.cognitiveMax >= threshold);
     } else if (qualityFilter === 'hotspot') {
-      list = list.filter((f) => f.hotspot >= 10);
+      list = isComplexityDisabled(threshold) ? [] : list.filter((f) => f.hotspot >= hotspot.medium);
     }
 
     return list.sort((a, b) => b.hotspot - a.hotspot || b.cognitiveMax - a.cognitiveMax);
@@ -328,7 +343,9 @@ export default function DiagnosticsPage() {
                       : t('audit.noVulnsDesc')
                     : activeTab === 'quality'
                       ? complexityReport?.summary
-                        ? `${complexityReport.summary.overThresholdCount} over threshold (≥${complexityReport.threshold || 15}), ${complexityReport.summary.functionsCount} functions`
+                        ? isComplexityDisabled(getEffectiveComplexityThreshold(complexityReport))
+                          ? `0 over threshold (disabled), ${complexityReport.summary.functionsCount} functions`
+                          : `${complexityReport.summary.overThresholdCount} over threshold (≥${getEffectiveComplexityThreshold(complexityReport)}), ${complexityReport.summary.functionsCount} functions`
                         : t('quality.subtitle')
                       : outdatedSummary.total > 0
                         ? `${outdatedSummary.total} packages have updates available`

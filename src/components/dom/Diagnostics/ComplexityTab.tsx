@@ -1,6 +1,15 @@
 import React from 'react';
+import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
+import {
+  clampComplexityStrictness,
+  getEffectiveComplexityThreshold,
+  getHotspotThresholds,
+  getWarningComplexityThreshold,
+  isComplexityDisabled,
+  strictnessToThreshold,
+} from '@/lib/complexityThreshold';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 
 type FileComplexityEntry = ComplexityReport['files'][string];
@@ -31,8 +40,72 @@ export function ComplexityTab({
   handleCardKeyDown,
 }: ComplexityTabProps) {
   const { t } = useTranslation();
+  const { settings, updateSetting } = useSettings();
+  const strictness = clampComplexityStrictness(settings.complexityStrictness);
+  const threshold = getEffectiveComplexityThreshold(complexityReport);
+  const disabled = isComplexityDisabled(threshold);
+  const warningThreshold = getWarningComplexityThreshold(threshold);
+  const hotspot = getHotspotThresholds(threshold);
+  const effectiveStrictnessThreshold = strictnessToThreshold(strictness);
+  const highHotspotsCount = disabled
+    ? 0
+    : Object.values(complexityReport?.files ?? {}).filter((f) => f.hotspot >= hotspot.medium).length;
+
   return (
     <>
+      {/* 1. Strictness Slider Control */}
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        className='flex flex-col gap-2 border-b border-white/[0.06] bg-slate-950/60 px-4 py-3'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <div className='flex flex-col gap-0.5'>
+            <span className='text-xs font-semibold text-white'>{t('quality.strictnessLabel')}</span>
+            <span className='text-[0.7rem] text-slate-400'>{t('quality.strictnessHint')}</span>
+          </div>
+          <div className='flex items-center gap-2'>
+            {strictness !== 100 && (
+              <button
+                type='button'
+                onClick={() => updateSetting('complexityStrictness', 100)}
+                data-testid='complexity-strictness-reset'
+                className='cursor-pointer rounded border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[0.7rem] font-medium text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-white'>
+                {t('quality.strictnessReset')}
+              </button>
+            )}
+            <span
+              data-testid='complexity-strictness-value'
+              className={cn(
+                'rounded-md border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums',
+                disabled
+                  ? 'border-slate-500/30 bg-slate-500/15 text-slate-300'
+                  : 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200',
+              )}>
+              {strictness === 0
+                ? `0% · ${t('quality.strictnessOff')}`
+                : `${strictness}% · ≥${effectiveStrictnessThreshold}`}
+            </span>
+          </div>
+        </div>
+
+        <input
+          type='range'
+          min={0}
+          max={100}
+          step={1}
+          value={strictness}
+          data-testid='complexity-strictness-slider'
+          aria-label={t('quality.ariaStrictness')}
+          onChange={(e) => updateSetting('complexityStrictness', clampComplexityStrictness(Number(e.target.value)))}
+          className='grove-slider w-full'
+        />
+
+        <div className='flex items-center justify-between text-[0.68rem] text-slate-500'>
+          <span>{t('quality.strictnessPermissive')}</span>
+          <span>{t('quality.strictnessStrict')}</span>
+        </div>
+      </div>
+
       {/* 2. Complexity Metrics Overview Cards */}
       <div className='grid grid-cols-4 gap-2 border-b border-white/[0.06] bg-slate-900/40 p-4 max-sm:grid-cols-2'>
         <button
@@ -45,10 +118,10 @@ export function ComplexityTab({
               : 'border-white/[0.08] bg-white/[0.03] hover:border-rose-500/40 hover:bg-rose-500/[0.08]',
           )}>
           <span className='font-mono text-xl font-bold text-rose-400'>
-            {complexityReport?.summary?.overThresholdCount ?? 0}
+            {disabled ? 0 : (complexityReport?.summary?.overThresholdCount ?? 0)}
           </span>
           <span className='text-[0.72rem] font-medium text-slate-400'>
-            {t('quality.overThreshold', { threshold: complexityReport?.threshold || 15 })}
+            {disabled ? t('quality.overThresholdOff') : t('quality.overThreshold', { threshold })}
           </span>
         </button>
 
@@ -61,10 +134,10 @@ export function ComplexityTab({
               ? 'border-amber-500 bg-amber-500/[0.18] shadow-[0_0_12px_rgba(245,158,11,0.25)]'
               : 'border-white/[0.08] bg-white/[0.03] hover:border-amber-500/40 hover:bg-amber-500/[0.08]',
           )}>
-          <span className='font-mono text-xl font-bold text-amber-400'>
-            {Object.values(complexityReport?.files ?? {}).filter((f) => f.hotspot >= 10).length}
+          <span className='font-mono text-xl font-bold text-amber-400'>{highHotspotsCount}</span>
+          <span className='text-[0.72rem] font-medium text-slate-400'>
+            {disabled ? t('quality.highHotspotsOff') : t('quality.highHotspots', { score: hotspot.medium })}
           </span>
-          <span className='text-[0.72rem] font-medium text-slate-400'>{t('quality.highHotspots', { score: 10 })}</span>
         </button>
 
         <div className='flex flex-col items-start rounded-lg border border-white/[0.08] bg-white/[0.03] p-2.5 text-left'>
@@ -127,8 +200,12 @@ export function ComplexityTab({
                 {filter === 'all'
                   ? t('quality.allFiles')
                   : filter === 'threshold'
-                    ? t('quality.overThreshold', { threshold: complexityReport?.threshold || 15 })
-                    : t('quality.highHotspots', { score: 10 })}
+                    ? disabled
+                      ? t('quality.overThresholdOff')
+                      : t('quality.overThreshold', { threshold })
+                    : disabled
+                      ? t('quality.highHotspotsOff')
+                      : t('quality.highHotspots', { score: hotspot.medium })}
               </button>
             );
           })}
@@ -141,9 +218,8 @@ export function ComplexityTab({
           <div className='flex flex-col gap-3'>
             {filteredComplexityFiles.map((file) => {
               const isExpanded = expandedFiles.has(file.filename);
-              const threshold = complexityReport?.threshold || 15;
-              const isCritical = file.cognitiveMax >= threshold;
-              const isModerate = file.cognitiveMax >= 8;
+              const isCritical = !disabled && file.cognitiveMax >= threshold;
+              const isModerate = !disabled && file.cognitiveMax >= warningThreshold;
 
               return (
                 <div
@@ -197,9 +273,9 @@ export function ComplexityTab({
                       <span
                         className={cn(
                           'rounded px-2 py-0.5 font-mono text-[11px] font-semibold border',
-                          file.hotspot >= 20
+                          !disabled && file.hotspot >= hotspot.high
                             ? 'border-rose-500/40 bg-rose-500/20 text-rose-300'
-                            : file.hotspot >= 10
+                            : !disabled && file.hotspot >= hotspot.medium
                               ? 'border-amber-500/40 bg-amber-500/20 text-amber-300'
                               : 'border-white/10 bg-white/5 text-white/50',
                         )}>
@@ -241,9 +317,9 @@ export function ComplexityTab({
                               <span
                                 className={cn(
                                   'rounded px-2 py-0.5 font-mono text-[10.5px] border',
-                                  fn.cognitive >= threshold
+                                  !disabled && fn.cognitive >= threshold
                                     ? 'border-rose-500/40 bg-rose-500/20 text-rose-300 font-bold'
-                                    : fn.cognitive >= 8
+                                    : !disabled && fn.cognitive >= warningThreshold
                                       ? 'border-amber-500/40 bg-amber-500/20 text-amber-300'
                                       : 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300',
                                 )}>
