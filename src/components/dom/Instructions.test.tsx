@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Instructions, { resetInstructionsShownForTest } from './Instructions';
 import { InteractionProvider, useInteractions } from '@/context/InteractionContext';
+import { DiagnosticsContext, type DiagnosticsContextValue } from '@/context/DiagnosticsContext';
 
 function Controls() {
   const { markInteraction } = useInteractions();
@@ -180,5 +181,69 @@ describe('Instructions', () => {
 
     expect(second.container.firstChild).toBeNull();
     expect(screen.queryByTestId('instructions-card')).toBeNull();
+  });
+
+  it('waits until the initial loader is dismissed before showing, recording session, or counting 10s', () => {
+    const baseDiagnostics: DiagnosticsContextValue = {
+      auditReport: null,
+      outdatedReport: null,
+      complexityReport: null,
+      scanData: null,
+      loading: { scan: true, audit: true, outdated: true, complexity: true },
+      isInitialComplete: false,
+      isLoaderDismissed: false,
+      dismissInitialLoader: vi.fn(),
+      markLoaderDismissed: vi.fn(),
+      fetchAuditReport: vi.fn(async () => null),
+      fetchOutdatedReport: vi.fn(async () => null),
+      fetchComplexityReport: vi.fn(async () => null),
+      refetchAll: vi.fn(async () => {}),
+    };
+
+    const fitCameraSpy = vi.fn();
+    window.addEventListener('grove:fitcamera', fitCameraSpy);
+
+    const { rerender } = render(
+      <InteractionProvider>
+        <DiagnosticsContext.Provider value={baseDiagnostics}>
+          <Instructions>intro copy</Instructions>
+        </DiagnosticsContext.Provider>
+      </InteractionProvider>,
+    );
+
+    // Hidden while loader is visible; Escape does not dismiss; sessionStorage untouched; 6s elapsed does not consume timer
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+    expect(sessionStorage.getItem('grove:instructions_shown')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(fitCameraSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(screen.queryByTestId('instructions-card')).toBeNull();
+
+    // Once loader completes and dismisses, card mounts with full 10s countdown intact
+    rerender(
+      <InteractionProvider>
+        <DiagnosticsContext.Provider value={{ ...baseDiagnostics, isInitialComplete: true, isLoaderDismissed: true }}>
+          <Instructions>intro copy</Instructions>
+        </DiagnosticsContext.Provider>
+      </InteractionProvider>,
+    );
+
+    expect(card().getAttribute('data-done')).toBe('false');
+    expect(sessionStorage.getItem('grove:instructions_shown')).toBe('true');
+
+    act(() => {
+      vi.advanceTimersByTime(9999);
+    });
+    expect(card().getAttribute('data-done')).toBe('false');
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(card().getAttribute('data-done')).toBe('true');
+
+    window.removeEventListener('grove:fitcamera', fitCameraSpy);
   });
 });

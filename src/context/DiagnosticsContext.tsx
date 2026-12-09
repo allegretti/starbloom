@@ -21,7 +21,9 @@ export interface DiagnosticsContextValue {
   scanData: Record<string, TechConfig> | null;
   loading: DiagnosticsLoadingState;
   isInitialComplete: boolean;
+  isLoaderDismissed: boolean;
   dismissInitialLoader: () => void;
+  markLoaderDismissed: () => void;
   fetchAuditReport: (fresh?: boolean, signal?: AbortSignal) => Promise<AuditReport | null>;
   fetchOutdatedReport: (fresh?: boolean, signal?: AbortSignal) => Promise<OutdatedReport | null>;
   fetchComplexityReport: (fresh?: boolean, signal?: AbortSignal) => Promise<ComplexityReport | null>;
@@ -35,7 +37,9 @@ const fallbackContext: DiagnosticsContextValue = {
   scanData: null,
   loading: { scan: false, audit: false, outdated: false, complexity: false },
   isInitialComplete: true,
+  isLoaderDismissed: true,
   dismissInitialLoader: () => {},
+  markLoaderDismissed: () => {},
   fetchAuditReport: async () => null,
   fetchOutdatedReport: async () => null,
   fetchComplexityReport: async () => null,
@@ -83,11 +87,16 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
   });
 
   const [isInitialComplete, setIsInitialComplete] = useState(false);
+  const [isLoaderDismissed, setIsLoaderDismissed] = useState(false);
   const isInitialCompleteRef = useRef(false);
   isInitialCompleteRef.current = isInitialComplete;
 
   const dismissInitialLoader = useCallback(() => {
     setIsInitialComplete(true);
+  }, []);
+
+  const markLoaderDismissed = useCallback(() => {
+    setIsLoaderDismissed(true);
   }, []);
 
   useGroveEvent<unknown>('grove:scandata', (raw) => {
@@ -213,7 +222,9 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
     scanData,
     loading,
     isInitialComplete,
+    isLoaderDismissed,
     dismissInitialLoader,
+    markLoaderDismissed,
     fetchAuditReport,
     fetchOutdatedReport,
     fetchComplexityReport,

@@ -57,6 +57,7 @@ describe('DiagnosticsContext', () => {
     expect(result.current.outdatedReport).toBeNull();
     expect(result.current.complexityReport).toBeNull();
     expect(result.current.isInitialComplete).toBe(true);
+    expect(result.current.isLoaderDismissed).toBe(true);
   });
 
   it('fetches reports and updates state within DiagnosticsProvider', async () => {
@@ -87,5 +88,12 @@ describe('DiagnosticsContext', () => {
     });
 
     expect(hookResult.current.isInitialComplete).toBe(true);
+    expect(hookResult.current.isLoaderDismissed).toBe(false);
+
+    act(() => {
+      hookResult.current.markLoaderDismissed();
+    });
+
+    expect(hookResult.current.isLoaderDismissed).toBe(true);
   });
 });

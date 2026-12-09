@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppLoader } from './AppLoader';
 import { DiagnosticsContext, DiagnosticsContextValue } from '@/context/DiagnosticsContext';
@@ -8,6 +8,7 @@ import { I18nProvider } from '@/i18n/I18nContext';
 function diagnosticsValue(
   loading: DiagnosticsContextValue['loading'],
   isInitialComplete = false,
+  markLoaderDismissed = vi.fn(),
 ): DiagnosticsContextValue {
   return {
     auditReport: null,
@@ -16,7 +17,9 @@ function diagnosticsValue(
     scanData: null,
     loading,
     isInitialComplete,
+    isLoaderDismissed: false,
     dismissInitialLoader: vi.fn(),
+    markLoaderDismissed,
     fetchAuditReport: vi.fn(async () => null),
     fetchOutdatedReport: vi.fn(async () => null),
     fetchComplexityReport: vi.fn(async () => null),
@@ -61,5 +64,34 @@ describe('AppLoader', () => {
     );
 
     await waitFor(() => expect(progress.getAttribute('aria-valuenow')).toBe('100'));
+  });
+
+  it('calls markLoaderDismissed only after the fade-out animation finishes (350ms + 700ms)', () => {
+    vi.useFakeTimers();
+    const markLoaderDismissed = vi.fn();
+
+    renderAppLoader(
+      diagnosticsValue({ scan: false, audit: false, outdated: false, complexity: false }, true, markLoaderDismissed),
+    );
+
+    expect(markLoaderDismissed).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(markLoaderDismissed).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(699);
+    });
+    expect(markLoaderDismissed).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(markLoaderDismissed).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('app-initial-loader')).toBeNull();
+
+    vi.useRealTimers();
   });
 });

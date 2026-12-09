@@ -8,7 +8,7 @@ const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
 
 export function AppLoader() {
   const { t } = useTranslation();
-  const { loading, isInitialComplete } = useDiagnostics();
+  const { loading, isInitialComplete, markLoaderDismissed } = useDiagnostics();
 
   const [mounted, setMounted] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
@@ -28,9 +28,12 @@ export function AppLoader() {
   useEffect(() => {
     if (!fadingOut) return;
 
-    const timer = setTimeout(() => setVisible(false), 700);
+    const timer = setTimeout(() => {
+      setVisible(false);
+      markLoaderDismissed();
+    }, 700);
     return () => clearTimeout(timer);
-  }, [fadingOut]);
+  }, [fadingOut, markLoaderDismissed]);
 
   const completedCount = Object.values(loading).filter((isLoading) => !isLoading).length;
   const progressPercent = isInitialComplete ? 100 : Math.round((completedCount / 4) * 100);

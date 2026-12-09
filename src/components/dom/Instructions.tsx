@@ -1,5 +1,6 @@
 import { ReactNode, Fragment, useEffect, useState, useRef } from 'react';
 import { useInteractions } from '@/context/InteractionContext';
+import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
 import { emit } from '@/lib/groveEvents';
@@ -42,15 +43,22 @@ export function resetInstructionsShownForTest() {
 export default function Instructions({ children }: InstructionsProps) {
   const { t } = useTranslation();
   const { rotated, zoomed, moved } = useInteractions();
+  const { isLoaderDismissed } = useDiagnostics();
   const [mounted, setMounted] = useState(false);
   const [alreadyShown, setAlreadyShown] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [manualClosed, setManualClosed] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [dismissed, setDismissed] = useState(false);
+  const checkedShownRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || !isLoaderDismissed || checkedShownRef.current) return;
+    checkedShownRef.current = true;
     if (typeof window !== 'undefined') {
       const shown = hasShownInstructionsThisSession || sessionStorage.getItem('grove:instructions_shown') === 'true';
       if (shown) {
@@ -60,10 +68,10 @@ export default function Instructions({ children }: InstructionsProps) {
         sessionStorage.setItem('grove:instructions_shown', 'true');
       }
     }
-  }, []);
+  }, [mounted, isLoaderDismissed]);
 
   useEffect(() => {
-    if (!mounted || alreadyShown) return;
+    if (!mounted || !isLoaderDismissed || alreadyShown) return;
 
     const interval = setInterval(() => {
       setElapsedMs((prev) => {
@@ -78,7 +86,7 @@ export default function Instructions({ children }: InstructionsProps) {
     }, TICK_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, [mounted, alreadyShown]);
+  }, [mounted, isLoaderDismissed, alreadyShown]);
 
   const hints: Hint[] = [];
   if (!rotated) {
@@ -128,7 +136,7 @@ export default function Instructions({ children }: InstructionsProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !isLoaderDismissed || alreadyShown) return;
     const cardEl = cardRef.current;
     if (!cardEl) return;
     const stopBubble = (e: Event) => {
@@ -142,10 +150,10 @@ export default function Instructions({ children }: InstructionsProps) {
       cardEl.removeEventListener('mousedown', stopBubble);
       cardEl.removeEventListener('touchstart', stopBubble);
     };
-  }, [mounted]);
+  }, [mounted, isLoaderDismissed, alreadyShown]);
 
   useEffect(() => {
-    if (!mounted || done) return;
+    if (!mounted || !isLoaderDismissed || alreadyShown || done) return;
     const backdropEl = backdropRef.current;
     if (!backdropEl) return;
     const handleOutsideClick = (e: Event) => {
@@ -161,10 +169,10 @@ export default function Instructions({ children }: InstructionsProps) {
       backdropEl.removeEventListener('mousedown', handleOutsideClick);
       backdropEl.removeEventListener('touchstart', handleOutsideClick);
     };
-  }, [mounted, done]);
+  }, [mounted, isLoaderDismissed, alreadyShown, done]);
 
   useEffect(() => {
-    if (done) return;
+    if (!mounted || !isLoaderDismissed || alreadyShown || done) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
@@ -172,7 +180,7 @@ export default function Instructions({ children }: InstructionsProps) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [done]);
+  }, [mounted, isLoaderDismissed, alreadyShown, done]);
 
   useEffect(() => {
     if (!done) {
@@ -183,7 +191,7 @@ export default function Instructions({ children }: InstructionsProps) {
     return () => clearTimeout(timer);
   }, [done]);
 
-  if (!mounted || alreadyShown || dismissed) return null;
+  if (!mounted || !isLoaderDismissed || alreadyShown || dismissed) return null;
 
   // Countdown timer circle calculations: r = 11, circumference = 2 * PI * 11
   const radius = 11;
