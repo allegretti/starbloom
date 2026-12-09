@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { memo, useMemo, useRef, useEffect, useState, useCallback, ReactNode } from 'react';
-import { useFrame, useThree, GroupProps, ThreeEvent } from '@react-three/fiber';
+import { memo, useMemo, useRef, useEffect, useState, useCallback, ReactNode, type MutableRefObject } from 'react';
+import { useFrame, useThree, GroupProps } from '@react-three/fiber';
 
 import {
   NodeAtom,
@@ -15,32 +15,26 @@ import {
   collectInstancedIds,
   getSvgIconMeta,
 } from './NodeAtom';
-import { registerUnfreeze, registerPulse, registerSprout, isProgrammaticCameraActive } from './physicsControl';
+import { registerUnfreeze, registerPulse, registerSprout } from './physicsControl';
 import { useSettings } from '@/context/SettingsContext';
 import { useInteractions } from '@/context/InteractionContext';
-import { DiffHalos } from './DiffHalos';
-import { AuditHalos } from './AuditHalos';
-import { OutdatedHalos } from './OutdatedHalos';
-import { ComplexityHalos } from './ComplexityHalos';
 import { InstancedConnectionLines } from './InstancedConnectionLines';
 import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
-import { useDiffPlayback } from './useDiffPlayback';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
-import { HALO_COLORS, getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
-import { diffScans } from '@/lib/gitDiff';
+import { getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
 import { emit, useGroveEvent, type FlyToNodeDetail } from '@/lib/groveEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
-import { buildArchitectureLinks } from '@/lib/architectureMesh';
-import { buildLinks, buildParentMap, resolveEffectiveIcons, getDiffKeptIds } from '../../lib/treeGraph';
+import { resolveEffectiveIcons } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
-import { resolveHarmonicColors } from '@/lib/colorHarmony';
-import { calculateSizeBounds, calculateNodeScale } from '@/lib/nodeSize';
+import { calculateNodeScale } from '@/lib/nodeSize';
 import { UserParticles, AuthorInfo, TargetAction } from './UserParticles';
 import { useTreeCamera, calculateFocusDistance } from './useTreeCamera';
-import type { DiffIsolateDetail, DiffFilterDetail, DiffLayer } from '@/components/dom/DiffSelector';
+import { useTreeSelection } from './useTreeSelection';
+import { useTreeDiffState } from './useTreeDiffState';
+import { TreeHalosLayer } from './TreeHalosLayer';
 
 export { calculateFocusDistance };
 
@@ -88,7 +82,6 @@ interface TreeProps extends GroupProps {
   timelineMode?: boolean;
 }
 
-const EMPTY_IDS: string[] = [];
 const EMPTY_SET: Set<string> = new Set();
 const noopRaycast = () => {};
 
@@ -99,11 +92,6 @@ interface PhysicsNodeState {
   synced: boolean;
   exitProgress: number;
   exitFrom: THREE.Vector3;
-  /**
-   * Cached position vectors. They are persistent objects owned by the layout,
-   * so the per-frame pass can read them directly instead of doing two Map
-   * lookups per node (matters with 1000+ nodes).
-   */
   pos?: THREE.Vector3;
   parentPos?: THREE.Vector3;
 }
@@ -119,9 +107,8 @@ const PhysicsNode = memo(function PhysicsNode({
   nodeId: string;
   parentId?: string;
   exiting?: boolean;
-  registryRef: React.MutableRefObject<Map<string, PhysicsNodeState>>;
-  /** Set whenever the registry changes, so the sync pass refreshes cached refs. */
-  registryDirtyRef: React.MutableRefObject<boolean>;
+  registryRef: MutableRefObject<Map<string, PhysicsNodeState>>;
+  registryDirtyRef: MutableRefObject<boolean>;
   children: ReactNode;
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -177,15 +164,11 @@ const PhysicsNode = memo(function PhysicsNode({
   );
 });
 
-// Reusable scratch objects for per-frame line updates (avoids ~3 allocations
-// per link per frame — GC pressure with ~90 links at 60fps).
 const lineDirection = new THREE.Vector3();
 const lineMidPoint = new THREE.Vector3();
 const lineUp = new THREE.Vector3(0, 1, 0);
 const lineQuaternion = new THREE.Quaternion();
 
-// Shared module-level geometries and materials for connection lines to avoid
-// redundant allocations and keep draw calls minimal across ~90 links.
 export const defaultCylinderGeometry = new THREE.CylinderGeometry(0.025, 0.025, 1, 8, 1, true);
 export const highlightedCylinderGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 8, 1, true);
 
@@ -269,10 +252,6 @@ export const DynamicConnectionLine = memo(function DynamicConnectionLine({
   return <mesh ref={meshRef} geometry={geometry} material={material} />;
 });
 
-// Progressive reveal tuning: first batch appears immediately, then a new
-// batch every 300ms until all nodes are mounted (~2.7s for ~90 nodes).
-// Kind reveal priority: structural nodes (groups, packages) appear first,
-// then filesystem folders/files, then config files (smallest/most numerous).
 const KIND_PRIORITY: Record<string, number> = {
   group: 0,
   dep: 1,
@@ -284,20 +263,130 @@ const KIND_PRIORITY: Record<string, number> = {
 
 const REVEAL_BATCH_SIZE = 5;
 const REVEAL_DELAY_MS = 100;
-
-// Auto-freeze tuning: physics sleeps once max node velocity stays below
-// SETTLE_EPSILON for SETTLE_FRAMES consecutive frames (~0.75s at 60fps).
 const SETTLE_EPSILON = 0.01;
 const SETTLE_FRAMES = 45;
 
-/**
- * Diagnostic-only escape hatch (`?instancing=off`) used to measure the
- * pre-instancing draw-call baseline against the same build. It is not a user
- * setting and never affects the default path.
- */
 function isIconInstancingDisabledForMeasurement(): boolean {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('instancing') === 'off';
+}
+
+function syncPhysicsRegistry(
+  registry: Map<string, PhysicsNodeState>,
+  positions: Map<string, THREE.Vector3>,
+  camera: THREE.Camera,
+  frozen: boolean,
+  culling: boolean,
+  occlusionLimit: number,
+  selectedId: string | null,
+  scale: number,
+  positionY: number,
+  delta: number,
+  registryDirtyRef: MutableRefObject<boolean>,
+  exitingActiveRef: MutableRefObject<boolean>,
+): void {
+  if (registry.size === 0) return;
+
+  const justRefreshed = registryDirtyRef.current;
+  if (justRefreshed) {
+    registry.forEach((entry, nodeId) => {
+      entry.pos = positions.get(nodeId);
+      entry.parentPos = entry.parentId ? positions.get(entry.parentId) : undefined;
+    });
+    registryDirtyRef.current = false;
+  }
+
+  if (frozen && !culling && !justRefreshed && !exitingActiveRef.current) return;
+
+  const rootPos = positions.get('root');
+  const limitSq = occlusionLimit * occlusionLimit;
+  let hasExiting = false;
+
+  registry.forEach((entry, nodeId) => {
+    const pos = entry.pos;
+    if (!pos) return;
+    const { group, parentId, exiting } = entry;
+    if (exiting) hasExiting = true;
+
+    if (culling) {
+      const dx = camera.position.x - pos.x * scale;
+      const dy = camera.position.y - (positionY + pos.y * scale);
+      const dz = camera.position.z - pos.z * scale;
+      const shouldShow = nodeId === selectedId || dx * dx + dy * dy + dz * dz <= limitSq;
+      if (group.visible !== shouldShow) group.visible = shouldShow;
+    } else if (!group.visible) {
+      group.visible = true;
+    }
+
+    if (exiting) {
+      if (entry.exitProgress === 0) entry.exitFrom.copy(group.position);
+      entry.exitProgress = Math.min(1, entry.exitProgress + delta / DIFF_TRANSITION_S);
+
+      const target = entry.parentPos ?? rootPos;
+      const t = entry.exitProgress * entry.exitProgress;
+      group.position.set(
+        entry.exitFrom.x + ((target?.x ?? 0) - entry.exitFrom.x) * t,
+        entry.exitFrom.y + ((target?.y ?? 0) - entry.exitFrom.y) * t,
+        entry.exitFrom.z + ((target?.z ?? 0) - entry.exitFrom.z) * t,
+      );
+      const s = Math.max(0.0001, 1 - t);
+      group.scale.set(s, s, s);
+      return;
+    }
+
+    const wasSynced = entry.synced;
+    if (frozen && wasSynced) return;
+
+    group.position.set(pos.x, pos.y, pos.z);
+    entry.synced = true;
+
+    const parentPos = entry.parentPos;
+    if (parentId && parentPos) {
+      const targetYaw = Math.atan2(pos.x - parentPos.x, pos.z - parentPos.z);
+      if (!wasSynced) {
+        group.rotation.y = targetYaw;
+      } else {
+        const current = group.rotation.y;
+        const diffAngle = Math.atan2(Math.sin(targetYaw - current), Math.cos(targetYaw - current));
+        group.rotation.y = current + diffAngle * 0.08;
+      }
+    }
+  });
+
+  exitingActiveRef.current = hasExiting;
+}
+
+function shouldFreezeAfterSettle(
+  velocities: Map<string, THREE.Vector3>,
+  stableDiffLayout: boolean,
+  activeFramesRef: MutableRefObject<number>,
+  settleCounterRef: MutableRefObject<number>,
+): boolean {
+  activeFramesRef.current += 1;
+
+  let maxSpeed = 0;
+  let totalSpeed = 0;
+  let count = 0;
+  velocities.forEach((vel) => {
+    const speed = vel.length();
+    if (speed > maxSpeed) maxSpeed = speed;
+    totalSpeed += speed;
+    count += 1;
+  });
+
+  const avgSpeed = count > 0 ? totalSpeed / count : 0;
+  const isQuiet = maxSpeed < SETTLE_EPSILON || (avgSpeed < 0.003 && maxSpeed < SETTLE_EPSILON * 2.2);
+  const isTimedSettled = stableDiffLayout
+    ? activeFramesRef.current > 120
+    : activeFramesRef.current > 240 && avgSpeed < 0.008 && maxSpeed < SETTLE_EPSILON * 3.5;
+
+  if (isQuiet || isTimedSettled) {
+    settleCounterRef.current += 1;
+    return settleCounterRef.current >= SETTLE_FRAMES;
+  }
+
+  settleCounterRef.current = 0;
+  return false;
 }
 
 export default function Tree({
@@ -334,401 +423,98 @@ export default function Tree({
     dimmedLinkMaterial.opacity = Math.max(0.02, intensity * 0.28);
     dimmedLinkMaterial.needsUpdate = true;
   }, [settings.connectionLineColor, settings.connectionLineIntensity]);
-  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
-  const selectedId = selectedNodeId !== undefined ? selectedNodeId : internalSelectedId;
-  const selectedIdRef = useRef<string | null>(selectedId);
-  selectedIdRef.current = selectedId;
+
+  const {
+    selectedId,
+    selectedIdRef,
+    hoveredNodeId,
+    isPresentationActive,
+    isPresentationActiveRef,
+    setIsPresentationActive,
+    handleSelect,
+    handleAtomPointerOver,
+    handleAtomPointerOut,
+    handleAtomClick,
+    handlePointerMissed,
+    pointerDownInfoRef,
+  } = useTreeSelection({
+    camera,
+    timelineMode,
+    selectedNodeId,
+    onNodeSelect,
+    onNodeClick,
+  });
 
   const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
   const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
-
   useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
-    if (detail) {
-      setInternalAuditReport(detail);
-    }
+    if (detail) setInternalAuditReport(detail);
   });
 
   const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(
     outdatedReportProp ?? null,
   );
   const outdatedReport = outdatedReportProp !== undefined ? outdatedReportProp : internalOutdatedReport;
-
   useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
-    if (detail) {
-      setInternalOutdatedReport(detail);
-    }
+    if (detail) setInternalOutdatedReport(detail);
   });
 
   const [internalComplexityReport, setInternalComplexityReport] = useState<ComplexityReport | null>(
     complexityReportProp ?? null,
   );
   const complexityReport = complexityReportProp !== undefined ? complexityReportProp : internalComplexityReport;
-
   useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
-    if (detail) {
-      setInternalComplexityReport(detail);
-    }
+    if (detail) setInternalComplexityReport(detail);
   });
 
-  const [isPresentationActive, setIsPresentationActive] = useState(false);
-  const isPresentationActiveRef = useRef(false);
-  isPresentationActiveRef.current = isPresentationActive;
-
-  useGroveEvent<{ active?: boolean }>('grove:presentationtoggle', (detail) => {
-    setIsPresentationActive((prev) => (detail?.active !== undefined ? detail.active : !prev));
-  });
-
-  const handleSelect = useCallback(
-    (id: string | null) => {
-      selectedIdRef.current = id;
-      if (selectedNodeId === undefined) {
-        setInternalSelectedId(id);
-      }
-      onNodeSelect?.(id);
-      emit('grove:nodeselect', { nodeId: id });
-    },
-    [selectedNodeId, onNodeSelect],
-  );
-
-  // Track pointerdown state (screen coordinates, camera orientation, timestamp) to distinguish
-  // an intentional click from an orbit drag gesture that began on top of a 3D node.
-  const pointerDownInfoRef = useRef<{
-    clientX: number;
-    clientY: number;
-    camQuat: THREE.Quaternion;
-    time: number;
-  }>({
-    clientX: 0,
-    clientY: 0,
-    camQuat: new THREE.Quaternion(),
-    time: 0,
-  });
-
-  const recordPointerDown = useCallback(
-    (clientX: number, clientY: number) => {
-      pointerDownInfoRef.current.clientX = clientX;
-      pointerDownInfoRef.current.clientY = clientY;
-      pointerDownInfoRef.current.time = Date.now();
-      if (camera) {
-        pointerDownInfoRef.current.camQuat.copy(camera.quaternion);
-      }
-    },
-    [camera],
-  );
-
-  useEffect(() => {
-    const handleNativePointerDown = (e: MouseEvent | PointerEvent) => {
-      recordPointerDown(e.clientX, e.clientY);
-    };
-
-    window.addEventListener('pointerdown', handleNativePointerDown, { passive: true });
-    return () => window.removeEventListener('pointerdown', handleNativePointerDown);
-  }, [recordPointerDown]);
-
-  const onNodeClickRef = useRef(onNodeClick);
-  onNodeClickRef.current = onNodeClick;
-
-  const handleAtomPointerOver = useCallback(
-    (nodeId: string) => {
-      if (timelineMode) return;
-      setHoveredNodeId(nodeId);
-    },
-    [timelineMode],
-  );
-
-  const handleAtomPointerOut = useCallback(
-    (nodeId: string) => {
-      if (timelineMode) return;
-      setHoveredNodeId((curr) => (curr === nodeId ? null : curr));
-    },
-    [timelineMode],
-  );
-
-  const handleAtomClick = useCallback(
-    (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
-      if (timelineMode) return;
-      // 1. Ignora cliques com coordenadas na faixa do painel de settings à direita
-      if (typeof window !== 'undefined') {
-        const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
-        const settingsWidth = parseFloat(settingsWidthStr) || 0;
-        const clientX = event?.clientX ?? (event?.nativeEvent as MouseEvent)?.clientX;
-        if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
-          return;
-        }
-      }
-      // 2. Ignora cliques com target sobreposto em botões, links, abas ou painéis DOM
-      const nativeTarget = (event?.nativeEvent as MouseEvent)?.target as HTMLElement | null;
-      if (
-        nativeTarget?.closest?.(
-          'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
-        )
-      ) {
-        return;
-      }
-      // 3. Ignora cliques decorrentes de arrasto de mouse / rotação de câmera (orbit gesture)
-      if (event) {
-        // 3a. Distância percorrida pelo ponteiro registrada pelo R3F entre pointerdown e click
-        if (typeof event.delta === 'number' && event.delta > 5) {
-          return;
-        }
-        // 3b. Distância euclidiana calculada a partir das coordenadas registradas no pointerdown
-        const clientX = event.clientX ?? (event.nativeEvent as MouseEvent)?.clientX;
-        const clientY = event.clientY ?? (event.nativeEvent as MouseEvent)?.clientY;
-        if (clientX !== undefined && clientY !== undefined && pointerDownInfoRef.current.time > 0) {
-          const dx = clientX - pointerDownInfoRef.current.clientX;
-          const dy = clientY - pointerDownInfoRef.current.clientY;
-          if (Math.hypot(dx, dy) > 5) {
-            return;
-          }
-        }
-      }
-      // 3c. Rotação ou deslocamento angular significativo da câmera decorrente de arrasto manual
-      if (!isProgrammaticCameraActive() && camera && pointerDownInfoRef.current.time > 0) {
-        const quatAngle = camera.quaternion.angleTo(pointerDownInfoRef.current.camQuat);
-        if (quatAngle > 0.05) {
-          return;
-        }
-      }
-
-      if (isPresentationActiveRef.current) {
-        setIsPresentationActive(false);
-        emit('grove:presentationtoggle', { active: false });
-      }
-
-      const currentSelectedId = selectedIdRef.current;
-      const nextId = currentSelectedId === nodeId ? null : nodeId;
-      selectedIdRef.current = nextId;
-      handleSelect(nextId);
-      if (nextId !== null) {
-        onNodeClickRef.current?.(nodeId);
-      }
-    },
-    [camera, handleSelect, timelineMode],
-  );
-
-  const handlePointerMissed = useCallback(
-    (event?: MouseEvent | PointerEvent) => {
-      setHoveredNodeId(null);
-      if (event) {
-        const target = event.target as HTMLElement | null;
-        if (target) {
-          // Ignore clicks on buttons, inputs, links, sliders, sidebars, headers, toolbars, etc.
-          if (
-            target.closest(
-              'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]',
-            )
-          ) {
-            return;
-          }
-        }
-        // On /settings page, any click on the right half / settings panel should never deselect
-        if (typeof window !== 'undefined') {
-          const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue(
-            '--grove-settings-width',
-          );
-          const settingsWidth = parseFloat(settingsWidthStr) || 0;
-          if (settingsWidth > 0 && event.clientX >= window.innerWidth - settingsWidth) {
-            return;
-          }
-        }
-      }
-      handleSelect(null);
-    },
-    [handleSelect],
-  );
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (document.activeElement?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || (document.activeElement as HTMLElement)?.isContentEditable) {
-        return;
-      }
-      if (e.key === 'Escape') {
-        handleSelect(null);
-      }
-      // `A` (architecture mesh) is owned by the StatusBar, which also emits
-      // `grove:togglemesh`; handling it here too flipped the setting twice.
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSelect]);
-
-  // The StatusBar owns the `A` shortcut and the Mesh button: it flips the setting
-  // and broadcasts the new value. Applying it again here would double-toggle, so
-  // the tree only listens when a caller omits `enabled`.
   useGroveEvent<{ enabled?: boolean }>('grove:togglemesh', (detail) => {
     if (detail && detail.enabled !== undefined) return;
     updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
   });
 
-  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
-    if (detail && detail.nodeId !== undefined) {
-      handleSelect(detail.nodeId);
-    }
-  });
+  const unfreezeRef = useRef<() => void>(() => {});
 
-  useGroveEvent<{ clientX?: number; clientY?: number }>('grove:canvasmissed', (detail) => {
-    setHoveredNodeId(null);
-    if (detail && pointerDownInfoRef.current.time > 0 && detail.clientX !== undefined && detail.clientY !== undefined) {
-      const dx = detail.clientX - pointerDownInfoRef.current.clientX;
-      const dy = detail.clientY - pointerDownInfoRef.current.clientY;
-      if (Math.hypot(dx, dy) > 5) {
-        return;
-      }
-    }
-    handleSelect(null);
-  });
-
-  const diffResult = useMemo(() => (diff ? diffScans(diff.base, data, diff.baseRef) : null), [diff, data]);
-  const addedIds = useMemo(() => (diffResult ? Array.from(diffResult.added) : EMPTY_IDS), [diffResult]);
-  const removedIds = useMemo(() => (diffResult ? Array.from(diffResult.removed) : EMPTY_IDS), [diffResult]);
-  const modifiedIds = useMemo(() => (diffResult ? Array.from(diffResult.modified) : EMPTY_IDS), [diffResult]);
-
-  const computedTargetActions = useMemo<TargetAction[]>(() => {
-    if (!author) return [];
-    if (targetActions && targetActions.length > 0) return targetActions;
-
-    const syntheticGroups = new Set(['root', 'deps', 'devDeps', 'npm-scripts', 'configs']);
-
-    if (diffResult) {
-      const actions: TargetAction[] = [];
-      for (const id of addedIds) {
-        if (!syntheticGroups.has(id)) actions.push({ id, type: 'added' });
-      }
-      for (const id of modifiedIds) {
-        if (!syntheticGroups.has(id)) actions.push({ id, type: 'modified' });
-      }
-      for (const id of removedIds) {
-        if (!syntheticGroups.has(id)) actions.push({ id, type: 'removed' });
-      }
-      if (actions.length > 0) return actions;
-
-      if (targetNodeIds && targetNodeIds.length > 0) {
-        return targetNodeIds.map((id) => ({ id, type: 'modified' as const }));
-      }
-      const fallbackId = data['package.json'] ? 'package.json' : 'root';
-      return [{ id: fallbackId, type: 'modified' }];
-    }
-
-    if (targetNodeIds && targetNodeIds.length > 0) {
-      return targetNodeIds.map((id) => ({ id, type: 'added' as const }));
-    }
-
-    // Initial commit (no base diff): all non-group files/configs/packages are newly created (green rays)
-    const initialAdded: TargetAction[] = [];
-    for (const [id, cfg] of Object.entries(data)) {
-      if (syntheticGroups.has(id) || cfg.kind === 'group') continue;
-      if (cfg.kind === 'file' || cfg.kind === 'config' || cfg.kind === 'dep' || cfg.kind === 'devDep') {
-        initialAdded.push({ id, type: 'added' });
-        if (initialAdded.length >= 64) break;
-      }
-    }
-    if (initialAdded.length > 0) return initialAdded;
-
-    return data['package.json'] ? [{ id: 'package.json', type: 'added' }] : [{ id: 'root', type: 'added' }];
-  }, [author, targetActions, targetNodeIds, diffResult, addedIds, modifiedIds, removedIds, data]);
-
-  // Current data + the base-only nodes that are still visible during diff.
-  const rawLayoutData = useMemo(() => {
-    if (!diff || removedIds.length === 0) return data;
-    const merged: Record<string, TechConfig> = { ...data };
-    for (let i = 0; i < removedIds.length; i++) {
-      const id = removedIds[i]!;
-      const cfg = diff.base[id];
-      if (cfg && !(id in merged)) {
-        merged[id] = cfg;
-      }
-    }
-    return merged;
-  }, [data, diff, removedIds]);
-
-  const architectureLinks = useMemo(
-    () => (settings.showArchitectureMesh ? buildArchitectureLinks(rawLayoutData) : []),
-    [rawLayoutData, settings.showArchitectureMesh],
-  );
-  const links = useMemo(() => buildLinks(rawLayoutData), [rawLayoutData]);
-  const parentOf = useMemo(() => buildParentMap(links), [links]);
-
-  const effectiveLayoutData = useMemo(() => {
-    if (settings.harmonicPalette === false) return rawLayoutData;
-    return resolveHarmonicColors(rawLayoutData, links);
-  }, [rawLayoutData, links, settings.harmonicPalette]);
-
-  const sizeBounds = useMemo(() => calculateSizeBounds(effectiveLayoutData), [effectiveLayoutData]);
-
-  const [isDiffIsolated, setIsDiffIsolated] = useState(false);
-  const [diffLayer, setDiffLayer] = useState<DiffLayer>('all');
-  const isDiffIsolatedRef = useRef(isDiffIsolated);
-  isDiffIsolatedRef.current = isDiffIsolated;
-  const diffLayerRef = useRef(diffLayer);
-  diffLayerRef.current = diffLayer;
-  const diffCenterTargetRef = useRef(new THREE.Vector3());
-  const diffDesiredDistRef = useRef(35);
-
-  useEffect(() => {
-    if (!diff) {
-      setIsDiffIsolated(false);
-      setDiffLayer('all');
-    }
-  }, [diff]);
-
-  const hasDiffChanges = addedIds.length > 0 || removedIds.length > 0 || modifiedIds.length > 0;
-
-  const targetDiffIds = useMemo(() => {
-    if (diffLayer === 'added') return addedIds;
-    if (diffLayer === 'modified') return modifiedIds;
-    if (diffLayer === 'removed') return removedIds;
-    return [...addedIds, ...removedIds, ...modifiedIds];
-  }, [diffLayer, addedIds, removedIds, modifiedIds]);
-
-  const keptIds = useMemo(() => {
-    if (!diff || !hasDiffChanges || !isDiffIsolated) return null;
-    return getDiffKeptIds(targetDiffIds, parentOf);
-  }, [diff, hasDiffChanges, isDiffIsolated, targetDiffIds, parentOf]);
-
-  const unchangedIds = useMemo(() => {
-    if (!keptIds || !isDiffIsolated) return EMPTY_IDS;
-    const list: string[] = [];
-    const keys = Object.keys(rawLayoutData);
-    for (let i = 0; i < keys.length; i++) {
-      const id = keys[i]!;
-      if (!keptIds.has(id)) list.push(id);
-    }
-    return list;
-  }, [keptIds, isDiffIsolated, rawLayoutData]);
-
-  const playback = useDiffPlayback({
-    active: diff !== null,
+  const {
+    diffResult,
     addedIds,
     removedIds,
-    collapsedIds: unchangedIds,
-    staggerMs: timelineMode ? Math.max(12, Math.round(65 / Math.max(1, speed))) : settings.diffStaggerMs,
-    preRollMs: timelineMode ? 0 : undefined,
-    transitionSeconds: timelineMode
-      ? Math.max(0.14, Math.min(settings.diffTransitionDuration, 0.34 / Math.sqrt(Math.max(1, speed))))
-      : settings.diffTransitionDuration,
+    modifiedIds,
+    computedTargetActions,
+    rawLayoutData,
+    architectureLinks,
+    links,
+    parentOf,
+    effectiveLayoutData,
+    sizeBounds,
+    diffLayer,
+    diffLayerRef,
+    diffCenterTargetRef,
+    diffDesiredDistRef,
+    playback,
+    timelineHaloLifespan,
+    addedSet,
+    removedSet,
+    modifiedSet,
+    exitingSet,
+    collapsingSet,
+    hidden,
+    enteredAddedIds,
+    exitingVisibleIds,
+  } = useTreeDiffState({
+    data,
+    diff,
+    author,
+    targetNodeIds,
+    targetActions,
+    speed,
+    timelineMode,
+    showArchitectureMesh: settings.showArchitectureMesh,
+    harmonicPalette: settings.harmonicPalette,
+    diffStaggerMs: settings.diffStaggerMs,
+    diffTransitionDuration: settings.diffTransitionDuration,
+    timelineBeamDuration: settings.timelineBeamDuration,
+    unfreezeRef,
   });
-
-  // In timeline mode, diff halos stay visible 1s longer than laser beams, then fade out over 1s
-  const timelineHaloLifespan = useMemo(
-    () =>
-      timelineMode
-        ? {
-            holdSeconds: Math.max(0.3, settings.timelineBeamDuration) + 1.0,
-            fadeSeconds: 1.0,
-          }
-        : undefined,
-    [timelineMode, settings.timelineBeamDuration],
-  );
-
-  const addedSet = useMemo(() => new Set(addedIds), [addedIds]);
-  const removedSet = useMemo(() => new Set(removedIds), [removedIds]);
-  const modifiedSet = useMemo(() => new Set(modifiedIds), [modifiedIds]);
-  const enteredSet = useMemo(() => new Set(playback.entered), [playback.entered]);
-  const exitingSet = useMemo(() => new Set(playback.exiting), [playback.exiting]);
-  const goneSet = useMemo(() => new Set(playback.gone), [playback.gone]);
-  const collapsingSet = useMemo(() => new Set(playback.collapsing), [playback.collapsing]);
 
   const diagnosticSources = useMemo<NodeDiagnosticSources>(
     () => ({
@@ -745,14 +531,10 @@ export default function Tree({
   const excludedHaloIds = useMemo(() => {
     const hoverStatus = hoveredNodeId ? getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources) : 'none';
     const hasHoverDiagnostic = Boolean(hoveredNodeId && hoverStatus !== 'none');
-    if (!selectedId && !hasHoverDiagnostic) {
-      return EMPTY_SET;
-    }
+    if (!selectedId && !hasHoverDiagnostic) return EMPTY_SET;
     const set = new Set<string>();
     if (selectedId) set.add(selectedId);
-    if (hoveredNodeId && hasHoverDiagnostic) {
-      set.add(hoveredNodeId);
-    }
+    if (hoveredNodeId && hasHoverDiagnostic) set.add(hoveredNodeId);
     return set;
   }, [selectedId, hoveredNodeId, diagnosticSources]);
 
@@ -783,38 +565,14 @@ export default function Tree({
 
   const nodesArray = useMemo(
     () =>
-      Array.from(nodes.values()).sort((a, b) => {
-        const pa = KIND_PRIORITY[a.kind ?? ''] ?? 99;
-        const pb = KIND_PRIORITY[b.kind ?? ''] ?? 99;
-        return pa - pb;
-      }),
+      Array.from(nodes.values()).sort(
+        (a, b) => (KIND_PRIORITY[a.kind ?? ''] ?? 99) - (KIND_PRIORITY[b.kind ?? ''] ?? 99),
+      ),
     [nodes],
   );
 
-  // Nodes that must not render yet: added ones waiting for their turn,
-  // removed ones whose exit animation finished, and unchanged ones that collapsed during diff.
-  const hidden = useMemo(() => {
-    const set = new Set<string>();
-    if (diffResult) {
-      for (let i = 0; i < addedIds.length; i++) {
-        const id = addedIds[i]!;
-        if (!enteredSet.has(id)) set.add(id);
-      }
-      for (let i = 0; i < playback.gone.length; i++) {
-        set.add(playback.gone[i]!);
-      }
-      for (let i = 0; i < playback.collapsed.length; i++) {
-        set.add(playback.collapsed[i]!);
-      }
-    }
-    return set;
-  }, [diffResult, addedIds, enteredSet, playback.gone, playback.collapsed]);
-
   const renderNodes = useMemo(() => nodesArray.filter((node) => !hidden.has(node.id)), [nodesArray, hidden]);
 
-  // Reveal nodes progressively in batches to spread the cost of mounting
-  // Text/SVG-heavy atoms over time instead of all at once at startup. During a
-  // diff the playback owns the choreography, so reveal everything.
   const revealAll = diff !== null;
   const effectiveBatchSize = settings.fastPhysics ? 80 : (settings.assemblyBatchSize ?? REVEAL_BATCH_SIZE);
   const effectiveInitialCount = settings.fastPhysics ? 60 : (settings.assemblyBatchSize ?? REVEAL_BATCH_SIZE);
@@ -827,7 +585,6 @@ export default function Tree({
     return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
   }, [revealAll, nodesArray, revealedCount]);
 
-  // Active nodes currently visible and taking part in force layout
   const activeIds = useMemo(() => {
     if (revealedIds) return revealedIds;
     const set = new Set<string>();
@@ -856,9 +613,7 @@ export default function Tree({
   const settleCounterRef = useRef(0);
   const activeFramesRef = useRef(0);
   const physicsRegistryRef = useRef<Map<string, PhysicsNodeState>>(new Map());
-  /** Set when nodes/links change, so the sync pass refreshes its cached refs. */
   const registryDirtyRef = useRef(true);
-  /** True while a diff exit animation is running (the sync pass must keep going). */
   const exitingActiveRef = useRef(false);
 
   const handleUnfreeze = useCallback(() => {
@@ -866,12 +621,11 @@ export default function Tree({
     settleCounterRef.current = 0;
     unfreeze();
   }, [unfreeze]);
+  unfreezeRef.current = handleUnfreeze;
 
-  // Register unfreeze, pulse and sprout triggers so Scene / Settings can drive live physics feedback
   useEffect(() => registerUnfreeze(handleUnfreeze), [handleUnfreeze]);
   useEffect(() => registerPulse(pulse), [pulse]);
 
-  // Wake layout whenever box containment or box size settings change
   const prevBoxContainedRef = useRef(settings.boxContained);
   const prevBoxSizeRef = useRef(settings.boxSize);
   useEffect(() => {
@@ -883,20 +637,15 @@ export default function Tree({
     }
   }, [settings.boxContained, settings.boxSize, handleUnfreeze, pulse]);
 
-  // Wake layout whenever a new progressive batch of child nodes sprouts
   useEffect(() => {
     if (stableDiffLayout) return;
     handleUnfreeze();
   }, [revealedCount, handleUnfreeze, stableDiffLayout]);
 
-  // Wake layout immediately if user disables autoFreeze while physics was settled
   useEffect(() => {
-    if (settings.autoFreeze === false) {
-      pulse(0.35);
-    }
+    if (settings.autoFreeze === false) pulse(0.35);
   }, [settings.autoFreeze, pulse]);
 
-  // Re-accommodate layout when entering or exiting diff mode, or when collapsed node count changes
   const prevDiffRef = useRef<TreeDiff | null>(diff);
   const stableDiffLayoutRef = useRef(stableDiffLayout);
   stableDiffLayoutRef.current = stableDiffLayout;
@@ -931,7 +680,6 @@ export default function Tree({
   useEffect(() => {
     if (prevDiffRef.current !== diff) {
       if (prevDiffRef.current !== null && diff === null && lastCollapsedRef.current.length > 0) {
-        // Nodes that were collapsed in diff mode sprout back from their parents
         sproutedIdsRef.current = new Set(lastCollapsedRef.current);
         setSproutCount((c: number) => c + 1);
         const timer = setTimeout(() => {
@@ -958,23 +706,14 @@ export default function Tree({
 
   const playbackActiveRef = useRef(playback.active);
   playbackActiveRef.current = playback.active;
-
   const autoFreezeRef = useRef(settings.autoFreeze);
   autoFreezeRef.current = settings.autoFreeze;
-
   const occlusionCullingRef = useRef(settings.occlusionCulling);
   occlusionCullingRef.current = settings.occlusionCulling;
   const occlusionDistanceRef = useRef(settings.occlusionCullingDistance);
   occlusionDistanceRef.current = settings.occlusionCullingDistance;
 
   const settingsWidthRef = useRef(0);
-  /**
-   * Set whenever a panel resize/open/close changes the visible map area.
-   * `CameraViewportOffset` (Scene) already shifts the projection so the camera
-   * axis lands on the centre of the remaining (non-panel) area, so the tree must
-   * NOT translate by the panel width again — it only glides its orbit target
-   * back to the graph centre on the horizontal axis.
-   */
   const panelRecenterRef = useRef(false);
   useEffect(() => {
     const readVar = () => {
@@ -992,9 +731,6 @@ export default function Tree({
       }
     };
     window.addEventListener('grove:settingslayout', onLayout);
-    // Diagnostics, Settings and Video emit `panellayout` as well; the shared
-    // StudioPanel hook emits both, but listening to both keeps parity if only
-    // one is dispatched.
     window.addEventListener('grove:panellayout', onLayout);
     return () => {
       window.removeEventListener('grove:settingslayout', onLayout);
@@ -1002,104 +738,27 @@ export default function Tree({
     };
   }, []);
 
-  // Auto-freeze physics once the layout settles (max velocity below epsilon
-  // or average kinetic energy drops below threshold) to stop O(N²) simulation cost.
-  // Also synchronizes all registered PhysicsNode transforms in a single pass.
   useFrame((_, delta) => {
     const frozen = isFrozen();
-    if (!frozen) {
-      update(delta);
-    }
+    if (!frozen) update(delta);
 
-    // Update all registered PhysicsNode transforms in a single pass.
-    const registry = physicsRegistryRef.current;
-    if (registry.size > 0) {
-      const culling = occlusionCullingRef.current;
-
-      // Refresh the cached position refs only when the node set or the parent
-      // links changed. Layout vectors are persistent objects, so the pass can
-      // read them directly and skip two Map lookups per node every frame.
-      const justRefreshed = registryDirtyRef.current;
-      if (justRefreshed) {
-        registry.forEach((entry, nodeId) => {
-          entry.pos = positions.get(nodeId);
-          entry.parentPos = entry.parentId ? positions.get(entry.parentId) : undefined;
-        });
-        registryDirtyRef.current = false;
-      }
-
-      // While physics is frozen and culling is off nothing in this pass can
-      // change: transforms are static and visibility is untouched. Bailing out
-      // keeps a 1000+ node scene from spending milliseconds per frame on a no-op.
-      if (!frozen || culling || justRefreshed || exitingActiveRef.current) {
-        const rootPos = positions.get('root');
-        let hasExiting = false;
-        registry.forEach((entry, nodeId) => {
-          const pos = entry.pos;
-          if (!pos) return;
-          const { group, parentId, exiting } = entry;
-          if (exiting) hasExiting = true;
-
-          // Occlusion culling: hide atoms beyond the configured camera distance.
-          // Uses the same world-space math as the auto-framing pass so the threshold
-          // matches the distance reported in the HUD. Runs even while physics is
-          // frozen, since orbiting the camera must update visibility too.
-          if (culling) {
-            const dx = camera.position.x - pos.x * scale;
-            const dy = camera.position.y - (positionY + pos.y * scale);
-            const dz = camera.position.z - pos.z * scale;
-            const limit = occlusionDistanceRef.current;
-            const shouldShow = nodeId === selectedIdRef.current || dx * dx + dy * dy + dz * dz <= limit * limit;
-            if (group.visible !== shouldShow) group.visible = shouldShow;
-          } else if (!group.visible) {
-            group.visible = true;
-          }
-
-          if (exiting) {
-            if (entry.exitProgress === 0) entry.exitFrom.copy(group.position);
-            entry.exitProgress = Math.min(1, entry.exitProgress + delta / DIFF_TRANSITION_S);
-
-            const target = entry.parentPos ?? rootPos;
-            const t = entry.exitProgress * entry.exitProgress;
-            group.position.set(
-              entry.exitFrom.x + ((target?.x ?? 0) - entry.exitFrom.x) * t,
-              entry.exitFrom.y + ((target?.y ?? 0) - entry.exitFrom.y) * t,
-              entry.exitFrom.z + ((target?.z ?? 0) - entry.exitFrom.z) * t,
-            );
-            const s = Math.max(0.0001, 1 - t);
-            group.scale.set(s, s, s);
-            return;
-          }
-
-          const wasSynced = entry.synced;
-          if (frozen && wasSynced) return;
-
-          group.position.set(pos.x, pos.y, pos.z);
-          entry.synced = true;
-
-          const parentPos = entry.parentPos;
-          if (parentId && parentPos) {
-            const dx = pos.x - parentPos.x;
-            const dz = pos.z - parentPos.z;
-            const targetYaw = Math.atan2(dx, dz);
-            if (!wasSynced) {
-              group.rotation.y = targetYaw;
-            } else {
-              const current = group.rotation.y;
-              let diffAngle = targetYaw - current;
-              diffAngle = Math.atan2(Math.sin(diffAngle), Math.cos(diffAngle));
-              group.rotation.y = current + diffAngle * 0.08;
-            }
-          }
-        });
-        exitingActiveRef.current = hasExiting;
-      }
-    }
+    syncPhysicsRegistry(
+      physicsRegistryRef.current,
+      positions,
+      camera,
+      frozen,
+      occlusionCullingRef.current,
+      occlusionDistanceRef.current,
+      selectedIdRef.current,
+      scale,
+      positionY,
+      delta,
+      registryDirtyRef,
+      exitingActiveRef,
+    );
 
     if (frozen) return;
 
-    // Never freeze mid-playback or while progressive reveal is ongoing: wait
-    // for all nodes to sprout and find their place.
     if (playbackActiveRef.current || (revealedIds && revealedIds.size < nodesArray.length)) {
       settleCounterRef.current = 0;
       activeFramesRef.current = 0;
@@ -1111,41 +770,11 @@ export default function Tree({
       return;
     }
 
-    activeFramesRef.current += 1;
-
-    let maxSpeed = 0;
-    let totalSpeed = 0;
-    let count = 0;
-    velocities.forEach((vel) => {
-      const speed = vel.length();
-      if (speed > maxSpeed) maxSpeed = speed;
-      totalSpeed += speed;
-      count += 1;
-    });
-
-    const avgSpeed = count > 0 ? totalSpeed / count : 0;
-
-    // Settle triggers:
-    // 1. Standard: all nodes below epsilon (0.01)
-    // 2. Low energy: average speed across the whole graph is microscopic (< 0.003)
-    // 3. Safety convergence cap: simulation ran undisturbed for > 240 frames (~4s) and avgSpeed < 0.008
-    const isQuiet = maxSpeed < SETTLE_EPSILON || (avgSpeed < 0.003 && maxSpeed < SETTLE_EPSILON * 2.2);
-    const isTimedSettled = stableDiffLayout
-      ? activeFramesRef.current > 120
-      : activeFramesRef.current > 240 && avgSpeed < 0.008 && maxSpeed < SETTLE_EPSILON * 3.5;
-
-    if (isQuiet || isTimedSettled) {
-      settleCounterRef.current += 1;
-      if (settleCounterRef.current >= SETTLE_FRAMES) {
-        freeze();
-      }
-    } else {
-      settleCounterRef.current = 0;
+    if (shouldFreezeAfterSettle(velocities, stableDiffLayout, activeFramesRef, settleCounterRef)) {
+      freeze();
     }
   });
 
-  // Exiting and collapsing nodes detach from the tree before drifting to their parent/root,
-  // so a link is never drawn to a position the node no longer occupies.
   const renderLinks = useMemo(
     () =>
       links.filter(
@@ -1173,14 +802,6 @@ export default function Tree({
     [renderLinks, revealedIds],
   );
 
-  const enteredAddedIds = useMemo(() => addedIds.filter((id) => enteredSet.has(id)), [addedIds, enteredSet]);
-
-  // Halos only while the ghost still exists in the layout.
-  const exitingVisibleIds = useMemo(
-    () => playback.exiting.filter((id) => !goneSet.has(id)),
-    [playback.exiting, goneSet],
-  );
-
   const nodeScales = useMemo(() => {
     const map = new Map<string, number>();
     for (const [id, config] of Object.entries(effectiveLayoutData)) {
@@ -1197,21 +818,6 @@ export default function Tree({
     }
     return map;
   }, [effectiveLayoutData, sizeBounds, settings.minNodeScale, settings.maxNodeScale, settings.proportionalSizing]);
-
-  // Handle Diff Isolation and Layer Filter events
-  useGroveEvent<DiffIsolateDetail>('grove:diffisolate', (detail) => {
-    if (detail) {
-      setIsDiffIsolated(detail.isolate);
-      handleUnfreeze();
-    }
-  });
-
-  useGroveEvent<DiffFilterDetail>('grove:difffilter', (detail) => {
-    if (detail?.layer) {
-      setDiffLayer(detail.layer);
-      handleUnfreeze();
-    }
-  });
 
   useTreeCamera({
     positions,
@@ -1244,7 +850,6 @@ export default function Tree({
     setIsPresentationActive,
   });
 
-  // Detect newly added nodes after initial mount and smoothly fly camera without selecting
   const prevDataIdsRef = useRef<Set<string> | null>(null);
   useEffect(() => {
     const currentIds = Object.keys(data ?? {});
@@ -1268,13 +873,6 @@ export default function Tree({
     }
   }, [data, diff, timelineMode, selectedId, rotated, zoomed, moved, settings.cameraFollowNewNodes]);
 
-  // Repeated SVG icons are drawn with a handful of InstancedMeshes instead of
-  // one mesh per node. Purely structural: it never depends on node count, it is
-  // not toggled by Auto-quality, and it only kicks in once the assembly/diff
-  // choreography is over, so every animated node keeps the exact per-node path.
-  // Instanced icons always render at full detail (`lodLevel` below): geometric
-  // LOD stays a per-node decision, so the Auto-quality cascade can never trade
-  // the grove's icon fidelity for draw calls.
   const instancedIconGroups = useMemo(() => {
     const assemblySettled = !revealAll && revealedCount >= nodesArray.length;
     const canInstance = canInstanceIcons({
@@ -1291,14 +889,14 @@ export default function Tree({
     removedSet.forEach((id) => excludedIds.add(id));
     modifiedSet.forEach((id) => excludedIds.add(id));
 
-    const nodes = visibleNodes.map((node) => ({
+    const iconNodes = visibleNodes.map((node) => ({
       id: node.id,
       iconKey: effectiveIcons.get(node.id) ?? null,
       color: effectiveLayoutData[node.id]?.color ?? '#3da9db',
     }));
 
     return buildInstancedIconGroups({
-      nodes,
+      nodes: iconNodes,
       resolveMeta: (iconKey) => getSvgIconMeta(iconRegistry[iconKey]),
       iconStyle: settings.iconStyle,
       canInstance,
@@ -1323,8 +921,6 @@ export default function Tree({
 
   const instancedIconIds = useMemo(() => collectInstancedIds(instancedIconGroups), [instancedIconGroups]);
 
-  // Culling must apply to the instanced copies too: Tree hides the atom group,
-  // not the shared icon meshes.
   const instancedIconOcclusion = useMemo(
     () => ({
       enabled: settings.occlusionCulling,
@@ -1372,9 +968,6 @@ export default function Tree({
           highQuality={settings.highQualityMaterials}
           iconScale={settings.iconScale}
           rotate={settings.rotateOrbitals !== false}
-          // Deliberate product decision: repeated icons keep full geometric
-          // detail. LOD is a prop, never an automatic choice, so Auto-quality
-          // can trade labels/stars for FPS but never icon fidelity.
           lodLevel={0}
           hoveredId={timelineMode ? null : hoveredNodeId}
           selectedId={timelineMode ? null : selectedId}
@@ -1427,135 +1020,25 @@ export default function Tree({
         );
       })}
 
-      {settings.showDiffHalos !== false &&
-        (timelineMode || enteredAddedIds.length > 0) &&
-        (diffLayer === 'all' || diffLayer === 'added') && (
-          <DiffHalos
-            ids={enteredAddedIds.filter((id) => !excludedHaloIds.has(id))}
-            color='#34d399'
-            positions={positions}
-            scales={nodeScales}
-            isFrozen={isFrozen}
-            pulse
-            timedLifespan={timelineHaloLifespan}
-          />
-        )}
-
-      {settings.showDiffHalos !== false &&
-        (timelineMode || exitingVisibleIds.length > 0) &&
-        (diffLayer === 'all' || diffLayer === 'removed') && (
-          <DiffHalos
-            ids={exitingVisibleIds.filter((id) => !excludedHaloIds.has(id))}
-            color='#f87171'
-            positions={positions}
-            scales={nodeScales}
-            isFrozen={isFrozen}
-            pulse
-            timedLifespan={timelineHaloLifespan}
-          />
-        )}
-
-      {settings.showDiffHalos !== false &&
-        (timelineMode || modifiedIds.length > 0) &&
-        (diffLayer === 'all' || diffLayer === 'modified') && (
-          <DiffHalos
-            ids={modifiedIds.filter((id) => !excludedHaloIds.has(id))}
-            color='#fbbf24'
-            positions={positions}
-            scales={nodeScales}
-            isFrozen={isFrozen}
-            pulse
-            timedLifespan={timelineHaloLifespan}
-          />
-        )}
-
-      {selectedId &&
-        positions.has(selectedId) &&
-        (() => {
-          const selectedStatus = getNodeDiagnosticLevel(selectedId, diagnosticSources);
-          const haloColor =
-            selectedStatus === 'error'
-              ? HALO_COLORS.selectedError
-              : selectedStatus === 'warning'
-                ? HALO_COLORS.selectedWarning
-                : settings.accentColor || '#38bdf8';
-          return (
-            <>
-              <DiffHalos
-                ids={[selectedId]}
-                color={haloColor}
-                positions={positions}
-                scales={nodeScales}
-                isFrozen={isFrozen}
-                pulse
-              />
-              <pointLight
-                position={[
-                  positions.get(selectedId)!.x,
-                  positions.get(selectedId)!.y + 3.5,
-                  positions.get(selectedId)!.z + 2.5,
-                ]}
-                color={haloColor}
-                intensity={1.5}
-                distance={24}
-                decay={2}
-              />
-            </>
-          );
-        })()}
-
-      {hoveredNodeId &&
-        hoveredNodeId !== selectedId &&
-        positions.has(hoveredNodeId) &&
-        (() => {
-          const hoverStatus = getNodeDiagnosticLevel(hoveredNodeId, diagnosticSources);
-          const isWarningOrError = hoverStatus !== 'none';
-          const haloColor =
-            hoverStatus === 'error'
-              ? HALO_COLORS.selectedError
-              : hoverStatus === 'warning'
-                ? HALO_COLORS.selectedWarning
-                : settings.accentColor || '#38bdf8';
-          const haloOpacity = isWarningOrError ? 0.9 : 0.45;
-          return (
-            <DiffHalos
-              ids={[hoveredNodeId]}
-              color={haloColor}
-              positions={positions}
-              scales={nodeScales}
-              isFrozen={isFrozen}
-              pulse={isWarningOrError}
-              opacity={haloOpacity}
-            />
-          );
-        })()}
-
-      <AuditHalos
-        auditReport={auditReport}
+      <TreeHalosLayer
         positions={positions}
-        scales={nodeScales}
+        nodeScales={nodeScales}
         isFrozen={isFrozen}
-        enabled={true}
-        excludedIds={excludedHaloIds}
-      />
-
-      <OutdatedHalos
+        timelineMode={timelineMode}
+        showDiffHalos={settings.showDiffHalos !== false}
+        diffLayer={diffLayer}
+        enteredAddedIds={enteredAddedIds}
+        exitingVisibleIds={exitingVisibleIds}
+        modifiedIds={modifiedIds}
+        timelineHaloLifespan={timelineHaloLifespan}
+        selectedId={selectedId}
+        hoveredNodeId={hoveredNodeId}
+        accentColor={settings.accentColor}
+        diagnosticSources={diagnosticSources}
+        excludedHaloIds={excludedHaloIds}
+        auditReport={auditReport}
         outdatedReport={outdatedReport}
-        auditReport={auditReport}
-        positions={positions}
-        scales={nodeScales}
-        isFrozen={isFrozen}
-        enabled={true}
-        excludedIds={excludedHaloIds}
-      />
-
-      <ComplexityHalos
         complexityReport={complexityReport}
-        positions={positions}
-        scales={nodeScales}
-        isFrozen={isFrozen}
-        enabled={true}
-        excludedIds={excludedHaloIds}
         treatHighComplexityAsError={settings.treatHighComplexityAsError}
       />
 
@@ -1583,7 +1066,6 @@ export default function Tree({
         />
       )}
 
-      {/* Invisible backdrop sphere to catch clicks in the void below all 3D content */}
       <mesh
         name='scene-void-backdrop'
         visible={false}
