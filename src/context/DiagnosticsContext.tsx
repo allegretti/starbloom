@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef, ReactNode } from 'react';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
+import { applyComplexityStrictness } from '@/lib/complexityThreshold';
+import { useSettings } from '@/context/SettingsContext';
 import type { TechConfig } from '@/config/techIcons';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
 
@@ -53,10 +55,25 @@ interface DiagnosticsProviderProps {
 const INITIAL_TIMEOUT_MS = 8500;
 
 export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
+  const { settings } = useSettings();
   const [auditReport, setAuditReport] = useState<AuditReport | null>(null);
   const [outdatedReport, setOutdatedReport] = useState<OutdatedReport | null>(null);
-  const [complexityReport, setComplexityReport] = useState<ComplexityReport | null>(null);
+  const [rawComplexityReport, setRawComplexityReport] = useState<ComplexityReport | null>(null);
   const [scanData, setScanData] = useState<Record<string, TechConfig> | null>(null);
+
+  const strictnessRef = useRef(settings.complexityStrictness);
+  strictnessRef.current = settings.complexityStrictness;
+
+  const complexityReport = useMemo(
+    () => applyComplexityStrictness(rawComplexityReport, settings.complexityStrictness),
+    [rawComplexityReport, settings.complexityStrictness],
+  );
+
+  useEffect(() => {
+    if (complexityReport) {
+      emit('grove:complexityreport', complexityReport);
+    }
+  }, [complexityReport]);
 
   const [loading, setLoading] = useState<DiagnosticsLoadingState>({
     scan: true,
@@ -139,10 +156,9 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
         }
         const data: ComplexityReport = await res.json();
         if (signal?.aborted) return null;
-        setComplexityReport(data);
-        emit('grove:complexityreport', data);
+        setRawComplexityReport(data);
         setLoading((prev) => ({ ...prev, complexity: false }));
-        return data;
+        return applyComplexityStrictness(data, strictnessRef.current);
       } catch {
         setLoading((prev) => ({ ...prev, complexity: false }));
         return null;

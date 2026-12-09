@@ -86,6 +86,7 @@ export interface GroveSettings {
 
   // Diagnostics & Halos
   treatHighComplexityAsError: boolean;
+  complexityStrictness: number;
   devMode: boolean;
 
   // Auto Quality (real-time FPS optimizer)
@@ -180,6 +181,7 @@ export const DEFAULT_SETTINGS: GroveSettings = {
   timelineCameraFollow: true,
   timelineBeamDuration: 1.8,
   treatHighComplexityAsError: true,
+  complexityStrictness: 100,
   devMode: false,
   // Auto-quality is on by default: it is the single owner of FPS-driven
   // degradation, including the lazy-label step, so a heavy scene adapts
