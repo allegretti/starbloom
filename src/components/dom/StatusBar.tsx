@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Stats } from '@react-three/drei';
-import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { PresentationHud } from './PresentationHud';
 import { DiagnosticsIndicator } from './StatusBar/DiagnosticsIndicator';
 import { MetricsBadges } from './StatusBar/MetricsBadges';
 import { ProjectTools } from './StatusBar/ProjectTools';
 import { CameraZoomControls } from './StatusBar/CameraZoomControls';
 import { AutoQualityControl } from './StatusBar/AutoQualityControl';
+import { PerformanceStatsPanel } from './StatusBar/PerformanceStatsPanel';
+import { ShortcutKbd } from './StatusBar/ShortcutKbd';
+import { TimelineTools } from './StatusBar/TimelineTools';
+import { useStatusBarShortcuts } from './StatusBar/useStatusBarShortcuts';
 import {
   AUTO_QUALITY_STACK_STORAGE_KEY,
   evaluateAutoQuality,
@@ -16,7 +18,6 @@ import {
   useFpsMonitor,
   type RelaxationRecord,
 } from './StatusBar/autoQuality';
-import { requestFit, requestZoomStep } from './StatusBar/camera';
 import type { ScreenshotOptions } from './StatusBar/types';
 import { useSettings } from '@/context/SettingsContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
@@ -35,219 +36,6 @@ export type { GraphMetricsDetail, CameraDistanceDetail, CameraZoomDetail } from 
 
 export interface StatusBarProps {
   pathname?: string;
-}
-
-interface PerformancePanelPosition {
-  left: number;
-  top: number;
-}
-
-const PERFORMANCE_PANEL_POSITION_KEY = 'grove:performance-panel-position:v1';
-
-function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
-  const panelRef = React.useRef<HTMLElement>(null);
-  const statsContainerRef = React.useRef<HTMLDivElement>(null);
-  const positionRef = React.useRef<PerformancePanelPosition | null>(null);
-  const dragOriginRef = React.useRef<{
-    pointerX: number;
-    pointerY: number;
-    left: number;
-    top: number;
-    pointerId: number;
-  } | null>(null);
-  const [position, setPosition] = useState<PerformancePanelPosition | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const updatePosition = useCallback((nextPosition: PerformancePanelPosition) => {
-    positionRef.current = nextPosition;
-    setPosition(nextPosition);
-  }, []);
-
-  const clampPosition = useCallback((left: number, top: number): PerformancePanelPosition => {
-    const panel = panelRef.current;
-    const rect = panel?.getBoundingClientRect();
-    const width = rect?.width || 224;
-    const height = rect?.height || 150;
-    return {
-      left: Math.max(0, Math.min(window.innerWidth - width, left)),
-      top: Math.max(0, Math.min(window.innerHeight - height, top)),
-    };
-  }, []);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(PERFORMANCE_PANEL_POSITION_KEY);
-      if (!saved) return;
-      const parsed: unknown = JSON.parse(saved);
-      if (
-        typeof parsed !== 'object' ||
-        parsed === null ||
-        !('left' in parsed) ||
-        !('top' in parsed) ||
-        typeof parsed.left !== 'number' ||
-        !Number.isFinite(parsed.left) ||
-        typeof parsed.top !== 'number' ||
-        !Number.isFinite(parsed.top)
-      ) {
-        return;
-      }
-      updatePosition(clampPosition(parsed.left, parsed.top));
-    } catch {
-      // Ignore unavailable or malformed persisted panel positions.
-    }
-  }, [clampPosition, updatePosition]);
-
-  useEffect(() => {
-    const handlePointerMove = (event: PointerEvent) => {
-      const origin = dragOriginRef.current;
-      if (!origin || event.pointerId !== origin.pointerId) return;
-      updatePosition(
-        clampPosition(origin.left + event.clientX - origin.pointerX, origin.top + event.clientY - origin.pointerY),
-      );
-    };
-    const handlePointerUp = (event: PointerEvent) => {
-      const origin = dragOriginRef.current;
-      if (!origin || event.pointerId !== origin.pointerId) return;
-      dragOriginRef.current = null;
-      setIsDragging(false);
-      const finalPosition = positionRef.current;
-      if (!finalPosition) return;
-      try {
-        localStorage.setItem(PERFORMANCE_PANEL_POSITION_KEY, JSON.stringify(finalPosition));
-      } catch {
-        // Keep the panel usable when browser storage is unavailable.
-      }
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
-    };
-  }, [clampPosition, updatePosition]);
-
-  const startDrag = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.button > 0 || (event.target as HTMLElement).closest('button')) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const rect = panelRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    dragOriginRef.current = {
-      pointerX: event.clientX,
-      pointerY: event.clientY,
-      left: positionRef.current?.left ?? rect.left,
-      top: positionRef.current?.top ?? rect.top,
-      pointerId: event.pointerId,
-    };
-    setIsDragging(true);
-  };
-
-  useEffect(() => {
-    const container = statsContainerRef.current;
-    if (!container) return;
-
-    const patchGraph = (el: HTMLElement) => {
-      Object.assign(el.style, {
-        position: 'relative',
-        top: 'auto',
-        left: 'auto',
-        right: 'auto',
-        bottom: 'auto',
-        zIndex: '1',
-        opacity: '1',
-        width: '80px',
-        height: '48px',
-        margin: '0 auto',
-        flex: '0 0 80px',
-      });
-    };
-
-    // Stats.js injects its DOM node asynchronously via parent.appendChild — use a
-    // MutationObserver so the patch fires precisely when the element is added,
-    // regardless of timing. A one-shot rAF fallback covers any edge case where
-    // the node is already present before the observer connects.
-    const tryPatch = () => {
-      const graph = container.querySelector<HTMLElement>('.grove-stats-graph');
-      if (graph) patchGraph(graph);
-    };
-
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of Array.from(mutation.addedNodes)) {
-          if (node instanceof HTMLElement) {
-            if (node.classList.contains('grove-stats-graph')) {
-              patchGraph(node);
-            } else {
-              const inner = node.querySelector<HTMLElement>('.grove-stats-graph');
-              if (inner) patchGraph(inner);
-            }
-          }
-        }
-      }
-    });
-
-    observer.observe(container, { childList: true, subtree: true });
-
-    // Fallback: if the element was already injected before the observer connected
-    requestAnimationFrame(tryPatch);
-
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <section
-      ref={panelRef}
-      role='region'
-      id='performance-stats-panel'
-      aria-label={t('status.performanceMonitor')}
-      data-testid='performance-stats-panel'
-      onPointerDown={(event) => event.stopPropagation()}
-      style={
-        position
-          ? {
-              left: position.left,
-              top: position.top,
-              right: 'auto',
-              bottom: 'auto',
-            }
-          : undefined
-      }
-      className={`fixed z-[110] w-[224px] rounded-xl border border-emerald-300/20 bg-slate-950/95 p-3 shadow-[0_12px_42px_rgba(0,0,0,0.65),0_0_24px_rgba(16,185,129,0.08)] backdrop-blur-xl ${
-        position ? '' : 'bottom-12 right-3'
-      }`}>
-      <header
-        onPointerDown={startDrag}
-        className={`mb-2 flex items-center justify-between gap-3 touch-none ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}>
-        <div className='flex items-center gap-2'>
-          <span className='h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.9)]' />
-          <div>
-            <h2 className='m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-100'>PERFORMANCE</h2>
-            <p className='m-0 text-[9px] text-slate-500'>Three.js · Stats.js</p>
-          </div>
-        </div>
-        <button
-          type='button'
-          onClick={onClose}
-          aria-label={t('status.performanceMonitorClose')}
-          className='flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-sm text-slate-400 transition-colors hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
-          ×
-        </button>
-      </header>
-      <div
-        ref={statsContainerRef}
-        data-testid='statsjs-container'
-        className='flex min-h-[54px] items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/40 p-1'>
-        <Stats showPanel={0} parent={statsContainerRef} className='grove-stats-graph' />
-      </div>
-      <p className='mb-0 mt-2 text-[9px] leading-relaxed text-slate-500'>{t('status.performanceMonitorHint')}</p>
-    </section>
-  );
 }
 
 export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
@@ -429,60 +217,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   });
 
-  // Keyboard navigation: F = fit, S = 4K screenshot, P = presentation tour,
-  // A = architecture mesh, H = timeline history (timeline only),
-  // + / = = zoom in, - / _ = zoom out. `A` used to be handled in Tree.tsx too,
-  // which flipped the setting twice per press (the second write cancelled the first).
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault();
-        requestFit();
-      } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        triggerScreenshot();
-      } else if (e.key === 'p' || e.key === 'P') {
-        e.preventDefault();
-        emit('grove:presentationtoggle', { active: !isPresentationActiveRef.current });
-      } else if (e.key === 'Escape' && isPresentationActiveRef.current) {
-        e.preventDefault();
-        emit('grove:presentationtoggle', { active: false });
-      } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
-        e.preventDefault();
-        emit('grove:timelinehistorytoggle');
-      } else if (e.key === 'a' || e.key === 'A') {
-        e.preventDefault();
-        const next = !settings.showArchitectureMesh;
-        updateSetting('showArchitectureMesh', next);
-        emit('grove:togglemesh', { enabled: next });
-      } else if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        if (settings.viewMode === '2d') {
-          emit('grove:navigatortoggle');
-        } else if (isTimeline) {
-          emit('grove:minimaptoggle');
-        }
-      } else if (e.key === '+' || e.key === '=') {
-        e.preventDefault();
-        requestZoomStep(1);
-      } else if (e.key === '-' || e.key === '_') {
-        e.preventDefault();
-        requestZoomStep(-1);
-      } else if (e.key === '2') {
-        e.preventDefault();
-        updateSetting('viewMode', '2d');
-      } else if (e.key === '3') {
-        e.preventDefault();
-        updateSetting('viewMode', '3d');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [updateSetting, triggerScreenshot, isTimeline, router, settings.viewMode, settings.showArchitectureMesh]);
+  useStatusBarShortcuts({
+    updateSetting,
+    triggerScreenshot,
+    isTimeline,
+    viewMode: settings.viewMode,
+    showArchitectureMesh: settings.showArchitectureMesh,
+    isPresentationActiveRef,
+  });
 
   const auditErrors = (auditReport?.summary?.critical ?? 0) + (auditReport?.summary?.high ?? 0);
   const auditWarnings = (auditReport?.summary?.moderate ?? 0) + (auditReport?.summary?.low ?? 0);
@@ -654,104 +396,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           {isProject && <ProjectTools isPresentationActive={isPresentationActive} />}
 
           {isTimeline && (
-            <div className='flex items-center gap-2'>
-              <div
-                aria-label={t('timeline.commitHistory')}
-                className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
-                <button
-                  type='button'
-                  onClick={() => emit('grove:timelinehistorytoggle')}
-                  title={isTimelineHistoryOpen ? t('timeline.historyCloseTitle') : t('timeline.historyOpenTitle')}
-                  aria-label={t('timeline.historyOpenTitle')}
-                  data-testid='timeline-history-toggle'
-                  className={cn(
-                    'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-1',
-                    isTimelineHistoryOpen
-                      ? 'border-purple-400/50 bg-purple-500/20 text-purple-200 shadow-[0_0_10px_rgba(192,132,252,0.45)]'
-                      : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-purple-400/40 hover:bg-purple-500/15 hover:text-white',
-                  )}>
-                  <svg
-                    width='13'
-                    height='13'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeWidth='2'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    aria-hidden='true'>
-                    <circle cx='12' cy='12' r='10' />
-                    <polyline points='12 6 12 12 16 14' />
-                  </svg>
-                  <span>{t('status.history')}</span>
-                  <ShortcutKbd>H</ShortcutKbd>
-                </button>
-
-                <button
-                  type='button'
-                  onClick={() => updateSetting('showTimelineAvatar', !settings.showTimelineAvatar)}
-                  title={settings.showTimelineAvatar ? t('status.authorAvatarHide') : t('status.authorAvatarShow')}
-                  aria-label={t('timeline.authorAvatarToggle')}
-                  data-testid='timeline-avatar-toggle'
-                  className={cn(
-                    'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 focus-visible:outline-offset-1',
-                    settings.showTimelineAvatar
-                      ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.35)]'
-                      : 'border-white/[0.08] bg-white/[0.04] text-slate-400 hover:border-amber-400/40 hover:bg-amber-500/15 hover:text-slate-200',
-                  )}>
-                  <svg
-                    width='13'
-                    height='13'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeWidth='2'
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    aria-hidden='true'>
-                    <path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' />
-                    <circle cx='12' cy='7' r='4' />
-                  </svg>
-                  <span>{t('status.authorAvatar')}</span>
-                </button>
-              </div>
-
-              <button
-                type='button'
-                onClick={() => updateSetting('proportionalSizing', !settings.proportionalSizing)}
-                title={
-                  settings.proportionalSizing
-                    ? t('status.proportionalSizingDisable')
-                    : t('status.proportionalSizingEnable')
-                }
-                aria-label={
-                  settings.proportionalSizing
-                    ? t('status.proportionalSizingDisable')
-                    : t('status.proportionalSizingEnable')
-                }
-                data-testid='proportional-sizing-button'
-                className={cn(
-                  'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-1',
-                  settings.proportionalSizing
-                    ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200 shadow-[0_0_10px_rgba(6,182,212,0.45)]'
-                    : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-cyan-400/40 hover:bg-cyan-500/15 hover:text-white',
-                )}>
-                <svg
-                  width='13'
-                  height='13'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  aria-hidden='true'>
-                  <circle cx='7' cy='12' r='3' />
-                  <circle cx='16' cy='12' r='5' />
-                </svg>
-                <span>{t('status.proportionalSizing')}</span>
-              </button>
-            </div>
+            <TimelineTools
+              isTimelineHistoryOpen={isTimelineHistoryOpen}
+              showTimelineAvatar={settings.showTimelineAvatar}
+              proportionalSizing={settings.proportionalSizing}
+              onToggleAvatar={() => updateSetting('showTimelineAvatar', !settings.showTimelineAvatar)}
+              onToggleProportionalSizing={() => updateSetting('proportionalSizing', !settings.proportionalSizing)}
+            />
           )}
         </div>
 
