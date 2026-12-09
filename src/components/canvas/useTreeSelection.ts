@@ -2,16 +2,11 @@ import * as THREE from 'three';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import { isProgrammaticCameraActive } from './physicsControl';
 
 const INTERACTIVE_DOM_SELECTOR =
   'button, input, textarea, select, a, nav, aside, header, footer, [role="button"], [role="switch"], [data-settings-panel], [data-overlay]';
-
-function getSettingsPanelWidth(): number {
-  if (typeof window === 'undefined') return 0;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
-  return parseFloat(raw) || 0;
-}
 
 export interface UseTreeSelectionOptions {
   camera: THREE.Camera;
@@ -114,7 +109,7 @@ export function useTreeSelection({
     (nodeId: string, event?: ThreeEvent<MouseEvent>) => {
       if (timelineMode) return;
 
-      const settingsWidth = getSettingsPanelWidth();
+      const settingsWidth = readSettingsPanelWidth();
       const clientX = event?.clientX ?? (event?.nativeEvent as MouseEvent)?.clientX;
       if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
         return;
@@ -163,7 +158,7 @@ export function useTreeSelection({
         const target = event.target as HTMLElement | null;
         if (target?.closest(INTERACTIVE_DOM_SELECTOR)) return;
 
-        const settingsWidth = getSettingsPanelWidth();
+        const settingsWidth = readSettingsPanelWidth();
         if (settingsWidth > 0 && event.clientX >= window.innerWidth - settingsWidth) {
           return;
         }

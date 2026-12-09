@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emit } from '@/lib/groveEvents';
+import { SETTINGS_PANEL_WIDTH_CSS_VAR } from '@/lib/panelLayout';
 
 export interface UseResizablePanelOptions {
   /** localStorage key used to remember the width per panel. */
@@ -77,7 +78,7 @@ export function useResizablePanel({
   const syncLayoutWidth = useCallback((widthPx: number) => {
     if (typeof window === 'undefined') return;
     const effective = window.innerWidth > 640 && widthPx > 0 ? widthPx + 12 : 0;
-    document.documentElement.style.setProperty('--grove-settings-width', `${effective}px`);
+    document.documentElement.style.setProperty(SETTINGS_PANEL_WIDTH_CSS_VAR, `${effective}px`);
     emit('grove:settingslayout', { width: effective });
     emit('grove:panellayout', { width: effective });
   }, []);
@@ -85,7 +86,7 @@ export function useResizablePanel({
   // Restore the full viewport when the drawer unmounts.
   useEffect(() => {
     return () => {
-      document.documentElement.style.setProperty('--grove-settings-width', '0px');
+      document.documentElement.style.setProperty(SETTINGS_PANEL_WIDTH_CSS_VAR, '0px');
       emit('grove:settingslayout', { width: 0 });
       emit('grove:panellayout', { width: 0 });
     };

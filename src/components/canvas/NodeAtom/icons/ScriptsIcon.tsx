@@ -152,8 +152,11 @@ export function ScriptsIcon({
     if (outerGroupRef.current?.parent?.visible === false) return;
 
     const targetScale = hovered ? 1.12 : 1;
-    hoverScaleRef.current = THREE.MathUtils.lerp(hoverScaleRef.current, targetScale, Math.min(1, delta * 10));
-    innerGroupRef.current.scale.setScalar(hoverScaleRef.current);
+    if (hoverScaleRef.current !== targetScale) {
+      const next = THREE.MathUtils.lerp(hoverScaleRef.current, targetScale, Math.min(1, delta * 10));
+      hoverScaleRef.current = Math.abs(next - targetScale) <= 0.001 ? targetScale : next;
+      innerGroupRef.current.scale.setScalar(hoverScaleRef.current);
+    }
 
     if (settings?.rotateOrbitals !== false && getAdaptiveTier() === 0 && !prefersReducedMotion()) {
       innerGroupRef.current.rotation.y += delta * 0.35;

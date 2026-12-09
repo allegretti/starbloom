@@ -5,6 +5,7 @@ import 'd3-transition';
 import type { D3Layout } from '@/context/SettingsContext';
 import type { D3NodeDatum } from './useD3ForceTree';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 import type { NavigatorPanDetail, NavigatorViewportDetail } from '@/components/dom/Navigator/types';
 
@@ -44,15 +45,10 @@ export function useD3Zoom({ svgRef, nodes, dimensions, isSettled, d3Layout }: Us
 
   // Track open right-hand side panel width so Fit Screen centers within remaining viewport
   useEffect(() => {
-    const readVar = () => {
-      if (typeof window === 'undefined') return 0;
-      const val = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width'));
-      return Number.isFinite(val) && val > 0 ? val : 0;
-    };
-    settingsWidthRef.current = readVar();
+    settingsWidthRef.current = readSettingsPanelWidth();
     const onLayout = (e: Event) => {
       const detail = (e as CustomEvent<{ width?: number }>).detail;
-      const next = detail && typeof detail.width === 'number' ? detail.width : readVar();
+      const next = detail && typeof detail.width === 'number' ? detail.width : readSettingsPanelWidth();
       if (Number.isFinite(next) && next >= 0) {
         settingsWidthRef.current = next;
       }

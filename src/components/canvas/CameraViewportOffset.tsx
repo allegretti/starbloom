@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { prefersReducedMotion } from '@/lib/motion';
+import { readSettingsPanelWidth } from '@/lib/panelLayout';
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -41,19 +42,14 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
   );
 
   useEffect(() => {
-    const readCssVar = () => {
-      if (typeof window === 'undefined') return 0;
-      const val = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width'));
-      return Number.isFinite(val) && val > 0 ? val : 0;
-    };
-    setOffsetWidth(readCssVar());
+    setOffsetWidth(readSettingsPanelWidth());
 
     const handleLayout = (e: Event) => {
       const detail = (e as CustomEvent<{ width?: number }>).detail;
       if (detail && typeof detail.width === 'number') {
         setOffsetWidth(detail.width);
       } else {
-        setOffsetWidth(readCssVar());
+        setOffsetWidth(readSettingsPanelWidth());
       }
     };
 

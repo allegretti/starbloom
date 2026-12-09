@@ -23,6 +23,7 @@ import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
+import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import { getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
 import { emit, useGroveEvent, type FlyToNodeDetail } from '@/lib/groveEvents';
@@ -716,15 +717,10 @@ export default function Tree({
   const settingsWidthRef = useRef(0);
   const panelRecenterRef = useRef(false);
   useEffect(() => {
-    const readVar = () => {
-      if (typeof window === 'undefined') return 0;
-      const val = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width'));
-      return Number.isFinite(val) && val > 0 ? val : 0;
-    };
-    settingsWidthRef.current = readVar();
+    settingsWidthRef.current = readSettingsPanelWidth();
     const onLayout = (e: Event) => {
       const detail = (e as CustomEvent<{ width?: number }>).detail;
-      const next = detail && typeof detail.width === 'number' ? detail.width : readVar();
+      const next = detail && typeof detail.width === 'number' ? detail.width : readSettingsPanelWidth();
       if (next !== settingsWidthRef.current) {
         settingsWidthRef.current = next;
         panelRecenterRef.current = true;

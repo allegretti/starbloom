@@ -31,20 +31,31 @@ export function resetInstructionsShownForTest() {
 }
 
 /**
- * Transient onboarding card.
+ * Transient onboarding card wrapper.
  *
- * Shows the intro copy plus one hint per interaction the user has not
- * performed yet. Once every hint is done the whole card fades out and
- * unmounts — an empty, click-blocking card must never be left behind.
+ * Defers mounting `InstructionsCard` (and therefore its auto-dismiss timer,
+ * sessionStorage check and event listeners) until hydration completes and the
+ * initial full-screen `AppLoader` has faded out.
  *
  * Persistent chrome (branch/diff selectors) does NOT live here; it belongs to
  * <AppHeader>.
  */
 export default function Instructions({ children }: InstructionsProps) {
-  const { t } = useTranslation();
-  const { rotated, zoomed, moved } = useInteractions();
   const { isLoaderDismissed } = useDiagnostics();
   const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || !isLoaderDismissed) return null;
+
+  return <InstructionsCard>{children}</InstructionsCard>;
+}
+
+function InstructionsCard({ children }: InstructionsProps) {
+  const { t } = useTranslation();
+  const { rotated, zoomed, moved } = useInteractions();
   const [alreadyShown, setAlreadyShown] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [manualClosed, setManualClosed] = useState(false);
@@ -53,11 +64,7 @@ export default function Instructions({ children }: InstructionsProps) {
   const checkedShownRef = useRef(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted || !isLoaderDismissed || checkedShownRef.current) return;
+    if (checkedShownRef.current) return;
     checkedShownRef.current = true;
     if (typeof window !== 'undefined') {
       const shown = hasShownInstructionsThisSession || sessionStorage.getItem('grove:instructions_shown') === 'true';
@@ -68,10 +75,10 @@ export default function Instructions({ children }: InstructionsProps) {
         sessionStorage.setItem('grove:instructions_shown', 'true');
       }
     }
-  }, [mounted, isLoaderDismissed]);
+  }, []);
 
   useEffect(() => {
-    if (!mounted || !isLoaderDismissed || alreadyShown) return;
+    if (alreadyShown) return;
 
     const interval = setInterval(() => {
       setElapsedMs((prev) => {
@@ -86,7 +93,7 @@ export default function Instructions({ children }: InstructionsProps) {
     }, TICK_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, [mounted, isLoaderDismissed, alreadyShown]);
+  }, [alreadyShown]);
 
   const hints: Hint[] = [];
   if (!rotated) {
@@ -136,7 +143,7 @@ export default function Instructions({ children }: InstructionsProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!mounted || !isLoaderDismissed || alreadyShown) return;
+    if (alreadyShown) return;
     const cardEl = cardRef.current;
     if (!cardEl) return;
     const stopBubble = (e: Event) => {
@@ -150,10 +157,10 @@ export default function Instructions({ children }: InstructionsProps) {
       cardEl.removeEventListener('mousedown', stopBubble);
       cardEl.removeEventListener('touchstart', stopBubble);
     };
-  }, [mounted, isLoaderDismissed, alreadyShown]);
+  }, [alreadyShown]);
 
   useEffect(() => {
-    if (!mounted || !isLoaderDismissed || alreadyShown || done) return;
+    if (alreadyShown || done) return;
     const backdropEl = backdropRef.current;
     if (!backdropEl) return;
     const handleOutsideClick = (e: Event) => {
@@ -169,10 +176,10 @@ export default function Instructions({ children }: InstructionsProps) {
       backdropEl.removeEventListener('mousedown', handleOutsideClick);
       backdropEl.removeEventListener('touchstart', handleOutsideClick);
     };
-  }, [mounted, isLoaderDismissed, alreadyShown, done]);
+  }, [alreadyShown, done]);
 
   useEffect(() => {
-    if (!mounted || !isLoaderDismissed || alreadyShown || done) return;
+    if (alreadyShown || done) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
@@ -180,7 +187,7 @@ export default function Instructions({ children }: InstructionsProps) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mounted, isLoaderDismissed, alreadyShown, done]);
+  }, [alreadyShown, done]);
 
   useEffect(() => {
     if (!done) {
@@ -191,7 +198,7 @@ export default function Instructions({ children }: InstructionsProps) {
     return () => clearTimeout(timer);
   }, [done]);
 
-  if (!mounted || !isLoaderDismissed || alreadyShown || dismissed) return null;
+  if (alreadyShown || dismissed) return null;
 
   // Countdown timer circle calculations: r = 11, circumference = 2 * PI * 11
   const radius = 11;

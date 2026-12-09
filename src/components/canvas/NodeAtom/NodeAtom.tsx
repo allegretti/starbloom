@@ -9,6 +9,7 @@ import { IMPOSTOR_DISC_GEOMETRY, IMPOSTOR_RING_GEOMETRY, getImpostorMaterials } 
 import { usePlateVisibility, useIconMaterials, updateMaterialsOnHover } from './hooks';
 import { NodeAtomProps, ColorTheme, IconComponentProps } from './types';
 import { prefersReducedMotion } from '@/lib/motion';
+import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { useSettings } from '@/context/SettingsContext';
 
@@ -324,8 +325,7 @@ function NodeAtomComponent({
     e?.stopPropagation?.();
     // 1. Ignora cliques com coordenadas dentro da largura do painel de settings
     if (typeof window !== 'undefined') {
-      const settingsWidthStr = getComputedStyle(document.documentElement).getPropertyValue('--grove-settings-width');
-      const settingsWidth = parseFloat(settingsWidthStr) || 0;
+      const settingsWidth = readSettingsPanelWidth();
       const clientX = e?.clientX ?? (e?.nativeEvent as MouseEvent)?.clientX;
       if (settingsWidth > 0 && clientX !== undefined && clientX >= window.innerWidth - settingsWidth) {
         return;
