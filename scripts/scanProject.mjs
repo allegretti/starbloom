@@ -1,30 +1,25 @@
 // Combines package.json + root tree + config files into a single project data
 // map compatible with the Tree component (Record<nodeId, TechConfig>).
 // Usable as a library (returns data) or CLI (prints JSON to stdout).
-// Optional `ref` parameter: when provided, scans the project at that git ref
-// (branch, tag, or commit hash) using git commands instead of the current working directory.
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
-import { readBlobsBatch } from '../server/git.mjs';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
 import {
-  CONFIG_FILE_PATTERNS,
   LOCKFILE_PATTERNS,
-  CONFIG_TECH_ICONS,
   colorsFor,
   isConfigFile,
   techIconFor,
   detectFolderTech,
 } from './configFilePatterns.mjs';
-import { scanFileImports, extractImportSpecifiers, resolveImportTarget } from './scanImports.mjs';
+import { createScanDiagnostics, withDiagnostics, getScanDiagnostics } from './scanDiagnostics.mjs';
+import { attachGitImportsWithCache, attachImportsToData, clearImportCache } from './scanImports.mjs';
 import { findTechForPackage, findTechForFile } from './techCatalog.mjs';
 
-// When ref is provided, we build the tree from git data.
-// The frontend will fetch config data via /api/git/scan?ref=<ref> server endpoint.
+export { getScanDiagnostics };
 
 const PACKAGE_JSON_GROUP = {
   icon: 'package.json',
@@ -62,8 +57,6 @@ const SCRIPTS_GROUP = {
   scale: 1.2,
 };
 
-// Curated styling for well-known packages. Keys must exist in the client-side
-// iconRegistry; unknown packages fall back to a generic hashed color.
 const KNOWN_TECH = {
   react: { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3', scale: 1, label: 'React' },
   'react-dom': { icon: 'react', color: '#1B84C4', textBgColor: '#2196F3', scale: 0.6, label: 'React DOM' },
@@ -93,6 +86,12 @@ const KNOWN_TECH = {
 const TYPESCRIPT_STYLE = { icon: null, color: '#3178C6', textBgColor: '#245A94', scale: 0.4 };
 const SCRIPT_STYLE = { icon: 'script', color: '#8b4513', textBgColor: '#a0522d', scale: 0.8 };
 const FALLBACK_STYLE = { icon: null, scale: 0.5 };
+const FILE_NODE_DEFAULTS = {
+  icon: null,
+  color: '#9AA7B8',
+  textBgColor: '#6E7A8A',
+  yTarget: 0,
+};
 
 function hashString(str) {
   let hash = 0;
@@ -124,15 +123,6 @@ function fallbackColor(name) {
   };
 }
 
-function prettifyName(name) {
-  const base = name.startsWith('@') ? name.slice(name.indexOf('/') + 1) : name;
-  return base
-    .split(/[-_./]/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
-}
-
 function styleForPackage(name) {
   if (name.startsWith('@types/')) return { ...TYPESCRIPT_STYLE };
   const known = KNOWN_TECH[name];
@@ -151,356 +141,208 @@ function styleForPackage(name) {
 }
 
 function nodeForPackage(name, kind) {
-  const style = styleForPackage(name);
   return {
-    ...style,
+    ...styleForPackage(name),
     label: name,
     kind,
   };
 }
 
-const CODE_FILE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
-const isCodeFile = (file) => CODE_FILE_EXTENSIONS.some((ext) => file.endsWith(ext));
-
-// Import specifiers keyed by blob SHA. A blob is immutable, so replaying the
-// timeline only re-reads (and re-parses) the files whose SHA actually changed;
-// unchanged files are resolved back from this cache. This is what keeps a
-// full scan of a 9k-file repository at a few hundred milliseconds per commit.
-const SPECIFIER_CACHE_LIMIT = 20000;
-const specifiersByBlobSha = new Map();
-
-function cacheSpecifiers(sha, specifiers) {
-  if (!sha) return;
-  if (specifiersByBlobSha.size >= SPECIFIER_CACHE_LIMIT && !specifiersByBlobSha.has(sha)) {
-    const oldest = specifiersByBlobSha.keys().next().value;
-    if (oldest !== undefined) specifiersByBlobSha.delete(oldest);
-  }
-  specifiersByBlobSha.set(sha, specifiers);
-}
-
-/** Resolves already-extracted specifiers against the current node set. */
-function resolveSpecifiersToNodes(filePath, specifiers, knownNodes) {
-  const targets = new Set();
-  for (const spec of specifiers) {
-    const resolved = resolveImportTarget(filePath, spec, knownNodes);
-    if (resolved && resolved.target !== filePath) targets.add(resolved.target);
-  }
-  return Array.from(targets).sort();
-}
-
 /** Drops the per-blob cache (used by tests). */
 export function clearScanCaches() {
-  specifiersByBlobSha.clear();
+  clearImportCache();
 }
 
-const MAX_UNREAD_SAMPLE = 50;
+function createBaseScanData(pkg) {
+  const data = {
+    root: ROOT_GROUP,
+    'package.json': PACKAGE_JSON_GROUP,
+    deps: DEPS_GROUP,
+    devDeps: DEV_DEPS_GROUP,
+    'npm-scripts': SCRIPTS_GROUP,
+    configs: CONFIG_GROUP,
+  };
 
-function createScanDiagnostics() {
-  return { unreadFiles: [], unreadFileCount: 0, error: null };
-}
+  for (const [name, version] of Object.entries(pkg.dependencies ?? {})) {
+    data[name] = { ...nodeForPackage(name, 'dep'), version: String(version) };
+  }
+  for (const [name, version] of Object.entries(pkg.devDependencies ?? {})) {
+    data[name] = { ...nodeForPackage(name, 'devDep'), version: String(version) };
+  }
+  for (const [scriptName, command] of Object.entries(pkg.scripts ?? {})) {
+    data[`script:${scriptName}`] = {
+      ...SCRIPT_STYLE,
+      label: scriptName,
+      kind: 'devDep',
+      command: String(command),
+    };
+  }
 
-function noteUnreadFile(diagnostics, file) {
-  diagnostics.unreadFileCount += 1;
-  if (diagnostics.unreadFiles.length < MAX_UNREAD_SAMPLE) diagnostics.unreadFiles.push(file);
-}
-
-// Diagnostics travel on the scan object but must not become a node in the tree,
-// so the property is non-enumerable: Object.entries/JSON.stringify ignore it and
-// `getScanDiagnostics` is the only reader.
-function withDiagnostics(data, diagnostics) {
-  Object.defineProperty(data, 'diagnostics', {
-    value: diagnostics,
-    enumerable: false,
-    configurable: true,
-  });
   return data;
 }
 
-/** Reads the diagnostics attached by `scanProject` (null for older results). */
-export function getScanDiagnostics(scan) {
-  return scan && typeof scan === 'object' ? (scan.diagnostics ?? null) : null;
+function collectProjectDeps(pkg) {
+  const deps = new Set();
+  for (const dep of Object.keys(pkg.dependencies ?? {})) deps.add(dep.toLowerCase());
+  for (const dep of Object.keys(pkg.devDependencies ?? {})) deps.add(dep.toLowerCase());
+  return deps;
 }
 
-async function attachImportsToData(data, rootDir, files, gitInstance, ref, diagnostics) {
+async function listGitTrackedTree(git, ref) {
+  const trackedFilesResult = await git.raw(['ls-tree', '-r', '-l', ref]);
+  const trackedFiles = [];
+  const fileSizes = new Map();
+  const blobShas = new Map();
+
+  for (const line of trackedFilesResult.split('\n')) {
+    if (!line.trim()) continue;
+    const parts = line.split('\t');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
+    const meta = parts[0].trim().split(/\s+/);
+    const sha = meta[2];
+    const sizeStr = meta[3];
+    const filePath = parts[1];
+    trackedFiles.push(filePath);
+    if (sha) blobShas.set(filePath, sha);
+    if (sizeStr && sizeStr !== '-') {
+      const bytes = parseInt(sizeStr, 10);
+      if (Number.isFinite(bytes) && bytes > 0) fileSizes.set(filePath, bytes);
+    }
+  }
+
+  return { trackedFiles, fileSizes, blobShas };
+}
+
+function registerGitConfigNodes(data, trackedFiles, fileSizes, blobShas) {
+  for (const file of trackedFiles) {
+    if (file.includes('/')) continue;
+    if (isConfigFile(file)) {
+      const { color, textBgColor } = colorsFor(file);
+      const techIcon = techIconFor(file);
+      data[file] = {
+        icon: techIcon ?? null,
+        label: file,
+        kind: 'config',
+        scale: 0.45,
+        color,
+        textBgColor,
+        hash: blobShas.get(file),
+        size: fileSizes.get(file) ?? 1024,
+      };
+      if (techIcon) {
+        data[file].badge = 'configs';
+      }
+    } else if (LOCKFILE_PATTERNS.includes(file)) {
+      const { color, textBgColor } = colorsFor(file);
+      data[file] = {
+        icon: null,
+        label: file,
+        kind: 'file',
+        scale: 0.6,
+        color,
+        textBgColor,
+        hash: blobShas.get(file),
+        size: fileSizes.get(file) ?? 1024,
+      };
+    }
+  }
+}
+
+async function annotateWorktreeGitHashes(data, rootDir) {
   try {
-    const knownNodes = new Set(Object.keys(data));
-    const codeFiles = files.filter(isCodeFile);
+    const git = simpleGit.simpleGit(rootDir);
+    const isRepo = await git.checkIsRepo().catch(() => false);
+    if (!isRepo) return;
 
-    const attach = (file, content) => {
-      const resolved = scanFileImports(file, content, knownNodes);
-      if (resolved.length > 0 && data[file]) {
-        data[file].imports = resolved;
-      }
-    };
-
-    if (!ref || ref === 'WORKTREE') {
-      for (const file of codeFiles) {
-        try {
-          attach(file, readFileSync(join(rootDir, file), 'utf8'));
-        } catch {
-          noteUnreadFile(diagnostics, file);
-        }
-      }
-    } else if (gitInstance) {
-      for (const file of codeFiles) {
-        try {
-          attach(file, await gitInstance.raw(['show', `${ref}:${file}`]));
-        } catch {
-          noteUnreadFile(diagnostics, file);
-        }
+    const fileHashMap = new Map();
+    const lsFiles = await git.raw(['ls-files', '-s']).catch(() => '');
+    for (const line of lsFiles.split('\n')) {
+      const parts = line.split('\t');
+      if (parts.length === 2 && parts[0] && parts[1]) {
+        const sha = parts[0].split(' ')[1];
+        if (sha) fileHashMap.set(parts[1], sha);
       }
     }
-  } catch (err) {
-    diagnostics.error = err instanceof Error ? err.message : String(err);
+
+    const statusResult = await git.raw(['status', '--porcelain=v1', '-uall']).catch(() => '');
+    for (const line of statusResult.split('\n')) {
+      if (!line) continue;
+      const idx = line[0];
+      const wt = line[1];
+      const filePath = line.slice(3).trim();
+      if (idx === 'M' || wt === 'M' || idx === 'T' || wt === 'T') {
+        fileHashMap.set(filePath, `worktree-dirty-${filePath}`);
+      } else if (idx === '?' || wt === '?') {
+        fileHashMap.set(filePath, `worktree-untracked-${filePath}`);
+      }
+    }
+
+    for (const [nodeId, cfg] of Object.entries(data)) {
+      if (cfg && (cfg.kind === 'file' || cfg.kind === 'config')) {
+        const h = fileHashMap.get(nodeId);
+        if (h) cfg.hash = h;
+      }
+    }
+  } catch {
+    // Ignore git metadata errors in plain directories
   }
+}
+
+async function scanAtGitRef(rootDir, ref) {
+  const git = simpleGit.simpleGit(rootDir);
+  const isRepo = await git.checkIsRepo().catch(() => false);
+  if (!isRepo) {
+    return scanWorktree(rootDir);
+  }
+
+  let pkg;
+  try {
+    const pkgContent = await git.raw(['show', `${ref}:package.json`]);
+    pkg = JSON.parse(pkgContent);
+  } catch {
+    pkg = {};
+  }
+
+  const { trackedFiles, fileSizes, blobShas } = await listGitTrackedTree(git, ref);
+  const diagnostics = createScanDiagnostics();
+  const data = createBaseScanData(pkg);
+  const projectDeps = collectProjectDeps(pkg);
+
+  Object.assign(data, buildRootTreeFromGitFiles(trackedFiles, fileSizes, projectDeps, blobShas));
+  registerGitConfigNodes(data, trackedFiles, fileSizes, blobShas);
+  await attachGitImportsWithCache(data, rootDir, trackedFiles, blobShas, git, ref, diagnostics);
+  return withDiagnostics(data, diagnostics);
+}
+
+async function scanWorktree(rootDir) {
+  let pkg;
+  try {
+    pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
+  } catch {
+    pkg = {};
+  }
+
+  const diagnostics = createScanDiagnostics();
+  const data = createBaseScanData(pkg);
+  Object.assign(data, scanRootTree(rootDir));
+  Object.assign(data, scanConfigFiles(rootDir));
+
+  await annotateWorktreeGitHashes(data, rootDir);
+  await attachImportsToData(data, rootDir, Object.keys(data), null, null, diagnostics);
+  return withDiagnostics(data, diagnostics);
 }
 
 /**
  * Scans a project directory and returns the full node data map for the Tree.
  * If `ref` is provided, scans at that git ref (branch/tag/commit) instead of cwd.
- * Requires a package.json accessible at the ref (or rootDir if ref is not provided).
  */
 export async function scanProject(rootDir, ref) {
-  let pkg;
-
   if (ref && ref !== 'WORKTREE') {
-    // Git-aware mode: read project state at the given ref
-    const git = simpleGit.simpleGit(rootDir);
-    const isRepo = await git.checkIsRepo().catch(() => false);
-    if (!isRepo) {
-      return scanProject(rootDir, 'WORKTREE');
-    }
-
-    // Read package.json from the ref (commits created before package.json existed fall back to {})
-    try {
-      const pkgContent = await git.raw(['show', `${ref}:package.json`]);
-      pkg = JSON.parse(pkgContent);
-    } catch {
-      pkg = {};
-    }
-
-    // Get all tracked files at this ref (respects .gitignore natively)
-    // Using git ls-tree -r -l which lists all tracked files and their byte sizes
-    const trackedFilesResult = await git.raw(['ls-tree', '-r', '-l', ref]);
-    const trackedFiles = [];
-    const fileSizes = new Map();
-    const blobShas = new Map();
-    for (const line of trackedFilesResult.split('\n')) {
-      if (!line.trim()) continue;
-      const parts = line.split('\t');
-      if (parts.length === 2 && parts[0] && parts[1]) {
-        const meta = parts[0].trim().split(/\s+/);
-        const sha = meta[2];
-        const sizeStr = meta[3];
-        const filePath = parts[1];
-        trackedFiles.push(filePath);
-        if (sha) blobShas.set(filePath, sha);
-        if (sizeStr && sizeStr !== '-') {
-          const bytes = parseInt(sizeStr, 10);
-          if (Number.isFinite(bytes) && bytes > 0) fileSizes.set(filePath, bytes);
-        }
-      }
-    }
-
-    // Build data map from git results
-    const diagnostics = createScanDiagnostics();
-    const data = {
-      root: ROOT_GROUP,
-      'package.json': PACKAGE_JSON_GROUP,
-      deps: DEPS_GROUP,
-      devDeps: DEV_DEPS_GROUP,
-      'npm-scripts': SCRIPTS_GROUP,
-      configs: CONFIG_GROUP,
-    };
-
-    // Add dependencies from package.json at this ref
-    if (pkg.dependencies) {
-      for (const [name, version] of Object.entries(pkg.dependencies)) {
-        data[name] = { ...nodeForPackage(name, 'dep'), version: String(version) };
-      }
-    }
-    if (pkg.devDependencies) {
-      for (const [name, version] of Object.entries(pkg.devDependencies)) {
-        data[name] = { ...nodeForPackage(name, 'devDep'), version: String(version) };
-      }
-    }
-
-    // Add scripts
-    for (const [scriptName, command] of Object.entries(pkg.scripts ?? {})) {
-      data[`script:${scriptName}`] = {
-        ...SCRIPT_STYLE,
-        label: scriptName,
-        kind: 'devDep',
-        command: String(command),
-      };
-    }
-
-    const projectDeps = new Set();
-    if (pkg.dependencies) {
-      for (const dep of Object.keys(pkg.dependencies)) projectDeps.add(dep.toLowerCase());
-    }
-    if (pkg.devDependencies) {
-      for (const dep of Object.keys(pkg.devDependencies)) projectDeps.add(dep.toLowerCase());
-    }
-
-    // Build root tree data from git-tracked files
-    const rootData = buildRootTreeFromGitFiles(trackedFiles, fileSizes, projectDeps, blobShas);
-    Object.assign(data, rootData);
-
-    // Add config nodes as individual entries in data (for Tree compatibility)
-    for (const file of trackedFiles) {
-      if (file.includes('/')) continue;
-      if (isConfigFile(file)) {
-        const { color, textBgColor } = colorsFor(file);
-        const techIcon = techIconFor(file);
-        data[file] = {
-          icon: techIcon ?? null,
-          label: file,
-          kind: 'config',
-          scale: 0.45,
-          color,
-          textBgColor,
-          hash: blobShas.get(file),
-          size: fileSizes.get(file) ?? 1024,
-        };
-        if (techIcon) {
-          data[file].badge = 'configs';
-        }
-      } else if (LOCKFILE_PATTERNS.includes(file)) {
-        const { color, textBgColor } = colorsFor(file);
-        data[file] = {
-          icon: null,
-          label: file,
-          kind: 'file',
-          scale: 0.6,
-          color,
-          textBgColor,
-          hash: blobShas.get(file),
-          size: fileSizes.get(file) ?? 1024,
-        };
-      }
-    }
-
-    // Architecture mesh: resolve imports for every code file, but only read the
-    // blobs whose SHA is not cached yet (normally just the commit's changes).
-    try {
-      const knownNodes = new Set(Object.keys(data));
-      const codeFiles = trackedFiles.filter(isCodeFile);
-      const uncached = [];
-
-      for (const file of codeFiles) {
-        const sha = blobShas.get(file);
-        if (!sha) continue;
-        const cachedSpecifiers = specifiersByBlobSha.get(sha);
-        if (cachedSpecifiers) {
-          const resolved = resolveSpecifiersToNodes(file, cachedSpecifiers, knownNodes);
-          if (resolved.length > 0 && data[file]) data[file].imports = resolved;
-        } else {
-          uncached.push({ path: file, sha });
-        }
-      }
-
-      if (uncached.length > 0) {
-        const blobContents = await readBlobsBatch(rootDir, uncached);
-        for (const { path, sha } of uncached) {
-          const content = blobContents.get(path);
-          if (content === undefined) {
-            noteUnreadFile(diagnostics, path);
-            continue;
-          }
-          const specifiers = extractImportSpecifiers(content);
-          cacheSpecifiers(sha, specifiers);
-          const resolved = resolveSpecifiersToNodes(path, specifiers, knownNodes);
-          if (resolved.length > 0 && data[path]) data[path].imports = resolved;
-        }
-      }
-    } catch {
-      // Batch read unavailable: fall back to one `git show` per file.
-      await attachImportsToData(data, rootDir, trackedFiles, git, ref, diagnostics);
-    }
-    return withDiagnostics(data, diagnostics);
-  } else {
-    // Default mode: scan current working directory (existing behavior)
-    try {
-      pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
-    } catch {
-      pkg = {};
-    }
-
-    const diagnostics = createScanDiagnostics();
-    const data = {
-      root: ROOT_GROUP,
-      'package.json': PACKAGE_JSON_GROUP,
-      deps: DEPS_GROUP,
-      devDeps: DEV_DEPS_GROUP,
-      'npm-scripts': SCRIPTS_GROUP,
-      configs: CONFIG_GROUP,
-    };
-
-    const addDeps = (deps, kind) => {
-      for (const [name, version] of Object.entries(deps ?? {})) {
-        data[name] = { ...nodeForPackage(name, kind), version: String(version) };
-      }
-    };
-
-    addDeps(pkg.dependencies, 'dep');
-    addDeps(pkg.devDependencies, 'devDep');
-
-    for (const [scriptName, command] of Object.entries(pkg.scripts ?? {})) {
-      data[`script:${scriptName}`] = {
-        ...SCRIPT_STYLE,
-        label: scriptName,
-        kind: 'devDep',
-        command: String(command),
-      };
-    }
-
-    Object.assign(data, scanRootTree(rootDir));
-    Object.assign(data, scanConfigFiles(rootDir));
-
-    try {
-      const git = simpleGit.simpleGit(rootDir);
-      const isRepo = await git.checkIsRepo().catch(() => false);
-      if (isRepo) {
-        const fileHashMap = new Map();
-        const lsFiles = await git.raw(['ls-files', '-s']).catch(() => '');
-        for (const line of lsFiles.split('\n')) {
-          const parts = line.split('\t');
-          if (parts.length === 2 && parts[0] && parts[1]) {
-            const sha = parts[0].split(' ')[1];
-            if (sha) fileHashMap.set(parts[1], sha);
-          }
-        }
-        const statusResult = await git.raw(['status', '--porcelain=v1', '-uall']).catch(() => '');
-        for (const line of statusResult.split('\n')) {
-          if (!line) continue;
-          const idx = line[0];
-          const wt = line[1];
-          const filePath = line.slice(3).trim();
-          if (idx === 'M' || wt === 'M' || idx === 'T' || wt === 'T') {
-            fileHashMap.set(filePath, `worktree-dirty-${filePath}`);
-          } else if (idx === '?' || wt === '?') {
-            fileHashMap.set(filePath, `worktree-untracked-${filePath}`);
-          }
-        }
-        for (const [nodeId, cfg] of Object.entries(data)) {
-          if (cfg && (cfg.kind === 'file' || cfg.kind === 'config')) {
-            const h = fileHashMap.get(nodeId);
-            if (h) cfg.hash = h;
-          }
-        }
-      }
-    } catch {
-      // Ignore git metadata errors in plain directories
-    }
-
-    const files = Object.keys(data);
-    await attachImportsToData(data, rootDir, files, null, null, diagnostics);
-    return withDiagnostics(data, diagnostics);
+    return scanAtGitRef(rootDir, ref);
   }
+  return scanWorktree(rootDir);
 }
 
-// --- CLI mode: print JSON to stdout ---
 const isMainModule = process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMainModule) {
@@ -516,10 +358,23 @@ if (isMainModule) {
     });
 }
 
+function createGitFileNode(fileName, relPath, scale, projectDeps, fileSize, blobHash) {
+  const fileTech = findTechForFile(fileName, { dependencies: projectDeps, filePath: relPath });
+  return {
+    ...FILE_NODE_DEFAULTS,
+    icon: fileTech?.key ?? null,
+    color: fileTech ? fileTech.color : FILE_NODE_DEFAULTS.color,
+    textBgColor: fileTech ? fileTech.textBgColor : FILE_NODE_DEFAULTS.textBgColor,
+    label: fileName,
+    kind: 'file',
+    scale,
+    hash: blobHash,
+    size: fileSize,
+  };
+}
+
 /**
- * Builds root tree data from git-tracked files.
- * Takes the flat list of file paths from git ls-tree and builds a hierarchical
- * structure matching what scanRootTree produces (folders with children + loose files).
+ * Builds root tree data from git-tracked files matching `scanRootTree`.
  */
 export function buildRootTreeFromGitFiles(
   trackedFiles,
@@ -527,22 +382,13 @@ export function buildRootTreeFromGitFiles(
   projectDeps = new Set(),
   blobShas = new Map(),
 ) {
-  const FILE = {
-    icon: null,
-    color: '#9AA7B8',
-    textBgColor: '#6E7A8A',
-    yTarget: 0,
-  };
-
   const nodes = new Map();
   const EXCLUDED_FILES = new Set(['package.json', 'PACKAGE_JSON_ICON_DESIGN.md']);
-  const folderFilesMap = new Map(); // folderPath -> array of files under it
-  const folderSizesMap = new Map(); // folderPath -> total byte size
+  const folderFilesMap = new Map();
+  const folderSizesMap = new Map();
 
-  // 1. Group files and collect folder paths
   for (const relPath of trackedFiles) {
     const segments = relPath.split('/');
-    // Skip hidden files and directories starting with '.'
     if (segments.some((s) => s.startsWith('.'))) continue;
     const fileName = segments[segments.length - 1];
     if (EXCLUDED_FILES.has(fileName)) continue;
@@ -550,52 +396,25 @@ export function buildRootTreeFromGitFiles(
     const fileSize = fileSizes.get(relPath) ?? fileSizes.get(fileName) ?? 1024;
 
     if (segments.length === 1) {
-      // Root-level loose file
       if (isConfigFile(fileName) || LOCKFILE_PATTERNS.includes(fileName)) continue;
       if (!nodes.has(fileName)) {
-        const fileTech = findTechForFile(fileName, { dependencies: projectDeps, filePath: relPath });
-        nodes.set(fileName, {
-          ...FILE,
-          icon: fileTech?.key ?? null,
-          color: fileTech ? fileTech.color : FILE.color,
-          textBgColor: fileTech ? fileTech.textBgColor : FILE.textBgColor,
-          label: fileName,
-          kind: 'file',
-          scale: 0.5,
-          hash: blobShas.get(relPath),
-          size: fileSize,
-        });
+        nodes.set(fileName, createGitFileNode(fileName, relPath, 0.5, projectDeps, fileSize, blobShas.get(relPath)));
       }
-    } else {
-      // Nested file: record all ancestor folder paths
-      for (let i = 1; i < segments.length; i++) {
-        const folderPath = segments.slice(0, i).join('/');
-        if (!folderFilesMap.has(folderPath)) {
-          folderFilesMap.set(folderPath, []);
-        }
-        folderFilesMap.get(folderPath).push(fileName);
-        folderSizesMap.set(folderPath, (folderSizesMap.get(folderPath) ?? 0) + fileSize);
-      }
+      continue;
+    }
 
-      // Add the file leaf node
-      if (!nodes.has(relPath)) {
-        const fileTech = findTechForFile(fileName, { dependencies: projectDeps, filePath: relPath });
-        nodes.set(relPath, {
-          ...FILE,
-          icon: fileTech?.key ?? null,
-          color: fileTech ? fileTech.color : FILE.color,
-          textBgColor: fileTech ? fileTech.textBgColor : FILE.textBgColor,
-          label: fileName,
-          kind: 'file',
-          scale: 0.45,
-          hash: blobShas.get(relPath),
-          size: fileSize,
-        });
-      }
+    for (let i = 1; i < segments.length; i++) {
+      const folderPath = segments.slice(0, i).join('/');
+      if (!folderFilesMap.has(folderPath)) folderFilesMap.set(folderPath, []);
+      folderFilesMap.get(folderPath).push(fileName);
+      folderSizesMap.set(folderPath, (folderSizesMap.get(folderPath) ?? 0) + fileSize);
+    }
+
+    if (!nodes.has(relPath)) {
+      nodes.set(relPath, createGitFileNode(fileName, relPath, 0.45, projectDeps, fileSize, blobShas.get(relPath)));
     }
   }
 
-  // 2. Create folder cluster nodes with context-aware tech detection
   for (const [folderPath, files] of folderFilesMap.entries()) {
     const slashCount = (folderPath.match(/\//g) || []).length;
     const scale = slashCount === 0 ? 0.8 : slashCount === 1 ? 0.6 : 0.5;
