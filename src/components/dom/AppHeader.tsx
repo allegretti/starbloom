@@ -69,7 +69,24 @@ export function GlobalNav() {
               key={path}
               title={disabledTitle}
               aria-disabled='true'
-              className={cn('group', 'inline-flex', 'cursor-not-allowed', 'items-center', 'gap-1.5', 'whitespace-nowrap', 'rounded-full', 'px-3', 'py-1', 'text-[13px]', 'font-medium', 'text-white/30', 'opacity-40', 'max-[640px]:gap-0', 'max-[640px]:px-2', 'max-[640px]:text-xs')}>
+              className={cn(
+                'group',
+                'inline-flex',
+                'cursor-not-allowed',
+                'items-center',
+                'gap-1.5',
+                'whitespace-nowrap',
+                'rounded-full',
+                'px-3',
+                'py-1',
+                'text-[13px]',
+                'font-medium',
+                'text-white/30',
+                'opacity-40',
+                'max-[640px]:gap-0',
+                'max-[640px]:px-2',
+                'max-[640px]:text-xs',
+              )}>
               <Icon size={14} className='text-white/30' />
               <span className='max-[640px]:hidden'>{t(labelKey)}</span>
             </span>
