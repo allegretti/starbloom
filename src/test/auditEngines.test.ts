@@ -17,7 +17,7 @@ describe('audit engines', () => {
 
   beforeEach(() => {
     clearAuditCache();
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grove-audit-engine-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starbloom-audit-engine-test-'));
   });
 
   describe('npm audit engine (v7+)', () => {

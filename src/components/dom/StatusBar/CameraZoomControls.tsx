@@ -1,12 +1,12 @@
 import React from 'react';
 import { ShortcutKbd } from './ShortcutKbd';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { requestFit, requestZoomStep } from './camera';
 import type { CameraZoomDetail } from './types';
 
 interface CameraZoomControlsProps {
-  /** Distance at which the whole grove fits the viewport. */
+  /** Distance at which the whole starbloom fits the viewport. */
   fitDistance: number;
   /** Current camera distance. */
   distance: number;
@@ -30,7 +30,7 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
     }
     const targetPercent = Number(val);
     if (!isNaN(targetPercent) && targetPercent > 0) {
-      emit<CameraZoomDetail>('grove:camerazoom', { type: 'preset', value: targetPercent });
+      emit<CameraZoomDetail>('starbloom:camerazoom', { type: 'preset', value: targetPercent });
     }
   };
 
@@ -42,7 +42,7 @@ export function CameraZoomControls({ fitDistance, distance }: CameraZoomControls
       const dx = moveEvent.clientX - lastX;
       lastX = moveEvent.clientX;
       if (dx !== 0) {
-        emit<CameraZoomDetail>('grove:camerazoom', { type: 'scrub', value: dx });
+        emit<CameraZoomDetail>('starbloom:camerazoom', { type: 'scrub', value: dx });
       }
     };
 

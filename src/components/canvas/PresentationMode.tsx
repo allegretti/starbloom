@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '@/lib/motion';
 import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { DEFAULT_LOCALE, translate, type MessageKey, type TranslationVars } from '@/i18n';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 
 export interface TourWaypoint {
   id: string;
@@ -37,9 +37,9 @@ export interface PresentationModeProps {
   positions: Map<string, THREE.Vector3>;
   /** Map of node ID to TechConfig. */
   data: Record<string, TechConfig>;
-  /** Scale factor applied to the grove (default 0.5). */
+  /** Scale factor applied to the starbloom (default 0.5). */
   scale?: number;
-  /** Y-position offset applied to the grove (default -4). */
+  /** Y-position offset applied to the starbloom (default -4). */
   positionY?: number;
   /** Controlled active state (optional). */
   active?: boolean;
@@ -347,7 +347,7 @@ export function PresentationMode({
         setActiveBeaconPos(null);
       }
 
-      emit<PresentationStateDetail>('grove:presentationstate', {
+      emit<PresentationStateDetail>('starbloom:presentationstate', {
         active: true,
         paused: isPausedRef.current,
         currentWaypointIndex: nextIndex,
@@ -370,7 +370,7 @@ export function PresentationMode({
 
       if (!nextActive) {
         setActiveBeaconPos(null);
-        emit<PresentationStateDetail>('grove:presentationstate', {
+        emit<PresentationStateDetail>('starbloom:presentationstate', {
           active: false,
           paused: false,
           currentWaypointIndex: waypointIndexRef.current,
@@ -408,13 +408,13 @@ export function PresentationMode({
       }
     };
 
-    window.addEventListener('grove:usercamerainteraction', handleUserInteraction);
+    window.addEventListener('starbloom:usercamerainteraction', handleUserInteraction);
     if (controls && typeof controls.addEventListener === 'function') {
       controls.addEventListener('start', handleUserInteraction);
     }
 
     return () => {
-      window.removeEventListener('grove:usercamerainteraction', handleUserInteraction);
+      window.removeEventListener('starbloom:usercamerainteraction', handleUserInteraction);
       if (controls && typeof controls.removeEventListener === 'function') {
         controls.removeEventListener('start', handleUserInteraction);
       }
@@ -422,12 +422,12 @@ export function PresentationMode({
   }, [isActive, controls, handleSetActive]);
 
   // Listen to external toggle events (e.g. shortcut P or StatusBar button)
-  useGroveEvent<{ active?: boolean }>('grove:presentationtoggle', (detail) => {
+  useStarBloomEvent<{ active?: boolean }>('starbloom:presentationtoggle', (detail) => {
     const next = detail?.active !== undefined ? detail.active : !isActive;
     handleSetActive(next);
   });
 
-  useGroveEvent<PresentationNavDetail>('grove:presentationnav', (detail) => {
+  useStarBloomEvent<PresentationNavDetail>('starbloom:presentationnav', (detail) => {
     if (!detail || !isActive) return;
 
     if (detail.action === 'stop') {
@@ -507,12 +507,12 @@ export function PresentationMode({
       }
 
       const curDist = camera.position.distanceTo(targetVector);
-      emit('grove:cameradistance', { distance: curDist });
+      emit('starbloom:cameradistance', { distance: curDist });
 
       if (u >= 1) {
         phaseRef.current = 'dwell';
         dwellTimeRef.current = 0;
-        emit<PresentationStateDetail>('grove:presentationstate', {
+        emit<PresentationStateDetail>('starbloom:presentationstate', {
           active: true,
           paused: false,
           currentWaypointIndex: waypointIndexRef.current,

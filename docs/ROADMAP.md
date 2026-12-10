@@ -1,9 +1,9 @@
-# Roadmap — Node Grove
+# Roadmap — StarBloom
 
 Current version: **v0.3.8**. Official MVP Launch targeted for **v0.5.0**.
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
-O lançamento oficial do **MVP do Node Grove será na versão 0.5.0**.
+O lançamento oficial do **MVP do StarBloom será na versão 0.5.0**.
 Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ---
@@ -12,7 +12,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ### [x] `v0.2.26` — Sincronização & Architecture Mesh
 
-- [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/node-grove.mjs`) e documentação (`README.md`, etc.).
+- [x] Atualização de versão no `package.json`, `AppHeader`, CLI (`bin/starbloom.mjs`) e documentação (`README.md`, etc.).
 - [x] **FEAT-8 Architecture Mesh**: Análise estática de imports em 3D, conexões arquiteturais reais via arcos aditivos, painel no `InspectorSidebar` (Imports & Dependentes), botão Mesh na `StatusBar` (<kbd>A</kbd>) e configurações.
 - [x] **Auditoria de Segurança Local**: `yarn verify:security` com zero segredos/tokens no histórico e CI.
 
@@ -66,7 +66,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 ### [x] Migração de Styling: `styled-components` → Tailwind v3 + shadcn/ui (Concluído)
 
 - [x] **Infraestrutura**: instalar Tailwind v3 + PostCSS, criar `tailwind.config.ts` e `postcss.config.js`, substituir `src/styles/index.css` pelas diretivas `@tailwind`.
-- [x] **Theming completo**: tokens CSS `--grove-*` para os 4 presets + `accentColor`, com `data-theme` no `<html>` controlado pelo `SettingsContext`.
+- [x] **Theming completo**: tokens CSS `--starbloom-*` para os 4 presets + `accentColor`, com `data-theme` no `<html>` controlado pelo `SettingsContext`.
 - [x] **Migração dos 18 arquivos** com `styled-components` (320 usos de `styled.*`), em baby steps validando `tsc + lint + test + build`.
 - [x] **shadcn/ui**: copiar `button`, `input`, `badge` e primitivas com CVA para `src/components/ui/`.
 - [x] **Limpeza**: remover `styled-components` e `@types/styled-components`, atualizar `AGENTS.md` e demais docs.
@@ -101,13 +101,13 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 ### [x] `v0.3.6` — Suíte de Exportação de Vídeo ("Hero Feature") [Frente B] (Concluído)
 
 - [x] **Title Cards Personalizáveis**:
-  - Opção no Video Studio para definir Título do Projeto, Subtítulo e Período (ex: _"Node Grove — 2024–2026"_), gravados diretamente nos frames do vídeo com intro cinematográfica.
+  - Opção no Video Studio para definir Título do Projeto, Subtítulo e Período (ex: _"StarBloom — 2024–2026"_), gravados diretamente nos frames do vídeo com intro cinematográfica.
 - [x] **Logo Personalizado**:
   - Upload de arquivo de imagem local (`FileReader` data URL) ou URL/caminho do logotipo da empresa ou equipe (renderizado no canto superior do vídeo).
 - [x] **Exportação 100% Limpa & Sem Marca d'Água**:
   - Renderização pronta para apresentações executivas, all-hands e compartilhamento em redes sociais.
 - [x] **Detecção & Setup Amigável de FFmpeg**:
-  - Detecção inteligente de FFmpeg com instalação sob demanda no CLI (`node-grove --setup-ffmpeg`) e no modal da Web UI (1-clique ou comando guiado conforme o SO: `brew`, `apt`, `winget`).
+  - Detecção inteligente de FFmpeg com instalação sob demanda no CLI (`starbloom --setup-ffmpeg`) e no modal da Web UI (1-clique ou comando guiado conforme o SO: `brew`, `apt`, `winget`).
   - Fallback suave para WebM quando FFmpeg não estiver presente, com aviso explicativo sobre compatibilidade no LinkedIn/PowerPoint.
 - [x] Opções de resolução (1080p, 4K), framerate (30fps, 60fps) e bitrate calibrados.
 
@@ -134,7 +134,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
   - O culling de oclusão também vale para as instâncias (mesma matemática de distância do `Tree`), com o nó selecionado sempre visível.
   - A rotação acumulada é compartilhada entre `SvgIcon` e o renderer instanciado (`icons/iconRotation.ts`), sem "snap" na troca de caminho.
   - **Ganho medido** no grafo deste repositório (1.156 nós montados), A/B na mesma build em Chrome headless (ANGLE Metal / Apple M3, `autoQuality:false`, montagem instantânea): **4.521 → 3.823 draw calls (−698, −15,4%)**, triângulos idênticos (4.144.566) e 9.256 → 8.558 meshes. As 832 malhas de ícone por nó viram 134 partes instanciadas em 20 grupos.
-  - Reprodução: `?perf=1` grava `window.__grovePerf` e `?instancing=off` força o caminho antigo na mesma build, ou `yarn measure:draw-calls --ab <url>` mede os dois braços via CDP. O protocolo completo está em `docs/PERFORMANCE.md`; ambos são diagnósticos locais, não settings.
+  - Reprodução: `?perf=1` grava `window.__starbloomPerf` e `?instancing=off` força o caminho antigo na mesma build, ou `yarn measure:draw-calls --ab <url>` mede os dois braços via CDP. O protocolo completo está em `docs/PERFORMANCE.md`; ambos são diagnósticos locais, não settings.
 
 ### [x] Pós-`v0.3.8` — Replay incremental da timeline (Concluído, não lançado)
 
@@ -175,7 +175,7 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 ### 🏆 `v0.5.0` — Lançamento Oficial do MVP (MVP Launch)
 
-- [ ] Publicação do pacote `node-grove` no registro público do npm (`npm install -g node-grove` e `npx node-grove`).
+- [ ] Publicação do pacote `starbloom` no registro público do npm (`npm install -g starbloom` e `npx starbloom`).
 - [ ] Teste e validação de instalação global multiplataforma (macOS, Linux, Windows).
 - [ ] Divulgação pública (Show HN, GitHub Trending, comunidades open-source), documentação oficial e release notes.
 
@@ -258,7 +258,7 @@ Proved the visualization works on real projects (not just a mock).
   - Overlays dinâmicos configuráveis: ranking dos principais contribuidores (Top Contributors) e carimbo de data/hash do commit ativo em tempo real.
   - Alternância de qualidade e framerate (1080p Full HD vs 4K Ultra HD; 60 FPS ultra-smooth vs 30 FPS padrão).
   - Detecção amigável de FFmpeg com comando de um clique (`brew install ffmpeg`) e fallback inteligente para WebM nativo sem bloquear o usuário.
-  - Opção de linha de comando `node-grove --check-ffmpeg` e instrução contextual no terminal durante a inicialização do servidor.
+  - Opção de linha de comando `starbloom --check-ffmpeg` e instrução contextual no terminal durante a inicialização do servidor.
 
 ### Fase 5 — Tree Topology, File Discovery & Rich Inspection
 

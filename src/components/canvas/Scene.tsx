@@ -14,7 +14,7 @@ import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 import type { CameraPanDetail } from '@/components/dom/Minimap';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import {
   recordAdaptiveFrame,
   getAdaptiveTier,
@@ -131,7 +131,7 @@ function broadcastCameraUpdate(controls: OrbitControlsRef): void {
   const cam = controls.object;
   const isPersp = 'isPerspectiveCamera' in cam && Boolean((cam as THREE.PerspectiveCamera).isPerspectiveCamera);
   const perspCam = cam as THREE.PerspectiveCamera;
-  emit('grove:cameraupdate', {
+  emit('starbloom:cameraupdate', {
     camX: cam.position.x,
     camY: cam.position.y,
     camZ: cam.position.z,
@@ -144,7 +144,7 @@ function broadcastCameraUpdate(controls: OrbitControlsRef): void {
 }
 
 function broadcastCameraDistance(distance: number): void {
-  emit('grove:cameradistance', { distance });
+  emit('starbloom:cameradistance', { distance });
 }
 
 function AdaptivePerformanceLoop() {
@@ -157,7 +157,7 @@ function AdaptivePerformanceLoop() {
 function AdaptiveStars({ starCount, starSize, starSpeed }: { starCount: number; starSize: number; starSpeed: number }) {
   const [tier, setTier] = useState<PerformanceTier>(() => getAdaptiveTier());
 
-  useGroveEvent<AdaptivePerfMetrics>('grove:adaptiveperf', (detail) => {
+  useStarBloomEvent<AdaptivePerfMetrics>('starbloom:adaptiveperf', (detail) => {
     if (detail && detail.tier !== tier) {
       setTier(detail.tier);
     }
@@ -192,7 +192,7 @@ export default function Scene({ children, ...props }: SceneProps) {
   const { markInteraction } = useInteractions();
   const [isPanelResizing, setIsPanelResizing] = useState(false);
 
-  useGroveEvent<{ resizing: boolean }>('grove:panelresizing', (detail) => {
+  useStarBloomEvent<{ resizing: boolean }>('starbloom:panelresizing', (detail) => {
     setIsPanelResizing(Boolean(detail?.resizing));
   });
 
@@ -277,7 +277,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
 
       if (detail.type !== 'fit') {
-        emit('grove:usercamerainteraction');
+        emit('starbloom:usercamerainteraction');
         setProgrammaticCamera(true);
         try {
           controls.update();
@@ -296,7 +296,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       const detail = (event as CustomEvent<CameraPanDetail>).detail;
       if (!detail) return;
 
-      emit('grove:usercamerainteraction');
+      emit('starbloom:usercamerainteraction');
 
       const dx = detail.x - controls.target.x;
       const dz = detail.z - controls.target.z;
@@ -318,15 +318,15 @@ export default function Scene({ children, ...props }: SceneProps) {
       }
     };
 
-    window.addEventListener('grove:camerazoom', handleCameraZoom);
-    window.addEventListener('grove:camerapan', handleCameraPan);
+    window.addEventListener('starbloom:camerazoom', handleCameraZoom);
+    window.addEventListener('starbloom:camerapan', handleCameraPan);
     return () => {
-      window.removeEventListener('grove:camerazoom', handleCameraZoom);
-      window.removeEventListener('grove:camerapan', handleCameraPan);
+      window.removeEventListener('starbloom:camerazoom', handleCameraZoom);
+      window.removeEventListener('starbloom:camerapan', handleCameraPan);
     };
   }, []);
 
-  useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
+  useStarBloomEvent<GraphMetricsDetail>('starbloom:graphmetrics', (detail) => {
     if (detail?.fitDistance) {
       lastFitDistRef.current = detail.fitDistance;
     }
@@ -335,7 +335,7 @@ export default function Scene({ children, ...props }: SceneProps) {
   const handleOrbitStart = () => {
     if (isPanelResizing) return;
     if (!isProgrammaticCameraActive()) {
-      emit('grove:usercamerainteraction');
+      emit('starbloom:usercamerainteraction');
     }
   };
 
@@ -369,7 +369,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         isUserInteraction = true;
       }
       if (isUserInteraction) {
-        emit('grove:usercamerainteraction');
+        emit('starbloom:usercamerainteraction');
       }
     }
 
@@ -423,7 +423,7 @@ export default function Scene({ children, ...props }: SceneProps) {
   // Sincroniza variável CSS global com a cor de fundo do tema
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--grove-theme-bg', currentTheme.bg);
+      document.documentElement.style.setProperty('--starbloom-theme-bg', currentTheme.bg);
     }
   }, [currentTheme.bg]);
 
@@ -436,11 +436,11 @@ export default function Scene({ children, ...props }: SceneProps) {
     ) {
       return;
     }
-    emit('grove:canvasmissed', { clientX: event?.clientX, clientY: event?.clientY });
+    emit('starbloom:canvasmissed', { clientX: event?.clientX, clientY: event?.clientY });
   };
 
   return (
-    // Shadow maps are intentionally disabled: no lights cast shadows in the grove,
+    // Shadow maps are intentionally disabled: no lights cast shadows in the starbloom,
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
     <Canvas

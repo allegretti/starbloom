@@ -31,7 +31,7 @@ export function D3NodeIcon({ icon, config, size = 20, x = 0, y = 0, className }:
     );
   }
 
-  // 2. Inline vector SVG icons for Node Grove core nodes
+  // 2. Inline vector SVG icons for StarBloom core nodes
   switch (iconKey) {
     case 'react':
       return (

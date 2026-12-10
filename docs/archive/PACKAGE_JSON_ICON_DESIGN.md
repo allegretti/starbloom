@@ -2,7 +2,7 @@
 
 ## Overview
 
-Create a distinctive 3D icon for `package.json` - the manifest file that defines a JavaScript/Node.js package. This will serve as the "grandfather" node in the Node Grove hierarchy (above React which is the "father").
+Create a distinctive 3D icon for `package.json` - the manifest file that defines a JavaScript/Node.js package. This will serve as the "grandfather" node in the StarBloom hierarchy (above React which is the "father").
 
 ## Visual Concept
 

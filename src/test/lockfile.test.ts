@@ -13,7 +13,7 @@ describe('lockfile parsers', () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grove-lockfile-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starbloom-lockfile-test-'));
   });
 
   describe('npm lockfile parser', () => {

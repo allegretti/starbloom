@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { useGroveEvent, emit } from '@/lib/groveEvents';
+import { useStarBloomEvent, emit } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
 
@@ -67,8 +67,8 @@ export function SpotlightSearch() {
       setScanData(detail);
     }
   };
-  useGroveEvent('grove:scandata', handleScanData);
-  useGroveEvent('grove:livescandata', handleScanData);
+  useStarBloomEvent('starbloom:scandata', handleScanData);
+  useStarBloomEvent('starbloom:livescandata', handleScanData);
 
   // Atalho global: ⌘K / Ctrl+K e evento customizado para abrir o Spotlight
   useEffect(() => {
@@ -86,7 +86,7 @@ export function SpotlightSearch() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open]);
 
-  useGroveEvent('grove:openspotlight', () => setOpen(true));
+  useStarBloomEvent('starbloom:openspotlight', () => setOpen(true));
 
   // Se abrir sem scanData carregado, faz um fetch de fallback
   useEffect(() => {
@@ -251,11 +251,11 @@ export function SpotlightSearch() {
       setOpen(false);
 
       // 1. Foco cinemático de câmera no nó 3D selecionado
-      emit('grove:selectnode', { nodeId: item.id });
+      emit('starbloom:selectnode', { nodeId: item.id });
 
       // 2. Abre a sidebar correspondente (inspeção ou arquivo)
       if (item.kind === 'file' || item.kind === 'config') {
-        emit('grove:inspect', { type: 'file', path: item.id });
+        emit('starbloom:inspect', { type: 'file', path: item.id });
       } else if (item.id === 'npm-scripts') {
         const scripts: Record<string, string> = {};
         for (const [id, cfg] of Object.entries(scanData)) {
@@ -264,25 +264,25 @@ export function SpotlightSearch() {
             scripts[scriptName] = cfg.command || `yarn run ${scriptName}`;
           }
         }
-        emit('grove:inspect', {
+        emit('starbloom:inspect', {
           type: 'scripts-group',
           scripts,
         });
       } else if (item.kind === 'script') {
-        emit('grove:inspect', {
+        emit('starbloom:inspect', {
           type: 'script',
           name: item.name,
           command: item.command,
         });
       } else if (item.kind === 'dep' || item.kind === 'devDep') {
-        emit('grove:inspect', {
+        emit('starbloom:inspect', {
           type: 'package',
           name: item.id,
           kind: item.kind,
           label: item.name,
         });
       } else if (item.kind === 'folder' || item.kind === 'group') {
-        emit('grove:inspect', {
+        emit('starbloom:inspect', {
           type: 'aggregator',
           id: item.id,
           label: item.name || item.id,

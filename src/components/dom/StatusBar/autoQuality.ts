@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { GroveSettings } from '@/context/SettingsContext';
+import type { StarBloomSettings } from '@/context/SettingsContext';
 import type { MessageKey } from '@/i18n';
 
 /** FPS targets offered by the Auto-quality selector. */
@@ -22,7 +22,7 @@ export const RESTORATION_TOLERANCE_RANGE = { min: 100, max: 300 } as const;
 export const OBSERVATION_SECONDS_RANGE = { min: 1, max: 60 } as const;
 
 /** localStorage key that keeps restoration records across reloads. */
-export const AUTO_QUALITY_STACK_STORAGE_KEY = 'grove:auto-quality:stack:v1';
+export const AUTO_QUALITY_STACK_STORAGE_KEY = 'starbloom:auto-quality:stack:v1';
 
 export type FpsState = 'idle' | 'green' | 'yellow' | 'red';
 
@@ -89,9 +89,9 @@ export interface AutoQualityStep {
   /** i18n key naming the feature that was relaxed. */
   featureKey: MessageKey;
   /** True when the setting is already in its cheaper state. */
-  isRelaxed: (settings: GroveSettings) => boolean;
+  isRelaxed: (settings: StarBloomSettings) => boolean;
   /** Partial settings that move the feature to its cheaper state. */
-  relax: (settings: GroveSettings) => Partial<GroveSettings>;
+  relax: (settings: StarBloomSettings) => Partial<StarBloomSettings>;
 }
 
 /**
@@ -166,13 +166,13 @@ export const AUTO_QUALITY_CASCADE: readonly AutoQualityStep[] = [
 
 export interface AutoQualityRelaxation {
   step: AutoQualityStep;
-  changes: Partial<GroveSettings>;
+  changes: Partial<StarBloomSettings>;
 }
 
 /**
  * Picks the next feature to relax, or `null` when every step is already cheap.
  */
-export function findNextRelaxation(settings: GroveSettings): AutoQualityRelaxation | null {
+export function findNextRelaxation(settings: StarBloomSettings): AutoQualityRelaxation | null {
   for (const step of AUTO_QUALITY_CASCADE) {
     if (!step.isRelaxed(settings)) {
       return { step, changes: step.relax(settings) };
@@ -191,17 +191,17 @@ export function findStepById(stepId: string): AutoQualityStep | undefined {
  */
 export interface RelaxationRecord {
   stepId: string;
-  applied: Partial<GroveSettings>;
-  previous: Partial<GroveSettings>;
+  applied: Partial<StarBloomSettings>;
+  previous: Partial<StarBloomSettings>;
 }
 
 export function createRelaxationRecord(
   step: AutoQualityStep,
-  settings: GroveSettings,
-  changes: Partial<GroveSettings>,
+  settings: StarBloomSettings,
+  changes: Partial<StarBloomSettings>,
 ): RelaxationRecord {
-  const previous: Partial<GroveSettings> = {};
-  for (const key of Object.keys(changes) as (keyof GroveSettings)[]) {
+  const previous: Partial<StarBloomSettings> = {};
+  for (const key of Object.keys(changes) as (keyof StarBloomSettings)[]) {
     Object.assign(previous, { [key]: settings[key] });
   }
   return { stepId: step.id, applied: changes, previous };
@@ -212,7 +212,7 @@ export interface AutoQualityRestoration {
   record: RelaxationRecord;
   /** Index of the record in the stack; it and newer entries are consumed. */
   index: number;
-  changes: Partial<GroveSettings>;
+  changes: Partial<StarBloomSettings>;
 }
 
 /**
@@ -222,7 +222,7 @@ export interface AutoQualityRestoration {
  */
 export function findNextRestoration(
   stack: readonly RelaxationRecord[],
-  settings: GroveSettings,
+  settings: StarBloomSettings,
 ): AutoQualityRestoration | null {
   for (let index = stack.length - 1; index >= 0; index--) {
     const record = stack[index];
@@ -230,9 +230,9 @@ export function findNextRestoration(
     const step = findStepById(record.stepId);
     if (!step) continue;
 
-    const changes: Partial<GroveSettings> = {};
+    const changes: Partial<StarBloomSettings> = {};
     let restorable = false;
-    for (const key of Object.keys(record.applied) as (keyof GroveSettings)[]) {
+    for (const key of Object.keys(record.applied) as (keyof StarBloomSettings)[]) {
       if (settings[key] !== record.applied[key]) continue;
       const previous = record.previous[key];
       if (previous === undefined) continue;
@@ -298,19 +298,19 @@ export function sustainedAverageFps(
 }
 
 export type AutoQualityAction =
-  | { kind: 'degrade'; step: AutoQualityStep; record: RelaxationRecord; changes: Partial<GroveSettings> }
+  | { kind: 'degrade'; step: AutoQualityStep; record: RelaxationRecord; changes: Partial<StarBloomSettings> }
   | {
       kind: 'restore';
       step: AutoQualityStep;
       record: RelaxationRecord;
       index: number;
-      changes: Partial<GroveSettings>;
+      changes: Partial<StarBloomSettings>;
     };
 
 export interface EvaluateAutoQualityInput {
   /** Rolling FPS samples, oldest first. */
   history: readonly FpsSample[];
-  settings: GroveSettings;
+  settings: StarBloomSettings;
   /** Relaxations applied so far, oldest first. */
   stack: readonly RelaxationRecord[];
   now: number;
@@ -381,8 +381,8 @@ export function parseRestorationStack(value: unknown): RelaxationRecord[] {
     if (!isPlainObject(applied) || !isPlainObject(previous)) continue;
     records.push({
       stepId,
-      applied: applied as Partial<GroveSettings>,
-      previous: previous as Partial<GroveSettings>,
+      applied: applied as Partial<StarBloomSettings>,
+      previous: previous as Partial<StarBloomSettings>,
     });
   }
   return records;

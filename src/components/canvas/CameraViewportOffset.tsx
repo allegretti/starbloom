@@ -58,13 +58,13 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
       isResizingRef.current = Boolean(detail?.resizing);
     };
 
-    window.addEventListener('grove:settingslayout', handleLayout);
-    window.addEventListener('grove:panellayout', handleLayout);
-    window.addEventListener('grove:panelresizing', handleResizing);
+    window.addEventListener('starbloom:settingslayout', handleLayout);
+    window.addEventListener('starbloom:panellayout', handleLayout);
+    window.addEventListener('starbloom:panelresizing', handleResizing);
     return () => {
-      window.removeEventListener('grove:settingslayout', handleLayout);
-      window.removeEventListener('grove:panellayout', handleLayout);
-      window.removeEventListener('grove:panelresizing', handleResizing);
+      window.removeEventListener('starbloom:settingslayout', handleLayout);
+      window.removeEventListener('starbloom:panellayout', handleLayout);
+      window.removeEventListener('starbloom:panelresizing', handleResizing);
     };
   }, []);
 

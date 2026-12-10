@@ -63,23 +63,23 @@ describe('SettingsContext', () => {
   });
 
   it('migrates the legacy "Show All" label default to "Default (By Zoom)"', () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ labelMode: 'always' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ labelMode: 'always' }));
 
     const { result } = renderHook(() => useSettings(), {
       wrapper: SettingsProvider,
     });
 
     expect(result.current.settings.labelMode).toBe('proximity');
-    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').labelMode).toBe('proximity');
-    expect(JSON.parse(localStorage.getItem('grove:settings:profile:v1') || '{}').customizedKeys).not.toContain(
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').labelMode).toBe('proximity');
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:profile:v1') || '{}').customizedKeys).not.toContain(
       'labelMode',
     );
   });
 
   it('keeps an explicitly customized "Show All" label mode', () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ labelMode: 'always' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ labelMode: 'always' }));
     localStorage.setItem(
-      'grove:settings:profile:v1',
+      'starbloom:settings:profile:v1',
       JSON.stringify({ baseline: 'default', customizedKeys: ['labelMode'] }),
     );
 
@@ -92,7 +92,7 @@ describe('SettingsContext', () => {
 
   it('updates a single setting and dispatches event', () => {
     const listener = vi.fn();
-    window.addEventListener('grove:settingschange', listener);
+    window.addEventListener('starbloom:settingschange', listener);
 
     const { result } = renderHook(() => useSettings(), {
       wrapper: SettingsProvider,
@@ -104,9 +104,9 @@ describe('SettingsContext', () => {
 
     expect(result.current.settings.starCount).toBe(1800);
     expect(listener).toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').starCount).toBe(1800);
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').starCount).toBe(1800);
 
-    window.removeEventListener('grove:settingschange', listener);
+    window.removeEventListener('starbloom:settingschange', listener);
   });
 
   it('updates and persists star size', () => {
@@ -119,7 +119,7 @@ describe('SettingsContext', () => {
     });
 
     expect(result.current.settings.starSize).toBe(12);
-    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').starSize).toBe(12);
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').starSize).toBe(12);
   });
 
   it('updates multiple settings simultaneously', () => {
@@ -189,7 +189,7 @@ describe('SettingsContext', () => {
 
     expect(second.result.current.settings.starCount).toBe(2000);
     expect(second.result.current.settings.starSpeed).toBe(0.2);
-    expect(JSON.parse(localStorage.getItem('grove:settings:profile:v1') || '{}')).toEqual({
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:profile:v1') || '{}')).toEqual({
       baseline: 'performance',
       customizedKeys: ['starCount'],
     });
@@ -221,8 +221,8 @@ describe('SettingsContext', () => {
     });
 
     expect(result.current.settings.starCount).toBe(DEFAULT_SETTINGS.starCount);
-    expect(localStorage.getItem('grove:settings:v1')).toBeNull();
-    expect(localStorage.getItem('grove:settings:profile:v1')).toBeNull();
+    expect(localStorage.getItem('starbloom:settings:v1')).toBeNull();
+    expect(localStorage.getItem('starbloom:settings:profile:v1')).toBeNull();
   });
 
   it('exports and imports JSON configuration', () => {

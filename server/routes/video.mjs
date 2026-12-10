@@ -58,7 +58,7 @@ export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadReq
     const outputPath = getJobOutputPath(jobId);
     if (!outputPath) return res.status(404).json({ error: 'video not found or still processing' });
     const isMp4 = outputPath.endsWith('.mp4');
-    const filename = `node-grove-${jobId}.${isMp4 ? 'mp4' : 'webm'}`;
+    const filename = `starbloom-${jobId}.${isMp4 ? 'mp4' : 'webm'}`;
     res.download(outputPath, filename);
   });
 }

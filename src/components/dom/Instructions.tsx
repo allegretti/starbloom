@@ -3,7 +3,7 @@ import { useInteractions } from '@/context/InteractionContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 
 interface InstructionsProps {
   children: ReactNode;
@@ -26,7 +26,7 @@ let hasShownInstructionsThisSession = false;
 export function resetInstructionsShownForTest() {
   hasShownInstructionsThisSession = false;
   if (typeof window !== 'undefined' && window.sessionStorage) {
-    sessionStorage.removeItem('grove:instructions_shown');
+    sessionStorage.removeItem('starbloom:instructions_shown');
   }
 }
 
@@ -67,12 +67,13 @@ function InstructionsCard({ children }: InstructionsProps) {
     if (checkedShownRef.current) return;
     checkedShownRef.current = true;
     if (typeof window !== 'undefined') {
-      const shown = hasShownInstructionsThisSession || sessionStorage.getItem('grove:instructions_shown') === 'true';
+      const shown =
+        hasShownInstructionsThisSession || sessionStorage.getItem('starbloom:instructions_shown') === 'true';
       if (shown) {
         setAlreadyShown(true);
       } else {
         hasShownInstructionsThisSession = true;
-        sessionStorage.setItem('grove:instructions_shown', 'true');
+        sessionStorage.setItem('starbloom:instructions_shown', 'true');
       }
     }
   }, []);
@@ -136,7 +137,7 @@ function InstructionsCard({ children }: InstructionsProps) {
 
   const handleClose = () => {
     setManualClosed(true);
-    emit('grove:fitcamera');
+    emit('starbloom:fitcamera');
   };
 
   const backdropRef = useRef<HTMLDivElement>(null);

@@ -102,20 +102,20 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     await renderer.unmount();
   });
 
-  it('dispatches grove:nodeselect when receiving grove:selectnode event', async () => {
+  it('dispatches starbloom:nodeselect when receiving starbloom:selectnode event', async () => {
     const events: Array<string | null> = [];
     const listener = (e: Event) => {
       const custom = e as CustomEvent<{ nodeId: string | null }>;
       events.push(custom.detail.nodeId);
     };
-    window.addEventListener('grove:nodeselect', listener);
+    window.addEventListener('starbloom:nodeselect', listener);
 
     const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} />);
     await renderer.advanceFrames(2, 0.016);
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(
-        new CustomEvent('grove:selectnode', {
+        new CustomEvent('starbloom:selectnode', {
           detail: { nodeId: 'react' },
         }),
       );
@@ -123,18 +123,18 @@ describe('Node Selection & Cinematic Camera Focus', () => {
 
     expect(events).toContain('react');
 
-    window.removeEventListener('grove:nodeselect', listener);
+    window.removeEventListener('starbloom:nodeselect', listener);
     await renderer.unmount();
   });
 
-  it('dispatches grove:nodeselect event with null on Escape key press', async () => {
+  it('dispatches starbloom:nodeselect event with null on Escape key press', async () => {
     const events: Array<string | null> = [];
     const listener = (e: Event) => {
       const custom = e as CustomEvent<{ nodeId: string | null }>;
       events.push(custom.detail.nodeId);
     };
 
-    window.addEventListener('grove:nodeselect', listener);
+    window.addEventListener('starbloom:nodeselect', listener);
 
     const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} selectedNodeId='react' />);
     await renderer.advanceFrames(2, 0.016);
@@ -145,7 +145,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
 
     expect(events).toContain(null);
 
-    window.removeEventListener('grove:nodeselect', listener);
+    window.removeEventListener('starbloom:nodeselect', listener);
     await renderer.unmount();
   });
 
@@ -193,7 +193,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
       const custom = e as CustomEvent<{ nodeId: string | null }>;
       events.push(custom.detail.nodeId);
     };
-    window.addEventListener('grove:nodeselect', listener);
+    window.addEventListener('starbloom:nodeselect', listener);
 
     const renderer = await ReactThreeTestRenderer.create(<Tree data={mockData} selectedNodeId='react' />);
     await renderer.advanceFrames(5, 0.016);
@@ -222,10 +222,10 @@ describe('Node Selection & Cinematic Camera Focus', () => {
       (atomMesh as any).__r3f.handlers.onClick(mockClickEvent);
     }
 
-    // Should NOT have dispatched grove:nodeselect with null
+    // Should NOT have dispatched starbloom:nodeselect with null
     expect(events).not.toContain(null);
 
-    window.removeEventListener('grove:nodeselect', listener);
+    window.removeEventListener('starbloom:nodeselect', listener);
     await renderer.unmount();
   });
 
@@ -237,7 +237,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
       const custom = e as CustomEvent<{ nodeId: string | null }>;
       nodeselectEvents.push(custom.detail.nodeId);
     };
-    window.addEventListener('grove:nodeselect', listener);
+    window.addEventListener('starbloom:nodeselect', listener);
 
     const renderer = await ReactThreeTestRenderer.create(
       <Tree data={mockData} onNodeClick={onNodeClick} onNodeSelect={onNodeSelect} />,
@@ -275,7 +275,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     expect(onNodeSelect).toHaveBeenLastCalledWith(null);
     expect(nodeselectEvents).toContain(null);
 
-    window.removeEventListener('grove:nodeselect', listener);
+    window.removeEventListener('starbloom:nodeselect', listener);
     await renderer.unmount();
   });
 
@@ -366,7 +366,7 @@ describe('Node Selection & Cinematic Camera Focus', () => {
     // Deselect node by setting selectedNodeId to null
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(
-        new CustomEvent('grove:selectnode', {
+        new CustomEvent('starbloom:selectnode', {
           detail: { nodeId: null },
         }),
       );

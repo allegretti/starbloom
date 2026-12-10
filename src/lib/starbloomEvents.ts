@@ -8,7 +8,7 @@ export interface FlyToNodeDetail {
 /**
  * Typed wrapper around `window.dispatchEvent(new CustomEvent(...))`.
  *
- * Components talk to the canvas through `grove:*` events; this keeps the
+ * Components talk to the canvas through `starbloom:*` events; this keeps the
  * dispatch boilerplate (and the SSR guard) in one place.
  */
 export function emit<T = undefined>(name: string, detail?: T): void {
@@ -17,12 +17,12 @@ export function emit<T = undefined>(name: string, detail?: T): void {
 }
 
 /**
- * Subscribe to a `grove:*` event for the lifetime of the component.
+ * Subscribe to a `starbloom:*` event for the lifetime of the component.
  *
  * The handler always sees the latest props/state (it is read through a ref),
  * so callers do not need to re-subscribe on every render.
  */
-export function useGroveEvent<T = unknown>(name: string, handler: (detail: T) => void): void {
+export function useStarBloomEvent<T = unknown>(name: string, handler: (detail: T) => void): void {
   const handlerRef = useRef(handler);
 
   useEffect(() => {

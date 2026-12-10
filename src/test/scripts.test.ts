@@ -229,7 +229,7 @@ describe('buildRootTreeFromGitFiles', () => {
 describe('readBlobsBatch', () => {
   it('reads multiple blobs from one cat-file batch', async () => {
     const { execFileSync } = await import('node:child_process');
-    const root = mkdtempSync(join(tmpdir(), 'grove-blobs-'));
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-blobs-'));
     const git = (args: string[]) =>
       execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
         encoding: 'utf8',
@@ -261,7 +261,7 @@ describe('readBlobsBatch', () => {
 describe('scanProject at a git ref', () => {
   it('reads every blob with one cat-file batch instead of one git show per file', async () => {
     const { execFileSync } = await import('node:child_process');
-    const root = mkdtempSync(join(tmpdir(), 'grove-scan-ref-'));
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-scan-ref-'));
     const git = (args: string[]) =>
       execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
         encoding: 'utf8',
@@ -301,7 +301,7 @@ describe('scanProject at a git ref', () => {
 
 describe('scanProject package labels', () => {
   it('preserves the real package name as label instead of catalog or prettified tech label', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'grove-scan-labels-'));
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-scan-labels-'));
     writeFileSync(
       join(root, 'package.json'),
       JSON.stringify({
@@ -327,7 +327,7 @@ describe('scanProject package labels', () => {
   });
 
   it('attaches scan diagnostics without turning them into a tree node', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'grove-scan-diagnostics-'));
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-scan-diagnostics-'));
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'diagnostics-fixture' }));
 
     const data = await scanProject(root);

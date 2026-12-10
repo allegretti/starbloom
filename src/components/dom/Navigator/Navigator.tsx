@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { NavigatorNodesDetail, NavigatorPanDetail, NavigatorToggleDetail, NavigatorViewportDetail } from './types';
 
@@ -52,15 +52,15 @@ export function Navigator({ initialOpen = false }: NavigatorProps) {
   } | null>(null);
   const isPanningRef = useRef(false);
 
-  useGroveEvent<NavigatorToggleDetail>('grove:navigatortoggle', (next) => {
+  useStarBloomEvent<NavigatorToggleDetail>('starbloom:navigatortoggle', (next) => {
     setIsOpen((prev) => next?.open ?? !prev);
   });
 
-  useGroveEvent<NavigatorNodesDetail>('grove:navigatornodes', (next) => {
+  useStarBloomEvent<NavigatorNodesDetail>('starbloom:navigatornodes', (next) => {
     if (next) setDetail(next);
   });
 
-  useGroveEvent<NavigatorViewportDetail>('grove:navigatorviewport', (next) => {
+  useStarBloomEvent<NavigatorViewportDetail>('starbloom:navigatorviewport', (next) => {
     if (next) setViewport(next);
   });
 
@@ -103,7 +103,7 @@ export function Navigator({ initialOpen = false }: NavigatorProps) {
       const py = ((event.clientY - rect.top) / rect.height) * MINI_HEIGHT;
       const graphX = mapping.minX + (px - mapping.offsetX) / mapping.scale;
       const graphY = mapping.minY + (py - mapping.offsetY) / mapping.scale;
-      emit<NavigatorPanDetail>('grove:navigatorpan', { x: graphX, y: graphY });
+      emit<NavigatorPanDetail>('starbloom:navigatorpan', { x: graphX, y: graphY });
     },
     [mapping],
   );

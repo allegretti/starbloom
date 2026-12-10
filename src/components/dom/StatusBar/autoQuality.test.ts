@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, GroveSettings } from '@/context/SettingsContext';
+import { DEFAULT_SETTINGS, StarBloomSettings } from '@/context/SettingsContext';
 import {
   averageFps,
   createRelaxationRecord,
@@ -20,7 +20,7 @@ import {
 } from './autoQuality';
 
 /** Every feature already in its cheapest state. */
-const RELAXED: Partial<GroveSettings> = {
+const RELAXED: Partial<StarBloomSettings> = {
   showArchitectureMesh: false,
   showDiffHalos: false,
   showSparkles: false,
@@ -33,7 +33,7 @@ const RELAXED: Partial<GroveSettings> = {
   starCount: 250,
 };
 
-function settingsWith(overrides: Partial<GroveSettings>): GroveSettings {
+function settingsWith(overrides: Partial<StarBloomSettings>): StarBloomSettings {
   return { ...DEFAULT_SETTINGS, ...RELAXED, ...overrides };
 }
 
@@ -290,7 +290,7 @@ describe('restoration records', () => {
 });
 
 describe('evaluateAutoQuality', () => {
-  function degradeInput(overrides: Partial<GroveSettings> = {}) {
+  function degradeInput(overrides: Partial<StarBloomSettings> = {}) {
     const history = makeSamples([40, 40, 40, 40, 40]);
     return {
       history,

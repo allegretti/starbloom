@@ -13,7 +13,7 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
 
   afterEach(() => {
     vi.useRealTimers();
-    document.documentElement.style.setProperty('--grove-settings-width', '0px');
+    document.documentElement.style.setProperty('--starbloom-settings-width', '0px');
   });
 
   it('renders Scene without error and registers layout listeners', () => {
@@ -27,7 +27,7 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     unmount();
   });
 
-  it('updates camera offset when grove:settingslayout is dispatched', () => {
+  it('updates camera offset when starbloom:settingslayout is dispatched', () => {
     const { unmount } = render(
       <Scene>
         <mesh />
@@ -35,20 +35,20 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     );
 
     // Dispatch split panel layout of 800px (e.g. 50% on 1600px screen)
-    window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 800 } }));
+    window.dispatchEvent(new CustomEvent('starbloom:settingslayout', { detail: { width: 800 } }));
 
     // Advance timers through the 550ms ease-in-out animation
     vi.advanceTimersByTime(300);
     vi.advanceTimersByTime(300);
 
     // Reset layout on close
-    window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 0 } }));
+    window.dispatchEvent(new CustomEvent('starbloom:settingslayout', { detail: { width: 0 } }));
     vi.advanceTimersByTime(600);
 
     unmount();
   });
 
-  it('updates camera offset when grove:panellayout is dispatched (Diagnostics and Settings parity)', () => {
+  it('updates camera offset when starbloom:panellayout is dispatched (Diagnostics and Settings parity)', () => {
     const { unmount } = render(
       <Scene>
         <mesh />
@@ -56,12 +56,12 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     );
 
     // Dispatch 50% width panel event from Diagnostics or Settings
-    window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 800 } }));
+    window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 800 } }));
     vi.advanceTimersByTime(300);
     vi.advanceTimersByTime(300);
 
     // Close panel
-    window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+    window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 0 } }));
     vi.advanceTimersByTime(600);
 
     unmount();
@@ -118,21 +118,21 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     const clearViewOffsetSpy = vi.spyOn(cam, 'clearViewOffset');
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 800 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 800 } }));
     });
     await renderer.advanceFrames(1, 0.016);
     expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 400, 0, 1400, 900);
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 360 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 360 } }));
     });
     await renderer.advanceFrames(1, 0.016);
     expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 180, 0, 1400, 900);
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: false } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 0 } }));
     });
     fakeNow += 600;
     await renderer.advanceFrames(1, 0.016);

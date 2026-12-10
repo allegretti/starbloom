@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { hasFfmpeg, convertToMp4, assembleFrames } from './ffmpegWrapper.mjs';
 
-const EXPORTS_ROOT = join(tmpdir(), 'node-grove-exports');
+const EXPORTS_ROOT = join(tmpdir(), 'starbloom-exports');
 
 // In-memory job registry
 const jobs = new Map();

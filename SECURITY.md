@@ -1,8 +1,8 @@
-# Security Policy — Node Grove
+# Security Policy — StarBloom
 
 ## Supported Versions
 
-Node Grove is pre-1.0. Security fixes land on the latest `0.3.x` release; older
+StarBloom is pre-1.0. Security fixes land on the latest `0.3.x` release; older
 `0.x` versions are not patched.
 
 | Version | Supported          |
@@ -14,7 +14,7 @@ Node Grove is pre-1.0. Security fixes land on the latest `0.3.x` release; older
 
 ## Architecture & Security Model
 
-Node Grove runs strictly on `127.0.0.1` as a local developer inspection tool.
+StarBloom runs strictly on `127.0.0.1` as a local developer inspection tool.
 It is not a hosted service, has no accounts, and sends no telemetry.
 
 - **Local isolation**: the Express server binds only to the IPv4 loopback
@@ -53,7 +53,7 @@ user's machine.
 | `@react-three/drei` | 9.56.5 | v10 requires React 19 + R3F v9. |
 | `three-mesh-bvh` | 0.5.22 | v0.8+ requires three >= 0.159. |
 
-`next build` is a build-time compiler here. Node Grove does not ship a Next.js
+`next build` is a build-time compiler here. StarBloom does not ship a Next.js
 server, does not use App Router/React Server Components, and does not process
 attacker-controlled RSC payloads. See the Next.js advisory for
 [CVE-2025-66478](https://nextjs.org/blog/CVE-2025-66478) for the affected
@@ -63,10 +63,10 @@ server-side configuration.
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability within Node Grove, please **do not open a public issue**. Instead, follow responsible disclosure:
+If you discover a security vulnerability within StarBloom, please **do not open a public issue**. Instead, follow responsible disclosure:
 
-1. Open a [Private Security Advisory](https://github.com/allegretti/node-grove/security/advisories/new) directly on GitHub describing the issue, impact, and steps to reproduce.
+1. Open a [Private Security Advisory](https://github.com/allegretti/starbloom/security/advisories/new) directly on GitHub describing the issue, impact, and steps to reproduce.
 2. We will acknowledge receipt of your report within 48 hours and work with you to patch and publish an advisory.
 
-Thank you for helping keep Node Grove secure for everyone!
+Thank you for helping keep StarBloom secure for everyone!
 

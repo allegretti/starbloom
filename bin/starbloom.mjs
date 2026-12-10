@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// node-grove — visualize any Node.js project as a 3D atomic grove.
-// Usage: node-grove [dir|repo-url] [--port 3042] [--no-open] [--json]
+// starbloom — visualize any Node.js project as a 3D atomic starbloom.
+// Usage: starbloom [dir|repo-url] [--port 3042] [--no-open] [--json]
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as readline from 'node:readline';
 import { Command } from 'commander';
 import open from 'open';
-import { startGrove } from '../server/index.mjs';
+import { startStarBloom } from '../server/index.mjs';
 import { isGitUrl, cloneRemoteRepo } from '../server/remoteRepo.mjs';
 
 function askQuestion(query) {
@@ -27,8 +27,8 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 const program = new Command();
 
 program
-  .name('node-grove')
-  .alias('ngrove')
+  .name('starbloom')
+  .alias('sbloom')
   .description('Interactive 3D visualization of a Node.js project structure')
   .version(pkg.version || '0.3.8')
   .argument('[target]', 'project directory or git repository URL to visualize', '.')
@@ -54,7 +54,7 @@ program
         console.log('  Video Studio will record WebM videos directly in-browser.');
         console.log('  To enable high-compatibility MP4 export (for PowerPoint, Keynote & LinkedIn):');
         console.log(`    • Recommended command: ${info.label}`);
-        console.log('    • Or run: node-grove --setup-ffmpeg');
+        console.log('    • Or run: starbloom --setup-ffmpeg');
       }
       return;
     }
@@ -91,7 +91,7 @@ program
           console.log('\nInstallation skipped.');
           console.log('  Video Studio will record in WebM format in-browser.');
           console.log('  (Note: WebM files may not play natively in PowerPoint, Keynote or LinkedIn).');
-          console.log('  You can run "node-grove --setup-ffmpeg" anytime to install it.');
+          console.log('  You can run "starbloom --setup-ffmpeg" anytime to install it.');
         }
       } else {
         console.log(`To install FFmpeg, run the following command:\n  ${info.label}`);
@@ -150,7 +150,7 @@ program
     if (!existsSync(join(projectPath, 'package.json'))) {
       if (isRemote) {
         console.error(`\x1b[31merror:\x1b[0m no package.json found in repository (${target}).`);
-        console.error('       Node Grove requires a Node.js project containing a root package.json.');
+        console.error('       StarBloom requires a Node.js project containing a root package.json.');
       } else {
         console.error(`error: no package.json found in ${projectPath}`);
       }
@@ -186,22 +186,22 @@ program
         } else {
           console.log('  \x1b[36mℹ\x1b[0m Video Studio will record in WebM format.');
           console.log('    (Note: WebM may not play natively in PowerPoint, Keynote or LinkedIn).');
-          console.log('    To enable MP4 export later, run: node-grove --setup-ffmpeg\n');
+          console.log('    To enable MP4 export later, run: starbloom --setup-ffmpeg\n');
         }
       } else {
-        console.log(`  ℹ  Tip: run "${info.label}" or "node-grove --setup-ffmpeg" for native MP4 export in Video Studio\n`);
+        console.log(`  ℹ  Tip: run "${info.label}" or "starbloom --setup-ffmpeg" for native MP4 export in Video Studio\n`);
       }
     }
 
     try {
       const port = opts.port ? Number(opts.port) : undefined;
-      const grove = await startGrove({ projectPath, port });
-      console.log(`node-grove serving ${grove.projectPath}`);
-      console.log(`  → ${grove.url}`);
+      const starbloom = await startStarBloom({ projectPath, port });
+      console.log(`starbloom serving ${starbloom.projectPath}`);
+      console.log(`  → ${starbloom.url}`);
       console.log('  press Ctrl+C to stop');
 
       if (opts.open) {
-        open(grove.url).catch(() => {});
+        open(starbloom.url).catch(() => {});
       }
     } catch (err) {
       cleanup();

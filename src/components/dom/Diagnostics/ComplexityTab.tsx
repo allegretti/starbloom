@@ -97,7 +97,7 @@ export function ComplexityTab({
           data-testid='complexity-strictness-slider'
           aria-label={t('quality.ariaStrictness')}
           onChange={(e) => updateSetting('complexityStrictness', clampComplexityStrictness(Number(e.target.value)))}
-          className='grove-slider w-full'
+          className='starbloom-slider w-full'
         />
 
         <div className='flex items-center justify-between text-[0.68rem] text-slate-500'>
@@ -213,7 +213,7 @@ export function ComplexityTab({
       </div>
 
       {/* 4. Files List */}
-      <div className='flex-1 overflow-y-auto p-4 grove-scroll'>
+      <div className='flex-1 overflow-y-auto p-4 starbloom-scroll'>
         {filteredComplexityFiles.length > 0 ? (
           <div className='flex flex-col gap-3'>
             {filteredComplexityFiles.map((file) => {

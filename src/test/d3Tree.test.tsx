@@ -33,11 +33,11 @@ describe('D3Tree', () => {
     expect(svg).toBeDefined();
 
     // Node groups
-    const nodes = container.querySelectorAll('.grove-d3-node');
+    const nodes = container.querySelectorAll('.starbloom-d3-node');
     expect(nodes.length).toBe(4);
 
     // Labels are hidden by default and appear in the screen-space overlay only on hover or selection
-    expect(container.querySelector('.grove-d3-label')).toBeNull();
+    expect(container.querySelector('.starbloom-d3-label')).toBeNull();
     const rootNode = container.querySelector('[aria-label="Node: my-project"]');
     expect(rootNode).toBeDefined();
     if (rootNode) {
@@ -47,7 +47,7 @@ describe('D3Tree', () => {
     if (rootNode) {
       fireEvent.pointerLeave(rootNode);
     }
-    expect(container.querySelector('.grove-d3-label')).toBeNull();
+    expect(container.querySelector('.starbloom-d3-label')).toBeNull();
   });
 
   it('triggers onNodeClick and emits selection events when clicking a node', () => {
@@ -57,7 +57,7 @@ describe('D3Tree', () => {
       const detail = (e as CustomEvent<{ nodeId?: string }>).detail;
       if (detail?.nodeId) selectEvents.push(detail.nodeId);
     };
-    window.addEventListener('grove:selectnode', handleSelect);
+    window.addEventListener('starbloom:selectnode', handleSelect);
 
     const { container } = renderWithProviders(<D3Tree data={mockData} onNodeClick={handleClick} />);
 
@@ -72,7 +72,7 @@ describe('D3Tree', () => {
       expect(selectEvents).toContain('react');
     }
 
-    window.removeEventListener('grove:selectnode', handleSelect);
+    window.removeEventListener('starbloom:selectnode', handleSelect);
   });
 
   it('handles fitcamera event without crashing', () => {
@@ -80,7 +80,7 @@ describe('D3Tree', () => {
 
     expect(() => {
       act(() => {
-        window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+        window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
       });
     }).not.toThrow();
   });
@@ -90,8 +90,8 @@ describe('D3Tree', () => {
 
     expect(() => {
       act(() => {
-        window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: 'react' } }));
-        window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: null } }));
+        window.dispatchEvent(new CustomEvent('starbloom:selectnode', { detail: { nodeId: 'react' } }));
+        window.dispatchEvent(new CustomEvent('starbloom:selectnode', { detail: { nodeId: null } }));
       });
     }).not.toThrow();
   });
@@ -101,11 +101,11 @@ describe('D3Tree', () => {
 
     expect(() => {
       act(() => {
-        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'step', value: 1 } }));
-        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'step', value: -1 } }));
-        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'preset', value: 150 } }));
-        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'scrub', value: 10 } }));
-        window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'fit' } }));
+        window.dispatchEvent(new CustomEvent('starbloom:camerazoom', { detail: { type: 'step', value: 1 } }));
+        window.dispatchEvent(new CustomEvent('starbloom:camerazoom', { detail: { type: 'step', value: -1 } }));
+        window.dispatchEvent(new CustomEvent('starbloom:camerazoom', { detail: { type: 'preset', value: 150 } }));
+        window.dispatchEvent(new CustomEvent('starbloom:camerazoom', { detail: { type: 'scrub', value: 10 } }));
+        window.dispatchEvent(new CustomEvent('starbloom:camerazoom', { detail: { type: 'fit' } }));
       });
     }).not.toThrow();
   });
@@ -113,8 +113,8 @@ describe('D3Tree', () => {
   it('broadcasts navigator data and handles navigator pan', () => {
     const nodesSpy = vi.fn();
     const viewportSpy = vi.fn();
-    window.addEventListener('grove:navigatornodes', nodesSpy);
-    window.addEventListener('grove:navigatorviewport', viewportSpy);
+    window.addEventListener('starbloom:navigatornodes', nodesSpy);
+    window.addEventListener('starbloom:navigatorviewport', viewportSpy);
 
     renderWithProviders(<D3Tree data={mockData} />);
 
@@ -127,17 +127,17 @@ describe('D3Tree', () => {
 
     expect(() => {
       act(() => {
-        window.dispatchEvent(new CustomEvent('grove:navigatorpan', { detail: { x: 0, y: 0 } }));
+        window.dispatchEvent(new CustomEvent('starbloom:navigatorpan', { detail: { x: 0, y: 0 } }));
       });
     }).not.toThrow();
 
-    window.removeEventListener('grove:navigatornodes', nodesSpy);
-    window.removeEventListener('grove:navigatorviewport', viewportSpy);
+    window.removeEventListener('starbloom:navigatornodes', nodesSpy);
+    window.removeEventListener('starbloom:navigatorviewport', viewportSpy);
   });
 
   it('node click emits selectnode with source: tree', () => {
     const selectNodeSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
 
     const { container } = renderWithProviders(<D3Tree data={mockData} />);
     const reactNode = container.querySelector('[data-node-id="react"]');
@@ -153,7 +153,7 @@ describe('D3Tree', () => {
       }),
     );
 
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
   });
 
   it('binds simulation data to node elements for d3-drag interactions', () => {
@@ -179,7 +179,7 @@ describe('D3Tree', () => {
     const { container } = renderWithProviders(<D3Tree data={mockData} diff={diff} />);
 
     // Total nodes include current scan (4) + removed ghost node lodash (1) = 5
-    const nodes = container.querySelectorAll('.grove-d3-node');
+    const nodes = container.querySelectorAll('.starbloom-d3-node');
     expect(nodes.length).toBe(5);
 
     // Added node (react) and removed node (lodash) render diff halos without permanent labels
@@ -187,7 +187,7 @@ describe('D3Tree', () => {
     const lodashNode = container.querySelector('[data-node-id="lodash"]');
     expect(reactNode?.querySelector('circle[stroke="#10b981"]')).not.toBeNull();
     expect(lodashNode?.querySelector('circle[stroke="#ef4444"]')).not.toBeNull();
-    expect(container.querySelector('.grove-d3-label')).toBeNull();
+    expect(container.querySelector('.starbloom-d3-label')).toBeNull();
 
     // Hovering a diff ghost reveals its label above the node
     if (lodashNode) {
@@ -215,10 +215,10 @@ describe('D3Tree', () => {
 
     // Initially mesh is not rendered if disabled
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:togglemesh', { detail: { enabled: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:togglemesh', { detail: { enabled: true } }));
     });
 
-    const meshLayer = container.querySelector('.grove-d3-architecture-mesh');
+    const meshLayer = container.querySelector('.starbloom-d3-architecture-mesh');
     expect(meshLayer).toBeDefined();
 
     const meshPath = container.querySelector('path[d*="Q"]');
@@ -226,7 +226,7 @@ describe('D3Tree', () => {
   });
 
   it('defaults to classic dot style in 2D mode', () => {
-    localStorage.removeItem('grove:settings:v1');
+    localStorage.removeItem('starbloom:settings:v1');
     const { container } = renderWithProviders(<D3Tree data={mockData} />);
 
     expect(container.querySelector('.node-classic-group')).not.toBeNull();
@@ -234,29 +234,29 @@ describe('D3Tree', () => {
   });
 
   it('renders radial layout and respects panel width on fitcamera', () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ d3Layout: 'radial' }));
-    document.documentElement.style.setProperty('--grove-settings-width', '480px');
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ d3Layout: 'radial' }));
+    document.documentElement.style.setProperty('--starbloom-settings-width', '480px');
 
     const { container } = renderWithProviders(<D3Tree data={mockData} />);
 
-    expect(container.querySelectorAll('.grove-d3-links line').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.starbloom-d3-links line').length).toBeGreaterThan(0);
 
     expect(() => {
       act(() => {
-        window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+        window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
       });
     }).not.toThrow();
 
-    document.documentElement.style.setProperty('--grove-settings-width', '0px');
+    document.documentElement.style.setProperty('--starbloom-settings-width', '0px');
     localStorage.clear();
   });
 
   it('shows 2D labels above nodes only on hover or select with fixed zoom-independent font size', () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ labelMode: 'always' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ labelMode: 'always' }));
     const { container } = renderWithProviders(<D3Tree data={mockData} />);
 
     // Even when labelMode is 'always', 2D keeps labels hidden until hover or click
-    expect(container.querySelector('.grove-d3-label')).toBeNull();
+    expect(container.querySelector('.starbloom-d3-label')).toBeNull();
 
     const reactNode = container.querySelector('[data-node-id="react"]');
     expect(reactNode).not.toBeNull();
@@ -265,16 +265,16 @@ describe('D3Tree', () => {
     act(() => {
       fireEvent.click(reactNode!);
     });
-    const labelGroup = container.querySelector('.grove-d3-labels-overlay [data-label-for="react"]');
+    const labelGroup = container.querySelector('.starbloom-d3-labels-overlay [data-label-for="react"]');
     expect(labelGroup).not.toBeNull();
     const labelText = labelGroup?.querySelector('text');
     expect(labelText?.getAttribute('font-size')).toBe('12');
 
     // Zoom changes do not alter font size or place the label inside a scale(...) transform
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:camerazoom', { detail: { type: 'preset', value: 250 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:camerazoom', { detail: { type: 'preset', value: 250 } }));
     });
-    const updatedLabelGroup = container.querySelector('.grove-d3-labels-overlay [data-label-for="react"]');
+    const updatedLabelGroup = container.querySelector('.starbloom-d3-labels-overlay [data-label-for="react"]');
     expect(updatedLabelGroup?.getAttribute('transform')).not.toContain('scale(');
     expect(updatedLabelGroup?.querySelector('text')?.getAttribute('font-size')).toBe('12');
 
@@ -382,8 +382,8 @@ describe('D3Tree', () => {
     expect(before).not.toBeNull();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 400 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 400 } }));
     });
 
     const afterOpen = parseTransform();
@@ -393,8 +393,8 @@ describe('D3Tree', () => {
     expect(afterOpen!.k).toBeCloseTo(before!.k, 4);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 0 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: false } }));
     });
 
     const afterClose = parseTransform();

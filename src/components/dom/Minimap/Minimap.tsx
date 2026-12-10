@@ -7,7 +7,7 @@ import type {
   MinimapToggleDetail,
 } from './types';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 
 const CANVAS_WIDTH = 260;
 const CANVAS_HEIGHT = 240;
@@ -73,26 +73,26 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
   const animFrameRef = useRef<number | null>(null);
 
   // Synchronize state and custom events
-  useGroveEvent<MinimapNodesDetail>('grove:minimapnodes', (detail) => {
+  useStarBloomEvent<MinimapNodesDetail>('starbloom:minimapnodes', (detail) => {
     if (detail?.nodes) {
       nodesRef.current = detail.nodes;
       setNodeCount(detail.nodes.length);
     }
   });
 
-  useGroveEvent<CameraUpdateDetail>('grove:cameraupdate', (detail) => {
+  useStarBloomEvent<CameraUpdateDetail>('starbloom:cameraupdate', (detail) => {
     if (detail) {
       cameraRef.current = detail;
     }
   });
 
-  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
+  useStarBloomEvent<{ nodeId: string | null }>('starbloom:selectnode', (detail) => {
     if (detail) {
       selectedIdRef.current = detail.nodeId;
     }
   });
 
-  useGroveEvent<MinimapToggleDetail>('grove:minimaptoggle', (detail) => {
+  useStarBloomEvent<MinimapToggleDetail>('starbloom:minimaptoggle', (detail) => {
     if (detail?.open !== undefined) {
       setIsOpen(detail.open);
       if (detail.open) setIsCollapsed(false);
@@ -429,14 +429,14 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
     }
 
     if (closestNode) {
-      emit('grove:selectnode', { nodeId: closestNode.id, source: 'minimap' });
+      emit('starbloom:selectnode', { nodeId: closestNode.id, source: 'minimap' });
       return;
     }
 
     // Pan camera to clicked world coordinate
     isDraggingRef.current = true;
     const world = canvasToWorld(u, v);
-    emit<CameraPanDetail>('grove:camerapan', { x: world.x, z: world.z });
+    emit<CameraPanDetail>('starbloom:camerapan', { x: world.x, z: world.z });
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -448,7 +448,7 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
 
     if (isDraggingRef.current) {
       const world = canvasToWorld(u, v);
-      emit<CameraPanDetail>('grove:camerapan', { x: world.x, z: world.z });
+      emit<CameraPanDetail>('starbloom:camerapan', { x: world.x, z: world.z });
     }
 
     // Find hovered node

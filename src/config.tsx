@@ -3,7 +3,7 @@ import Head from 'next/head';
 /**
  * Document head for the local UI.
  *
- * Node Grove is a developer tool served from `127.0.0.1` by the CLI: it is never
+ * StarBloom is a developer tool served from `127.0.0.1` by the CLI: it is never
  * a public website, so SEO, OpenGraph/Twitter cards, crawler directives and PWA
  * metadata (manifest, theme-color for install banners) are out of scope — see
  * "No SEO, No PWA, Offline-First" in AGENTS.md. What remains here is only what a
@@ -13,7 +13,7 @@ import Head from 'next/head';
  * Settings, Video Studio) pass it through `pageProps.title`.
  */
 
-const titleDefault = 'Node Grove';
+const titleDefault = 'StarBloom';
 const author = 'Daniel Allegretti';
 
 export default function Header({ title = titleDefault }: { title?: string }) {

@@ -106,7 +106,7 @@ export function drawIntroTitleCard(
   }
 
   // Project Title
-  const title = options.projectTitle || 'Node Grove';
+  const title = options.projectTitle || 'StarBloom';
   ctx.font = `bold ${Math.round(28 * scale)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(title, textStartX, textCenterY - 24 * scale);

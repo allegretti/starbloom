@@ -1,6 +1,6 @@
-// node-grove server: serves the static UI (out/) and local /api/* routes
+// starbloom server: serves the static UI (out/) and local /api/* routes
 // that scan the target project at runtime. Usable programmatically or via
-// bin/node-grove.mjs.
+// bin/starbloom.mjs.
 
 import express from 'express';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -114,20 +114,20 @@ function assertUiBundleReady(outDir) {
   const serverVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
   if (bundleVersion && bundleVersion !== serverVersion) {
     console.warn(
-      `[node-grove] UI bundle is v${bundleVersion} but the server is v${serverVersion}. ` +
+      `[starbloom] UI bundle is v${bundleVersion} but the server is v${serverVersion}. ` +
         'Run `yarn export` (from the repo) or reinstall the package.',
     );
   }
 }
 
 /**
- * Creates the node-grove Express app + HTTP server for a project directory.
- * Does not listen; call the returned server's listen() or use startGrove().
+ * Creates the starbloom Express app + HTTP server for a project directory.
+ * Does not listen; call the returned server's listen() or use startStarBloom().
  *
  * @param {{ projectPath: string, outDir?: string }} options
  * @returns {{ app: import('express').Express, server: import('node:http').Server, rescan: () => Promise<object>, wss: WebSocketServer, fsWatch: import('node:fs').FSWatcher | null, projectPath: string, outDir: string }}
  */
-export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
+export function createStarBloomServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
   const app = express();
   const absProjectPath = resolve(projectPath);
 
@@ -234,24 +234,24 @@ export function createGroveServer({ projectPath, outDir = DEFAULT_OUT_DIR }) {
  * @param {{ projectPath: string, port?: number, outDir?: string }} options
  * @returns {Promise<{ url: string, port: number, server: import('node:http').Server, rescan: () => Promise<object>, wss: WebSocketServer, fsWatch: import('node:fs').FSWatcher | null, projectPath: string, outDir: string }>}
  */
-export async function startGrove({ projectPath, port, outDir }) {
-  const grove = createGroveServer({ projectPath, outDir });
+export async function startStarBloom({ projectPath, port, outDir }) {
+  const starbloom = createStarBloomServer({ projectPath, outDir });
   const foundPort = port ?? (await findPort(PORT_START));
 
   return new Promise((resolvePromise, reject) => {
-    grove.server.once('error', reject);
-    grove.server.listen(foundPort, HOST, () => {
-      const address = grove.server.address();
+    starbloom.server.once('error', reject);
+    starbloom.server.listen(foundPort, HOST, () => {
+      const address = starbloom.server.address();
       const actualPort = typeof address === 'object' && address ? address.port : foundPort;
       resolvePromise({
         url: `http://${HOST}:${actualPort}`,
         port: actualPort,
-        server: grove.server,
-        rescan: grove.rescan,
-        wss: grove.wss,
-        fsWatch: grove.fsWatch,
-        projectPath: grove.projectPath,
-        outDir: grove.outDir,
+        server: starbloom.server,
+        rescan: starbloom.rescan,
+        wss: starbloom.wss,
+        fsWatch: starbloom.fsWatch,
+        projectPath: starbloom.projectPath,
+        outDir: starbloom.outDir,
       });
     });
   });

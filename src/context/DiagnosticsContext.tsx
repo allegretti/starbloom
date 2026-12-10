@@ -5,7 +5,7 @@ import type { ComplexityReport } from '@/lib/complexityTypes';
 import { applyComplexityStrictness } from '@/lib/complexityThreshold';
 import { useSettings } from '@/context/SettingsContext';
 import type { TechConfig } from '@/config/techIcons';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 
 export interface DiagnosticsLoadingState {
   scan: boolean;
@@ -75,7 +75,7 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
 
   useEffect(() => {
     if (complexityReport) {
-      emit('grove:complexityreport', complexityReport);
+      emit('starbloom:complexityreport', complexityReport);
     }
   }, [complexityReport]);
 
@@ -99,7 +99,7 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
     setIsLoaderDismissed(true);
   }, []);
 
-  useGroveEvent<unknown>('grove:scandata', (raw) => {
+  useStarBloomEvent<unknown>('starbloom:scandata', (raw) => {
     if (!raw) return;
     const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
       string,
@@ -122,7 +122,7 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
       const data: AuditReport = await res.json();
       if (signal?.aborted) return null;
       setAuditReport(data);
-      emit('grove:auditreport', data);
+      emit('starbloom:auditreport', data);
       setLoading((prev) => ({ ...prev, audit: false }));
       return data;
     } catch {
@@ -143,7 +143,7 @@ export function DiagnosticsProvider({ children }: DiagnosticsProviderProps) {
         const data: OutdatedReport = await res.json();
         if (signal?.aborted) return null;
         setOutdatedReport(data);
-        emit('grove:outdatedreport', data);
+        emit('starbloom:outdatedreport', data);
         setLoading((prev) => ({ ...prev, outdated: false }));
         return data;
       } catch {

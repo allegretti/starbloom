@@ -115,7 +115,7 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    const titleInput = screen.getByPlaceholderText('Node Grove') as HTMLInputElement;
+    const titleInput = screen.getByPlaceholderText('StarBloom') as HTMLInputElement;
     fireEvent.change(titleInput, { target: { value: 'My Awesome Project' } });
     expect(titleInput.value).toBe('My Awesome Project');
 

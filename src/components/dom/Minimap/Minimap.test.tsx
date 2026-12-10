@@ -45,13 +45,13 @@ describe('Minimap', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens closed by default and opens on grove:minimaptoggle', () => {
+  it('opens closed by default and opens on starbloom:minimaptoggle', () => {
     render(<Minimap />);
     expect(screen.queryByTestId('minimap-card')).toBeNull();
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:minimaptoggle', {
+        new CustomEvent('starbloom:minimaptoggle', {
           detail: { open: true },
         }),
       );
@@ -71,12 +71,12 @@ describe('Minimap', () => {
     expect(screen.getByText('Deps')).toBeDefined();
   });
 
-  it('updates node count when grove:minimapnodes event is dispatched', () => {
+  it('updates node count when starbloom:minimapnodes event is dispatched', () => {
     render(<Minimap initialOpen={true} />);
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<MinimapNodesDetail>('grove:minimapnodes', {
+        new CustomEvent<MinimapNodesDetail>('starbloom:minimapnodes', {
           detail: {
             nodes: [
               { id: 'root', x: 0, y: 0, z: 0, kind: 'root', label: 'root' },
@@ -107,7 +107,7 @@ describe('Minimap', () => {
     expect(screen.getByText('RADAR // SPATIAL')).toBeDefined();
   });
 
-  it('closes on close button click and reopens on grove:minimaptoggle', () => {
+  it('closes on close button click and reopens on starbloom:minimaptoggle', () => {
     render(<Minimap initialOpen={true} />);
 
     const closeBtn = screen.getByTestId('minimap-close-button');
@@ -119,7 +119,7 @@ describe('Minimap', () => {
     // Toggle event re-opens
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:minimaptoggle', {
+        new CustomEvent('starbloom:minimaptoggle', {
           detail: { open: true },
         }),
       );
@@ -128,9 +128,9 @@ describe('Minimap', () => {
     expect(screen.getByTestId('minimap-card')).toBeDefined();
   });
 
-  it('dispatches grove:camerapan when clicking on canvas to pan', () => {
+  it('dispatches starbloom:camerapan when clicking on canvas to pan', () => {
     const panSpy = vi.fn();
-    window.addEventListener('grove:camerapan', panSpy);
+    window.addEventListener('starbloom:camerapan', panSpy);
 
     render(<Minimap initialOpen={true} />);
 
@@ -143,19 +143,19 @@ describe('Minimap', () => {
     expect(typeof event.detail.x).toBe('number');
     expect(typeof event.detail.z).toBe('number');
 
-    window.removeEventListener('grove:camerapan', panSpy);
+    window.removeEventListener('starbloom:camerapan', panSpy);
   });
 
-  it('dispatches grove:selectnode when clicking close to a node blip', () => {
+  it('dispatches starbloom:selectnode when clicking close to a node blip', () => {
     const selectSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectSpy);
+    window.addEventListener('starbloom:selectnode', selectSpy);
 
     render(<Minimap initialOpen={true} />);
 
     // Populate a node at center
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<MinimapNodesDetail>('grove:minimapnodes', {
+        new CustomEvent<MinimapNodesDetail>('starbloom:minimapnodes', {
           detail: {
             nodes: [{ id: 'core-root', x: 0, y: 0, z: 0, kind: 'root', label: 'root' }],
           },
@@ -173,15 +173,15 @@ describe('Minimap', () => {
       }),
     );
 
-    window.removeEventListener('grove:selectnode', selectSpy);
+    window.removeEventListener('starbloom:selectnode', selectSpy);
   });
 
-  it('updates camera vector on grove:cameraupdate without errors', () => {
+  it('updates camera vector on starbloom:cameraupdate without errors', () => {
     render(<Minimap initialOpen={true} />);
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<CameraUpdateDetail>('grove:cameraupdate', {
+        new CustomEvent<CameraUpdateDetail>('starbloom:cameraupdate', {
           detail: {
             camX: 10,
             camY: 20,

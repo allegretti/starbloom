@@ -10,16 +10,16 @@ const config: Config = {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       colors: {
-        grove: {
-          bg: 'var(--grove-bg)',
-          'bg-panel': 'var(--grove-bg-panel)',
-          text: 'var(--grove-text)',
-          'text-muted': 'var(--grove-text-muted)',
-          accent: 'rgb(var(--grove-accent-rgb, 56 189 248) / <alpha-value>)',
-          border: 'var(--grove-border)',
-          success: 'var(--grove-success)',
-          danger: 'var(--grove-danger)',
-          warning: 'var(--grove-warning)',
+        starbloom: {
+          bg: 'var(--starbloom-bg)',
+          'bg-panel': 'var(--starbloom-bg-panel)',
+          text: 'var(--starbloom-text)',
+          'text-muted': 'var(--starbloom-text-muted)',
+          accent: 'rgb(var(--starbloom-accent-rgb, 56 189 248) / <alpha-value>)',
+          border: 'var(--starbloom-border)',
+          success: 'var(--starbloom-success)',
+          danger: 'var(--starbloom-danger)',
+          warning: 'var(--starbloom-warning)',
         },
       },
       animation: {

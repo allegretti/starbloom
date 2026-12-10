@@ -1,14 +1,14 @@
 import { useEffect, type MutableRefObject } from 'react';
-import type { GroveSettings } from '@/context/SettingsContext';
-import { emit } from '@/lib/groveEvents';
+import type { StarBloomSettings } from '@/context/SettingsContext';
+import { emit } from '@/lib/starbloomEvents';
 import { requestFit, requestZoomStep } from './camera';
 import type { ScreenshotOptions } from './types';
 
 export interface UseStatusBarShortcutsOptions {
-  updateSetting: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => void;
+  updateSetting: <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K]) => void;
   triggerScreenshot: (options?: ScreenshotOptions) => void;
   isTimeline: boolean;
-  viewMode: GroveSettings['viewMode'];
+  viewMode: StarBloomSettings['viewMode'];
   showArchitectureMesh: boolean;
   isPresentationActiveRef: MutableRefObject<boolean>;
 }
@@ -37,24 +37,24 @@ export function useStatusBarShortcuts({
         triggerScreenshot();
       } else if (viewMode !== '2d' && (e.key === 'p' || e.key === 'P')) {
         e.preventDefault();
-        emit('grove:presentationtoggle', { active: !isPresentationActiveRef.current });
+        emit('starbloom:presentationtoggle', { active: !isPresentationActiveRef.current });
       } else if (e.key === 'Escape' && isPresentationActiveRef.current) {
         e.preventDefault();
-        emit('grove:presentationtoggle', { active: false });
+        emit('starbloom:presentationtoggle', { active: false });
       } else if (isTimeline && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
-        emit('grove:timelinehistorytoggle');
+        emit('starbloom:timelinehistorytoggle');
       } else if (e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         const next = !showArchitectureMesh;
         updateSetting('showArchitectureMesh', next);
-        emit('grove:togglemesh', { enabled: next });
+        emit('starbloom:togglemesh', { enabled: next });
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         if (viewMode === '2d') {
-          emit('grove:navigatortoggle');
+          emit('starbloom:navigatortoggle');
         } else if (isTimeline) {
-          emit('grove:minimaptoggle');
+          emit('starbloom:minimaptoggle');
         }
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault();

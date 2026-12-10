@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Secret & Credential Auditor for Node Grove.
+ * Secret & Credential Auditor for StarBloom.
  * Scans both active tracked files and git commit history for leaked tokens,
  * API keys, private keys, and sensitive environment variables.
  */
@@ -57,7 +57,7 @@ function isAllowlisted(filePath, line) {
   return false;
 }
 
-console.log('🔒 Starting Security & Secret Audit for Node Grove...\n');
+console.log('🔒 Starting Security & Secret Audit for StarBloom...\n');
 
 let issuesFound = 0;
 

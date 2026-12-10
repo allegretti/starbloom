@@ -29,7 +29,7 @@ import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import type { PresentationStateDetail, PresentationNavDetail } from '@/components/canvas/PresentationMode';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { GraphMetricsDetail, CameraDistanceDetail } from './StatusBar/types';
 
 export type { GraphMetricsDetail, CameraDistanceDetail, CameraZoomDetail } from './StatusBar/types';
@@ -76,7 +76,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   isPresentationActiveRef.current = isPresentationActive;
 
   const [isTimelineHistoryOpen, setIsTimelineHistoryOpen] = useState(false);
-  useGroveEvent<{ open?: boolean }>('grove:timelinehistorystate', (detail) => {
+  useStarBloomEvent<{ open?: boolean }>('starbloom:timelinehistorystate', (detail) => {
     if (detail && detail.open !== undefined) {
       setIsTimelineHistoryOpen(detail.open);
     }
@@ -87,13 +87,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   const [internalComplexityReport, setInternalComplexityReport] = useState<ComplexityReport | null>(null);
   const [internalOutdatedReport, setInternalOutdatedReport] = useState<OutdatedReport | null>(null);
 
-  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+  useStarBloomEvent<AuditReport>('starbloom:auditreport', (detail) => {
     if (detail) setInternalAuditReport(detail);
   });
-  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+  useStarBloomEvent<ComplexityReport>('starbloom:complexityreport', (detail) => {
     if (detail) setInternalComplexityReport(detail);
   });
-  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+  useStarBloomEvent<OutdatedReport>('starbloom:outdatedreport', (detail) => {
     if (detail) setInternalOutdatedReport(detail);
   });
 
@@ -163,7 +163,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
       setIsFlashing(true);
       schedule('flash', () => setIsFlashing(false), 350);
 
-      emit('grove:capturescreenshot', {
+      emit('starbloom:capturescreenshot', {
         highRes: options?.highRes ?? settings.screenshotResolution === '4k',
         copyToClipboard: options?.copyToClipboard ?? settings.screenshotAction === 'clipboard',
       });
@@ -171,7 +171,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     [schedule, settings.screenshotResolution, settings.screenshotAction],
   );
 
-  useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
+  useStarBloomEvent<GraphMetricsDetail>('starbloom:graphmetrics', (detail) => {
     if (detail) {
       setMetrics((prev) => ({
         ...prev,
@@ -183,13 +183,13 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   });
 
-  useGroveEvent<CameraDistanceDetail>('grove:cameradistance', (detail) => {
+  useStarBloomEvent<CameraDistanceDetail>('starbloom:cameradistance', (detail) => {
     if (detail?.distance) {
       setCurrentDistance(detail.distance);
     }
   });
 
-  useGroveEvent<{ ok: boolean; copied?: boolean; error?: string }>('grove:screenshotcompleted', (detail) => {
+  useStarBloomEvent<{ ok: boolean; copied?: boolean; error?: string }>('starbloom:screenshotcompleted', (detail) => {
     if (detail?.ok) {
       setToastMessage(detail.copied ? t('status.toastCopied') : t('status.toastSaved'));
     } else {
@@ -198,19 +198,19 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     schedule('toast', () => setToastMessage(null), 3000);
   });
 
-  useGroveEvent('grove:openauditmodal', () => {
+  useStarBloomEvent('starbloom:openauditmodal', () => {
     if (router) {
       void router.push('/diagnostics?tab=security');
     }
   });
 
-  useGroveEvent('grove:openqualitymodal', () => {
+  useStarBloomEvent('starbloom:openqualitymodal', () => {
     if (router) {
       void router.push('/diagnostics?tab=quality');
     }
   });
 
-  useGroveEvent<PresentationStateDetail>('grove:presentationstate', (detail) => {
+  useStarBloomEvent<PresentationStateDetail>('starbloom:presentationstate', (detail) => {
     if (detail) {
       setPresentationState(detail);
       setIsPresentationActive(detail.active);
@@ -258,7 +258,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         data-testid='status-bar'
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-2 overflow-x-auto border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))] sm:gap-3 sm:px-4'>
+        className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-2 overflow-x-auto border-t border-white/[0.08] bg-[var(--starbloom-bg,rgba(13,14,18,0.88))] px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [backdrop-filter:blur(var(--starbloom-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--starbloom-glass-blur,14px))] sm:gap-3 sm:px-4'>
         <div className='flex flex-shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2'>
           <button
             type='button'
@@ -270,10 +270,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             aria-label={settings.viewMode === '2d' ? t('status.switch3d') : t('status.switch2d')}
             data-testid='view-mode-button'
             className={cn(
-              'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1',
+              'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1',
               settings.viewMode !== '3d'
                 ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.25)]'
-                : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-white',
+                : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-starbloom-accent/40 hover:bg-starbloom-accent/15 hover:text-white',
             )}>
             <svg
               width='13'
@@ -306,7 +306,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 }
                 aria-label={settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassic') : t('status.d3StyleDeluxe')}
                 data-testid='d3-style-button'
-                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
+                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent'>
                 <span>
                   {settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleDeluxe') : t('status.d3StyleClassic')}
                 </span>
@@ -323,7 +323,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                 }
                 aria-label={settings.d3Layout === 'radial' ? t('status.d3LayoutForce') : t('status.d3LayoutRadial')}
                 data-testid='d3-layout-button'
-                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
+                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent'>
                 <span>{settings.d3Layout === 'radial' ? t('status.d3LayoutRadial') : t('status.d3LayoutForce')}</span>
               </button>
             </>
@@ -433,11 +433,11 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             index={presentationState?.currentWaypointIndex ?? 0}
             total={presentationState?.totalWaypoints ?? 1}
             isPaused={Boolean(presentationState?.paused)}
-            onTogglePause={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'togglePause' })}
-            onNext={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'next' })}
-            onPrev={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'prev' })}
-            onJump={(idx) => emit<PresentationNavDetail>('grove:presentationnav', { action: 'jump', index: idx })}
-            onClose={() => emit<PresentationNavDetail>('grove:presentationnav', { action: 'stop' })}
+            onTogglePause={() => emit<PresentationNavDetail>('starbloom:presentationnav', { action: 'togglePause' })}
+            onNext={() => emit<PresentationNavDetail>('starbloom:presentationnav', { action: 'next' })}
+            onPrev={() => emit<PresentationNavDetail>('starbloom:presentationnav', { action: 'prev' })}
+            onJump={(idx) => emit<PresentationNavDetail>('starbloom:presentationnav', { action: 'jump', index: idx })}
+            onClose={() => emit<PresentationNavDetail>('starbloom:presentationnav', { action: 'stop' })}
           />
         )}
       </footer>

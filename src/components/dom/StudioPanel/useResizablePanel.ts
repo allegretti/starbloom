@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { SETTINGS_PANEL_WIDTH_CSS_VAR } from '@/lib/panelLayout';
 
 export interface UseResizablePanelOptions {
@@ -28,7 +28,7 @@ export interface ResizablePanelApi {
  * Shared resize behaviour for right-hand drawers (Project, Settings, Diagnostics).
  *
  * Handles width persistence, drag gestures, event isolation from the 3D canvas
- * and the `grove:settingslayout` / `grove:panellayout` / `grove:panelresizing`
+ * and the `starbloom:settingslayout` / `starbloom:panellayout` / `starbloom:panelresizing`
  * events that keep the tree camera centred on the visible area.
  */
 export function useResizablePanel({
@@ -79,16 +79,16 @@ export function useResizablePanel({
     if (typeof window === 'undefined') return;
     const effective = window.innerWidth > 640 && widthPx > 0 ? widthPx + 12 : 0;
     document.documentElement.style.setProperty(SETTINGS_PANEL_WIDTH_CSS_VAR, `${effective}px`);
-    emit('grove:settingslayout', { width: effective });
-    emit('grove:panellayout', { width: effective });
+    emit('starbloom:settingslayout', { width: effective });
+    emit('starbloom:panellayout', { width: effective });
   }, []);
 
   // Restore the full viewport when the drawer unmounts.
   useEffect(() => {
     return () => {
       document.documentElement.style.setProperty(SETTINGS_PANEL_WIDTH_CSS_VAR, '0px');
-      emit('grove:settingslayout', { width: 0 });
-      emit('grove:panellayout', { width: 0 });
+      emit('starbloom:settingslayout', { width: 0 });
+      emit('starbloom:panellayout', { width: 0 });
     };
   }, []);
 
@@ -128,7 +128,7 @@ export function useResizablePanel({
     const handleNativePointerDown = (event: PointerEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      emit('grove:panelresizing', { resizing: true });
+      emit('starbloom:panelresizing', { resizing: true });
       setIsDragging(true);
       dragStartRef.current = { startX: event.clientX, startWidth: panelWidthRef.current };
     };
@@ -141,7 +141,7 @@ export function useResizablePanel({
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    emit('grove:panelresizing', { resizing: true });
+    emit('starbloom:panelresizing', { resizing: true });
     setIsDragging(true);
     dragStartRef.current = { startX: event.clientX, startWidth: panelWidthRef.current };
   }, []);
@@ -158,7 +158,7 @@ export function useResizablePanel({
 
     const handlePointerUp = () => {
       setIsDragging(false);
-      emit('grove:panelresizing', { resizing: false });
+      emit('starbloom:panelresizing', { resizing: false });
       try {
         localStorage.setItem(storageKey, String(panelWidthRef.current));
       } catch {
@@ -171,7 +171,7 @@ export function useResizablePanel({
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
-      emit('grove:panelresizing', { resizing: false });
+      emit('starbloom:panelresizing', { resizing: false });
     };
   }, [isDragging, clampWidth, syncLayoutWidth, storageKey]);
 
@@ -200,8 +200,8 @@ export function useResizablePanel({
         // Ignore storage write errors
       }
     };
-    window.addEventListener('grove:panelwidthreset', resetPanel);
-    return () => window.removeEventListener('grove:panelwidthreset', resetPanel);
+    window.addEventListener('starbloom:panelwidthreset', resetPanel);
+    return () => window.removeEventListener('starbloom:panelwidthreset', resetPanel);
   }, [clampWidth, defaultWidthRatio, initialWidth, syncLayoutWidth, storageKey]);
 
   return {

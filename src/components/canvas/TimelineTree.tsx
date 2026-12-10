@@ -3,7 +3,7 @@ import type { TechConfig } from '@/config/techIcons';
 import Tree, { TreeDiff } from '@/components/canvas/Tree';
 import type { AuthorInfo } from '@/components/canvas/UserParticles';
 import { useSettings } from '@/context/SettingsContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { getDiffLayoutData } from '@/lib/gitDiff';
 import { mergeScanDelta } from '@/lib/scanDeltaMerge';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
@@ -22,7 +22,7 @@ interface ScanDeltaResponse {
   removed?: string[];
 }
 
-const emitScan = (detail: TimelineScanDetail) => emit<TimelineScanDetail>('grove:timelinescan', detail);
+const emitScan = (detail: TimelineScanDetail) => emit<TimelineScanDetail>('starbloom:timelinescan', detail);
 
 /** Keeps scrubbing cheap without retaining the whole repo per visited commit. */
 const SCAN_CACHE_LIMIT = 24;
@@ -39,7 +39,7 @@ function cacheScan(cache: Map<string, Scan>, sha: string, scan: Scan): void {
 
 /**
  * Canvas side of the Timeline page. Renders the tree at the commit picked in
- * the DOM (`grove:timelinecommit`) and plays the change from the previously
+ * the DOM (`starbloom:timelinecommit`) and plays the change from the previously
  * shown commit through the regular diff choreography, so stepping through
  * history makes files sprout and wither instead of the whole tree popping.
  *
@@ -60,11 +60,11 @@ export function TimelineTree() {
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
-  useGroveEvent<{ speed?: number }>('grove:timelinespeed', (detail) => {
+  useStarBloomEvent<{ speed?: number }>('starbloom:timelinespeed', (detail) => {
     if (detail?.speed) setSpeed(detail.speed);
   });
 
-  useGroveEvent<TimelineCommitDetail & { speed?: number }>('grove:timelinecommit', (detail) => {
+  useStarBloomEvent<TimelineCommitDetail & { speed?: number }>('starbloom:timelinecommit', (detail) => {
     if (detail?.sha) {
       nextSha.current = detail.nextSha ?? null;
       setSha(detail.sha);
@@ -77,7 +77,7 @@ export function TimelineTree() {
     }
   });
 
-  useGroveEvent<{ ref?: string }>('grove:branchchange', () => {
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', () => {
     shown.current = null;
     nextSha.current = null;
     prefetchController.current?.abort();
@@ -93,7 +93,7 @@ export function TimelineTree() {
   useEffect(() => {
     // The canvas mounts after the DOM page (Scene is loaded dynamically), so
     // ask for the commit that may already have been announced.
-    emit('grove:timelinerequest');
+    emit('starbloom:timelinerequest');
   }, []);
 
   useEffect(() => {
@@ -101,7 +101,7 @@ export function TimelineTree() {
 
     // While this commit is on screen, warm the next one. Playback waits for
     // `ready` before scheduling the next step, so without this the cadence is
-    // `TIMELINE_STEP_MS` plus one scan (~350 ms on a 10k-node grove). The
+    // `TIMELINE_STEP_MS` plus one scan (~350 ms on a 10k-node starbloom). The
     // speculative request is the very scan the next step would ask for, so the
     // server does no extra work; at high speeds the scan already dominates, so
     // only prefetch where the cadence can actually benefit.
@@ -197,9 +197,9 @@ export function TimelineTree() {
     const config = current.scan[id];
     if (!config) return;
     if (config.kind === 'file' || config.kind === 'config' || id === 'package.json') {
-      emit('grove:inspect', { type: 'file', path: id, ref: current.sha });
+      emit('starbloom:inspect', { type: 'file', path: id, ref: current.sha });
     } else if (config.kind === 'dep' || config.kind === 'devDep') {
-      emit('grove:inspect', {
+      emit('starbloom:inspect', {
         type: 'package',
         name: id,
         kind: config.kind,
@@ -208,7 +208,7 @@ export function TimelineTree() {
       });
     } else if (config.kind === 'folder' || config.kind === 'group') {
       const hierarchyData = diff ? getDiffLayoutData(diff.base, current.scan, diff.baseRef) : current.scan;
-      emit('grove:inspect', {
+      emit('starbloom:inspect', {
         type: 'aggregator',
         id,
         label: config.label || id,

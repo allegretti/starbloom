@@ -86,7 +86,7 @@ export default function InspectorSidebar({
 
   return (
     <StudioPanel
-      storageKey='grove:project:panel-width'
+      storageKey='starbloom:project:panel-width'
       color={color}
       defaultWidthRatio={0.33}
       variant='sidebar'

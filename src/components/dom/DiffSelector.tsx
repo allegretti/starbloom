@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect } from './Controls';
 import { GitCompareIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { BranchLists } from '../../../server/git.mjs';
 
@@ -116,9 +116,9 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   const handleToggleIsolate = useCallback(() => {
     setIsIsolated((prev) => {
       const next = !prev;
-      emit('grove:diffisolate', { isolate: next });
+      emit('starbloom:diffisolate', { isolate: next });
       if (next) {
-        emit('grove:diffsubgraphfocus', { layer: activeLayer });
+        emit('starbloom:diffsubgraphfocus', { layer: activeLayer });
       }
       return next;
     });
@@ -127,27 +127,27 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
   const handleSelectLayer = (layer: 'added' | 'removed' | 'modified') => {
     const nextLayer: DiffLayer = activeLayer === layer ? 'all' : layer;
     setActiveLayer(nextLayer);
-    emit('grove:difffilter', { layer: nextLayer });
-    emit('grove:diffsubgraphfocus', { layer: nextLayer });
+    emit('starbloom:difffilter', { layer: nextLayer });
+    emit('starbloom:diffsubgraphfocus', { layer: nextLayer });
   };
 
   const handleResetLayer = () => {
     setActiveLayer('all');
-    emit('grove:difffilter', { layer: 'all' });
-    emit('grove:diffsubgraphfocus', { layer: 'all' });
+    emit('starbloom:difffilter', { layer: 'all' });
+    emit('starbloom:diffsubgraphfocus', { layer: 'all' });
   };
 
-  useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
     if (detail?.ref) setCurrentRef(detail.ref);
     setBase('');
     setResult(null);
     setIsIsolated(false);
     setActiveLayer('all');
-    emit('grove:diffisolate', { isolate: false });
-    emit('grove:difffilter', { layer: 'all' });
+    emit('starbloom:diffisolate', { isolate: false });
+    emit('starbloom:difffilter', { layer: 'all' });
   });
 
-  useGroveEvent<DiffResultDetail | null>('grove:diffresult', (detail) => {
+  useStarBloomEvent<DiffResultDetail | null>('starbloom:diffresult', (detail) => {
     setResult(detail ?? null);
     if (!detail) {
       setIsIsolated(false);
@@ -161,9 +161,9 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
     setResult(null);
     setIsIsolated(false);
     setActiveLayer('all');
-    emit('grove:diffisolate', { isolate: false });
-    emit('grove:difffilter', { layer: 'all' });
-    emit('grove:diffbasechange', { base: value || null });
+    emit('starbloom:diffisolate', { isolate: false });
+    emit('starbloom:difffilter', { layer: 'all' });
+    emit('starbloom:diffbasechange', { base: value || null });
   };
 
   // Keyboard shortcut I to toggle diff isolation when diff has changes
@@ -232,7 +232,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               data-testid='diff-isolate-button'
               className={cn(
                 'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded border px-2 text-[11px] font-semibold outline-none transition-all active:scale-95',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--starbloom-accent,#38bdf8)] focus-visible:outline-offset-1',
                 isIsolated
                   ? 'border-sky-400 bg-sky-500/20 text-sky-100 shadow-[0_0_8px_rgba(56,189,248,0.4)]'
                   : 'border-white/15 bg-white/5 text-slate-400 hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white',
@@ -276,7 +276,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               data-testid='diff-badge-added'
               className={cn(
                 'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--starbloom-accent,#38bdf8)] focus-visible:outline-offset-1',
                 activeLayer === 'added' ? TONE_CLASSES.added.active : TONE_CLASSES.added.inactive,
               )}>
               +{result.added}
@@ -290,7 +290,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               data-testid='diff-badge-removed'
               className={cn(
                 'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--starbloom-accent,#38bdf8)] focus-visible:outline-offset-1',
                 activeLayer === 'removed' ? TONE_CLASSES.removed.active : TONE_CLASSES.removed.inactive,
               )}>
               −{result.removed}
@@ -304,7 +304,7 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
               data-testid='diff-badge-modified'
               className={cn(
                 'inline-flex cursor-pointer items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums outline-none transition-all active:scale-[0.94]',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--grove-accent,#38bdf8)] focus-visible:outline-offset-1',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--starbloom-accent,#38bdf8)] focus-visible:outline-offset-1',
                 activeLayer === 'modified' ? TONE_CLASSES.modified.active : TONE_CLASSES.modified.inactive,
               )}>
               ~{result.modified}

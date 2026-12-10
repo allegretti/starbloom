@@ -38,7 +38,7 @@ describe('useLiveScan hook', () => {
       root: { label: 'example', kind: 'folder', color: '#fff', icon: null },
     };
     const onLiveScan = vi.fn();
-    window.addEventListener('grove:livescandata', onLiveScan);
+    window.addEventListener('starbloom:livescandata', onLiveScan);
     const { result, unmount } = renderHook(() => useLiveScan());
 
     act(() => {
@@ -52,6 +52,6 @@ describe('useLiveScan hook', () => {
     expect((onLiveScan.mock.calls[0]?.[0] as CustomEvent).detail).toEqual(scan);
 
     unmount();
-    window.removeEventListener('grove:livescandata', onLiveScan);
+    window.removeEventListener('starbloom:livescandata', onLiveScan);
   });
 });

@@ -44,7 +44,7 @@ export const D3LabelsOverlay = React.memo(function D3LabelsOverlay({
   if (entries.length === 0) return null;
 
   return (
-    <g className='grove-d3-labels-overlay pointer-events-none'>
+    <g className='starbloom-d3-labels-overlay pointer-events-none'>
       {entries.map(({ node, isSelected }) => {
         const labelText = node.config.label;
         const screenX = node.x! * transform.k + transform.x;
@@ -58,7 +58,7 @@ export const D3LabelsOverlay = React.memo(function D3LabelsOverlay({
           <g
             key={node.id}
             data-label-for={node.id}
-            className='grove-d3-label'
+            className='starbloom-d3-label'
             transform={`translate(${screenX}, ${screenY - topExtent - GAP_ABOVE})`}>
             <rect
               x={-pillWidth / 2}

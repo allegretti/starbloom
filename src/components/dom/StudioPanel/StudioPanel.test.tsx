@@ -5,7 +5,7 @@ import { StudioPanel } from './StudioPanel';
 describe('StudioPanel', () => {
   afterEach(() => {
     localStorage.clear();
-    document.documentElement.style.removeProperty('--grove-settings-width');
+    document.documentElement.style.removeProperty('--starbloom-settings-width');
   });
 
   it('renders children and paints the resize handle with the requested colour', () => {
@@ -49,9 +49,9 @@ describe('StudioPanel', () => {
     expect(panel.getAttribute('data-settings-panel')).toBe('true');
   });
 
-  it('emits grove:panelresizing when a drag starts and ends', () => {
+  it('emits starbloom:panelresizing when a drag starts and ends', () => {
     const resizingSpy = vi.fn();
-    window.addEventListener('grove:panelresizing', resizingSpy);
+    window.addEventListener('starbloom:panelresizing', resizingSpy);
 
     render(<StudioPanel storageKey='studio-test-drag' color='pink' />);
     const resizer = screen.getByLabelText('Resize settings drawer width');
@@ -66,6 +66,6 @@ describe('StudioPanel', () => {
     });
     expect(resizingSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: { resizing: false } }));
 
-    window.removeEventListener('grove:panelresizing', resizingSpy);
+    window.removeEventListener('starbloom:panelresizing', resizingSpy);
   });
 });

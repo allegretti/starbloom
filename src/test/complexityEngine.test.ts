@@ -9,7 +9,7 @@ describe('Complexity Engine & Hotspots', () => {
 
   beforeEach(() => {
     clearComplexityCache();
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grove-complexity-engine-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starbloom-complexity-engine-test-'));
   });
 
   it('analyzes project files and calculates cognitive complexity and statistics', async () => {

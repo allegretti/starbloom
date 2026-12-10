@@ -2,7 +2,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import RecordingHud, { formatDuration } from '@/components/dom/VideoExport/RecordingHud';
 import { I18nProvider } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import type { AdaptivePerfMetrics } from '@/lib/adaptivePerformance';
 
 describe('RecordingHud component', () => {
@@ -43,7 +43,7 @@ describe('RecordingHud component', () => {
 
     // Emit Tier 1 event (Balanced Mode)
     await act(async () => {
-      emit<AdaptivePerfMetrics>('grove:adaptiveperf', {
+      emit<AdaptivePerfMetrics>('starbloom:adaptiveperf', {
         fps: 54,
         avgDeltaMs: 18.5,
         tier: 1,
@@ -57,7 +57,7 @@ describe('RecordingHud component', () => {
 
     // Emit Tier 2 event (Performance Mode)
     await act(async () => {
-      emit<AdaptivePerfMetrics>('grove:adaptiveperf', {
+      emit<AdaptivePerfMetrics>('starbloom:adaptiveperf', {
         fps: 42,
         avgDeltaMs: 23.8,
         tier: 2,
@@ -71,7 +71,7 @@ describe('RecordingHud component', () => {
 
     // Emit recovery back to Tier 0 (High Quality)
     await act(async () => {
-      emit<AdaptivePerfMetrics>('grove:adaptiveperf', {
+      emit<AdaptivePerfMetrics>('starbloom:adaptiveperf', {
         fps: 60,
         avgDeltaMs: 16.6,
         tier: 0,

@@ -3,7 +3,7 @@ import { useTreeData } from '@/hooks/useTreeData';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 
 /**
- * Canvas-side tree for the grove visualization (3D and Isometric views).
+ * Canvas-side tree for the starbloom visualization (3D and Isometric views).
  *
  * Lives inside the persistent R3F <Scene>, rendering 3D content.
  * Reads project scan data and diffs via `useTreeData()`.

@@ -1,4 +1,4 @@
-# Keyboard Shortcuts — Node Grove
+# Keyboard Shortcuts — StarBloom
 
 Global shortcuts work whenever focus is **not** inside an input, textarea or
 select. `Esc` closes the active overlay or deselects the current node.
@@ -7,7 +7,7 @@ select. `Esc` closes the active overlay or deselects the current node.
 
 | Key       | Action                                |
 | --------- | ------------------------------------- |
-| `F`       | Fit screen (re-frame the whole grove) |
+| `F`       | Fit screen (re-frame the whole starbloom) |
 | `+` / `=` | Zoom in (one step)                    |
 | `-` / `_` | Zoom out (one step)                   |
 | `2`       | Switch to 2D orthographic view        |

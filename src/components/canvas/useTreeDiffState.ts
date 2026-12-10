@@ -5,7 +5,7 @@ import type { DiffFilterDetail, DiffIsolateDetail, DiffLayer } from '@/component
 import { buildArchitectureLinks } from '@/lib/architectureMesh';
 import { resolveHarmonicColors } from '@/lib/colorHarmony';
 import { diffScans } from '@/lib/gitDiff';
-import { useGroveEvent } from '@/lib/groveEvents';
+import { useStarBloomEvent } from '@/lib/starbloomEvents';
 import { calculateSizeBounds } from '@/lib/nodeSize';
 import { buildLinks, buildParentMap, getDiffKeptIds } from '@/lib/treeGraph';
 import type { AuthorInfo, TargetAction } from './UserParticles';
@@ -220,14 +220,14 @@ export function useTreeDiffState({
     [playback.exiting, goneSet],
   );
 
-  useGroveEvent<DiffIsolateDetail>('grove:diffisolate', (detail) => {
+  useStarBloomEvent<DiffIsolateDetail>('starbloom:diffisolate', (detail) => {
     if (detail) {
       setIsDiffIsolated(detail.isolate);
       unfreezeRef.current();
     }
   });
 
-  useGroveEvent<DiffFilterDetail>('grove:difffilter', (detail) => {
+  useStarBloomEvent<DiffFilterDetail>('starbloom:difffilter', (detail) => {
     if (detail?.layer) {
       setDiffLayer(detail.layer);
       unfreezeRef.current();

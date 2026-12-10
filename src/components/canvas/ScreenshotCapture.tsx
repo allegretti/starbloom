@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 
 export interface ScreenshotEventDetail {
   highRes?: boolean;
@@ -41,7 +41,7 @@ export default function ScreenshotCapture() {
         const now = new Date();
         const dateStr = now.toISOString().slice(0, 10);
         const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
-        const filename = detail.fileName || `node-grove-${dateStr}-${timeStr}.png`;
+        const filename = detail.fileName || `starbloom-${dateStr}-${timeStr}.png`;
 
         if (copyToClipboard && 'clipboard' in navigator && typeof ClipboardItem !== 'undefined') {
           await new Promise<void>((resolve, reject) => {
@@ -59,7 +59,11 @@ export default function ScreenshotCapture() {
             }, 'image/png');
           });
 
-          emit<ScreenshotCompletedDetail>('grove:screenshotcompleted', { ok: true, copied: true, fileName: filename });
+          emit<ScreenshotCompletedDetail>('starbloom:screenshotcompleted', {
+            ok: true,
+            copied: true,
+            fileName: filename,
+          });
         } else {
           const dataUrl = gl.domElement.toDataURL('image/png');
           const link = document.createElement('a');
@@ -69,10 +73,14 @@ export default function ScreenshotCapture() {
           link.click();
           document.body.removeChild(link);
 
-          emit<ScreenshotCompletedDetail>('grove:screenshotcompleted', { ok: true, copied: false, fileName: filename });
+          emit<ScreenshotCompletedDetail>('starbloom:screenshotcompleted', {
+            ok: true,
+            copied: false,
+            fileName: filename,
+          });
         }
       } catch (err) {
-        emit<ScreenshotCompletedDetail>('grove:screenshotcompleted', {
+        emit<ScreenshotCompletedDetail>('starbloom:screenshotcompleted', {
           ok: false,
           error: err instanceof Error ? err.message : 'Screenshot capture failed',
         });
@@ -82,8 +90,8 @@ export default function ScreenshotCapture() {
       }
     };
 
-    window.addEventListener('grove:capturescreenshot', handleCapture);
-    return () => window.removeEventListener('grove:capturescreenshot', handleCapture);
+    window.addEventListener('starbloom:capturescreenshot', handleCapture);
+    return () => window.removeEventListener('starbloom:capturescreenshot', handleCapture);
   }, [gl, scene, camera]);
 
   return null;

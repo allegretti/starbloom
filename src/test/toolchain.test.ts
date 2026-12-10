@@ -14,7 +14,7 @@ describe('toolchain detection', () => {
 
   beforeEach(() => {
     clearBinaryCache();
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grove-toolchain-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starbloom-toolchain-test-'));
   });
 
   describe('detectProjectPackageManager', () => {

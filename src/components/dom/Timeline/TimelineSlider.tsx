@@ -143,7 +143,7 @@ export function TimelineSlider({
       data-testid='timeline-slider'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className='fixed bottom-[38px] left-0 right-0 z-[86] flex h-[80px] w-full select-none flex-col justify-center gap-1.5 border-t border-white/[0.08] bg-[var(--grove-bg,rgba(13,14,18,0.92))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'>
+      className='fixed bottom-[38px] left-0 right-0 z-[86] flex h-[80px] w-full select-none flex-col justify-center gap-1.5 border-t border-white/[0.08] bg-[var(--starbloom-bg,rgba(13,14,18,0.92))] px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] backdrop-blur-[16px]'>
       {/* Row 1: Commit info & metadata (left) | Legend, Counter & Speed (right) */}
       <div className='flex items-center justify-between gap-3 min-w-0'>
         <div className='flex items-center gap-2 min-w-0 flex-1 overflow-hidden'>

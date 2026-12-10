@@ -7,20 +7,20 @@ describe('Layout', () => {
   it('renders children inside the layout root', () => {
     render(
       <Layout data-testid='layout-root'>
-        <span>grove content</span>
+        <span>starbloom content</span>
       </Layout>,
     );
 
     const root = screen.getByTestId('layout-root');
     expect(root).toBeInstanceOf(HTMLDivElement);
-    expect(screen.getByText('grove content')).toBeTruthy();
+    expect(screen.getByText('starbloom content')).toBeTruthy();
   });
 
   it('forwards the ref to the underlying div', () => {
     const ref = createRef<HTMLDivElement>();
     render(
       <Layout ref={ref} data-testid='layout-root'>
-        <span>grove content</span>
+        <span>starbloom content</span>
       </Layout>,
     );
 
@@ -31,12 +31,12 @@ describe('Layout', () => {
   it('passes standard div props and handlers through', () => {
     const onClick = vi.fn();
     render(
-      <Layout id='shell' className='custom' aria-label='Grove shell' onClick={onClick}>
-        <span>grove content</span>
+      <Layout id='shell' className='custom' aria-label='StarBloom shell' onClick={onClick}>
+        <span>starbloom content</span>
       </Layout>,
     );
 
-    const root = screen.getByLabelText('Grove shell');
+    const root = screen.getByLabelText('StarBloom shell');
     expect(root.id).toBe('shell');
     expect(root.className).toContain('custom');
 

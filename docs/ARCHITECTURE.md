@@ -2,12 +2,12 @@
 
 ## System overview
 
-Node Grove has two runnable parts that share the same 3D UI:
+StarBloom has two runnable parts that share the same 3D UI:
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│  CLI  (bin/node-grove.mjs)                                        │
-│    └─ startGrove() ──► Express server (server/index.mjs)         │
+│  CLI  (bin/starbloom.mjs)                                        │
+│    └─ startStarBloom() ──► Express server (server/index.mjs)         │
 │                          ├─ /api/git/*   (scan, branches, log…)  │
 │                          └─ serves static UI from out/           │
 └────────────────────────────────────────────────────────────────┘
@@ -23,7 +23,7 @@ app exposes the same endpoints as API routes for development and static hosting.
 
 ### Local Package Principles (Architectural Manifesto)
 
-Node Grove is a **developer tool running locally on the user's machine** (`127.0.0.1`), packaged as an npm global CLI. It is **not** a traditional web application, cloud service, or multi-tenant website:
+StarBloom is a **developer tool running locally on the user's machine** (`127.0.0.1`), packaged as an npm global CLI. It is **not** a traditional web application, cloud service, or multi-tenant website:
 
 1. **Zero Runtime SSR:** In production, Next.js does not run a server. Express serves static files from `out/` and exposes local git APIs. Next.js is only a build-time compiler (SSG).
 2. **Anti-Hydration Mismatch:** Any component reading client state (`localStorage`, `sessionStorage`, `window`) must guard initial render with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) to prevent SSR HTML vs client Virtual DOM mismatch.
@@ -84,7 +84,7 @@ GET /api/git/scan?ref=<ref>
         │  { scan: Record<nodeId, TechConfig> }
         ▼
 useTreeData (shared controller: scan, ref, diff)
-        │  holds `data` state, syncs ref from URL + grove:branchchange
+        │  holds `data` state, syncs ref from URL + starbloom:branchchange
         ▼
 <HomeTree / HomeD3Tree data={data} onNodeClick={…} />
         │
@@ -104,13 +104,13 @@ contract for commit replay.
 ### Visual diff (client-side)
 
 ```
-DiffSelector ──grove:diffbasechange──► HomeTree
+DiffSelector ──starbloom:diffbasechange──► HomeTree
                                        ├─ GET /api/git/scan?ref=<base>
                                        └─ <Tree diff={{ baseRef, base }}>
                                             ├─ diffScans(base, data) → added / removed / modified
                                             ├─ useDiffPlayback → entered / exiting / gone
                                             └─ ghosts stay in the layout until their exit ends
-HomeTree ──grove:diffresult {baseRef, added, removed, modified}──► DiffSelector (+N / −M / ~K)
+HomeTree ──starbloom:diffresult {baseRef, added, removed, modified}──► DiffSelector (+N / −M / ~K)
 ```
 
 The diff is computed from two scans in the browser; there is no diff route that
@@ -122,7 +122,7 @@ again only when the playback is over and the last node has settled.
 ### Timeline replay (incremental)
 
 ```
-TimelineSlider ──grove:timelinecommit { sha, nextSha }──► TimelineTree
+TimelineSlider ──starbloom:timelinecommit { sha, nextSha }──► TimelineTree
                                                             ├─ cache hit? → show immediately
                                                             ├─ GET /api/git/scan-diff?ref=sha&base=shownSha
                                                             ├─ mergeScanDelta(previousScan, nodes, removed)
@@ -222,7 +222,7 @@ React — opacity lives in refs and is applied in the frame loop.
 
 `virtualizeLabels` (Auto-quality `labels` step, or an explicit user setting)
 mounts plates only for priority nodes — near, selected, hovered or changed —
-instead of keeping one faded-out plate pair per atom. On a 1000-node grove this
+instead of keeping one faded-out plate pair per atom. On a 1000-node starbloom this
 drops the scene from ~4.3k to ~1.3k meshes. It is never triggered by node count.
 
 ---
@@ -262,7 +262,7 @@ read is what makes commit playback viable on big histories.
 
 ### Settings context
 
-The **SettingsProvider** (`context/SettingsContext.tsx`) exposes 11 Studio tabs stored in `localStorage` under `grove:settings:v1` (profiles under `grove:settings:profile:v1`):
+The **SettingsProvider** (`context/SettingsContext.tsx`) exposes 11 Studio tabs stored in `localStorage` under `starbloom:settings:v1` (profiles under `starbloom:settings:profile:v1`):
 
 1. **General** — language, time format, dev mode, auto-quality status-bar visibility and tolerances
 2. **Appearance** — theme presets, accent color, glass blur, UI density
@@ -321,7 +321,7 @@ trigger it. Failure codes (`AUTH`, `NETWORK`, `TIMEOUT`, `NO_REMOTE`,
 authoritative, so a failed fetch answers 200.
 
 Flow after a manual fetch: `RemoteChip` posts → success → it emits
-`grove:gitrefresh` → `AppHeader` re-reads branches/status and `HomeTree`
+`starbloom:gitrefresh` → `AppHeader` re-reads branches/status and `HomeTree`
 refetches the current and base scans (a fetch moves `origin/*`).
 
 The Express server binds `127.0.0.1` only: it exposes file reads and a fetch
@@ -331,38 +331,38 @@ Cross-cutting UI events are `window` CustomEvents:
 
 | Event                        | Direction                                    | Payload                                                     |
 | ---------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| `grove:branchchange`         | `BranchSelector` → `HomeTree`                | `{ ref }`, clears the diff                                  |
-| `grove:diffbasechange`       | `DiffSelector` → `HomeTree`                  | `{ base }`                                                  |
-| `grove:diffresult`           | `HomeTree` → `DiffSelector`                  | `{ baseRef, added, removed, modified }`                     |
-| `grove:diffisolate`          | `DiffSelector` / Key `I` → `Tree`            | `{ isolate }` — changed-subgraph isolation                  |
-| `grove:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }`    |
-| `grove:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer? }` — cinematic flight to the diff cluster          |
-| `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none                                                        |
-| `grove:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
-| `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                              |
-| `grove:camerazoom`           | `StatusBar` → `Scene`                        | `{ type, value? }`                                          |
-| `grove:fitcamera`            | `StatusBar` / `Settings` → `Tree`            | `{ preview? }`                                              |
-| `grove:settingslayout`       | `StudioPanel` → `Scene` / `Tree`             | `{ width }` — panel width (0 = closed); re-centres horizontally |
-| `grove:panellayout`          | `StudioPanel` → `Scene` / `Tree`             | `{ width }` — Diagnostics/Settings/Video parity event       |
-| `grove:panelresizing`        | `Settings` / `Diagnostics` → `Tree`          | `{ resizing }` — snaps the grove while dragging             |
-| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }`                                       |
-| `grove:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }`                                             |
-| `grove:auditreport`          | `StatusBar` → `Tree`                         | `AuditReport`                                               |
-| `grove:complexityreport`     | `StatusBar` → `Tree`                         | `ComplexityReport`                                          |
-| `grove:outdatedreport`       | `Diagnostics` → `Tree`                       | `OutdatedReport`                                            |
-| `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }`                                  |
-| `grove:presentationtoggle`   | `StatusBar` / Key `P` → Canvas / HUD         | `{ active? }`                                               |
-| `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail`                                   |
-| `grove:presentationnav`      | `PresentationHud` → Canvas                   | `{ action }`                                                |
-| `grove:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes }`                                                 |
-| `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail`                                        |
-| `grove:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }`                                              |
+| `starbloom:branchchange`         | `BranchSelector` → `HomeTree`                | `{ ref }`, clears the diff                                  |
+| `starbloom:diffbasechange`       | `DiffSelector` → `HomeTree`                  | `{ base }`                                                  |
+| `starbloom:diffresult`           | `HomeTree` → `DiffSelector`                  | `{ baseRef, added, removed, modified }`                     |
+| `starbloom:diffisolate`          | `DiffSelector` / Key `I` → `Tree`            | `{ isolate }` — changed-subgraph isolation                  |
+| `starbloom:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }`    |
+| `starbloom:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer? }` — cinematic flight to the diff cluster          |
+| `starbloom:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none                                                        |
+| `starbloom:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`  |
+| `starbloom:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                              |
+| `starbloom:camerazoom`           | `StatusBar` → `Scene`                        | `{ type, value? }`                                          |
+| `starbloom:fitcamera`            | `StatusBar` / `Settings` → `Tree`            | `{ preview? }`                                              |
+| `starbloom:settingslayout`       | `StudioPanel` → `Scene` / `Tree`             | `{ width }` — panel width (0 = closed); re-centres horizontally |
+| `starbloom:panellayout`          | `StudioPanel` → `Scene` / `Tree`             | `{ width }` — Diagnostics/Settings/Video parity event       |
+| `starbloom:panelresizing`        | `Settings` / `Diagnostics` → `Tree`          | `{ resizing }` — snaps the starbloom while dragging             |
+| `starbloom:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }`                                       |
+| `starbloom:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }`                                             |
+| `starbloom:auditreport`          | `StatusBar` → `Tree`                         | `AuditReport`                                               |
+| `starbloom:complexityreport`     | `StatusBar` → `Tree`                         | `ComplexityReport`                                          |
+| `starbloom:outdatedreport`       | `Diagnostics` → `Tree`                       | `OutdatedReport`                                            |
+| `starbloom:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }`                                  |
+| `starbloom:presentationtoggle`   | `StatusBar` / Key `P` → Canvas / HUD         | `{ active? }`                                               |
+| `starbloom:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail`                                   |
+| `starbloom:presentationnav`      | `PresentationHud` → Canvas                   | `{ action }`                                                |
+| `starbloom:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes }`                                                 |
+| `starbloom:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail`                                        |
+| `starbloom:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }`                                              |
 
 ---
 
 ## Camera System & Navigation Modes
 
-Node Grove supports two primary visual projection modes:
+StarBloom supports two primary visual projection modes:
 
 - **3D Orbit Perspective** (`Camera.tsx`): 3D space with free orbit rotation, panning, and dynamic perspective framing.
 - **2D Planar Orthographic** (`Camera2D.tsx`): Top-down planar visualization inspired by [Gource](https://github.com/acaudwell/Gource), locking rotation to maintain an orthographic plane ideal for large monorepo hierarchy inspection.
@@ -371,9 +371,9 @@ Node Grove supports two primary visual projection modes:
 
 - **Initial Framing**: On project load, `Tree.tsx` calculates the geometric bounding box and dollies the camera to `desiredDistance` with 30% safety margin.
 - **Interaction Respect**: Once the user navigates (`userInteractedRef = true`), auto-framing and auto-zoom out are bypassed to prevent fighting manual camera orientation.
-- **Panel-Aware Re-centring**: `StudioPanel` emits `grove:settingslayout` / `grove:panellayout` with `{ width }` (0 on close) on every resize. `CameraViewportOffset` (Scene) shifts the projection so the camera axis lands on the centre of the remaining area; `Tree` therefore glides only its orbit target's X back to the graph centre (Y/Z untouched), so opening, dragging, double-clicking or closing any side panel re-centres the grove horizontally even after a manual pan. During a drag, `grove:panelresizing` snaps X/Y for zero-lag tracking.
-- **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `grove:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the grove.
-- **Settings Preview Isolation**: Settings drawer toggles dispatch `grove:fitcamera` with `{ preview: true }`, ensuring active user viewpoints are preserved.
+- **Panel-Aware Re-centring**: `StudioPanel` emits `starbloom:settingslayout` / `starbloom:panellayout` with `{ width }` (0 on close) on every resize. `CameraViewportOffset` (Scene) shifts the projection so the camera axis lands on the centre of the remaining area; `Tree` therefore glides only its orbit target's X back to the graph centre (Y/Z untouched), so opening, dragging, double-clicking or closing any side panel re-centres the starbloom horizontally even after a manual pan. During a drag, `starbloom:panelresizing` snaps X/Y for zero-lag tracking.
+- **Explicit Fit**: Pressing `F` or clicking **Fit Screen** dispatches `starbloom:fitcamera` which resets manual interaction states (`resetInteractions()`) and smoothly reframes the starbloom.
+- **Settings Preview Isolation**: Settings drawer toggles dispatch `starbloom:fitcamera` with `{ preview: true }`, ensuring active user viewpoints are preserved.
 - **Auto Fit Toggle & Max Zoom**: `autoFitToScreen` (default `true`) disables the automatic framing entirely, and `autoFitMaxZoom` (default `400`) clamps how far the camera may zoom in when framing a small graph.
 - **Occlusion Culling**: `occlusionCulling` (default `false`) hides atoms beyond `occlusionCullingDistance` (default `500`), trading distant detail for fewer visible meshes; the selected node is always exempt.
 
@@ -383,7 +383,7 @@ Node Grove supports two primary visual projection modes:
 
 ### 1. Universal Toolchain & Multi-Engine Security Auditing
 
-Node Grove does not assume the user runs any specific package manager. It dynamically probes installed binaries (`npm`, `yarn`, `pnpm`, `bun`, `osv-scanner`) and inspects project lockfiles (`server/toolchain.mjs`).
+StarBloom does not assume the user runs any specific package manager. It dynamically probes installed binaries (`npm`, `yarn`, `pnpm`, `bun`, `osv-scanner`) and inspects project lockfiles (`server/toolchain.mjs`).
 
 The audit engine (`server/audit.mjs`) implements a tiered strategy:
 - **Tier 1 (Native PM)**: Invokes the project's native package manager (`yarn audit`, `npm audit`, `pnpm audit`, `bun audit`) if the corresponding binary is present.

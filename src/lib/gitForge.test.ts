@@ -3,7 +3,7 @@ import { detectGitForge, extractForgeUsername, FORGES } from './gitForge';
 
 describe('detectGitForge', () => {
   it('detects GitHub from webUrl and label', () => {
-    const fromUrl = detectGitForge('https://github.com/allegretti/node-grove', 'github.com/allegretti/node-grove');
+    const fromUrl = detectGitForge('https://github.com/allegretti/starbloom', 'github.com/allegretti/starbloom');
     expect(fromUrl.type).toBe('github');
     expect(fromUrl.name).toBe('GitHub');
     expect(fromUrl.supportsAvatar).toBe(true);
@@ -62,10 +62,10 @@ describe('detectGitForge', () => {
 describe('Forge URL formatters', () => {
   it('generates correct URLs for GitHub', () => {
     const forge = FORGES.github;
-    const web = 'https://github.com/allegretti/node-grove';
+    const web = 'https://github.com/allegretti/starbloom';
     expect(forge.getUserProfileUrl('allegretti')).toBe('https://github.com/allegretti');
-    expect(forge.getCommitUrl('1234567', web)).toBe('https://github.com/allegretti/node-grove/commit/1234567');
-    expect(forge.getBranchUrl('feature/abc', web)).toBe('https://github.com/allegretti/node-grove/tree/feature/abc');
+    expect(forge.getCommitUrl('1234567', web)).toBe('https://github.com/allegretti/starbloom/commit/1234567');
+    expect(forge.getBranchUrl('feature/abc', web)).toBe('https://github.com/allegretti/starbloom/tree/feature/abc');
   });
 
   it('generates correct URLs for GitLab', () => {
@@ -111,7 +111,7 @@ describe('Forge URL formatters', () => {
 
 describe('extractForgeUsername', () => {
   it('extracts owner from GitHub and GitLab URLs', () => {
-    expect(extractForgeUsername('https://github.com/allegretti/node-grove', 'github')).toBe('allegretti');
+    expect(extractForgeUsername('https://github.com/allegretti/starbloom', 'github')).toBe('allegretti');
     expect(extractForgeUsername('https://gitlab.com/company/project', 'gitlab')).toBe('company');
   });
 

@@ -1,4 +1,4 @@
-// Security audit runner and orchestrator for Node Grove.
+// Security audit runner and orchestrator for StarBloom.
 // Detects installed package managers and toolchain, running the most appropriate
 // security audit engine (native PM -> osv-scanner -> built-in bulk advisory) with fallback.
 

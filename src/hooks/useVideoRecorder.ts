@@ -167,7 +167,7 @@ export function useVideoRecorder() {
         const now = new Date();
         const dateStr = now.toISOString().slice(0, 10);
         const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
-        const filename = optionsRef.current.fileName || `node-grove-${dateStr}-${timeStr}.${format}`;
+        const filename = optionsRef.current.fileName || `starbloom-${dateStr}-${timeStr}.${format}`;
 
         try {
           // Upload to server export endpoint

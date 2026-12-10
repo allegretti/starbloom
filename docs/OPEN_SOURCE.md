@@ -1,16 +1,16 @@
-# Open Source & Public Repository Guide — Node Grove
+# Open Source & Public Repository Guide — StarBloom
 
-This document outlines the roadmap, security checklist, and community standards for transitioning **Node Grove** from a private development project to a public, community-driven open-source repository on GitHub and npm.
+This document outlines the roadmap, security checklist, and community standards for transitioning **StarBloom** from a private development project to a public, community-driven open-source repository on GitHub and npm.
 
 ---
 
 ## 1. Vision & Core Principles
 
-Node Grove aims to provide developers with an intuitive, visually stunning 3D mental model of their Node.js projects, dependencies, and configuration topography.
+StarBloom aims to provide developers with an intuitive, visually stunning 3D mental model of their Node.js projects, dependencies, and configuration topography.
 
 ### Core Commitments
 
-- **Zero Telemetry / Privacy by Default**: Node Grove runs 100% locally on `127.0.0.1`. Scanned project code, dependency structures, and git metadata never leave the user's local machine.
+- **Zero Telemetry / Privacy by Default**: StarBloom runs 100% locally on `127.0.0.1`. Scanned project code, dependency structures, and git metadata never leave the user's local machine.
 - **Strict Performance Standards**: The 3D rendering must stay smooth on repositories with hundreds or thousands of nodes. Visual degradation is FPS-driven (Auto-quality cascade, enabled by default) and must never be based on node count alone. All contributions must respect the non-negotiable memory and render-loop rules (see [AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)).
 - **Extensible Architecture**: Adding support for new ecosystem tools, frameworks, and visual icons should be clean, modular, and accessible to first-time contributors. Start with [ONBOARDING.md](ONBOARDING.md).
 
@@ -28,7 +28,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
 
 ### B. Legal & Attribution
 
-- [x] **License Attribution**: Update the root `LICENSE` file with the official project copyright (Daniel Allegretti and Node Grove contributors) under the standard MIT License.
+- [x] **License Attribution**: Update the root `LICENSE` file with the official project copyright (Daniel Allegretti and StarBloom contributors) under the standard MIT License.
 - [x] **Third-Party Assets**: Documented in `THIRD_PARTY_NOTICES.md` with full attribution for Simple Icons (CC0), Devicon (MIT), and official trademark disclaimers.
 
 ### C. GitHub Repository Setup
@@ -63,7 +63,7 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
 
 ## 3. npm Release & Distribution Pipeline
 
-Node Grove is published as a global CLI and library under the npm package name `node-grove`.
+StarBloom is published as a global CLI and library under the npm package name `starbloom`.
 
 ### Pre-Publish Verification
 
@@ -81,7 +81,7 @@ Node Grove is published as a global CLI and library under the npm package name `
      "THIRD_PARTY_NOTICES.md"
    ]
    ```
-4. **Executable Verification**: Ensure `./bin/node-grove.mjs` has executable permissions (`chmod +x bin/node-grove.mjs`).
+4. **Executable Verification**: Ensure `./bin/starbloom.mjs` has executable permissions (`chmod +x bin/starbloom.mjs`).
 5. **Dry Run**: Run `npm pack --dry-run` to inspect tarball contents and total unpacked size before actual publication.
 
 ### Publishing Command
@@ -117,7 +117,7 @@ When open-sourcing, encourage contributions by establishing clear development tr
 | Milestone                                                   |   Status   | Notes                                                 |
 | :---------------------------------------------------------- | :--------: | :---------------------------------------------------- |
 | Core 3D engine & unit test suite                            |  ✅ Done   | Vitest + RTL + R3F Test Renderer                      |
-| Dead code cleanup & CLI naming standardization              |  ✅ Done   | Package `node-grove`, executable `bin/node-grove.mjs` |
+| Dead code cleanup & CLI naming standardization              |  ✅ Done   | Package `starbloom`, executable `bin/starbloom.mjs` |
 | 3D performance optimization (shared materials & no shadows) |  ✅ Done   | Module caches & zero-shadow map overhead              |
 | FPS-driven Auto-quality (on by default, owns lazy labels)   |  ✅ Done   | Cascade with hysteresis, cooldown and observation     |
 | Occlusion culling + Auto Fit / max-zoom controls            |  ✅ Done   | Project tab in Settings                               |

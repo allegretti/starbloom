@@ -4,7 +4,7 @@ import HomeTree from '@/components/canvas/HomeTree';
 import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
 import { StudioPanel } from '@/components/dom/StudioPanel';
@@ -69,7 +69,7 @@ export default function DiagnosticsPage() {
   );
   useEffect(() => {
     if (complexityReport) {
-      emit('grove:complexityreport', complexityReport);
+      emit('starbloom:complexityreport', complexityReport);
     }
   }, [complexityReport]);
   const [qualityFilter, setQualityFilter] = useState<'all' | 'threshold' | 'hotspot'>('all');
@@ -93,13 +93,13 @@ export default function DiagnosticsPage() {
       if (auditRes && auditRes.ok) {
         const data: AuditReport = await auditRes.json();
         setAuditReport(data);
-        emit('grove:auditreport', data);
+        emit('starbloom:auditreport', data);
       }
 
       if (outdatedRes && outdatedRes.ok) {
         const outData: OutdatedReport = await outdatedRes.json();
         setOutdatedReport(outData);
-        emit('grove:outdatedreport', outData);
+        emit('starbloom:outdatedreport', outData);
       }
 
       if (complexityRes && complexityRes.ok) {
@@ -248,7 +248,7 @@ export default function DiagnosticsPage() {
           : t('audit.lowInfo');
 
   const handleFocusNode = (nodeId: string) => {
-    emit('grove:selectnode', { nodeId });
+    emit('starbloom:selectnode', { nodeId });
   };
 
   const getDiagnosticsMarkdown = () =>
@@ -273,7 +273,7 @@ export default function DiagnosticsPage() {
       objectUrl = URL.createObjectURL(blob);
       link = document.createElement('a');
       link.href = objectUrl;
-      link.download = `node-grove-diagnostics-${new Date().toISOString().slice(0, 10)}.md`;
+      link.download = `starbloom-diagnostics-${new Date().toISOString().slice(0, 10)}.md`;
       document.body.appendChild(link);
       link.click();
       setReportActionMessage(t('diagnostics.reportDownloaded'));
@@ -298,7 +298,7 @@ export default function DiagnosticsPage() {
       <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
         {/* 3D background hint */}
         <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
-          <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-[14px]'>
+          <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--starbloom-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-[14px]'>
             <span className='h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' />
             <span>{t('nav.diagnostics')}</span>
             <span className='text-[0.7rem] text-white/45'>{t('settings.resizeHint')}</span>
@@ -307,11 +307,11 @@ export default function DiagnosticsPage() {
 
         {/* Resizable Diagnostics Drawer */}
         <StudioPanel
-          storageKey='grove:diagnostics:panel-width'
+          storageKey='starbloom:diagnostics:panel-width'
           color='green'
           defaultWidthRatio={0.5}
           dataTestId='diagnostics-panel'
-          className='border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px]'>
+          className='border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--starbloom-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px]'>
           {/* 1. Header */}
           <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-5 py-3.5'>
             <div className='flex items-center gap-3'>

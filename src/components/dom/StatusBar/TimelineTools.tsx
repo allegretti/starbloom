@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShortcutKbd } from './ShortcutKbd';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 
 export interface TimelineToolsProps {
@@ -31,7 +31,7 @@ export function TimelineTools({
         className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
         <button
           type='button'
-          onClick={() => emit('grove:timelinehistorytoggle')}
+          onClick={() => emit('starbloom:timelinehistorytoggle')}
           title={isTimelineHistoryOpen ? t('timeline.historyCloseTitle') : t('timeline.historyOpenTitle')}
           aria-label={t('timeline.historyOpenTitle')}
           data-testid='timeline-history-toggle'

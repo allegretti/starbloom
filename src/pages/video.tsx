@@ -11,7 +11,7 @@ import { VideoIcon, RefreshCwIcon } from '@/components/dom/NavIcons';
 import { StudioPanel } from '@/components/dom/StudioPanel';
 import { getPreviousPath } from '@/lib/navigationHistory';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { VideoCapabilitiesResponse } from '@/pages/api/video/capabilities.api';
 
@@ -44,7 +44,7 @@ export default function VideoPage() {
   const [resolution, setResolution] = useState<'1080p' | '4k'>('1080p');
   const [adaptivePerformance, setAdaptivePerformance] = useState(true);
   const [showTitleCard, setShowTitleCard] = useState(true);
-  const [projectTitle, setProjectTitle] = useState('Node Grove');
+  const [projectTitle, setProjectTitle] = useState('StarBloom');
   const [projectSubtitle, setProjectSubtitle] = useState('Living 3D Universe • Codebase Evolution');
   const [customLogo, setCustomLogo] = useState('');
   const [showAuthors, setShowAuthors] = useState(true);
@@ -80,8 +80,8 @@ export default function VideoPage() {
     if (typeof window !== 'undefined') {
       const seg = window.location.pathname.split('/')[1];
       const ignoredRoutes = new Set(['video', 'timeline', 'diagnostics', 'settings']);
-      const detected = (seg && !ignoredRoutes.has(seg) ? seg : '') || document.title.replace(' — Node Grove', '');
-      if (detected && !ignoredRoutes.has(detected) && detected !== 'Node Grove') {
+      const detected = (seg && !ignoredRoutes.has(seg) ? seg : '') || document.title.replace(' — StarBloom', '');
+      if (detected && !ignoredRoutes.has(detected) && detected !== 'StarBloom') {
         setProjectTitle(detected);
       }
     }
@@ -94,7 +94,7 @@ export default function VideoPage() {
     return idx >= 0 ? idx : null;
   }, [readySha, filteredCommits]);
 
-  useGroveEvent<TimelineScanDetail>('grove:timelinescan', (detail) => {
+  useStarBloomEvent<TimelineScanDetail>('starbloom:timelinescan', (detail) => {
     if (detail?.status === 'ready') {
       setReadySha(detail.sha);
     }
@@ -111,18 +111,18 @@ export default function VideoPage() {
 
   // Broadcast current playback speed to the 3D canvas
   useEffect(() => {
-    emit('grove:timelinespeed', { speed });
+    emit('starbloom:timelinespeed', { speed });
   }, [speed]);
 
   // Broadcast play/pause transitions so 3D timeline camera follow can resume on Play
   useEffect(() => {
-    emit('grove:timelineplay', { playing: isPlaying });
+    emit('starbloom:timelineplay', { playing: isPlaying });
   }, [isPlaying]);
 
   // Broadcast active commit to 3D canvas
   useEffect(() => {
     if (activeCommit) {
-      emit('grove:timelinecommit', {
+      emit('starbloom:timelinecommit', {
         sha: activeCommit.sha,
         nextSha: filteredCommits[index + 1]?.sha,
         authorName: activeCommit.authorName,
@@ -133,9 +133,9 @@ export default function VideoPage() {
   }, [activeCommit, filteredCommits, index, speed]);
 
   // Respond when canvas requests current commit
-  useGroveEvent('grove:timelinerequest', () => {
+  useStarBloomEvent('starbloom:timelinerequest', () => {
     if (activeCommit) {
-      emit('grove:timelinecommit', {
+      emit('starbloom:timelinecommit', {
         sha: activeCommit.sha,
         nextSha: filteredCommits[index + 1]?.sha,
         authorName: activeCommit.authorName,
@@ -349,7 +349,7 @@ export default function VideoPage() {
     <>
       <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
         <div className='pointer-events-none flex flex-1 items-end p-2 max-md:hidden'>
-          <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--grove-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-[14px]'>
+          <div className='inline-flex select-none items-center gap-2 rounded-full border border-white/10 bg-[var(--starbloom-bg,rgba(15,23,42,0.78))] px-3.5 py-1.5 text-xs font-medium text-white/80 shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-[14px]'>
             <span className='h-2 w-2 rounded-full bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,0.8)]' />
             <span>{t('nav.video')}</span>
             <span className='text-[0.7rem] text-white/45'>{t('settings.resizeHint')}</span>
@@ -357,12 +357,12 @@ export default function VideoPage() {
         </div>
 
         <StudioPanel
-          storageKey='grove:video:panel-width'
+          storageKey='starbloom:video:panel-width'
           color='pink'
           defaultWidthRatio={0.42}
           dataTestId='video-panel'
           ariaLabel={t('video.studioTitle')}
-          className='border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px]'>
+          className='border border-white/[0.12] bg-[rgba(14,17,26,0.88)] text-[var(--starbloom-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.65)] backdrop-blur-[24px]'>
           <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-5 py-3.5'>
             <div className='flex min-w-0 items-center gap-3'>
               <div className='flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-pink-500/30 bg-pink-500/[0.18] text-pink-400'>
@@ -422,7 +422,7 @@ export default function VideoPage() {
                         type='text'
                         value={projectTitle}
                         onChange={(e) => setProjectTitle(e.target.value)}
-                        placeholder='Node Grove'
+                        placeholder='StarBloom'
                         className='rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-mono text-xs text-white focus:border-pink-500/50 focus:outline-none'
                       />
                     </div>
@@ -810,7 +810,7 @@ export default function VideoPage() {
 }
 
 export const getStaticProps: GetStaticProps<PageProps> = async () => {
-  return { props: { title: 'Video Studio — Node Grove' } };
+  return { props: { title: 'Video Studio — StarBloom' } };
 };
 
 VideoPage.canvas = () => <TimelineTree />;

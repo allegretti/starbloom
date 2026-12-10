@@ -1,12 +1,12 @@
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import type { CameraZoomDetail } from './types';
 
-/** Ask the canvas to re-frame the grove. */
+/** Ask the canvas to re-frame the starbloom. */
 export function requestFit(): void {
-  emit('grove:fitcamera');
+  emit('starbloom:fitcamera');
 }
 
 /** Step the zoom in (`1`) or out (`-1`). */
 export function requestZoomStep(direction: number): void {
-  emit<CameraZoomDetail>('grove:camerazoom', { type: 'step', value: direction });
+  emit<CameraZoomDetail>('starbloom:camerazoom', { type: 'step', value: direction });
 }

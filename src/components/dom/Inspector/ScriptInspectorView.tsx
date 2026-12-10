@@ -2,7 +2,7 @@ import React, { type MutableRefObject } from 'react';
 import type { TechConfig } from '@/config/techIcons';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { Badge, type InspectorItem } from './InspectorShared';
 import type { ScriptRunResult } from './useInspectorData';
 
@@ -144,7 +144,7 @@ export function ScriptInspectorView({
                 scripts[scriptName] = cfg.command || `yarn run ${scriptName}`;
               }
             }
-            emit('grove:inspect', { type: 'scripts-group', scripts });
+            emit('starbloom:inspect', { type: 'scripts-group', scripts });
           }}
           className='mt-1 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[0.8rem] text-blue-400 hover:text-blue-300 hover:underline'>
           {t('inspector.viewAllScripts')}

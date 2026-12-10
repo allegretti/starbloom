@@ -4,7 +4,7 @@ import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom
 import 'd3-transition';
 import type { D3Layout } from '@/context/SettingsContext';
 import type { D3NodeDatum } from './useD3ForceTree';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { prefersReducedMotion } from '@/lib/motion';
 import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
@@ -91,13 +91,13 @@ export function useD3Zoom({
       }
     };
 
-    window.addEventListener('grove:settingslayout', onLayout);
-    window.addEventListener('grove:panellayout', onLayout);
-    window.addEventListener('grove:panelresizing', onResizing);
+    window.addEventListener('starbloom:settingslayout', onLayout);
+    window.addEventListener('starbloom:panellayout', onLayout);
+    window.addEventListener('starbloom:panelresizing', onResizing);
     return () => {
-      window.removeEventListener('grove:settingslayout', onLayout);
-      window.removeEventListener('grove:panellayout', onLayout);
-      window.removeEventListener('grove:panelresizing', onResizing);
+      window.removeEventListener('starbloom:settingslayout', onLayout);
+      window.removeEventListener('starbloom:panellayout', onLayout);
+      window.removeEventListener('starbloom:panelresizing', onResizing);
     };
   }, [svgRef]);
 
@@ -122,7 +122,7 @@ export function useD3Zoom({
 
         const fitK = fitScaleRef.current > 0 ? fitScaleRef.current : 1;
         const virtualDist = (100 * fitK) / (event.transform.k > 0 ? event.transform.k : 1);
-        emit('grove:cameradistance', { distance: virtualDist });
+        emit('starbloom:cameradistance', { distance: virtualDist });
       });
 
     svgElement.call(zoomBehavior);
@@ -146,7 +146,7 @@ export function useD3Zoom({
   // Keep the Navigator viewport rectangle in sync with the D3 zoom transform.
   useEffect(() => {
     if (dimensions.width <= 0 || dimensions.height <= 0) return;
-    emit<NavigatorViewportDetail>('grove:navigatorviewport', {
+    emit<NavigatorViewportDetail>('starbloom:navigatorviewport', {
       x: transform.x,
       y: transform.y,
       k: transform.k,
@@ -226,11 +226,11 @@ export function useD3Zoom({
     }
   }, [isSettled, nodes, handleFit]);
 
-  useGroveEvent('grove:fitcamera', () => {
+  useStarBloomEvent('starbloom:fitcamera', () => {
     handleFit(true);
   });
 
-  useGroveEvent<CameraZoomDetail>('grove:camerazoom', (detail) => {
+  useStarBloomEvent<CameraZoomDetail>('starbloom:camerazoom', (detail) => {
     if (!svgRef.current || !zoomBehaviorRef.current || !detail) return;
     const svgElement = select(svgRef.current);
     const zoomBehavior = zoomBehaviorRef.current;
@@ -255,7 +255,7 @@ export function useD3Zoom({
     }
   });
 
-  useGroveEvent<NavigatorPanDetail>('grove:navigatorpan', (detail) => {
+  useStarBloomEvent<NavigatorPanDetail>('starbloom:navigatorpan', (detail) => {
     if (!detail || !svgRef.current || !zoomBehaviorRef.current) return;
     const { k } = transformRef.current;
     if (!(k > 0)) return;

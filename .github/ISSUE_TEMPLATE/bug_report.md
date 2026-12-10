@@ -1,6 +1,6 @@
 ---
 name: 🐛 Bug report
-about: Create a report to help us improve Node Grove
+about: Create a report to help us improve StarBloom
 title: '[BUG] '
 labels: ['bug']
 assignees: ''
@@ -11,7 +11,7 @@ A clear and concise description of what the bug is.
 
 **To Reproduce**
 Steps to reproduce the behavior:
-1. Run `node-grove .` on repository '...'
+1. Run `starbloom .` on repository '...'
 2. Click on '...'
 3. See error
 

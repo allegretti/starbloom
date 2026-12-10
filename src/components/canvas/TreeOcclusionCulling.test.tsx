@@ -125,7 +125,7 @@ describe('Tree occlusion culling', () => {
     const renderer = await renderTree();
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:selectnode', { detail: { nodeId: 'react' } }));
+      window.dispatchEvent(new CustomEvent('starbloom:selectnode', { detail: { nodeId: 'react' } }));
     });
     await renderer.advanceFrames(2, 0.016);
 

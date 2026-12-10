@@ -29,7 +29,7 @@ describe('TimelineTree', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('listens for grove:timelinecommit, fetches scan, and emits ready status', async () => {
+  it('listens for starbloom:timelinecommit, fetches scan, and emits ready status', async () => {
     const scanEvents: TimelineScanDetail[] = [];
     const inspectEvents: Array<Record<string, unknown>> = [];
     const scanListener = (e: Event) => {
@@ -38,8 +38,8 @@ describe('TimelineTree', () => {
     const inspectListener = (e: Event) => {
       inspectEvents.push((e as CustomEvent<Record<string, unknown>>).detail);
     };
-    window.addEventListener('grove:timelinescan', scanListener);
-    window.addEventListener('grove:inspect', inspectListener);
+    window.addEventListener('starbloom:timelinescan', scanListener);
+    window.addEventListener('starbloom:inspect', inspectListener);
 
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
       // The second commit is fetched as a delta against the first one, which is
@@ -75,7 +75,9 @@ describe('TimelineTree', () => {
 
     // Commit 1
     await act(async () => {
-      window.dispatchEvent(new CustomEvent<TimelineCommitDetail>('grove:timelinecommit', { detail: { sha: 'sha-1' } }));
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', { detail: { sha: 'sha-1' } }),
+      );
       await Promise.resolve();
     });
 
@@ -84,7 +86,9 @@ describe('TimelineTree', () => {
 
     // Commit 2 (should diff against Commit 1)
     await act(async () => {
-      window.dispatchEvent(new CustomEvent<TimelineCommitDetail>('grove:timelinecommit', { detail: { sha: 'sha-2' } }));
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', { detail: { sha: 'sha-2' } }),
+      );
       await Promise.resolve();
     });
 
@@ -103,8 +107,8 @@ describe('TimelineTree', () => {
       },
     });
 
-    window.removeEventListener('grove:timelinescan', scanListener);
-    window.removeEventListener('grove:inspect', inspectListener);
+    window.removeEventListener('starbloom:timelinescan', scanListener);
+    window.removeEventListener('starbloom:inspect', inspectListener);
   });
 
   it('prefetches the next commit so playback never waits for its scan', async () => {
@@ -135,7 +139,7 @@ describe('TimelineTree', () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent<TimelineCommitDetail>('grove:timelinecommit', {
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
           detail: { sha: 'sha-1', nextSha: 'sha-2' },
         }),
       );
@@ -147,7 +151,9 @@ describe('TimelineTree', () => {
     // The warmed scan is reused: moving to it issues no extra request.
     const requestsAfterPrefetch = urls.length;
     await act(async () => {
-      window.dispatchEvent(new CustomEvent<TimelineCommitDetail>('grove:timelinecommit', { detail: { sha: 'sha-2' } }));
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', { detail: { sha: 'sha-2' } }),
+      );
       await Promise.resolve();
     });
     expect(urls.length).toBe(requestsAfterPrefetch);

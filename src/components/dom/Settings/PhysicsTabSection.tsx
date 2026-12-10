@@ -1,5 +1,5 @@
 import React from 'react';
-import { DEFAULT_SETTINGS, type GroveSettings } from '@/context/SettingsContext';
+import { DEFAULT_SETTINGS, type StarBloomSettings } from '@/context/SettingsContext';
 import { pulsePhysics, replaySprout } from '@/components/canvas/physicsControl';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
@@ -14,7 +14,7 @@ import {
 
 export interface PhysicsTabSectionProps extends SettingsTabBaseProps {
   isPhysicsFrozen: boolean;
-  handlePhysicsChange: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K], pulse?: number) => void;
+  handlePhysicsChange: <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K], pulse?: number) => void;
 }
 
 export function PhysicsTabSection({

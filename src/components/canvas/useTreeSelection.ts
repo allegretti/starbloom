@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import { isProgrammaticCameraActive } from './physicsControl';
 
@@ -37,7 +37,7 @@ export function useTreeSelection({
   const isPresentationActiveRef = useRef(false);
   isPresentationActiveRef.current = isPresentationActive;
 
-  useGroveEvent<{ active?: boolean }>('grove:presentationtoggle', (detail) => {
+  useStarBloomEvent<{ active?: boolean }>('starbloom:presentationtoggle', (detail) => {
     setIsPresentationActive((prev) => (detail?.active !== undefined ? detail.active : !prev));
   });
 
@@ -48,7 +48,7 @@ export function useTreeSelection({
         setInternalSelectedId(id);
       }
       onNodeSelect?.(id);
-      emit('grove:nodeselect', { nodeId: id });
+      emit('starbloom:nodeselect', { nodeId: id });
     },
     [selectedNodeId, onNodeSelect],
   );
@@ -138,7 +138,7 @@ export function useTreeSelection({
 
       if (isPresentationActiveRef.current) {
         setIsPresentationActive(false);
-        emit('grove:presentationtoggle', { active: false });
+        emit('starbloom:presentationtoggle', { active: false });
       }
 
       const nextId = selectedIdRef.current === nodeId ? null : nodeId;
@@ -182,13 +182,13 @@ export function useTreeSelection({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSelect]);
 
-  useGroveEvent<{ nodeId: string | null }>('grove:selectnode', (detail) => {
+  useStarBloomEvent<{ nodeId: string | null }>('starbloom:selectnode', (detail) => {
     if (detail && detail.nodeId !== undefined) {
       handleSelect(detail.nodeId);
     }
   });
 
-  useGroveEvent<{ clientX?: number; clientY?: number }>('grove:canvasmissed', (detail) => {
+  useStarBloomEvent<{ clientX?: number; clientY?: number }>('starbloom:canvasmissed', (detail) => {
     setHoveredNodeId(null);
     if (detail && pointerDownInfoRef.current.time > 0 && detail.clientX !== undefined && detail.clientY !== undefined) {
       const dx = detail.clientX - pointerDownInfoRef.current.clientX;

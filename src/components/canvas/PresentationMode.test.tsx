@@ -68,9 +68,9 @@ describe('PresentationMode', () => {
     await renderer.unmount();
   });
 
-  it('dispatches grove:presentationstate when toggled active', async () => {
+  it('dispatches starbloom:presentationstate when toggled active', async () => {
     const stateSpy = vi.fn();
-    window.addEventListener('grove:presentationstate', stateSpy);
+    window.addEventListener('starbloom:presentationstate', stateSpy);
 
     const renderer = await ReactThreeTestRenderer.create(
       <PresentationMode active={true} positions={mockPositions} data={mockData} />,
@@ -83,7 +83,7 @@ describe('PresentationMode', () => {
     expect(lastCall.detail.active).toBe(true);
     expect(lastCall.detail.totalWaypoints).toBeGreaterThan(1);
 
-    window.removeEventListener('grove:presentationstate', stateSpy);
+    window.removeEventListener('starbloom:presentationstate', stateSpy);
     await renderer.unmount();
   });
 
@@ -97,7 +97,7 @@ describe('PresentationMode', () => {
 
     // Stop action
     window.dispatchEvent(
-      new CustomEvent('grove:presentationnav', {
+      new CustomEvent('starbloom:presentationnav', {
         detail: { action: 'stop' },
       }),
     );
@@ -115,7 +115,7 @@ describe('PresentationMode', () => {
     await renderer.advanceFrames(1, 0.016);
 
     // User camera interaction happens (rotate, zoom, shift-drag)
-    window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+    window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
 
     expect(onActiveChange).toHaveBeenCalledWith(false);
     await renderer.unmount();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ControlGroup, ControlStatus } from './Controls';
 import { RefreshCwIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import type { GitStatus } from '../../../server/git.mjs';
 
 interface RemoteChipProps {
@@ -57,7 +57,7 @@ export function RemoteChip({ status }: RemoteChipProps) {
         throw new Error(result?.message ?? t('remote.fetchFailed'));
       }
       setState('done');
-      emit('grove:gitrefresh');
+      emit('starbloom:gitrefresh');
     } catch (err) {
       setState('error');
       setMessage(err instanceof Error ? err.message : t('remote.fetchFailed'));

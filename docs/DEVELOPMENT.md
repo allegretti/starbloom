@@ -1,6 +1,6 @@
-# Development Guide — Node Grove
+# Development Guide — StarBloom
 
-Guide for engineers and contributors setting up, developing, testing, and debugging Node Grove.
+Guide for engineers and contributors setting up, developing, testing, and debugging StarBloom.
 
 ---
 
@@ -8,7 +8,7 @@ Guide for engineers and contributors setting up, developing, testing, and debugg
 
 - **Node.js** `^20.19.0 || >=22.12.0` to run the CLI (`package.json` engines; the floor comes from `oxc-parser`); Node 24 is recommended for development (`.nvmrc`). CI covers Node 20.19, 22 and 24 on Ubuntu, plus Node 24 on macOS and Windows
 - **Yarn** 4.x (Berry — strictly `yarn.lock`, no `npm` or `package-lock.json`)
-- **Git** (Node Grove reads project history and status via Git)
+- **Git** (StarBloom reads project history and status via Git)
 
 ---
 
@@ -23,7 +23,7 @@ To run the CLI against a project from source:
 
 ```bash
 yarn export              # Builds the static UI into out/ and writes out/BUILD_VERSION
-./bin/node-grove.mjs /path/to/some/project
+./bin/starbloom.mjs /path/to/some/project
 ```
 
 `yarn prepack` runs the export, checks that every `public/logos/*.svg` reached
@@ -100,7 +100,7 @@ src/
 │   └── api/                     # Next API route parity (git, package, audit, video, …)
 server/                          # Express server, git.mjs, audit engines, videoExport, ffmpeg
 scripts/                         # scanProject.mjs, scanConfigFiles.mjs, verifyGitRemote.mjs
-bin/                             # node-grove.mjs CLI executable
+bin/                             # starbloom.mjs CLI executable
 ```
 
 ---
@@ -115,7 +115,7 @@ bin/                             # node-grove.mjs CLI executable
    Page.canvas = () => <Tree3D />;
    ```
 2. **Persistent Scene**: `Scene.tsx` mounts once in `_app.tsx` and never unmounts between page routes. Only `Page.canvas` children swap.
-3. **Data Contract**: The 3D grove consumes `Record<nodeId, TechConfig>` and emits callbacks. It has no coupling to Next.js routing.
+3. **Data Contract**: The 3D starbloom consumes `Record<nodeId, TechConfig>` and emits callbacks. It has no coupling to Next.js routing.
 4. **Zero-Allocation 60fps Loop**:
    - Never call `setState` in `useFrame`.
    - Never allocate objects (`new THREE.Vector3()`, `.clone()`) inside `useFrame`.
@@ -158,7 +158,7 @@ Copy is client-side (`src/i18n/`) to support static exports:
 ### Measuring Draw Calls
 
 Real rendering cost is measured on the same build with two local-only flags:
-`?perf=1` publishes `window.__grovePerf` and `?instancing=off` renders the
+`?perf=1` publishes `window.__starbloomPerf` and `?instancing=off` renders the
 pre-instancing baseline. Run both arms in one shot with
 `yarn measure:draw-calls --ab http://localhost:3000/`. The full protocol —
 settings to fix, snapshot fields, reference numbers, known limits and regression
@@ -167,7 +167,7 @@ criteria — lives in [`docs/PERFORMANCE.md`](PERFORMANCE.md).
 ## 7. Controls & Shortcuts Reference
 
 All keyboard and mouse controls are cataloged in [`docs/KEYBOARD.md`](KEYBOARD.md). Key highlights:
-- <kbd>F</kbd> — Fit Screen (smoothly reframes entire grove in viewport)
+- <kbd>F</kbd> — Fit Screen (smoothly reframes entire starbloom in viewport)
 - <kbd>2</kbd> / <kbd>3</kbd> — Toggle 2D Orthographic vs 3D Perspective camera
 - <kbd>M</kbd> — Toggle radar minimap HUD
 - <kbd>A</kbd> — Toggle Architecture Mesh

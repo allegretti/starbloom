@@ -1,6 +1,6 @@
-# Changelog — Node Grove
+# Changelog — StarBloom
 
-All notable changes and architectural milestones for Node Grove.
+All notable changes and architectural milestones for StarBloom.
 
 ## [Unreleased] — Release hardening (pre-open-source)
 
@@ -28,7 +28,7 @@ All notable changes and architectural milestones for Node Grove.
 
 ## [Unreleased] — Timeline destravada em repositórios grandes
 
-- **Causa raiz**: o scanner do CLI (`scripts/scanProject.mjs`, usado pelo Express/`ngrove`) lia cada arquivo de código do commit com um `git show <ref>:<path>` separado, em série. No storybook (5.5k arquivos de código) um único scan levava **60–106 s**; a timeline só renderiza depois do primeiro scan, então a página montava, o play ficava em "Scanning commit tree..." e nenhum nó aparecia.
+- **Causa raiz**: o scanner do CLI (`scripts/scanProject.mjs`, usado pelo Express/`sbloom`) lia cada arquivo de código do commit com um `git show <ref>:<path>` separado, em série. No storybook (5.5k arquivos de código) um único scan levava **60–106 s**; a timeline só renderiza depois do primeiro scan, então a página montava, o play ficava em "Scanning commit tree..." e nenhum nó aparecia.
 - **Correção**: em modo ref, todos os blobs são lidos com **um único `git cat-file --batch`** (`readBlobsBatch` de `server/git.mjs`), o mesmo caminho já usado pela rota Next. O scan do storybook caiu para **~0,2–0,5 s** (ganho de ~200–500×); a timeline fica pronta em 1–6 s e o play avança.
 - **Regressão coberta**: novo teste em `scripts.test.ts` cria um repo git temporário, escaneia `HEAD` via `GIT_TRACE2_EVENT` e exige um `cat-file --batch` e nenhum `git show` por arquivo.
 - **Documentação**: `docs/ARCHITECTURE.md` registra a regra "um batch, nunca um `git show` por arquivo".
@@ -38,7 +38,7 @@ All notable changes and architectural milestones for Node Grove.
 
 - **Auto-quality ligado por padrão** (`autoQuality: true`):
   - A cascata FPS × alvo (degrada abaixo de 80% do alvo, restaura acima de 110%, cooldown de 4 s e janela de observação) passa a atuar sem configuração manual.
-  - Alvo padrão de 30 FPS; usuários existentes mantêm o valor salvo em `grove:settings:v1`.
+  - Alvo padrão de 30 FPS; usuários existentes mantêm o valor salvo em `starbloom:settings:v1`.
 - **Labels sob demanda como passo da cascata**:
   - `virtualizeLabels` monta placas apenas para nós prioritários (perto, selecionado, hover ou alterado), reduzindo de ~4,3k para ~1,3k meshes em um grafo de 1000 nós.
   - O passo `labels` é o único caminho automático; não há mais decisão por contagem de nós.
@@ -46,7 +46,7 @@ All notable changes and architectural milestones for Node Grove.
   - `occlusionCulling` (default `false`) e `occlusionCullingDistance` (default `500`) ocultam átomos além da distância configurada, com o nó selecionado sempre visível.
   - Nova aba **Project** nas Settings, com Auto Fit to Screen, limite de zoom (`autoFitMaxZoom`, default `400`) e controles de culling.
 - **Removido o orçamento de detalhe por contagem de nós**:
-  - `largeGraphMode` e `resolveGraphDetail()` (`src/lib/graphDetail.ts`) foram excluídos. A contagem de nós é um proxy ruim: o próprio NodeGrove tem 1151 nós e roda estável, enquanto impostores trocados por limiar mudam a fidelidade visual de forma abrupta.
+  - `largeGraphMode` e `resolveGraphDetail()` (`src/lib/graphDetail.ts`) foram excluídos. A contagem de nós é um proxy ruim: o próprio StarBloom tem 1151 nós e roda estável, enquanto impostores trocados por limiar mudam a fidelidade visual de forma abrupta.
   - Permanecem apenas as otimizações medidas: refs de posição em cache e bail-out do passe de transformações com a física congelada.
 - **Experimentos medidos e descartados**:
   - Spatial hash na repulsão O(N²): ganho só em layouts transitórios espalhados, sem retorno no estado assentado (a física congela).
@@ -57,8 +57,8 @@ All notable changes and architectural milestones for Node Grove.
 
 - **Ícones SVG repetidos agora são instanciados**:
   - `InstancedIconMesh` desenha cada grupo (`iconKey|color|iconStyle`) com uma `InstancedMesh` por parte do ícone, em vez de uma malha por nó. As matrizes são escritas por ref no `useFrame`, sem `setState`.
-  - **Ganho medido** no grafo do próprio NodeGrove (1.156 nós montados) com A/B na mesma build (Chrome headless, ANGLE Metal / Apple M3, `autoQuality:false`, montagem instantânea): **4.521 → 3.823 draw calls (−698, −15,4%)**, com triângulos idênticos (4.144.566) e 9.256 → 8.558 meshes. As 832 malhas de ícone desenhadas por nó dão lugar a 134 partes instanciadas em 20 grupos `iconKey|color|iconStyle`.
-  - Reproduza com `?perf=1` (publica `window.__grovePerf`) contra `?instancing=off` na mesma build, ou rode `yarn measure:draw-calls --ab <url>`; ambos são diagnósticos locais, não configurações. `docs/PERFORMANCE.md` traz o snapshot real comentado, o protocolo A/B, a medição headless via CDP, o checklist de regressão e a política de `lodLevel=0`.
+  - **Ganho medido** no grafo do próprio StarBloom (1.156 nós montados) com A/B na mesma build (Chrome headless, ANGLE Metal / Apple M3, `autoQuality:false`, montagem instantânea): **4.521 → 3.823 draw calls (−698, −15,4%)**, com triângulos idênticos (4.144.566) e 9.256 → 8.558 meshes. As 832 malhas de ícone desenhadas por nó dão lugar a 134 partes instanciadas em 20 grupos `iconKey|color|iconStyle`.
+  - Reproduza com `?perf=1` (publica `window.__starbloomPerf`) contra `?instancing=off` na mesma build, ou rode `yarn measure:draw-calls --ab <url>`; ambos são diagnósticos locais, não configurações. `docs/PERFORMANCE.md` traz o snapshot real comentado, o protocolo A/B, a medição headless via CDP, o checklist de regressão e a política de `lodLevel=0`.
   - **Driver headless no repo**: `scripts/measure-draw-calls.mjs` (exposto como `yarn measure:draw-calls`) abre o Chrome via CDP nativo — sem Playwright/Puppeteer — injeta as settings fixas, espera a árvore assentar e reporta a mediana por braço; `--ab` mede os dois braços e imprime o delta.
   - A fidelidade visual é a mesma: mesmas camadas extrudadas, materiais, backing, variantes (`sandwich`, `sandwichSquare`, `sandwichHex`, `sandwichRounded`, `cross`), rotação, yaw "face-parent" e escala de hover/seleção (1.12).
   - Instancing é estrutural e sempre ligado: não depende da contagem de nós. Só entra com a montagem progressiva e o diff encerrados; nós animados mantêm o caminho por nó, e ícones customizados (`ReactAtomIcon`, `FolderIcon`, crates, scripts) continuam individuais.
@@ -90,7 +90,7 @@ All notable changes and architectural milestones for Node Grove.
   - **Top Contributors Leaderboard**: Ranking flutuante dos maiores contribuidores com contagem de commits gravado no canto inferior direito.
   - **Assistente Inteligente de FFmpeg (CLI & Web)**:
     - Flag `--setup-ffmpeg`: detecta automaticamente a plataforma do usuário (`brew` no macOS, `winget` no Windows, `apt`/`dnf`/`pacman` no Linux) e guia a instalação interativa.
-    - Prompt amigável no `node-grove`: avisa sobre exportação em WebM caso o usuário decline, sem travar ou interromper a inicialização do servidor.
+    - Prompt amigável no `starbloom`: avisa sobre exportação em WebM caso o usuário decline, sem travar ou interromper a inicialização do servidor.
     - Web UI com botão de 1 clique para copiar o comando exato de instalação para o terminal.
 - **Visual Insights de Dependências Desatualizadas (`outdated dependencies`)**:
   - Análise semântica SemVer de versões `major` (âmbar `#f59e0b`), `minor` (amarelo `#eab308`) e `patch` (amarelo suave `#fde047`).
@@ -114,7 +114,7 @@ All notable changes and architectural milestones for Node Grove.
 - **Radar Minimap**: Defaults to collapsed/closed on load; toggles via <kbd>M</kbd> or StatusBar button.
 - **Timeline Authors Tab**: Dual-tab sidebar with chronological commit list and GitHub-style contributor metrics.
 - **Settings Reorganization**: 8 focused categories (Theme, Camera, Icons, Labels, Mesh, Physics, Timing, Presets).
-- **Styling Migration (Complete)**: Replaced `styled-components` with Tailwind CSS v3, Radix primitives, and CSS custom properties (`--grove-*`).
+- **Styling Migration (Complete)**: Replaced `styled-components` with Tailwind CSS v3, Radix primitives, and CSS custom properties (`--starbloom-*`).
 
 ## [v0.2.28] — UI Polish & 3D Icon Catalog
 

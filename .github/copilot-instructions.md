@@ -1,6 +1,6 @@
-# GitHub Copilot Instructions — Node Grove
+# GitHub Copilot Instructions — StarBloom
 
-Node Grove renders a Node.js project as an interactive 3D "atomic" grove.
+StarBloom renders a Node.js project as an interactive 3D "atomic" starbloom.
 Canonical agent rules and system architecture live in [AGENTS.md](../AGENTS.md).
 
 ## Critical Guidelines

@@ -1,4 +1,4 @@
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 
 export type PerformanceTier = 0 | 1 | 2;
 
@@ -201,7 +201,7 @@ export class AdaptivePerformanceTracker {
       fps: fpsOverride ?? metrics.fps,
       avgDeltaMs: avgDeltaMsOverride ?? metrics.avgDeltaMs,
     };
-    emit<AdaptivePerfMetrics>('grove:adaptiveperf', payload);
+    emit<AdaptivePerfMetrics>('starbloom:adaptiveperf', payload);
   }
 }
 

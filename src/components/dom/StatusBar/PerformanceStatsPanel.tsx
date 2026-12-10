@@ -7,7 +7,7 @@ interface PerformancePanelPosition {
   top: number;
 }
 
-const PERFORMANCE_PANEL_POSITION_KEY = 'grove:performance-panel-position:v1';
+const PERFORMANCE_PANEL_POSITION_KEY = 'starbloom:performance-panel-position:v1';
 
 /**
  * Draggable floating Performance HUD (Three.js + Stats.js FPS graph) for devMode.
@@ -135,7 +135,7 @@ export function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
     };
 
     const tryPatch = () => {
-      const graph = container.querySelector<HTMLElement>('.grove-stats-graph');
+      const graph = container.querySelector<HTMLElement>('.starbloom-stats-graph');
       if (graph) patchGraph(graph);
     };
 
@@ -143,10 +143,10 @@ export function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
       for (const mutation of mutations) {
         for (const node of Array.from(mutation.addedNodes)) {
           if (node instanceof HTMLElement) {
-            if (node.classList.contains('grove-stats-graph')) {
+            if (node.classList.contains('starbloom-stats-graph')) {
               patchGraph(node);
             } else {
-              const inner = node.querySelector<HTMLElement>('.grove-stats-graph');
+              const inner = node.querySelector<HTMLElement>('.starbloom-stats-graph');
               if (inner) patchGraph(inner);
             }
           }
@@ -197,7 +197,7 @@ export function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
           type='button'
           onClick={onClose}
           aria-label={t('status.performanceMonitorClose')}
-          className='flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-sm text-slate-400 transition-colors hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent'>
+          className='flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-sm text-slate-400 transition-colors hover:border-white/20 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent'>
           ×
         </button>
       </header>
@@ -205,7 +205,7 @@ export function PerformanceStatsPanel({ onClose }: { onClose: () => void }) {
         ref={statsContainerRef}
         data-testid='statsjs-container'
         className='flex min-h-[54px] items-center justify-center overflow-hidden rounded-lg border border-white/[0.06] bg-black/40 p-1'>
-        <Stats showPanel={0} parent={statsContainerRef} className='grove-stats-graph' />
+        <Stats showPanel={0} parent={statsContainerRef} className='starbloom-stats-graph' />
       </div>
       <p className='mb-0 mt-2 text-[9px] leading-relaxed text-slate-500'>{t('status.performanceMonitorHint')}</p>
     </section>

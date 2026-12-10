@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useInteractions } from '@/context/InteractionContext';
-import type { GroveSettings } from '@/context/SettingsContext';
+import type { StarBloomSettings } from '@/context/SettingsContext';
 import type { TechConfig } from '@/config/techIcons';
 import type { DiffLayer, DiffSubgraphFocusDetail } from '@/components/dom/DiffSelector';
-import { emit, useGroveEvent, type FlyToNodeDetail } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent, type FlyToNodeDetail } from '@/lib/starbloomEvents';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import { calculateFocusDistance, computeOrthoDesiredZoom } from './cameraMath';
 import type { ForceNodeData } from './NodeAtom';
@@ -51,7 +51,7 @@ export interface UseTreeCameraOptions {
   nodeScales: Map<string, number>;
   selectedId: string | null;
   handleSelect: (nodeId: string | null) => void;
-  settings: GroveSettings;
+  settings: StarBloomSettings;
   timelineMode: boolean;
   diffBaseRef?: string;
   addedIds: string[];
@@ -221,7 +221,7 @@ export function useTreeCamera({
     resetInteractions();
   }, [settings.viewMode, resetInteractions]);
 
-  useGroveEvent<{ preview?: boolean; slow?: boolean }>('grove:fitcamera', (detail) => {
+  useStarBloomEvent<{ preview?: boolean; slow?: boolean }>('starbloom:fitcamera', (detail) => {
     if (detail?.preview && userInteractedRef.current) return;
     if (selectedId !== null) handleSelect(null);
     if (timelineMode) {
@@ -241,7 +241,7 @@ export function useTreeCamera({
     resetInteractions();
   });
 
-  useGroveEvent<FlyToNodeDetail>('grove:flyntonode', (detail) => {
+  useStarBloomEvent<FlyToNodeDetail>('starbloom:flyntonode', (detail) => {
     const flight = flightRef.current;
     if (!detail?.nodeId || !controls?.target || !camera) return;
     if (selectedId !== null) return;
@@ -255,7 +255,7 @@ export function useTreeCamera({
     }
   });
 
-  useGroveEvent<{ resizing: boolean }>('grove:panelresizing', (detail) => {
+  useStarBloomEvent<{ resizing: boolean }>('starbloom:panelresizing', (detail) => {
     isPanelResizingRef.current = Boolean(detail?.resizing);
   });
 
@@ -280,16 +280,16 @@ export function useTreeCamera({
       }
       if (isPresentationActiveRef.current) {
         setIsPresentationActive(false);
-        emit('grove:presentationtoggle', { active: false });
+        emit('starbloom:presentationtoggle', { active: false });
       }
     },
     [scheduleTimelineResume, isPresentationActiveRef, setIsPresentationActive],
   );
 
-  useGroveEvent('grove:usercamerainteraction', () => handleManualControlInterruption(false));
-  useGroveEvent('grove:camerapan', () => handleManualControlInterruption(true));
+  useStarBloomEvent('starbloom:usercamerainteraction', () => handleManualControlInterruption(false));
+  useStarBloomEvent('starbloom:camerapan', () => handleManualControlInterruption(true));
 
-  useGroveEvent<{ playing?: boolean }>('grove:timelineplay', (detail) => {
+  useStarBloomEvent<{ playing?: boolean }>('starbloom:timelineplay', (detail) => {
     const spring = timelineSpringRef.current;
     spring.playing = Boolean(detail?.playing);
     resetTimelineVelocities(spring);
@@ -302,7 +302,7 @@ export function useTreeCamera({
     }
   });
 
-  useGroveEvent<DiffSubgraphFocusDetail>('grove:diffsubgraphfocus', (detail) => {
+  useStarBloomEvent<DiffSubgraphFocusDetail>('starbloom:diffsubgraphfocus', (detail) => {
     if (!controls?.target || !camera) return;
     const layer = detail?.layer ?? diffLayerRef.current;
     const layerIds =
@@ -324,7 +324,7 @@ export function useTreeCamera({
   });
 
   useEffect(() => {
-    emit('grove:graphmetrics', {
+    emit('starbloom:graphmetrics', {
       nodesCount: visibleNodes.length,
       linksCount: visibleLinksCount,
       isPhysicsFrozen: isFrozen(),
@@ -350,7 +350,7 @@ export function useTreeCamera({
     const currentFrozen = isFrozen();
     if (currentFrozen !== wasFrozenRef.current) {
       wasFrozenRef.current = currentFrozen;
-      emit('grove:graphmetrics', {
+      emit('starbloom:graphmetrics', {
         nodesCount: visibleNodes.length,
         linksCount: visibleLinksCount,
         isPhysicsFrozen: currentFrozen,
@@ -464,7 +464,7 @@ export function useTreeCamera({
 
     if (Math.abs(desiredDistance - fitDistanceRef.current) > 1.5) {
       fitDistanceRef.current = desiredDistance;
-      emit('grove:graphmetrics', {
+      emit('starbloom:graphmetrics', {
         nodesCount: visibleNodes.length,
         linksCount: visibleLinksCount,
         isPhysicsFrozen: currentFrozen,

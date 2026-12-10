@@ -1,4 +1,4 @@
-export const SETTINGS_PANEL_WIDTH_CSS_VAR = '--grove-settings-width';
+export const SETTINGS_PANEL_WIDTH_CSS_VAR = '--starbloom-settings-width';
 
 /**
  * Reads the active right-hand studio panel width (in CSS pixels) from the

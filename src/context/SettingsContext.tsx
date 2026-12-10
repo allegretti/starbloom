@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
 export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
@@ -14,7 +14,7 @@ export type FitMode = 'auto' | 'manual';
 export type ScreenshotResolution = '4k' | 'hd';
 export type ScreenshotAction = 'download' | 'clipboard';
 
-export interface GroveSettings {
+export interface StarBloomSettings {
   // Theme & Cosmos
   themePreset: ThemePreset;
   accentColor: string;
@@ -121,7 +121,7 @@ export interface GroveSettings {
   timeFormat: TimeFormat;
 }
 
-export const DEFAULT_SETTINGS: GroveSettings = {
+export const DEFAULT_SETTINGS: StarBloomSettings = {
   themePreset: 'deep-space',
   accentColor: '#38bdf8',
   starCount: 1000,
@@ -210,7 +210,7 @@ export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gourc
 
 export const SETTINGS_PRESETS: Record<
   PresetKey,
-  { name: string; description: string; settings: Partial<GroveSettings> }
+  { name: string; description: string; settings: Partial<StarBloomSettings> }
 > = {
   default: {
     name: 'Default Balanced',
@@ -275,9 +275,9 @@ export const SETTINGS_PRESETS: Record<
   },
 };
 
-const STORAGE_KEY = 'grove:settings:v1';
-const PROFILE_STORAGE_KEY = 'grove:settings:profile:v1';
-type ProfileState = { baseline: PresetKey; customizedKeys: (keyof GroveSettings)[] };
+const STORAGE_KEY = 'starbloom:settings:v1';
+const PROFILE_STORAGE_KEY = 'starbloom:settings:profile:v1';
+type ProfileState = { baseline: PresetKey; customizedKeys: (keyof StarBloomSettings)[] };
 
 function settingsMatch(a: unknown, b: unknown): boolean {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 0.0001;
@@ -285,25 +285,25 @@ function settingsMatch(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-function getPresetSettings(presetKey: PresetKey): GroveSettings {
+function getPresetSettings(presetKey: PresetKey): StarBloomSettings {
   return { ...DEFAULT_SETTINGS, ...SETTINGS_PRESETS[presetKey].settings };
 }
 
-function getCustomizedKeys(settings: GroveSettings, baseline: PresetKey): (keyof GroveSettings)[] {
+function getCustomizedKeys(settings: StarBloomSettings, baseline: PresetKey): (keyof StarBloomSettings)[] {
   const baselineSettings = getPresetSettings(baseline);
-  return (Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[]).filter(
+  return (Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[]).filter(
     (key) => !settingsMatch(settings[key], baselineSettings[key]),
   );
 }
 
-function findClosestPreset(settings: GroveSettings): PresetKey {
+function findClosestPreset(settings: StarBloomSettings): PresetKey {
   return PRESET_ORDER.reduce((closest, candidate) => {
     const candidateSettings = getPresetSettings(candidate);
     const closestSettings = getPresetSettings(closest);
-    const candidateDistance = (Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[]).filter(
+    const candidateDistance = (Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[]).filter(
       (key) => !settingsMatch(settings[key], candidateSettings[key]),
     ).length;
-    const closestDistance = (Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[]).filter(
+    const closestDistance = (Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[]).filter(
       (key) => !settingsMatch(settings[key], closestSettings[key]),
     ).length;
     return candidateDistance < closestDistance ? candidate : closest;
@@ -337,10 +337,10 @@ export function hexToRgbTriplet(hex: string): string {
 
 const PRESET_ORDER: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
 
-export function detectActivePreset(current: GroveSettings): PresetKey | 'custom' {
-  const keys = Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[];
+export function detectActivePreset(current: StarBloomSettings): PresetKey | 'custom' {
+  const keys = Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[];
   for (const presetKey of PRESET_ORDER) {
-    const fullPreset: GroveSettings = { ...DEFAULT_SETTINGS, ...SETTINGS_PRESETS[presetKey].settings };
+    const fullPreset: StarBloomSettings = { ...DEFAULT_SETTINGS, ...SETTINGS_PRESETS[presetKey].settings };
     const matches = keys.every((k) => {
       const a = current[k];
       const b = fullPreset[k];
@@ -357,8 +357,8 @@ export function detectActivePreset(current: GroveSettings): PresetKey | 'custom'
   return 'custom';
 }
 
-export function countModifiedFromDefault(current: GroveSettings): number {
-  const keys = Object.keys(DEFAULT_SETTINGS) as (keyof GroveSettings)[];
+export function countModifiedFromDefault(current: StarBloomSettings): number {
+  const keys = Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[];
   let count = 0;
   for (const k of keys) {
     const a = current[k];
@@ -375,9 +375,9 @@ export function countModifiedFromDefault(current: GroveSettings): number {
 }
 
 interface SettingsContextValue {
-  settings: GroveSettings;
-  updateSetting: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => void;
-  updateMultiple: (partial: Partial<GroveSettings>) => void;
+  settings: StarBloomSettings;
+  updateSetting: <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K]) => void;
+  updateMultiple: (partial: Partial<StarBloomSettings>) => void;
   applyPreset: (presetKey: PresetKey, mode?: 'merge' | 'replace') => void;
   resetDefaults: (persist?: boolean) => void;
   exportJson: () => string;
@@ -395,8 +395,8 @@ export const SettingsContext = createContext<SettingsContextValue>({
 });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<GroveSettings>(DEFAULT_SETTINGS);
-  const settingsRef = useRef<GroveSettings>(settings);
+  const [settings, setSettings] = useState<StarBloomSettings>(DEFAULT_SETTINGS);
+  const settingsRef = useRef<StarBloomSettings>(settings);
   settingsRef.current = settings;
   const [profileState, setProfileState] = useState<ProfileState>({ baseline: 'default', customizedKeys: [] });
 
@@ -420,7 +420,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             nextProfile = {
               baseline: parsedProfile.baseline as PresetKey,
               customizedKeys: parsedProfile.customizedKeys.filter(
-                (key): key is keyof GroveSettings => typeof key === 'string' && validKeys.has(key),
+                (key): key is keyof StarBloomSettings => typeof key === 'string' && validKeys.has(key),
               ),
             };
           }
@@ -477,24 +477,24 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset['theme'] = settings.themePreset;
-      document.documentElement.style.setProperty('--grove-accent', settings.accentColor);
-      document.documentElement.style.setProperty('--grove-accent-rgb', hexToRgbTriplet(settings.accentColor));
-      document.documentElement.style.setProperty('--grove-glass-blur', `${settings.uiGlassBlur}px`);
+      document.documentElement.style.setProperty('--starbloom-accent', settings.accentColor);
+      document.documentElement.style.setProperty('--starbloom-accent-rgb', hexToRgbTriplet(settings.accentColor));
+      document.documentElement.style.setProperty('--starbloom-glass-blur', `${settings.uiGlassBlur}px`);
     }
   }, [settings.themePreset, settings.accentColor, settings.uiGlassBlur]);
 
   // Save to localStorage and notify global listeners
-  const persistAndNotify = useCallback((newSettings: GroveSettings) => {
+  const persistAndNotify = useCallback((newSettings: StarBloomSettings) => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newSettings));
     } catch {
       // Ignore quota errors
     }
-    emit('grove:settingschange', newSettings);
+    emit('starbloom:settingschange', newSettings);
   }, []);
 
   const updateProfileState = useCallback(
-    (nextSettings: GroveSettings, baseline = profileState.baseline) => {
+    (nextSettings: StarBloomSettings, baseline = profileState.baseline) => {
       const nextProfile = { baseline, customizedKeys: getCustomizedKeys(nextSettings, baseline) };
       setProfileState(nextProfile);
       saveProfileState(nextProfile);
@@ -503,9 +503,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const updateSetting = useCallback(
-    <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => {
+    <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K]) => {
       const prev = settingsRef.current;
-      const next: GroveSettings =
+      const next: StarBloomSettings =
         key === 'viewMode' && value === '2d' && prev.viewMode !== '2d'
           ? { ...prev, [key]: value, d3NodeStyle: 'classic' }
           : { ...prev, [key]: value };
@@ -518,10 +518,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   const updateMultiple = useCallback(
-    (partial: Partial<GroveSettings>) => {
+    (partial: Partial<StarBloomSettings>) => {
       const prev = settingsRef.current;
       const switchingTo2d = partial.viewMode === '2d' && prev.viewMode !== '2d' && partial.d3NodeStyle === undefined;
-      const next: GroveSettings = switchingTo2d
+      const next: StarBloomSettings = switchingTo2d
         ? { ...prev, ...partial, d3NodeStyle: 'classic' }
         : { ...prev, ...partial };
       settingsRef.current = next;
@@ -539,7 +539,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const prev = settingsRef.current;
       const baseline = getPresetSettings(presetKey);
       const customizedKeys = mode === 'merge' ? profileState.customizedKeys : [];
-      const next: GroveSettings = { ...baseline };
+      const next: StarBloomSettings = { ...baseline };
       for (const key of customizedKeys) Object.assign(next, { [key]: prev[key] });
       settingsRef.current = next;
       setSettings(next);
@@ -562,7 +562,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       } else {
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(PROFILE_STORAGE_KEY);
-        emit('grove:settingschange', DEFAULT_SETTINGS);
+        emit('starbloom:settingschange', DEFAULT_SETTINGS);
       }
     },
     [persistAndNotify],

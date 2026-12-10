@@ -41,15 +41,15 @@ export const en = {
   // Initial App Loader
   // ---------------------------------------------------------------------------
   'loader.initializing': 'Initializing',
-  'loader.title': 'Node Grove',
-  'loader.subtitle': 'Initializing 3D Atomic Grove & Project Diagnostics',
+  'loader.title': 'StarBloom',
+  'loader.subtitle': 'Initializing 3D Atomic StarBloom & Project Diagnostics',
   'loader.stepScan': 'Project structure & files',
   'loader.stepAudit': 'Security vulnerability audit',
   'loader.stepOutdated': 'Outdated package upgrades',
   'loader.stepComplexity': 'Code complexity hotspots',
   'loader.stepPreparing': 'Preparing 3D environment...',
   'loader.ready': 'Ready!',
-  'loader.skip': 'Skip to Grove →',
+  'loader.skip': 'Skip to StarBloom →',
 
   // ---------------------------------------------------------------------------
   // Navigation / header
@@ -72,8 +72,8 @@ export const en = {
   'nav.settings': 'Settings',
   'nav.aria': 'Global navigation',
 
-  'header.version': 'Node Grove version',
-  'header.home': 'Node Grove home',
+  'header.version': 'StarBloom version',
+  'header.home': 'StarBloom home',
   'header.searchTitle': 'Search nodes, scripts, configs (Shortcut: ⌘K)',
   'header.searchAria': 'Search nodes, scripts, configs',
   'header.searchPlaceholder': 'Search nodes, packages, scripts...',
@@ -210,7 +210,7 @@ export const en = {
   'status.autoQualityFeaturePhysics': 'fast physics',
   'status.autoQualityFeatureLines': 'connection lines',
   'status.autoQualityFeatureStars': 'star count',
-  'status.nodesTitle': 'Total visual nodes in the grove',
+  'status.nodesTitle': 'Total visual nodes in the starbloom',
   'status.projectTools': 'Project Tools',
   'status.meshHide': 'Hide Architecture Mesh (Shortcut: A)',
   'status.meshShow': 'Show Architecture Mesh (Shortcut: A)',
@@ -252,7 +252,7 @@ export const en = {
   'status.screenshotHd': 'Standard HD (1x)',
   'status.screenshotCopy': 'Clipboard',
 
-  'status.fitTitle': 'Fit grove to screen (Shortcut: F)',
+  'status.fitTitle': 'Fit starbloom to screen (Shortcut: F)',
   'status.fit': 'Fit Screen',
   'status.cameraNav': 'Camera & View Navigation',
   'status.zoomOut': 'Zoom Out (-)',
@@ -285,7 +285,7 @@ export const en = {
   'spotlight.dialogAria': 'Command Palette & Node Search',
   'spotlight.placeholder': 'Search dependencies, scripts, configs, files...',
   'spotlight.hint': 'Tip: type @deps, @scripts, @files or press Tab to switch categories',
-  'spotlight.inputAria': 'Search nodes in grove',
+  'spotlight.inputAria': 'Search nodes in starbloom',
   'spotlight.tabsAria': 'Filter by node type',
   'spotlight.emptyMatching': 'No matching nodes found for “{query}”',
   'spotlight.emptyLayer': 'No {layer} nodes found for “{query}”',
@@ -486,13 +486,13 @@ export const en = {
   'settings.autoQualityToleranceDisabledHint': 'Turn on Auto-quality to adjust these tolerances',
   'settings.autoFitToScreen': 'Auto Fit to Screen',
   'settings.autoFitToScreenDesc':
-    'Frame the whole grove automatically when the camera settles after a scan or branch switch.',
+    'Frame the whole starbloom automatically when the camera settles after a scan or branch switch.',
   'settings.autoFitMaxZoom': 'Maximum Auto Zoom',
   'settings.autoFitMaxZoomDesc': 'Upper limit for how close the automatic framing may move the camera.',
   'settings.autoFitMaxZoomDisabledHint': 'Turn on Auto Fit to Screen to adjust the maximum zoom',
   'settings.cameraFollowNewNodes': 'Orbit Toward New Nodes',
   'settings.cameraFollowNewNodesDesc':
-    'Smoothly rotate the 3D camera so newly created or revealed nodes stay in front while the grove builds.',
+    'Smoothly rotate the 3D camera so newly created or revealed nodes stay in front while the starbloom builds.',
   'settings.occlusionCulling': 'Occlusion Culling',
   'settings.occlusionCullingDesc':
     'Hide nodes beyond the distance threshold to reduce draw calls. Physics keeps simulating hidden nodes.',
@@ -540,7 +540,7 @@ export const en = {
   'settings.labelDistanceDesc': 'Maximum camera distance before node text labels begin fading out',
   'settings.labelDistanceDisabledHint': 'Switch node name display to "By Zoom" to adjust distance threshold',
   'settings.addedLabelFadeIn': 'Added Node Label Fade-In',
-  'settings.addedLabelFadeInDesc': 'Duration of the fade-in animation when a new node appears in the grove',
+  'settings.addedLabelFadeInDesc': 'Duration of the fade-in animation when a new node appears in the starbloom',
   'settings.addedLabelHold': 'Added Node Label Hold',
   'settings.addedLabelHoldDesc': 'How long the label remains fully visible before starting to fade out',
   'settings.addedLabelFadeOut': 'Added Node Label Fade-Out',
@@ -575,7 +575,7 @@ export const en = {
   'settings.damping': 'Velocity Damping (Friction)',
   'settings.dampingDesc': 'Kinetic resistance absorbing velocity per frame to stabilize the layout',
   'settings.centerForce': 'Center Gravity (Centripetal Pull)',
-  'settings.centerForceDesc': 'Gentle gravitational pull towards the origin to keep the grove coherent',
+  'settings.centerForceDesc': 'Gentle gravitational pull towards the origin to keep the starbloom coherent',
   'settings.sprout': 'Sprout Impulse (Bloom Physics)',
   'settings.sproutDesc': 'Initial explosive vector velocity given to newly sprouted nodes (Gource bloom effect)',
   'settings.assemblyDelay': 'Tree Assembly Delay',
@@ -610,7 +610,8 @@ export const en = {
     'Real-time persistence (in seconds) of author laser beams regardless of playback speed.',
   'settings.studio.tab.diagnostics': 'Diagnostics',
   'settings.studio.diagnostics.title': 'Diagnostics',
-  'settings.studio.diagnostics.desc': 'Choose how security, complexity and freshness diagnostics light up the grove.',
+  'settings.studio.diagnostics.desc':
+    'Choose how security, complexity and freshness diagnostics light up the starbloom.',
   'settings.studio.group.halos': 'Diagnostic Halos',
   'settings.treatHighComplexityAsError': 'Treat high cognitive complexity as error',
   'settings.treatHighComplexityAsErrorDesc':
@@ -723,7 +724,7 @@ export const en = {
     'Inspect node geometry, PBR surface reflections, orbital motion, text plates, and corner badges up close.',
   'settings.studio.physics.title': 'Physics',
   'settings.studio.physics.desc':
-    'Control connection layers, branch length, spring elasticity, and organic movement of the grove.',
+    'Control connection layers, branch length, spring elasticity, and organic movement of the starbloom.',
   'settings.studio.project.title': 'Project',
   'settings.studio.project.desc':
     'Tune rendering performance for large projects: cull distant nodes and control automatic camera framing.',
@@ -744,7 +745,7 @@ export const en = {
   'settings.confirm.reset-ui.title': 'Reset UI defaults?',
   'settings.confirm.reset-ui.desc': 'Saved interface preferences and visualization settings will be removed.',
   'settings.confirm.reset-all.title': 'Clear all local storage?',
-  'settings.confirm.reset-all.desc': 'This permanently removes every item stored by Node Grove in this browser.',
+  'settings.confirm.reset-all.desc': 'This permanently removes every item stored by StarBloom in this browser.',
   'settings.profileConflict.title': 'Custom settings are active',
   'settings.profileConflict.desc':
     'Apply {profile} while keeping your customized settings, or replace everything with this profile?',
@@ -820,7 +821,7 @@ export const en = {
   'audit.via': 'via {parents}',
   'audit.more': '(+{count} more)',
   'audit.recommendation': 'Recommendation:',
-  'audit.focusTitle': 'Focus on {name} in 3D Grove',
+  'audit.focusTitle': 'Focus on {name} in 3D StarBloom',
   'audit.focus': 'Focus 3D',
   'audit.details': 'Advisory Details',
 
@@ -828,7 +829,7 @@ export const en = {
   // Presentation tour
   // ---------------------------------------------------------------------------
   'presentation.overview': 'Overview',
-  'presentation.navigating': 'Navigating grove architecture',
+  'presentation.navigating': 'Navigating starbloom architecture',
   'presentation.regionAria': 'Presentation Tour Navigation',
   'presentation.stepIndicator': 'Tour step indicator',
   'presentation.jump': 'Jump to cluster {index}',
@@ -842,7 +843,7 @@ export const en = {
   'presentation.next': 'Next Cluster',
   'presentation.exitTitle': 'Exit Presentation Mode (Esc or P)',
   'presentation.exit': 'Exit Presentation Mode',
-  'tour.overview.label': 'Grove Cosmos',
+  'tour.overview.label': 'StarBloom Cosmos',
   'tour.overview.desc': 'Panoramic architecture of the entire codebase',
   'tour.root.label': 'Project Root',
   'tour.root.desc': 'Central foundation & project anchor',
@@ -955,7 +956,7 @@ export const en = {
   'video.replayNotice': 'Simulating project evolution in 3D canvas...',
   'video.noGitTitle': 'Git Repository Required',
   'video.noGitDesc':
-    'Video generation visualizes commit history and team growth over time. Please open Node Grove in a Git repository to use Video Studio.',
+    'Video generation visualizes commit history and team growth over time. Please open StarBloom in a Git repository to use Video Studio.',
   'video.adaptiveMode': 'Adaptive 60 FPS Mode',
   'video.adaptiveModeDesc': 'Auto-tunes cosmos & orbitals under load to eliminate dropped frames',
   'video.tierHigh': 'High Quality',

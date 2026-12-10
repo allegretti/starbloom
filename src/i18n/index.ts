@@ -25,7 +25,7 @@ export const DEFAULT_LOCALE: Locale = 'en';
 export const MESSAGES: Record<Locale, Messages> = { en, pt, de, it, es };
 
 /** localStorage key that remembers the user's explicit choice. */
-export const LOCALE_STORAGE_KEY = 'grove:locale';
+export const LOCALE_STORAGE_KEY = 'starbloom:locale';
 
 export type TranslationVars = Record<string, string | number>;
 

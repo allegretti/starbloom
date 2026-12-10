@@ -103,7 +103,7 @@ describe('formatDiagnosticsReportMarkdown', () => {
       generatedAt: Date.UTC(2026, 0, 3),
     });
 
-    expect(markdown).toContain('# Node Grove Diagnostics Report');
+    expect(markdown).toContain('# StarBloom Diagnostics Report');
     expect(markdown).toContain('Generated: 2026-01-03T00:00:00.000Z');
     expect(markdown).toContain('CVE-2026-0001');
     expect(markdown).toContain('A sample vulnerability.');

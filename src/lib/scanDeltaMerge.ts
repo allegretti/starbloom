@@ -8,7 +8,7 @@ export type Scan = Record<string, TechConfig>;
  *
  * The copy-on-write spread deliberately keeps the identity of every untouched
  * node config: `NodeAtom` and `PhysicsNode` are memoised, so reusing the same
- * object is what stops the whole grove from re-rendering on each timeline step.
+ * object is what stops the whole starbloom from re-rendering on each timeline step.
  */
 export function mergeScanDelta(base: Scan, nodes: Record<string, TechConfig> = {}, removed: string[] = []): Scan {
   const next: Scan = { ...base };

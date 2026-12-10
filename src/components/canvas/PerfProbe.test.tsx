@@ -7,7 +7,7 @@ const resetUrl = () => window.history.replaceState({}, '', '/');
 describe('PerfProbe', () => {
   afterEach(() => {
     resetUrl();
-    delete window.__grovePerf;
+    delete window.__starbloomPerf;
   });
 
   it('stays inert without the ?perf=1 flag', async () => {
@@ -15,7 +15,7 @@ describe('PerfProbe', () => {
     const renderer = await ReactThreeTestRenderer.create(<PerfProbe />);
     await renderer.advanceFrames(35, 0.016);
 
-    expect(window.__grovePerf).toBeUndefined();
+    expect(window.__starbloomPerf).toBeUndefined();
     await renderer.unmount();
   });
 
@@ -24,12 +24,12 @@ describe('PerfProbe', () => {
     const renderer = await ReactThreeTestRenderer.create(<PerfProbe />);
     await renderer.advanceFrames(31, 0.016);
 
-    expect(window.__grovePerf).toBeDefined();
-    expect(typeof window.__grovePerf?.calls).toBe('number');
-    expect(typeof window.__grovePerf?.meshes).toBe('number');
-    expect(typeof window.__grovePerf?.nodes).toBe('number');
-    expect(typeof window.__grovePerf?.iconGroups).toBe('number');
-    expect(window.__grovePerf?.frames).toBe(30);
+    expect(window.__starbloomPerf).toBeDefined();
+    expect(typeof window.__starbloomPerf?.calls).toBe('number');
+    expect(typeof window.__starbloomPerf?.meshes).toBe('number');
+    expect(typeof window.__starbloomPerf?.nodes).toBe('number');
+    expect(typeof window.__starbloomPerf?.iconGroups).toBe('number');
+    expect(window.__starbloomPerf?.frames).toBe(30);
 
     await renderer.unmount();
   });

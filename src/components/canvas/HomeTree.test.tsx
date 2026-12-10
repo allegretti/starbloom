@@ -42,13 +42,13 @@ describe('HomeTree', () => {
     vi.unstubAllGlobals();
   });
 
-  it('fetches the working tree scan and announces it through grove:scandata', async () => {
+  it('fetches the working tree scan and announces it through starbloom:scandata', async () => {
     const fetchMock = vi.fn((_url: string) => Promise.resolve(jsonResponse({ scan })));
     vi.stubGlobal('fetch', fetchMock);
 
     const scans: Array<Record<string, TechConfig>> = [];
     const listener = (event: Event) => scans.push((event as CustomEvent<Record<string, TechConfig>>).detail);
-    window.addEventListener('grove:scandata', listener);
+    window.addEventListener('starbloom:scandata', listener);
 
     const renderer = await ReactThreeTestRenderer.create(<HomeTree />);
     await ReactThreeTestRenderer.waitFor(() => {
@@ -62,7 +62,7 @@ describe('HomeTree', () => {
     expect(scans[scans.length - 1]).toEqual(scan);
     expect(renderer.scene.instance.getObjectByName('mock-tree')?.userData['nodeCount']).toBe(2);
 
-    window.removeEventListener('grove:scandata', listener);
+    window.removeEventListener('starbloom:scandata', listener);
     await renderer.unmount();
   });
 
@@ -76,7 +76,7 @@ describe('HomeTree', () => {
     });
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:branchchange', { detail: { ref: 'main' } }));
+      window.dispatchEvent(new CustomEvent('starbloom:branchchange', { detail: { ref: 'main' } }));
     });
     await ReactThreeTestRenderer.waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -99,7 +99,7 @@ describe('HomeTree', () => {
       results.push(
         (event as CustomEvent<{ baseRef: string; added: number; removed: number; modified: number } | null>).detail,
       );
-    window.addEventListener('grove:diffresult', listener);
+    window.addEventListener('starbloom:diffresult', listener);
 
     const renderer = await ReactThreeTestRenderer.create(<HomeTree />);
     await ReactThreeTestRenderer.waitFor(() => {
@@ -107,7 +107,7 @@ describe('HomeTree', () => {
     });
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:diffbasechange', { detail: { base: 'BASE' } }));
+      window.dispatchEvent(new CustomEvent('starbloom:diffbasechange', { detail: { base: 'BASE' } }));
     });
     await ReactThreeTestRenderer.waitFor(() => {
       expect(results[results.length - 1]?.baseRef).toBe('BASE');
@@ -119,7 +119,7 @@ describe('HomeTree', () => {
       expect.objectContaining({ signal: expect.anything() }),
     );
 
-    window.removeEventListener('grove:diffresult', listener);
+    window.removeEventListener('starbloom:diffresult', listener);
     await renderer.unmount();
   });
 });

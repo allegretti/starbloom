@@ -42,10 +42,10 @@ type SettingsChange = { showArchitectureMesh?: boolean };
 function captureSettingsChanges() {
   const changes: SettingsChange[] = [];
   const listener = (event: Event) => changes.push((event as CustomEvent<SettingsChange>).detail);
-  window.addEventListener('grove:settingschange', listener);
+  window.addEventListener('starbloom:settingschange', listener);
   return {
     changes,
-    stop: () => window.removeEventListener('grove:settingschange', listener),
+    stop: () => window.removeEventListener('starbloom:settingschange', listener),
   };
 }
 
@@ -56,7 +56,7 @@ describe('Tree keyboard shortcuts', () => {
 
   it('leaves the architecture mesh shortcut to the StatusBar', async () => {
     // `A` is owned by the StatusBar (it flips the setting and emits
-    // `grove:togglemesh`). The tree must not handle the key itself, otherwise a
+    // `starbloom:togglemesh`). The tree must not handle the key itself, otherwise a
     // single press toggled the mesh twice and cancelled itself out.
     const { changes, stop } = captureSettingsChanges();
     const renderer = await ReactThreeTestRenderer.create(
@@ -75,7 +75,7 @@ describe('Tree keyboard shortcuts', () => {
     await renderer.unmount();
   });
 
-  it('applies grove:togglemesh without an explicit value', async () => {
+  it('applies starbloom:togglemesh without an explicit value', async () => {
     const { changes, stop } = captureSettingsChanges();
     const renderer = await ReactThreeTestRenderer.create(
       <SettingsProvider>
@@ -85,7 +85,7 @@ describe('Tree keyboard shortcuts', () => {
     await renderer.advanceFrames(2, 0.016);
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:togglemesh'));
+      window.dispatchEvent(new CustomEvent('starbloom:togglemesh'));
     });
     expect(changes[changes.length - 1]?.showArchitectureMesh).toBe(true);
 
@@ -103,7 +103,7 @@ describe('Tree keyboard shortcuts', () => {
     await renderer.advanceFrames(2, 0.016);
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:togglemesh', { detail: { enabled: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:togglemesh', { detail: { enabled: true } }));
     });
     // The emitter already wrote the setting: the tree stays out of the way.
     expect(changes).toHaveLength(0);
@@ -121,14 +121,14 @@ describe('Tree keyboard shortcuts', () => {
     await renderer.advanceFrames(2, 0.016);
 
     const selectSpy = vi.fn();
-    window.addEventListener('grove:nodeselect', selectSpy);
+    window.addEventListener('starbloom:nodeselect', selectSpy);
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
     expect(selectSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: { nodeId: null } }));
 
-    window.removeEventListener('grove:nodeselect', selectSpy);
+    window.removeEventListener('starbloom:nodeselect', selectSpy);
     await renderer.unmount();
   });
 });

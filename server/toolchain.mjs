@@ -1,4 +1,4 @@
-// Toolchain detection engine for Node Grove.
+// Toolchain detection engine for StarBloom.
 // Probes project package manager declarations, lockfiles, and installed system binaries.
 
 import { execFile } from 'node:child_process';

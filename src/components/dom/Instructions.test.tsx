@@ -101,7 +101,7 @@ describe('Instructions', () => {
 
   it('dismisses immediately when clicking the close button and dispatches fitcamera', () => {
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     setup();
     const closeBtn = screen.getByTestId('instructions-close-button');
@@ -115,12 +115,12 @@ describe('Instructions', () => {
       vi.advanceTimersByTime(220);
     });
     expect(screen.queryByTestId('instructions-card')).toBeNull();
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 
   it('dismisses when clicking outside (on backdrop) and dispatches fitcamera without disarming fit', () => {
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     setup();
     const backdrop = screen.getByTestId('instructions-backdrop');
@@ -135,12 +135,12 @@ describe('Instructions', () => {
     });
     expect(screen.queryByTestId('instructions-card')).toBeNull();
     expect(screen.queryByTestId('instructions-backdrop')).toBeNull();
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 
   it('dismisses when pressing Escape and dispatches fitcamera', () => {
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     setup();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -151,18 +151,18 @@ describe('Instructions', () => {
       vi.advanceTimersByTime(220);
     });
     expect(screen.queryByTestId('instructions-card')).toBeNull();
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 
   it('does not dismiss when clicking inside the instructions card', () => {
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     setup();
     fireEvent.pointerDown(card());
     expect(card().getAttribute('data-done')).toBe('false');
     expect(fitCameraSpy).not.toHaveBeenCalled();
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 
   it('does not re-open upon remounting in the same session', () => {
@@ -201,7 +201,7 @@ describe('Instructions', () => {
     };
 
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     const { rerender } = render(
       <InteractionProvider>
@@ -213,7 +213,7 @@ describe('Instructions', () => {
 
     // Hidden while loader is visible; Escape does not dismiss; sessionStorage untouched; 6s elapsed does not consume timer
     expect(screen.queryByTestId('instructions-card')).toBeNull();
-    expect(sessionStorage.getItem('grove:instructions_shown')).toBeNull();
+    expect(sessionStorage.getItem('starbloom:instructions_shown')).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(fitCameraSpy).not.toHaveBeenCalled();
 
@@ -232,7 +232,7 @@ describe('Instructions', () => {
     );
 
     expect(card().getAttribute('data-done')).toBe('false');
-    expect(sessionStorage.getItem('grove:instructions_shown')).toBe('true');
+    expect(sessionStorage.getItem('starbloom:instructions_shown')).toBe('true');
 
     act(() => {
       vi.advanceTimersByTime(9999);
@@ -244,6 +244,6 @@ describe('Instructions', () => {
     });
     expect(card().getAttribute('data-done')).toBe('true');
 
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 });

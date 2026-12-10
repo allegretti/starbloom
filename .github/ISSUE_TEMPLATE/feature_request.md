@@ -1,6 +1,6 @@
 ---
 name: ✨ Feature request
-about: Suggest an idea or enhancement for Node Grove
+about: Suggest an idea or enhancement for StarBloom
 title: '[FEAT] '
 labels: ['enhancement']
 assignees: ''

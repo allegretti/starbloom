@@ -32,15 +32,15 @@ export const de: Messages = {
   // Initial App Loader
   // ---------------------------------------------------------------------------
   'loader.initializing': 'Initialisierung',
-  'loader.title': 'Node Grove',
-  'loader.subtitle': 'Initialisiere 3D-Atom-Grove und Projektdiagnose',
+  'loader.title': 'StarBloom',
+  'loader.subtitle': 'Initialisiere 3D-Atom-StarBloom und Projektdiagnose',
   'loader.stepScan': 'Projektstruktur und Dateien',
   'loader.stepAudit': 'Prüfung auf Sicherheitslücken',
   'loader.stepOutdated': 'Veraltete Paketaktualisierungen',
   'loader.stepComplexity': 'Code-Komplexitäts-Hotspots',
   'loader.stepPreparing': 'Bereite 3D-Umgebung vor...',
   'loader.ready': 'Bereit!',
-  'loader.skip': 'Zum Grove überspringen →',
+  'loader.skip': 'Zum StarBloom überspringen →',
 
   'nav.project': 'Projekt',
   'nav.timeline': 'Zeitleiste',
@@ -60,8 +60,8 @@ export const de: Messages = {
   'nav.settings': 'Einstellungen',
   'nav.aria': 'Globale Navigation',
 
-  'header.version': 'Node-Grove-Version',
-  'header.home': 'Node-Grove-Startseite',
+  'header.version': 'StarBloom-Version',
+  'header.home': 'StarBloom-Startseite',
   'header.searchTitle': 'Knoten, Skripte und Konfigurationen suchen (Tastenkürzel: ⌘K)',
   'header.searchAria': 'Knoten, Skripte und Konfigurationen suchen',
   'header.searchPlaceholder': 'Knoten, Pakete, Skripte suchen...',
@@ -184,7 +184,7 @@ export const de: Messages = {
   'status.autoQualityFeaturePhysics': 'schnelle Physik',
   'status.autoQualityFeatureLines': 'Verbindungslinien',
   'status.autoQualityFeatureStars': 'Sterneanzahl',
-  'status.nodesTitle': 'Gesamtzahl der visuellen Knoten im Grove',
+  'status.nodesTitle': 'Gesamtzahl der visuellen Knoten im StarBloom',
   'status.projectTools': 'Projektwerkzeuge',
   'status.meshHide': 'Architektur-Mesh ausblenden (Tastenkürzel: A)',
   'status.meshShow': 'Architektur-Mesh anzeigen (Tastenkürzel: A)',
@@ -227,7 +227,7 @@ export const de: Messages = {
   'status.screenshotHd': 'Standard-HD (1x)',
   'status.screenshotCopy': 'Zwischenablage',
 
-  'status.fitTitle': 'Grove an den Bildschirm anpassen (Tastenkürzel: F)',
+  'status.fitTitle': 'StarBloom an den Bildschirm anpassen (Tastenkürzel: F)',
   'status.fit': 'An Bildschirm anpassen',
   'status.cameraNav': 'Kamera- und Ansichtsnavigation',
   'status.zoomOut': 'Herauszoomen (-)',
@@ -257,7 +257,7 @@ export const de: Messages = {
   'spotlight.dialogAria': 'Befehlspalette und Knotensuche',
   'spotlight.placeholder': 'Abhängigkeiten, Skripte, Konfigs, Dateien suchen...',
   'spotlight.hint': 'Tipp: Verwenden Sie @deps, @scripts, @files oder drücken Sie Tab, um Kategorien zu wechseln',
-  'spotlight.inputAria': 'Knoten im Grove suchen',
+  'spotlight.inputAria': 'Knoten im StarBloom suchen',
   'spotlight.tabsAria': 'Nach Knotentyp filtern',
   'spotlight.emptyMatching': 'Keine passenden Knoten für „{query}“ gefunden',
   'spotlight.emptyLayer': 'Keine {layer}-Knoten für „{query}“ gefunden',
@@ -551,7 +551,7 @@ export const de: Messages = {
   'settings.dampingDesc':
     'Kinetischer Widerstand, der pro Frame Geschwindigkeit absorbiert, um das Layout zu stabilisieren',
   'settings.centerForce': 'Zentrale Schwerkraft (zentripetale Anziehung)',
-  'settings.centerForceDesc': 'Sanfte Gravitationsanziehung zum Ursprung, damit der Grove zusammenhält',
+  'settings.centerForceDesc': 'Sanfte Gravitationsanziehung zum Ursprung, damit der StarBloom zusammenhält',
   'settings.sprout': 'Sprossimpuls (Blütenphysik)',
   'settings.sproutDesc': 'Anfängliche explosive Vektorgeschwindigkeit für neu sprießende Knoten (Gource-Blüteneffekt)',
   'settings.assemblyDelay': 'Verzögerung des Baumaufbaus',
@@ -589,7 +589,7 @@ export const de: Messages = {
   'settings.studio.tab.diagnostics': 'Diagnose',
   'settings.studio.diagnostics.title': 'Diagnose',
   'settings.studio.diagnostics.desc':
-    'Lege fest, wie Sicherheits-, Komplexitäts- und Aktualisierungsdiagnosen den Grove beleuchten.',
+    'Lege fest, wie Sicherheits-, Komplexitäts- und Aktualisierungsdiagnosen den StarBloom beleuchten.',
   'settings.studio.group.halos': 'Diagnose-Halos',
   'settings.treatHighComplexityAsError': 'Hohe kognitive Komplexität als Fehler behandeln',
   'settings.treatHighComplexityAsErrorDesc':
@@ -727,7 +727,7 @@ export const de: Messages = {
   'settings.confirm.reset-ui.desc': 'Gespeicherte Oberflächen- und Visualisierungseinstellungen werden entfernt.',
   'settings.confirm.reset-all.title': 'Gesamten lokalen Speicher löschen?',
   'settings.confirm.reset-all.desc':
-    'Dadurch werden alle von Node Grove in diesem Browser gespeicherten Daten dauerhaft entfernt.',
+    'Dadurch werden alle von StarBloom in diesem Browser gespeicherten Daten dauerhaft entfernt.',
   'settings.profileConflict.title': 'Benutzerdefinierte Einstellungen sind aktiv',
   'settings.profileConflict.desc':
     '{profile} anwenden und benutzerdefinierte Einstellungen beibehalten oder alles durch dieses Profil ersetzen?',
@@ -801,12 +801,12 @@ export const de: Messages = {
   'audit.via': 'über {parents}',
   'audit.more': '(+{count} weitere)',
   'audit.recommendation': 'Empfehlung:',
-  'audit.focusTitle': '{name} im 3D-Grove fokussieren',
+  'audit.focusTitle': '{name} im 3D-StarBloom fokussieren',
   'audit.focus': '3D fokussieren',
   'audit.details': 'Hinweisdetails',
 
   'presentation.overview': 'Übersicht',
-  'presentation.navigating': 'Navigation durch die Grove-Architektur',
+  'presentation.navigating': 'Navigation durch die StarBloom-Architektur',
   'presentation.regionAria': 'Navigation der Präsentationstour',
   'presentation.stepIndicator': 'Schrittindikator der Tour',
   'presentation.jump': 'Zum Cluster {index} springen',
@@ -820,7 +820,7 @@ export const de: Messages = {
   'presentation.next': 'Nächster Cluster',
   'presentation.exitTitle': 'Präsentationsmodus verlassen (Esc oder P)',
   'presentation.exit': 'Präsentationsmodus verlassen',
-  'tour.overview.label': 'Grove-Kosmos',
+  'tour.overview.label': 'StarBloom-Kosmos',
   'tour.overview.desc': 'Panoramaarchitektur der gesamten Codebasis',
   'tour.root.label': 'Projektwurzel',
   'tour.root.desc': 'Zentrale Grundlage und Anker des Projekts',
@@ -926,7 +926,7 @@ export const de: Messages = {
   'video.replayNotice': 'Projektentwicklung wird im 3D-Kosmos simuliert...',
   'video.noGitTitle': 'Git-Repository Erforderlich',
   'video.noGitDesc':
-    'Die Videoerstellung visualisiert die Commit-Historie im Zeitverlauf. Öffnen Sie Node Grove in einem Git-Repository.',
+    'Die Videoerstellung visualisiert die Commit-Historie im Zeitverlauf. Öffnen Sie StarBloom in einem Git-Repository.',
   'video.adaptiveMode': 'Adaptiver 60-FPS-Modus',
   'video.adaptiveModeDesc': 'Passt Kosmos und Orbitale unter Last an, um Frame-Drops zu vermeiden',
   'video.tierHigh': 'Hohe Qualität',

@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n/I18nContext';
 import { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import { getNodeHierarchyInfo } from '@/lib/treeGraph';
 import type { InspectorItem, PackageInfoData, PackageJsonShape } from './InspectorShared';
@@ -52,8 +52,8 @@ if (typeof window !== 'undefined') {
     const parsed = extractScanPayload((e as CustomEvent).detail);
     if (parsed) latestScanData = parsed;
   };
-  window.addEventListener('grove:scandata', cacheScan);
-  window.addEventListener('grove:livescandata', cacheScan);
+  window.addEventListener('starbloom:scandata', cacheScan);
+  window.addEventListener('starbloom:livescandata', cacheScan);
 }
 
 export function useInspectorData({
@@ -93,19 +93,19 @@ export function useInspectorData({
 
   const [eventAuditReport, setEventAuditReport] = useState<AuditReport | null>(null);
   const auditReport = eventAuditReport ?? contextAuditReport;
-  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+  useStarBloomEvent<AuditReport>('starbloom:auditreport', (detail) => {
     if (detail) setEventAuditReport(detail);
   });
 
   const [eventOutdatedReport, setEventOutdatedReport] = useState<OutdatedReport | null>(null);
   const outdatedReport = eventOutdatedReport ?? contextOutdatedReport;
-  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+  useStarBloomEvent<OutdatedReport>('starbloom:outdatedreport', (detail) => {
     if (detail) setEventOutdatedReport(detail);
   });
 
   const [eventComplexityReport, setEventComplexityReport] = useState<ComplexityReport | null>(null);
   const complexityReport = eventComplexityReport ?? contextComplexityReport;
-  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+  useStarBloomEvent<ComplexityReport>('starbloom:complexityreport', (detail) => {
     if (detail) setEventComplexityReport(detail);
   });
 
@@ -120,7 +120,7 @@ export function useInspectorData({
     }
   }, [initialScanData]);
 
-  useGroveEvent<unknown>('grove:scandata', (raw) => {
+  useStarBloomEvent<unknown>('starbloom:scandata', (raw) => {
     const parsed = extractScanPayload(raw);
     if (parsed) {
       latestScanData = parsed;
@@ -128,7 +128,7 @@ export function useInspectorData({
     }
   });
 
-  useGroveEvent<unknown>('grove:livescandata', (raw) => {
+  useStarBloomEvent<unknown>('starbloom:livescandata', (raw) => {
     const parsed = extractScanPayload(raw);
     if (parsed) {
       latestScanData = parsed;
@@ -165,14 +165,14 @@ export function useInspectorData({
   }, [hierarchyInfo.children, aggregatorFilter]);
 
   const handleNavigateToNode = (targetId: string) => {
-    emit('grove:selectnode', { nodeId: targetId });
-    emit('grove:nodeselect', { nodeId: targetId });
+    emit('starbloom:selectnode', { nodeId: targetId });
+    emit('starbloom:nodeselect', { nodeId: targetId });
     const targetConfig = hierarchyScanData[targetId];
     if (!targetConfig) return;
 
     const currentRef = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
     if (targetConfig.kind === 'dep' || targetConfig.kind === 'devDep') {
-      emit('grove:inspect', {
+      emit('starbloom:inspect', {
         type: 'package',
         name: targetId,
         kind: targetConfig.kind,
@@ -180,9 +180,9 @@ export function useInspectorData({
         label: targetConfig.label,
       });
     } else if (targetConfig.kind === 'file' || targetConfig.kind === 'config') {
-      emit('grove:inspect', { type: 'file', path: targetId, ref: currentRef });
+      emit('starbloom:inspect', { type: 'file', path: targetId, ref: currentRef });
     } else if (targetConfig.kind === 'folder' || targetConfig.kind === 'group') {
-      emit('grove:inspect', {
+      emit('starbloom:inspect', {
         type: 'aggregator',
         id: targetId,
         label: targetConfig.label || targetId,
@@ -226,9 +226,9 @@ export function useInspectorData({
   );
 
   const handleNavigateToGroup = (groupId: 'deps' | 'devDeps' | 'npm-scripts') => {
-    emit('grove:selectnode', { nodeId: groupId });
+    emit('starbloom:selectnode', { nodeId: groupId });
     if (groupId === 'npm-scripts') {
-      emit('grove:inspect', {
+      emit('starbloom:inspect', {
         type: 'scripts-group',
         scripts: packageJsonData?.scripts ?? {},
       });
@@ -236,7 +236,7 @@ export function useInspectorData({
     }
     const config = scanData[groupId];
     const ref = item.type === 'file' || item.type === 'aggregator' ? (item.ref ?? 'HEAD') : 'HEAD';
-    emit('grove:inspect', {
+    emit('starbloom:inspect', {
       type: 'aggregator',
       id: groupId,
       label: config?.label || (groupId === 'deps' ? t('inspector.groupDeps') : t('inspector.groupDevDeps')),

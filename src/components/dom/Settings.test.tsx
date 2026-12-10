@@ -26,7 +26,7 @@ vi.mock('@/components/canvas/physicsControl', async () => {
   };
 });
 
-describe('SettingsPage (Grove Studio)', () => {
+describe('SettingsPage (StarBloom Studio)', () => {
   beforeEach(() => {
     localStorage.clear();
     mockPush.mockClear();
@@ -65,7 +65,7 @@ describe('SettingsPage (Grove Studio)', () => {
   });
 
   it('adds auto-quality visibility and tolerance controls after Time Format', () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ autoQuality: false }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ autoQuality: false }));
     renderWithProvider();
 
     const general = screen.getByRole('heading', { name: 'General' }).closest('section');
@@ -86,7 +86,7 @@ describe('SettingsPage (Grove Studio)', () => {
   });
 
   it('enables and updates the auto-quality tolerances when the optimizer is on', () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ autoQuality: true }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ autoQuality: true }));
     renderWithProvider();
 
     const degradation = screen.getByLabelText('Auto-quality degradation tolerance') as HTMLInputElement;
@@ -107,7 +107,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
   it('navigates the renamed studio domains and triggers automatic Node Zoom on Planets', () => {
     const selectNodeSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
 
     renderWithProvider();
 
@@ -177,7 +177,7 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(devModeSwitch);
     expect(devModeSwitch.getAttribute('aria-checked')).toBe('true');
 
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
   });
 
   it('disables the occlusion distance slider while culling is off', () => {
@@ -295,8 +295,8 @@ describe('SettingsPage (Grove Studio)', () => {
 
   it('confirms header and UI resets, removes only UI preferences, and clears all storage on full reset', () => {
     renderWithProvider();
-    localStorage.setItem('grove:settings:panel-width', '700');
-    localStorage.setItem('grove:diagnostics:panel-width', '700');
+    localStorage.setItem('starbloom:settings:panel-width', '700');
+    localStorage.setItem('starbloom:diagnostics:panel-width', '700');
     localStorage.setItem('unrelated-key', 'keep');
     fireEvent.change(screen.getByLabelText('Filter settings (e.g. blur, fov, spring, diff)...'), {
       target: { value: 'star' },
@@ -313,10 +313,10 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset UI Defaults' }));
     expect(screen.getByRole('alertdialog', { name: 'Reset UI defaults?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }));
-    expect(localStorage.getItem('grove:settings:v1')).toBeNull();
-    expect(localStorage.getItem('grove:settings:profile:v1')).toBeNull();
-    expect(localStorage.getItem('grove:settings:panel-width')).toBeNull();
-    expect(localStorage.getItem('grove:diagnostics:panel-width')).toBeNull();
+    expect(localStorage.getItem('starbloom:settings:v1')).toBeNull();
+    expect(localStorage.getItem('starbloom:settings:profile:v1')).toBeNull();
+    expect(localStorage.getItem('starbloom:settings:panel-width')).toBeNull();
+    expect(localStorage.getItem('starbloom:diagnostics:panel-width')).toBeNull();
     expect(localStorage.getItem('unrelated-key')).toBe('keep');
 
     localStorage.setItem('another-key', 'clear');
@@ -339,7 +339,7 @@ describe('SettingsPage (Grove Studio)', () => {
 
   it('triggers live diff simulation and handles JSON import validation from Profiles', () => {
     const previewDiffSpy = vi.fn();
-    window.addEventListener('grove:previewdiff', previewDiffSpy);
+    window.addEventListener('starbloom:previewdiff', previewDiffSpy);
 
     renderWithProvider();
     fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
@@ -367,7 +367,7 @@ describe('SettingsPage (Grove Studio)', () => {
     });
     expect(screen.getByText('Configuration applied successfully!')).toBeTruthy();
 
-    window.removeEventListener('grove:previewdiff', previewDiffSpy);
+    window.removeEventListener('starbloom:previewdiff', previewDiffSpy);
   });
 
   it('resizes drawer on drag and double-click without a live preview badge', () => {
@@ -478,9 +478,9 @@ describe('SettingsPage (Grove Studio)', () => {
     expect(boxSizeSlider.disabled).toBe(false);
   });
 
-  it('emits grove:panelresizing on resizer pointerdown and pointerup', () => {
+  it('emits starbloom:panelresizing on resizer pointerdown and pointerup', () => {
     const resizingSpy = vi.fn();
-    window.addEventListener('grove:panelresizing', resizingSpy);
+    window.addEventListener('starbloom:panelresizing', resizingSpy);
 
     renderWithProvider();
 
@@ -507,7 +507,7 @@ describe('SettingsPage (Grove Studio)', () => {
       }),
     );
 
-    window.removeEventListener('grove:panelresizing', resizingSpy);
+    window.removeEventListener('starbloom:panelresizing', resizingSpy);
   });
 
   it('renders connection line intensity slider and color swatches in physics/connections section', () => {
@@ -632,7 +632,7 @@ describe('SettingsPage (Grove Studio)', () => {
   });
 
   it('initializes settings panel width to 50% of window.innerWidth when no localStorage entry exists', () => {
-    localStorage.removeItem('grove:settings:panel-width');
+    localStorage.removeItem('starbloom:settings:panel-width');
     const originalWidth = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1600 });
 
@@ -648,7 +648,7 @@ describe('SettingsPage (Grove Studio)', () => {
   });
 
   it('restores remembered settings panel width from localStorage', () => {
-    localStorage.setItem('grove:settings:panel-width', '740');
+    localStorage.setItem('starbloom:settings:panel-width', '740');
 
     try {
       renderWithProvider();
@@ -656,15 +656,15 @@ describe('SettingsPage (Grove Studio)', () => {
       expect(panel).toBeTruthy();
       expect(panel.style.width).toBe('740px');
     } finally {
-      localStorage.removeItem('grove:settings:panel-width');
+      localStorage.removeItem('starbloom:settings:panel-width');
     }
   });
 
   it('syncs layout width on mount and resets to 0 on unmount for smooth camera centering', () => {
     const layoutSpy = vi.fn();
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:panellayout', layoutSpy);
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:panellayout', layoutSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     const { unmount } = renderWithProvider();
 
@@ -689,8 +689,8 @@ describe('SettingsPage (Grove Studio)', () => {
       }),
     );
 
-    window.removeEventListener('grove:panellayout', layoutSpy);
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:panellayout', layoutSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 
   it('renders vertical left sidebar navigation with domain tabs and switches panels', () => {
@@ -741,6 +741,6 @@ describe('SettingsPage (Grove Studio)', () => {
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').cameraFollowNewNodes).toBe(false);
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').cameraFollowNewNodes).toBe(false);
   });
 });

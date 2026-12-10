@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders via
-[GitHub Security Advisories](https://github.com/allegretti/node-grove/security/advisories/new)
+[GitHub Security Advisories](https://github.com/allegretti/starbloom/security/advisories/new)
 or GitHub issues.
 All complaints will be reviewed and investigated promptly and fairly.
 

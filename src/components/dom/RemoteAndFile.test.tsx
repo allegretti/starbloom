@@ -44,12 +44,12 @@ describe('RemoteChip', () => {
     expect(screen.getByText('origin')).toBeTruthy();
   });
 
-  it('posts a JSON fetch, disables the button while busy, then emits grove:gitrefresh', async () => {
+  it('posts a JSON fetch, disables the button while busy, then emits starbloom:gitrefresh', async () => {
     let resolve!: (r: Response) => void;
     const fetchMock = vi.fn(() => new Promise<Response>((r) => (resolve = r)));
     vi.stubGlobal('fetch', fetchMock);
     const refresh = vi.fn();
-    window.addEventListener('grove:gitrefresh', refresh);
+    window.addEventListener('starbloom:gitrefresh', refresh);
 
     render(<RemoteChip status={status()} />);
     const button = screen.getByRole('button') as HTMLButtonElement;
@@ -66,7 +66,7 @@ describe('RemoteChip', () => {
     await act(async () => resolve(jsonResponse({ ok: true })));
     await waitFor(() => expect(button.textContent).toBe('ok'));
     expect(refresh).toHaveBeenCalledTimes(1);
-    window.removeEventListener('grove:gitrefresh', refresh);
+    window.removeEventListener('starbloom:gitrefresh', refresh);
   });
 
   it('reports a failed fetch with auth failure message', async () => {
@@ -75,7 +75,7 @@ describe('RemoteChip', () => {
       vi.fn(() => Promise.resolve(jsonResponse({ ok: false, code: 'AUTH', message: 'Authentication failed' }))),
     );
     const refresh = vi.fn();
-    window.addEventListener('grove:gitrefresh', refresh);
+    window.addEventListener('starbloom:gitrefresh', refresh);
 
     render(<RemoteChip status={status()} />);
     fireEvent.click(screen.getByRole('button'));
@@ -83,7 +83,7 @@ describe('RemoteChip', () => {
     await waitFor(() => expect(screen.getByText('auth failed')).toBeTruthy());
     expect(screen.getByRole('button').textContent).toBe('retry');
     expect(refresh).not.toHaveBeenCalled();
-    window.removeEventListener('grove:gitrefresh', refresh);
+    window.removeEventListener('starbloom:gitrefresh', refresh);
   });
 
   it('reports an offline network failure gracefully', async () => {

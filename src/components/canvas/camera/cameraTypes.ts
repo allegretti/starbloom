@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { TechConfig } from '@/config/techIcons';
 import type { MinimapNodeData } from '@/components/dom/Minimap';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import type { ForceNodeData } from '../NodeAtom';
 import { setProgrammaticCamera } from '../physicsControl';
 
@@ -119,12 +119,12 @@ export function updateControlsProgrammatically(controls: CameraControlsLike): vo
 }
 
 export function broadcastCameraDistance(distance: number): void {
-  emit('grove:cameradistance', { distance });
+  emit('starbloom:cameradistance', { distance });
 }
 
 export function emitCameraUpdate(camera: THREE.Camera, target: THREE.Vector3): void {
   const isPersp = 'isPerspectiveCamera' in camera && Boolean((camera as THREE.PerspectiveCamera).isPerspectiveCamera);
-  emit('grove:cameraupdate', {
+  emit('starbloom:cameraupdate', {
     camX: camera.position.x,
     camY: camera.position.y,
     camZ: camera.position.z,
@@ -164,5 +164,5 @@ export function emitMinimapNodesSnapshot(
     });
   }
 
-  emit('grove:minimapnodes', { nodes: items });
+  emit('starbloom:minimapnodes', { nodes: items });
 }

@@ -192,7 +192,7 @@ export function registerGitRoutes(app, { absProjectPath, scanDelta, withConcurre
     }
   });
 
-  // Full scans are expensive to transfer (~2.7 MB for a 10k-node grove), so the
+  // Full scans are expensive to transfer (~2.7 MB for a 10k-node starbloom), so the
   // timeline asks for the delta between two commits and merges it client-side.
   app.get('/api/git/scan-diff', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

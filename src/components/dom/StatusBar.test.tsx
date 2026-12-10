@@ -39,7 +39,7 @@ async function flushAsyncUpdates() {
 }
 
 async function renderStatusBar(props: { pathname?: string } = {}) {
-  // StatusBar reads and writes GroveSettings (screenshot resolution/output), so
+  // StatusBar reads and writes StarBloomSettings (screenshot resolution/output), so
   // it always renders inside the provider — exactly as the app does.
   const result = render(
     <SettingsProvider>
@@ -94,7 +94,7 @@ describe('StatusBar', () => {
   });
 
   it('toggles auto-quality from the status bar', async () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ autoQuality: false }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ autoQuality: false }));
     render(
       <SettingsProvider>
         <StatusBar />
@@ -110,7 +110,7 @@ describe('StatusBar', () => {
   });
 
   it('hides the auto-quality control in 2D mode', async () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
     render(
       <SettingsProvider>
         <StatusBar />
@@ -122,7 +122,7 @@ describe('StatusBar', () => {
   });
 
   it('hides the auto-quality control when the status bar setting is off', async () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ showAutoQualityStatusBar: false }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ showAutoQualityStatusBar: false }));
     render(
       <SettingsProvider>
         <StatusBar />
@@ -138,7 +138,7 @@ describe('StatusBar', () => {
     try {
       vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
       localStorage.setItem(
-        'grove:settings:v1',
+        'starbloom:settings:v1',
         JSON.stringify({
           autoQuality: true,
           autoQualityTargetFps: 60,
@@ -172,7 +172,7 @@ describe('StatusBar', () => {
         }
       });
 
-      const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+      const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
       expect(stored.showArchitectureMesh).toBe(false);
       expect(screen.getByRole('status').textContent).toBe('Auto-quality relaxed: architecture mesh');
     } finally {
@@ -186,7 +186,7 @@ describe('StatusBar', () => {
     try {
       vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
       localStorage.setItem(
-        'grove:settings:v1',
+        'starbloom:settings:v1',
         JSON.stringify({
           autoQuality: true,
           autoQualityTargetFps: 30,
@@ -196,7 +196,7 @@ describe('StatusBar', () => {
         }),
       );
       localStorage.setItem(
-        'grove:auto-quality:stack:v1',
+        'starbloom:auto-quality:stack:v1',
         JSON.stringify([{ stepId: 'sparkles', applied: { showSparkles: false }, previous: { showSparkles: true } }]),
       );
 
@@ -225,10 +225,10 @@ describe('StatusBar', () => {
         }
       });
 
-      const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+      const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
       expect(stored.showSparkles).toBe(true);
       expect(screen.getByRole('status').textContent).toBe('Auto-quality restored: sparkles');
-      expect(JSON.parse(localStorage.getItem('grove:auto-quality:stack:v1') || '[]')).toEqual([]);
+      expect(JSON.parse(localStorage.getItem('starbloom:auto-quality:stack:v1') || '[]')).toEqual([]);
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
@@ -236,7 +236,7 @@ describe('StatusBar', () => {
   });
 
   it('only shows the FPS control in dev mode and opens the performance panel', async () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ devMode: true }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ devMode: true }));
     render(
       <SettingsProvider>
         <StatusBar />
@@ -252,7 +252,7 @@ describe('StatusBar', () => {
     expect(screen.getByRole('heading', { name: 'PERFORMANCE' })).toBeTruthy();
     expect(screen.getByTestId('statsjs-container')).toBeTruthy();
     expect(screen.getByTestId('performance-stats-panel').closest('footer')).toBeNull();
-    const statsGraph = screen.getByTestId('statsjs-container').querySelector<HTMLElement>('.grove-stats-graph');
+    const statsGraph = screen.getByTestId('statsjs-container').querySelector<HTMLElement>('.starbloom-stats-graph');
     expect(statsGraph).toBeTruthy();
     await waitFor(() => {
       expect(statsGraph?.style.width).toBe('80px');
@@ -283,7 +283,7 @@ describe('StatusBar', () => {
     firePointerEvent(window, 'pointerup', { pointerId: 1 });
     expect(panel.style.left).toBe('450px');
     expect(panel.style.top).toBe('280px');
-    expect(JSON.parse(localStorage.getItem('grove:performance-panel-position:v1') || '{}')).toEqual({
+    expect(JSON.parse(localStorage.getItem('starbloom:performance-panel-position:v1') || '{}')).toEqual({
       left: 450,
       top: 280,
     });
@@ -295,12 +295,12 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('performance-stats-panel').style.top).toBe('280px');
   });
 
-  it('updates the node count and physics state on grove:graphmetrics event', async () => {
+  it('updates the node count and physics state on starbloom:graphmetrics event', async () => {
     await renderStatusBar();
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<GraphMetricsDetail>('grove:graphmetrics', {
+        new CustomEvent<GraphMetricsDetail>('starbloom:graphmetrics', {
           detail: {
             nodesCount: 42,
             linksCount: 38,
@@ -338,12 +338,12 @@ describe('StatusBar', () => {
     unfreezeSpy.mockRestore();
   });
 
-  it('updates zoom percentage on grove:cameradistance event', async () => {
+  it('updates zoom percentage on starbloom:cameradistance event', async () => {
     await renderStatusBar();
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<GraphMetricsDetail>('grove:graphmetrics', {
+        new CustomEvent<GraphMetricsDetail>('starbloom:graphmetrics', {
           detail: {
             nodesCount: 10,
             linksCount: 9,
@@ -356,7 +356,7 @@ describe('StatusBar', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<CameraDistanceDetail>('grove:cameradistance', {
+        new CustomEvent<CameraDistanceDetail>('starbloom:cameradistance', {
           detail: {
             distance: 25, // 50 / 25 * 100 = 200%
           },
@@ -373,7 +373,7 @@ describe('StatusBar', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<GraphMetricsDetail>('grove:graphmetrics', {
+        new CustomEvent<GraphMetricsDetail>('starbloom:graphmetrics', {
           detail: {
             nodesCount: 10,
             linksCount: 9,
@@ -389,7 +389,7 @@ describe('StatusBar', () => {
     // Test minimum clamping (12%)
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<CameraDistanceDetail>('grove:cameradistance', {
+        new CustomEvent<CameraDistanceDetail>('starbloom:cameradistance', {
           detail: { distance: 1000 }, // 50 / 1000 = 5% -> clamped to 12%
         }),
       );
@@ -399,7 +399,7 @@ describe('StatusBar', () => {
     // Test maximum clamping (1000%)
     act(() => {
       window.dispatchEvent(
-        new CustomEvent<CameraDistanceDetail>('grove:cameradistance', {
+        new CustomEvent<CameraDistanceDetail>('starbloom:cameradistance', {
           detail: { distance: 2 }, // 50 / 2 = 2500% -> clamped to 1000%
         }),
       );
@@ -407,12 +407,12 @@ describe('StatusBar', () => {
     expect(scrubber.textContent).toBe('1000%');
   });
 
-  it('dispatches only grove:fitcamera on Fit Screen click', async () => {
+  it('dispatches only starbloom:fitcamera on Fit Screen click', async () => {
     const fitCameraSpy = vi.fn();
     const cameraZoomSpy = vi.fn();
 
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
-    window.addEventListener('grove:camerazoom', cameraZoomSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:camerazoom', cameraZoomSpy);
 
     await renderStatusBar();
 
@@ -422,13 +422,13 @@ describe('StatusBar', () => {
     expect(fitCameraSpy).toHaveBeenCalledTimes(1);
     expect(cameraZoomSpy).not.toHaveBeenCalled();
 
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
-    window.removeEventListener('grove:camerazoom', cameraZoomSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:camerazoom', cameraZoomSpy);
   });
 
   it('dispatches step zoom events on + and - button clicks', async () => {
     const zoomHandler = vi.fn();
-    window.addEventListener('grove:camerazoom', zoomHandler);
+    window.addEventListener('starbloom:camerazoom', zoomHandler);
 
     await renderStatusBar();
 
@@ -449,12 +449,12 @@ describe('StatusBar', () => {
       }),
     );
 
-    window.removeEventListener('grove:camerazoom', zoomHandler);
+    window.removeEventListener('starbloom:camerazoom', zoomHandler);
   });
 
   it('dispatches preset zoom when option is chosen from dropdown', async () => {
     const zoomHandler = vi.fn();
-    window.addEventListener('grove:camerazoom', zoomHandler);
+    window.addEventListener('starbloom:camerazoom', zoomHandler);
 
     await renderStatusBar();
 
@@ -467,24 +467,24 @@ describe('StatusBar', () => {
       }),
     );
 
-    window.removeEventListener('grove:camerazoom', zoomHandler);
+    window.removeEventListener('starbloom:camerazoom', zoomHandler);
   });
 
   it('triggers fit screen on F key press', async () => {
     const fitCameraSpy = vi.fn();
-    window.addEventListener('grove:fitcamera', fitCameraSpy);
+    window.addEventListener('starbloom:fitcamera', fitCameraSpy);
 
     await renderStatusBar();
 
     fireEvent.keyDown(window, { key: 'f' });
     expect(fitCameraSpy).toHaveBeenCalledTimes(1);
 
-    window.removeEventListener('grove:fitcamera', fitCameraSpy);
+    window.removeEventListener('starbloom:fitcamera', fitCameraSpy);
   });
 
   it('toggles architecture mesh on A key press', async () => {
     const toggleSpy = vi.fn();
-    window.addEventListener('grove:togglemesh', toggleSpy);
+    window.addEventListener('starbloom:togglemesh', toggleSpy);
 
     await renderStatusBar();
 
@@ -495,12 +495,12 @@ describe('StatusBar', () => {
       }),
     );
 
-    window.removeEventListener('grove:togglemesh', toggleSpy);
+    window.removeEventListener('starbloom:togglemesh', toggleSpy);
   });
 
   it('dispatches scrub zoom events on mouse dragging over the scrubber', async () => {
     const zoomHandler = vi.fn();
-    window.addEventListener('grove:camerazoom', zoomHandler);
+    window.addEventListener('starbloom:camerazoom', zoomHandler);
 
     await renderStatusBar();
 
@@ -515,12 +515,12 @@ describe('StatusBar', () => {
       }),
     );
 
-    window.removeEventListener('grove:camerazoom', zoomHandler);
+    window.removeEventListener('starbloom:camerazoom', zoomHandler);
   });
 
   it('triggers screenshot and shutter flash on S key press', async () => {
     const screenshotSpy = vi.fn();
-    window.addEventListener('grove:capturescreenshot', screenshotSpy);
+    window.addEventListener('starbloom:capturescreenshot', screenshotSpy);
 
     await renderStatusBar({ pathname: '/timeline' });
 
@@ -532,16 +532,16 @@ describe('StatusBar', () => {
     );
     expect(screen.getByTestId('shutter-flash')).toBeDefined();
 
-    window.removeEventListener('grove:capturescreenshot', screenshotSpy);
+    window.removeEventListener('starbloom:capturescreenshot', screenshotSpy);
   });
 
-  it('displays toast message upon grove:screenshotcompleted event', async () => {
+  it('displays toast message upon starbloom:screenshotcompleted event', async () => {
     await renderStatusBar({ pathname: '/timeline' });
 
     // Test successful download
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:screenshotcompleted', {
+        new CustomEvent('starbloom:screenshotcompleted', {
           detail: { ok: true, copied: false, fileName: 'test.png' },
         }),
       );
@@ -551,7 +551,7 @@ describe('StatusBar', () => {
     // Test copied to clipboard
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:screenshotcompleted', {
+        new CustomEvent('starbloom:screenshotcompleted', {
           detail: { ok: true, copied: true },
         }),
       );
@@ -561,7 +561,7 @@ describe('StatusBar', () => {
     // Test failure
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:screenshotcompleted', {
+        new CustomEvent('starbloom:screenshotcompleted', {
           detail: { ok: false, error: 'Permission denied' },
         }),
       );
@@ -590,24 +590,24 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('screenshot-button')).toBeNull();
     unmountTimeline();
 
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
     await renderStatusBar({ pathname: '/' });
     expect(screen.queryByTestId('screenshot-button')).toBeNull();
   });
 
-  it('navigates to /diagnostics on grove:openauditmodal custom event', async () => {
+  it('navigates to /diagnostics on starbloom:openauditmodal custom event', async () => {
     mockPush.mockClear();
     await renderStatusBar();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:openauditmodal'));
+      window.dispatchEvent(new CustomEvent('starbloom:openauditmodal'));
     });
     expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
   });
 
   it('renders presentation mode Auto-Tour button and dispatches toggle event on click', async () => {
     const toggleSpy = vi.fn();
-    window.addEventListener('grove:presentationtoggle', toggleSpy);
+    window.addEventListener('starbloom:presentationtoggle', toggleSpy);
 
     await renderStatusBar();
 
@@ -623,12 +623,12 @@ describe('StatusBar', () => {
       }),
     );
 
-    window.removeEventListener('grove:presentationtoggle', toggleSpy);
+    window.removeEventListener('starbloom:presentationtoggle', toggleSpy);
   });
 
   it('toggles presentation mode on P key press and stops on Escape', async () => {
     const toggleSpy = vi.fn();
-    window.addEventListener('grove:presentationtoggle', toggleSpy);
+    window.addEventListener('starbloom:presentationtoggle', toggleSpy);
 
     await renderStatusBar();
 
@@ -644,7 +644,7 @@ describe('StatusBar', () => {
     // Simulate presentation mode being active
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:presentationstate', {
+        new CustomEvent('starbloom:presentationstate', {
           detail: {
             active: true,
             paused: false,
@@ -669,12 +669,12 @@ describe('StatusBar', () => {
       }),
     );
 
-    window.removeEventListener('grove:presentationtoggle', toggleSpy);
+    window.removeEventListener('starbloom:presentationtoggle', toggleSpy);
   });
 
   it('no longer reacts to T: the Time Machine panel is gone', async () => {
     const toggleSpy = vi.fn();
-    window.addEventListener('grove:timemachinetoggle', toggleSpy);
+    window.addEventListener('starbloom:timemachinetoggle', toggleSpy);
 
     await renderStatusBar();
 
@@ -682,7 +682,7 @@ describe('StatusBar', () => {
     fireEvent.keyDown(window, { key: 't' });
     expect(toggleSpy).not.toHaveBeenCalled();
 
-    window.removeEventListener('grove:timemachinetoggle', toggleSpy);
+    window.removeEventListener('starbloom:timemachinetoggle', toggleSpy);
   });
 
   it('renders ViewModeButton and toggles between 3D and 2D mode', async () => {
@@ -752,9 +752,9 @@ describe('StatusBar', () => {
   });
 
   it('shows the 2D navigator switch only in 2D mode', async () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
     const navigatorSpy = vi.fn();
-    window.addEventListener('grove:navigatortoggle', navigatorSpy);
+    window.addEventListener('starbloom:navigatortoggle', navigatorSpy);
 
     render(
       <SettingsProvider>
@@ -774,17 +774,17 @@ describe('StatusBar', () => {
     expect(layoutBtn.textContent).toContain('Force-directed');
 
     fireEvent.click(layoutBtn);
-    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').d3Layout).toBe('radial');
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3Layout).toBe('radial');
     expect(layoutBtn.textContent).toContain('Radial tidy');
 
     fireEvent.click(layoutBtn);
-    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').d3Layout).toBe('force');
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3Layout).toBe('force');
     expect(layoutBtn.textContent).toContain('Force-directed');
 
     fireEvent.click(navBtn);
     expect(navigatorSpy).toHaveBeenCalled();
 
-    window.removeEventListener('grove:navigatortoggle', navigatorSpy);
+    window.removeEventListener('starbloom:navigatortoggle', navigatorSpy);
   });
 
   it('hides the D3 layout switch in 3D mode while showing Auto-Tour', async () => {
@@ -796,9 +796,9 @@ describe('StatusBar', () => {
 
   it('ignores the P shortcut in 2D mode while allowing it in 3D mode', async () => {
     const presentationSpy = vi.fn();
-    window.addEventListener('grove:presentationtoggle', presentationSpy);
+    window.addEventListener('starbloom:presentationtoggle', presentationSpy);
 
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
     const { unmount } = render(
       <SettingsProvider>
         <StatusBar pathname='/' />
@@ -810,16 +810,16 @@ describe('StatusBar', () => {
     expect(presentationSpy).not.toHaveBeenCalled();
     unmount();
 
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '3d' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '3d' }));
     await renderStatusBar({ pathname: '/' });
     fireEvent.keyDown(window, { key: 'p' });
     expect(presentationSpy).toHaveBeenCalledTimes(1);
 
-    window.removeEventListener('grove:presentationtoggle', presentationSpy);
+    window.removeEventListener('starbloom:presentationtoggle', presentationSpy);
   });
 
   it('always switches d3NodeStyle to classic when entering 2D mode from 3D/ISO', async () => {
-    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '3d', d3NodeStyle: 'deluxe' }));
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '3d', d3NodeStyle: 'deluxe' }));
     render(
       <SettingsProvider>
         <StatusBar pathname='/' />
@@ -831,7 +831,7 @@ describe('StatusBar', () => {
       fireEvent.click(screen.getByTestId('view-mode-button'));
     });
 
-    const stored = JSON.parse(localStorage.getItem('grove:settings:v1') || '{}');
+    const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
     expect(stored.viewMode).toBe('2d');
     expect(stored.d3NodeStyle).toBe('classic');
     expect(screen.getByTestId('d3-style-button').textContent).toContain('Classic (Dots)');
@@ -880,10 +880,10 @@ describe('StatusBar', () => {
     fireEvent.click(errorsBtn);
     expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=security');
 
-    // Dispatch grove:openqualitymodal event navigates directly to quality tab
+    // Dispatch starbloom:openqualitymodal event navigates directly to quality tab
     mockPush.mockClear();
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:openqualitymodal'));
+      window.dispatchEvent(new CustomEvent('starbloom:openqualitymodal'));
     });
     expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=quality');
   });

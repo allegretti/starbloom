@@ -4,7 +4,7 @@ import { DiffSelector } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
 import { ExternalLinkIcon, RepoBookIcon, ChevronDownIcon, FolderIcon, ForgeIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import { detectGitForge, extractForgeUsername } from '@/lib/gitForge';
 import { getAuthorColor, getAuthorInitials } from '@/lib/authorColorMap';
@@ -45,7 +45,7 @@ export function GitMenu({
       .then(([branchData, statusData]) => {
         if (cancelled) return;
         const isGitRepo = statusData?.isGit !== false && branchData?.isGit !== false;
-        emit('grove:gitstatus', { isGit: isGitRepo, status: statusData });
+        emit('starbloom:gitstatus', { isGit: isGitRepo, status: statusData });
         if (branchData && Array.isArray(branchData.local) && Array.isArray(branchData.remote)) {
           setBranches(branchData);
           setOffline(false);
@@ -56,7 +56,7 @@ export function GitMenu({
       })
       .catch(() => {
         if (!cancelled) {
-          emit('grove:gitstatus', { isGit: false, status: null });
+          emit('starbloom:gitstatus', { isGit: false, status: null });
           setOffline(true);
           setStatus(null);
         }
@@ -68,7 +68,7 @@ export function GitMenu({
   }, [revision]);
 
   // A finished fetch moves the remote-tracking refs: re-read both.
-  useGroveEvent('grove:gitrefresh', reload);
+  useStarBloomEvent('starbloom:gitrefresh', reload);
 
   // Close dropdown on click outside or Escape key
   useEffect(() => {

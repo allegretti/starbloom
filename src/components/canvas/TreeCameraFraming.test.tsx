@@ -29,9 +29,9 @@ vi.mock('@react-three/drei', async () => {
   return { ...actual, Text, Sparkles, Billboard };
 });
 
-import type { GroveSettings } from '@/context/SettingsContext';
+import type { StarBloomSettings } from '@/context/SettingsContext';
 
-let mockSettingsOverrides: Partial<GroveSettings> = {};
+let mockSettingsOverrides: Partial<StarBloomSettings> = {};
 
 vi.mock('@/context/SettingsContext', async () => {
   const actual = await vi.importActual<typeof import('@/context/SettingsContext')>('@/context/SettingsContext');
@@ -95,12 +95,12 @@ function RegisterTestControls({
 describe('Tree Camera Framing & User Interaction', () => {
   beforeEach(() => {
     mockSettingsOverrides = {};
-    document.documentElement.style.setProperty('--grove-settings-width', '0px');
+    document.documentElement.style.setProperty('--starbloom-settings-width', '0px');
   });
 
-  it('dispatches grove:graphmetrics with calculated fitDistance', async () => {
+  it('dispatches starbloom:graphmetrics with calculated fitDistance', async () => {
     const metricsSpy = vi.fn();
-    window.addEventListener('grove:graphmetrics', metricsSpy);
+    window.addEventListener('starbloom:graphmetrics', metricsSpy);
 
     const renderer = await ReactThreeTestRenderer.create(
       <InteractionProvider>
@@ -114,11 +114,11 @@ describe('Tree Camera Framing & User Interaction', () => {
     expect(lastEvent.detail.nodesCount).toBe(3);
     expect(lastEvent.detail.fitDistance).toBeGreaterThanOrEqual(25);
 
-    window.removeEventListener('grove:graphmetrics', metricsSpy);
+    window.removeEventListener('starbloom:graphmetrics', metricsSpy);
     await renderer.unmount();
   });
 
-  it('handles grove:fitcamera and preview detail without errors', async () => {
+  it('handles starbloom:fitcamera and preview detail without errors', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <InteractionProvider>
         <Tree data={sampleTreeData} />
@@ -128,13 +128,13 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Dispatch preview fitcamera (e.g. from Settings opening)
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { preview: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:fitcamera', { detail: { preview: true } }));
     });
     await renderer.advanceFrames(3, 0.016);
 
     // Dispatch explicit fitcamera (e.g. from Fit Screen button)
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
     });
     await renderer.advanceFrames(3, 0.016);
 
@@ -144,7 +144,7 @@ describe('Tree Camera Framing & User Interaction', () => {
 
   it('handles 2D orthographic camera framing and fitcamera', async () => {
     const distSpy = vi.fn();
-    window.addEventListener('grove:cameradistance', distSpy);
+    window.addEventListener('starbloom:cameradistance', distSpy);
 
     const renderer = await ReactThreeTestRenderer.create(
       <InteractionProvider>
@@ -156,12 +156,12 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Trigger Fit Screen in 2D
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
     });
     await renderer.advanceFrames(5, 0.016);
 
     expect(renderer.scene).toBeDefined();
-    window.removeEventListener('grove:cameradistance', distSpy);
+    window.removeEventListener('starbloom:cameradistance', distSpy);
     await renderer.unmount();
   });
 
@@ -175,13 +175,13 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Trigger Fit Screen
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
     });
     await renderer.advanceFrames(1, 0.016);
 
     // User interacts midway with camera
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     await renderer.advanceFrames(2, 0.016);
 
@@ -208,14 +208,14 @@ describe('Tree Camera Framing & User Interaction', () => {
     testCamera.position.y += 100;
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     await renderer.advanceFrames(1, 0.016);
     const manuallyPannedTargetY = target.y;
     const manuallyPannedCameraY = testCamera.position.y;
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: true } }));
     });
     await renderer.advanceFrames(1, 0.016);
 
@@ -223,12 +223,12 @@ describe('Tree Camera Framing & User Interaction', () => {
     expect(testCamera.position.y).not.toBe(manuallyPannedCameraY);
 
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: false } }));
     });
     await renderer.unmount();
   });
 
-  it('horizontally recenters the grove immediately during a panel resize, even after a manual pan', async () => {
+  it('horizontally recenters the starbloom immediately during a panel resize, even after a manual pan', async () => {
     const target = new THREE.Vector3();
     const cameraRef: { current: THREE.Camera | null } = { current: null };
     const captureCamera = (camera: THREE.Camera) => {
@@ -241,7 +241,7 @@ describe('Tree Camera Framing & User Interaction', () => {
       </InteractionProvider>,
     );
 
-    // Let the grove settle so its geometric centre is stable.
+    // Let the starbloom settle so its geometric centre is stable.
     await renderer.advanceFrames(320, 0.016);
     const centeredTargetX = target.x;
     const testCamera = cameraRef.current;
@@ -250,7 +250,7 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Simulate the user manually panning away from the centre.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     target.x += 120;
     testCamera.position.x += 120;
@@ -260,8 +260,8 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // A panel opens/resizes during the drag: X snaps back in a single frame.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
-      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 640 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:settingslayout', { detail: { width: 640 } }));
     });
     await renderer.advanceFrames(1, 0.016);
 
@@ -274,7 +274,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.unmount();
   });
 
-  it('glides the grove back to the screen centre on X and Y when a panel closes', async () => {
+  it('glides the starbloom back to the screen centre on X and Y when a panel closes', async () => {
     const target = new THREE.Vector3();
     const cameraRef: { current: THREE.Camera | null } = { current: null };
     const captureCamera = (camera: THREE.Camera) => {
@@ -297,13 +297,13 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Open a panel (no drag) and let the X/Y glide settle.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 640 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:settingslayout', { detail: { width: 640 } }));
     });
     await renderer.advanceFrames(120, 0.016);
 
     // Pan away on X and Y while the panel is open.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     target.x -= 90;
     testCamera.position.x -= 90;
@@ -314,7 +314,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     // Closing the panel (`panellayout` is the Diagnostics/Settings/Video parity
     // event) glides the orbit target back to the graph centre on X and Y.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 0 } }));
     });
     await renderer.advanceFrames(200, 0.016);
 
@@ -345,7 +345,7 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Simulate user zooming in much closer than fitDistance (~25+).
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     const dir = new THREE.Vector3().subVectors(testCamera.position, target).normalize();
     testCamera.position.copy(target).addScaledVector(dir, 10);
@@ -354,14 +354,14 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Open a panel and let horizontal recentering finish.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 640 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 640 } }));
     });
     await renderer.advanceFrames(120, 0.016);
     expect(testCamera.position.distanceTo(target)).toBeCloseTo(10, 1);
 
     // Close the panel and let horizontal recentering finish.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 0 } }));
     });
     await renderer.advanceFrames(120, 0.016);
     expect(testCamera.position.distanceTo(target)).toBeCloseTo(10, 1);
@@ -390,7 +390,7 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Trigger a panel layout change while the node is selected, then deselect.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 640 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 640 } }));
     });
     await renderer.update(
       <InteractionProvider>
@@ -456,7 +456,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.unmount();
   });
 
-  it('pauses timeline camera follow on grove:usercamerainteraction and resumes only on grove:timelineplay', async () => {
+  it('pauses timeline camera follow on starbloom:usercamerainteraction and resumes only on starbloom:timelineplay', async () => {
     const timelineTreeData: Record<string, TechConfig> = {
       ...sampleTreeData,
       lodash: { label: 'lodash', kind: 'dep', color: '#3b82f6', icon: 'node', scale: 1.0 },
@@ -489,7 +489,7 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Simulate user grabbing the camera manually
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     testCamera.position.set(12, 6, 95);
 
@@ -500,14 +500,14 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Playing: false must NOT resume camera follow
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:timelineplay', { detail: { playing: false } }));
+      window.dispatchEvent(new CustomEvent('starbloom:timelineplay', { detail: { playing: false } }));
     });
     await renderer.advanceFrames(20, 0.03);
     expect(testCamera.position.z).toBeCloseTo(95, 4);
 
     // Playing: true resumes timeline camera follow smoothly toward cluster
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:timelineplay', { detail: { playing: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:timelineplay', { detail: { playing: true } }));
     });
     await renderer.advanceFrames(50, 0.03);
     expect(testCamera.position.distanceTo(target)).toBeLessThan(65);
@@ -515,7 +515,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.unmount();
   });
 
-  it('does not auto-resume timeline follow after 3s when playback is stopped and grove:fitcamera is triggered', async () => {
+  it('does not auto-resume timeline follow after 3s when playback is stopped and starbloom:fitcamera is triggered', async () => {
     vi.useFakeTimers();
     try {
       const target = new THREE.Vector3(0, 0, 0);
@@ -541,18 +541,18 @@ describe('Tree Camera Framing & User Interaction', () => {
 
       // Playback ends
       await ReactThreeTestRenderer.act(async () => {
-        window.dispatchEvent(new CustomEvent('grove:timelineplay', { detail: { playing: false } }));
+        window.dispatchEvent(new CustomEvent('starbloom:timelineplay', { detail: { playing: false } }));
       });
       // User clicks Fit Screen
       await ReactThreeTestRenderer.act(async () => {
-        window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+        window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
       });
       await renderer.advanceFrames(60, 0.03);
       const fittedDistance = testCamera.position.distanceTo(target);
 
       // Simulate user interaction and advance 4 seconds (> 3s resume timer)
       await ReactThreeTestRenderer.act(async () => {
-        window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+        window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
         vi.advanceTimersByTime(4000);
       });
       await renderer.advanceFrames(40, 0.03);
@@ -565,7 +565,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     }
   });
 
-  it('interpolates camera slower when grove:fitcamera is dispatched with slow: true', async () => {
+  it('interpolates camera slower when starbloom:fitcamera is dispatched with slow: true', async () => {
     const runFitAndMeasureDelta = async (slow: boolean) => {
       const target = new THREE.Vector3(0, 0, 0);
       const cameraRef: { current: THREE.Camera | null } = { current: null };
@@ -586,7 +586,7 @@ describe('Tree Camera Framing & User Interaction', () => {
       // Start zoomed far out so fitcamera must dolly inward
       testCamera.position.set(0, 0, 120);
       await ReactThreeTestRenderer.act(async () => {
-        window.dispatchEvent(new CustomEvent('grove:fitcamera', { detail: { slow } }));
+        window.dispatchEvent(new CustomEvent('starbloom:fitcamera', { detail: { slow } }));
       });
       await renderer.advanceFrames(10, 0.03);
       const distAfter = testCamera.position.distanceTo(target);
@@ -609,7 +609,7 @@ describe('Tree Camera Framing & User Interaction', () => {
       cameraRef.current = camera;
     };
     const selectSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectSpy);
+    window.addEventListener('starbloom:selectnode', selectSpy);
 
     const renderer = await ReactThreeTestRenderer.create(
       <InteractionProvider>
@@ -649,13 +649,13 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     const endAngle = Math.atan2(testCamera.position.x - target.x, testCamera.position.z - target.z);
 
-    // Camera orbited around the grove and flew closer to the focused distance without selecting
+    // Camera orbited around the starbloom and flew closer to the focused distance without selecting
     expect(Math.abs(endAngle - startAngle)).toBeGreaterThan(0.01);
     expect(testCamera.position.distanceTo(target)).toBeLessThan(20);
     // Flight must NOT select the node
     expect(selectSpy).not.toHaveBeenCalled();
 
-    window.removeEventListener('grove:selectnode', selectSpy);
+    window.removeEventListener('starbloom:selectnode', selectSpy);
     await renderer.unmount();
   });
 
@@ -678,7 +678,7 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     await renderer.advanceFrames(60, 0.016);
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:usercamerainteraction'));
+      window.dispatchEvent(new CustomEvent('starbloom:usercamerainteraction'));
     });
     testCamera.position.set(15, 5, 115);
     const manualDistance = testCamera.position.distanceTo(target);
@@ -728,11 +728,11 @@ describe('Tree Camera Framing & User Interaction', () => {
 
     // Open then close a panel without interacting with the camera.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 520 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:settingslayout', { detail: { width: 520 } }));
     });
     await renderer.advanceFrames(150, 0.016);
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 0 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:settingslayout', { detail: { width: 0 } }));
     });
     await renderer.advanceFrames(150, 0.016);
 
@@ -791,14 +791,14 @@ describe('Tree Camera Framing & User Interaction', () => {
     target.x += 50;
     testCamera.position.x += 50;
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 400 } }));
+      window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 400 } }));
     });
     await renderer.advanceFrames(180, 0.016);
     expect(target.x).toBeLessThan(20);
 
-    // Explicit Fit Screen (`grove:fitcamera`) still frames the grove.
+    // Explicit Fit Screen (`starbloom:fitcamera`) still frames the starbloom.
     await ReactThreeTestRenderer.act(async () => {
-      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+      window.dispatchEvent(new CustomEvent('starbloom:fitcamera'));
     });
     await renderer.advanceFrames(120, 0.02);
     expect(testCamera.position.distanceTo(target)).toBeLessThan(initialDistance);
@@ -910,11 +910,11 @@ describe('Tree Camera Framing & User Interaction', () => {
     expect(Math.abs(endAngleOff - startAngleOff)).toBeLessThan(0.02);
   });
 
-  it('ignores empty initial scan for flyntonode and triggers grove:fitcamera on large branch switches', async () => {
+  it('ignores empty initial scan for flyntonode and triggers starbloom:fitcamera on large branch switches', async () => {
     const flySpy = vi.fn();
     const fitSpy = vi.fn();
-    window.addEventListener('grove:flyntonode', flySpy);
-    window.addEventListener('grove:fitcamera', fitSpy);
+    window.addEventListener('starbloom:flyntonode', flySpy);
+    window.addEventListener('starbloom:fitcamera', fitSpy);
 
     const renderer = await ReactThreeTestRenderer.create(
       <InteractionProvider>
@@ -932,7 +932,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.advanceFrames(5, 0.016);
     expect(flySpy).not.toHaveBeenCalled();
 
-    // Large branch switch (>25 added nodes) emits grove:fitcamera rather than tight cluster flight.
+    // Large branch switch (>25 added nodes) emits starbloom:fitcamera rather than tight cluster flight.
     const branchData: Record<string, TechConfig> = { ...sampleTreeData };
     for (let i = 0; i < 30; i++) {
       branchData[`pkg-${i}`] = { label: `pkg-${i}`, kind: 'dep', color: '#3b82f6', icon: 'node', scale: 1 };
@@ -950,8 +950,8 @@ describe('Tree Camera Framing & User Interaction', () => {
     expect(fitSpy).toHaveBeenCalledTimes(1);
     expect(flySpy).not.toHaveBeenCalled();
 
-    window.removeEventListener('grove:flyntonode', flySpy);
-    window.removeEventListener('grove:fitcamera', fitSpy);
+    window.removeEventListener('starbloom:flyntonode', flySpy);
+    window.removeEventListener('starbloom:fitcamera', fitSpy);
     await renderer.unmount();
   });
 

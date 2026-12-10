@@ -7,7 +7,7 @@ import HomeTree from '@/components/canvas/HomeTree';
 import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { useInspectorPanel } from '@/hooks/useInspectorPanel';
 import { TechConfig } from '@/config/techIcons';
 
@@ -30,7 +30,7 @@ export default function Page() {
   } = useInspectorPanel();
   const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
 
-  useGroveEvent<unknown>('grove:scandata', (raw) => {
+  useStarBloomEvent<unknown>('starbloom:scandata', (raw) => {
     if (!raw) return;
     const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
       string,
@@ -39,13 +39,13 @@ export default function Page() {
     if (data && typeof data === 'object') setScanData(data);
   });
 
-  useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
+  useStarBloomEvent<InspectorItem>('starbloom:inspect', (detail) => {
     if (detail) openInspector(detail);
   });
 
-  useGroveEvent('grove:branchchange', () => closeInspector());
+  useStarBloomEvent('starbloom:branchchange', () => closeInspector());
 
-  useGroveEvent<{ nodeId: string | null }>('grove:nodeselect', (detail) => {
+  useStarBloomEvent<{ nodeId: string | null }>('starbloom:nodeselect', (detail) => {
     if (detail && detail.nodeId === null) {
       closeInspector();
     }
@@ -53,8 +53,8 @@ export default function Page() {
 
   const handleClose = () => {
     closeInspector();
-    emit('grove:selectnode', { nodeId: null });
-    emit('grove:nodeselect', { nodeId: null });
+    emit('starbloom:selectnode', { nodeId: null });
+    emit('starbloom:nodeselect', { nodeId: null });
   };
 
   return (
@@ -89,7 +89,7 @@ export default function Page() {
 }
 
 export const getStaticProps: GetStaticProps<PageProps> = async () => {
-  return { props: { title: 'Node Grove' } };
+  return { props: { title: 'StarBloom' } };
 };
 
 Page.canvas = () => <HomeTree />;

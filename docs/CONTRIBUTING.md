@@ -1,4 +1,4 @@
-# Contributing to Node Grove
+# Contributing to StarBloom
 
 Thank you for your interest in contributing! This guide covers our pull request process, coding standards, and repository workflows.
 
@@ -15,9 +15,9 @@ By participating, you agree to uphold our community standards. See [CODE_OF_COND
 ### Fork & Clone
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/node-grove.git
-cd node-grove
-git remote add upstream https://github.com/allegretti/node-grove.git
+git clone https://github.com/YOUR-USERNAME/starbloom.git
+cd starbloom
+git remote add upstream https://github.com/allegretti/starbloom.git
 ```
 
 ### Create a Branch
@@ -80,4 +80,4 @@ For complete technical workflows (adding technology icons, adding translations, 
 
 ## 5. Recognition
 
-Contributors are credited in release notes, repository insights, and the project README. Thank you for helping build Node Grove! 🌱
+Contributors are credited in release notes, repository insights, and the project README. Thank you for helping build StarBloom! 🌱

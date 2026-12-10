@@ -205,7 +205,7 @@ export function formatDiagnosticsReportMarkdown({
   generatedAt = Date.now(),
 }: DiagnosticsMarkdownInput): string {
   return [
-    '# Node Grove Diagnostics Report',
+    '# StarBloom Diagnostics Report',
     '',
     `Generated: ${new Date(generatedAt).toISOString()}`,
     '',

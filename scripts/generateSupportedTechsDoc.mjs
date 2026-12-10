@@ -5,7 +5,7 @@ const entries = Object.entries(TECH_CATALOG);
 const sorted = [...entries].sort((a, b) => a[1].label.localeCompare(b[1].label));
 
 let md = '# Supported Technologies & Filetypes Catalog\n\n';
-md += `Node Grove features an integrated recognition catalog of **${entries.length} technologies**, frameworks, libraries, runtime environments, languages, and file formats.\n\n`;
+md += `StarBloom features an integrated recognition catalog of **${entries.length} technologies**, frameworks, libraries, runtime environments, languages, and file formats.\n\n`;
 md += 'Every detected technology automatically receives:\n';
 md += '- **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.\n';
 md += '- **2D Vector Icon**: Crisp vector rendering in the D3.js 2D mode.\n';

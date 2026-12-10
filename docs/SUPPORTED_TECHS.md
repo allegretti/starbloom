@@ -1,6 +1,6 @@
 # Supported Technologies & Filetypes Catalog
 
-Node Grove features an integrated recognition catalog of **642 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
+StarBloom features an integrated recognition catalog of **642 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
 
 Every detected technology automatically receives:
 - **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.

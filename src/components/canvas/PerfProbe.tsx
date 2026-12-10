@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type * as THREE from 'three';
 
-export interface GrovePerfSnapshot {
+export interface StarBloomPerfSnapshot {
   /** Draw calls issued by the previous frame. */
   calls: number;
   triangles: number;
@@ -25,7 +25,7 @@ export interface GrovePerfSnapshot {
 
 declare global {
   interface Window {
-    __grovePerf?: GrovePerfSnapshot;
+    __starbloomPerf?: StarBloomPerfSnapshot;
   }
 }
 
@@ -33,7 +33,7 @@ declare global {
  * Local-only diagnostic probe, enabled with `?perf=1`.
  *
  * Writes a snapshot of `gl.info.render` plus scene-mesh counts to
- * `window.__grovePerf` every 30 frames so a headless browser can read real draw
+ * `window.__starbloomPerf` every 30 frames so a headless browser can read real draw
  * calls. It never runs (and adds no work) without the query flag, and it never
  * leaves the machine.
  */
@@ -72,7 +72,7 @@ export function PerfProbe() {
     });
 
     const render = gl.info.render;
-    window.__grovePerf = {
+    window.__starbloomPerf = {
       calls: render.calls,
       triangles: render.triangles,
       points: render.points,

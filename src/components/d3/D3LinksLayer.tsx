@@ -22,7 +22,7 @@ export const D3LinksLayer = React.memo(function D3LinksLayer({
   const baseWidth = connectionLineWidth > 0.1 ? connectionLineWidth : 1.2;
 
   return (
-    <g className='grove-d3-links' stroke='rgba(255, 255, 255, 0.16)' strokeWidth='1.5'>
+    <g className='starbloom-d3-links' stroke='rgba(255, 255, 255, 0.16)' strokeWidth='1.5'>
       {links.map((link) => {
         const src = typeof link.source === 'object' ? link.source : getNodeById(link.source);
         const tgt = typeof link.target === 'object' ? link.target : getNodeById(link.target);

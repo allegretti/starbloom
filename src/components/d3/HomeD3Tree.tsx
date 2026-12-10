@@ -4,7 +4,7 @@ import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { D3Tree } from './D3Tree';
 
 /**
- * Native 2D D3 Tree for the grove visualization (Zero WebGL, Zero Three.js).
+ * Native 2D D3 Tree for the starbloom visualization (Zero WebGL, Zero Three.js).
  * Renders SVG force-directed tree with Deluxe (SVG tech icons) or Classic (D3 dots) styling.
  */
 export function HomeD3Tree() {

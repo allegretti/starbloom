@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { WebSocket as WsClient } from 'ws';
-import { createGroveServer, startGrove } from '../../server/index.mjs';
+import { createStarBloomServer, startStarBloom } from '../../server/index.mjs';
 
 const hasGit = (() => {
   try {
@@ -22,11 +22,11 @@ const git = (dir: string, ...args: string[]) =>
 
 /**
  * Builds a throwaway Node project with one commit, plus a fake `out/` bundle so
- * `createGroveServer` does not throw ERR_UI_MISSING. Nothing here touches the
+ * `createStarBloomServer` does not throw ERR_UI_MISSING. Nothing here touches the
  * host repository or the real `out/` directory.
  */
 function makeFixture() {
-  const root = mkdtempSync(join(tmpdir(), 'grove-routes-'));
+  const root = mkdtempSync(join(tmpdir(), 'starbloom-routes-'));
   const projectPath = join(root, 'project');
   const outDir = join(root, 'out');
 
@@ -49,7 +49,7 @@ function makeFixture() {
   );
   writeFileSync(join(projectPath, 'src', 'index.ts'), 'export const value = 1;\n');
 
-  writeFileSync(join(outDir, 'index.html'), '<!doctype html><html><body>grove-ui</body></html>');
+  writeFileSync(join(outDir, 'index.html'), '<!doctype html><html><body>starbloom-ui</body></html>');
   writeFileSync(join(outDir, '404.html'), '<!doctype html><html><body>not-found-page</body></html>');
 
   git(projectPath, 'init', '-q');
@@ -64,22 +64,22 @@ function makeFixture() {
 
 describe.skipIf(!hasGit)('server routes (integration)', () => {
   let fixture: ReturnType<typeof makeFixture>;
-  let grove: ReturnType<typeof createGroveServer>;
+  let starbloom: ReturnType<typeof createStarBloomServer>;
   let baseUrl = '';
 
   beforeAll(async () => {
     fixture = makeFixture();
-    grove = createGroveServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
-    await new Promise<void>((resolve) => grove.server.listen(0, '127.0.0.1', resolve));
-    const address = grove.server.address() as AddressInfo;
+    starbloom = createStarBloomServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
+    await new Promise<void>((resolve) => starbloom.server.listen(0, '127.0.0.1', resolve));
+    const address = starbloom.server.address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${address.port}`;
   });
 
   afterAll(async () => {
-    grove.fsWatch?.close();
-    grove.wss.close();
-    grove.server.closeAllConnections?.();
-    await new Promise<void>((resolve) => grove.server.close(() => resolve()));
+    starbloom.fsWatch?.close();
+    starbloom.wss.close();
+    starbloom.server.closeAllConnections?.();
+    await new Promise<void>((resolve) => starbloom.server.close(() => resolve()));
     // The file watcher debounces rescans by 300 ms; let a pending one finish
     // before deleting the fixture so it does not read half-removed files.
     await new Promise((resolve) => setTimeout(resolve, 350));
@@ -215,7 +215,7 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
   });
 
   it('POST /api/file/open rejects symlinks pointing outside the project root', async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), 'node-grove-outside-'));
+    const outsideDir = mkdtempSync(join(tmpdir(), 'starbloom-outside-'));
     const outsideFile = join(outsideDir, 'secret.txt');
     const linkPath = join(fixture.projectPath, 'escape-link.txt');
     writeFileSync(outsideFile, 'secret');
@@ -238,7 +238,7 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
   it('serves the static UI and the 404 fallback', async () => {
     const root = await fetch(`${baseUrl}/`);
     expect(root.status).toBe(200);
-    expect(await root.text()).toContain('grove-ui');
+    expect(await root.text()).toContain('starbloom-ui');
 
     const missing = await fetch(`${baseUrl}/does-not-exist`);
     expect(missing.status).toBe(404);
@@ -302,8 +302,8 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     expect(res.status).toBe(415);
   });
 
-  it('startGrove({ port: 0 }) reports the port bound by the OS', async () => {
-    const started = await startGrove({ projectPath: fixture.projectPath, port: 0, outDir: fixture.outDir });
+  it('startStarBloom({ port: 0 }) reports the port bound by the OS', async () => {
+    const started = await startStarBloom({ projectPath: fixture.projectPath, port: 0, outDir: fixture.outDir });
     try {
       expect(started.port).toBeGreaterThan(0);
       expect(started.url).toBe(`http://127.0.0.1:${started.port}`);
@@ -317,12 +317,12 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
   });
 });
 
-describe('Grove routes on a non-git project directory', () => {
+describe('StarBloom routes on a non-git project directory', () => {
   let nonGitFixture: { root: string; projectPath: string; outDir: string };
-  let started: Awaited<ReturnType<typeof startGrove>>;
+  let started: Awaited<ReturnType<typeof startStarBloom>>;
 
   beforeAll(async () => {
-    const root = mkdtempSync(join(tmpdir(), 'grove-nongit-'));
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-nongit-'));
     const projectPath = join(root, 'project');
     const outDir = join(root, 'out');
 
@@ -343,11 +343,11 @@ describe('Grove routes on a non-git project directory', () => {
       ),
     );
     writeFileSync(join(projectPath, 'src', 'index.ts'), 'export const hello = "world";\n');
-    writeFileSync(join(outDir, 'index.html'), '<!doctype html><html><body>grove-ui</body></html>');
+    writeFileSync(join(outDir, 'index.html'), '<!doctype html><html><body>starbloom-ui</body></html>');
     writeFileSync(join(outDir, '404.html'), '<!doctype html><html><body>not-found-page</body></html>');
 
     nonGitFixture = { root, projectPath, outDir };
-    started = await startGrove({ projectPath, port: 0, outDir });
+    started = await startStarBloom({ projectPath, port: 0, outDir });
   });
 
   afterAll(async () => {
@@ -415,7 +415,7 @@ describe('Grove routes on a non-git project directory', () => {
 
 describe.skipIf(!hasGit)('GET /api/git/scan-diff', () => {
   let fixture: ReturnType<typeof makeFixture>;
-  let grove: ReturnType<typeof createGroveServer>;
+  let starbloom: ReturnType<typeof createStarBloomServer>;
   let baseUrl = '';
   let baseSha = '';
   let secondSha = '';
@@ -438,17 +438,17 @@ describe.skipIf(!hasGit)('GET /api/git/scan-diff', () => {
     rmSync(join(fixture.projectPath, 'src', 'added.ts'), { force: true });
     thirdSha = commit('third commit');
 
-    grove = createGroveServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
-    await new Promise<void>((resolve) => grove.server.listen(0, '127.0.0.1', resolve));
-    const address = grove.server.address() as AddressInfo;
+    starbloom = createStarBloomServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
+    await new Promise<void>((resolve) => starbloom.server.listen(0, '127.0.0.1', resolve));
+    const address = starbloom.server.address() as AddressInfo;
     baseUrl = `http://127.0.0.1:${address.port}`;
   });
 
   afterAll(async () => {
-    grove.fsWatch?.close();
-    grove.wss.close();
-    grove.server.closeAllConnections?.();
-    await new Promise<void>((resolve) => grove.server.close(() => resolve()));
+    starbloom.fsWatch?.close();
+    starbloom.wss.close();
+    starbloom.server.closeAllConnections?.();
+    await new Promise<void>((resolve) => starbloom.server.close(() => resolve()));
     await new Promise((resolve) => setTimeout(resolve, 350));
     rmSync(fixture.root, { recursive: true, force: true });
   });
@@ -477,7 +477,7 @@ describe.skipIf(!hasGit)('GET /api/git/scan-diff', () => {
 
   it('falls back to a full scan when the base ref was never scanned', async () => {
     // A fresh server has no signature for `baseSha`.
-    const fresh = createGroveServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
+    const fresh = createStarBloomServer({ projectPath: fixture.projectPath, outDir: fixture.outDir });
     await new Promise<void>((resolve) => fresh.server.listen(0, '127.0.0.1', resolve));
     const address = fresh.server.address() as AddressInfo;
     const freshUrl = `http://127.0.0.1:${address.port}`;

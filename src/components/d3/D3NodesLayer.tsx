@@ -88,7 +88,7 @@ export const D3NodesLayer = React.memo(function D3NodesLayer({
   onNodeHover,
 }: D3NodesLayerProps) {
   return (
-    <g className='grove-d3-nodes'>
+    <g className='starbloom-d3-nodes'>
       {nodes.map((node) => {
         if (node.x === undefined || node.y === undefined) return null;
 
@@ -107,7 +107,7 @@ export const D3NodesLayer = React.memo(function D3NodesLayer({
           <g
             key={node.id}
             data-node-id={node.id}
-            className='grove-d3-node cursor-pointer'
+            className='starbloom-d3-node cursor-pointer'
             transform={`translate(${node.x}, ${node.y})`}
             onClick={(e) => onNodeClick(node.id, e)}
             onPointerEnter={() => onNodeHover(node.id)}

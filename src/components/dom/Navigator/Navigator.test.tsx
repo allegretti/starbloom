@@ -16,13 +16,13 @@ const viewportDetail: NavigatorViewportDetail = { x: -300, y: -200, k: 0.5, widt
 
 function dispatchNodes(detail: NavigatorNodesDetail) {
   act(() => {
-    window.dispatchEvent(new CustomEvent<NavigatorNodesDetail>('grove:navigatornodes', { detail }));
+    window.dispatchEvent(new CustomEvent<NavigatorNodesDetail>('starbloom:navigatornodes', { detail }));
   });
 }
 
 function dispatchViewport(detail: NavigatorViewportDetail) {
   act(() => {
-    window.dispatchEvent(new CustomEvent<NavigatorViewportDetail>('grove:navigatorviewport', { detail }));
+    window.dispatchEvent(new CustomEvent<NavigatorViewportDetail>('starbloom:navigatorviewport', { detail }));
   });
 }
 
@@ -31,12 +31,12 @@ describe('Navigator', () => {
     vi.restoreAllMocks();
   });
 
-  it('is closed by default and opens on grove:navigatortoggle', () => {
+  it('is closed by default and opens on starbloom:navigatortoggle', () => {
     render(<Navigator />);
     expect(screen.queryByTestId('navigator-panel')).toBeNull();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:navigatortoggle', { detail: { open: true } }));
+      window.dispatchEvent(new CustomEvent('starbloom:navigatortoggle', { detail: { open: true } }));
     });
     expect(screen.getByTestId('navigator-panel')).toBeDefined();
     expect(screen.getByText('Navigator')).toBeDefined();
@@ -52,10 +52,10 @@ describe('Navigator', () => {
     expect(screen.getByTestId('navigator-viewport')).toBeDefined();
   });
 
-  it('emits grove:navigatorpan with graph coordinates when the thumbnail is dragged', () => {
+  it('emits starbloom:navigatorpan with graph coordinates when the thumbnail is dragged', () => {
     const panSpy = vi.fn();
     const listener = (event: Event) => panSpy((event as CustomEvent<NavigatorPanDetail>).detail);
-    window.addEventListener('grove:navigatorpan', listener);
+    window.addEventListener('starbloom:navigatorpan', listener);
 
     vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue({
       left: 0,
@@ -84,7 +84,7 @@ describe('Navigator', () => {
     expect(detail?.x).toBeCloseTo(0, 1);
     expect(detail?.y).toBeCloseTo(0, 1);
 
-    window.removeEventListener('grove:navigatorpan', listener);
+    window.removeEventListener('starbloom:navigatorpan', listener);
   });
 
   it('closes with the close button and can reopen from the toggle event', () => {
@@ -93,7 +93,7 @@ describe('Navigator', () => {
     expect(screen.queryByTestId('navigator-panel')).toBeNull();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:navigatortoggle'));
+      window.dispatchEvent(new CustomEvent('starbloom:navigatortoggle'));
     });
     expect(screen.getByTestId('navigator-panel')).toBeDefined();
   });

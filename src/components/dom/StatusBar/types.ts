@@ -1,4 +1,4 @@
-/** Metrics published by the canvas (`grove:graphmetrics`). */
+/** Metrics published by the canvas (`starbloom:graphmetrics`). */
 export interface GraphMetricsDetail {
   nodesCount: number;
   linksCount: number;
@@ -6,12 +6,12 @@ export interface GraphMetricsDetail {
   fitDistance: number;
 }
 
-/** Camera distance published by the canvas (`grove:cameradistance`). */
+/** Camera distance published by the canvas (`starbloom:cameradistance`). */
 export interface CameraDistanceDetail {
   distance: number;
 }
 
-/** Zoom commands sent to the canvas (`grove:camerazoom`). */
+/** Zoom commands sent to the canvas (`starbloom:camerazoom`). */
 export interface CameraZoomDetail {
   type: 'fit' | 'preset' | 'scrub' | 'step';
   value?: number;

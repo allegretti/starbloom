@@ -34,7 +34,7 @@ describe('scriptRunner helper', () => {
     it('executes a package.json script and captures its result', async () => {
       // A throwaway project keeps this deterministic: no git, no network and no
       // dependency on scripts that only work on some CI runners.
-      const dir = mkdtempSync(join(tmpdir(), 'grove-script-'));
+      const dir = mkdtempSync(join(tmpdir(), 'starbloom-script-'));
       try {
         writeFileSync(
           join(dir, 'package.json'),
@@ -64,11 +64,11 @@ describe('scriptRunner helper', () => {
     it.skipIf(process.platform === 'win32')(
       'resolves binaries from node_modules/.bin without a package manager',
       async () => {
-        const dir = mkdtempSync(join(tmpdir(), 'grove-script-bin-'));
+        const dir = mkdtempSync(join(tmpdir(), 'starbloom-script-bin-'));
         try {
           const binDir = join(dir, 'node_modules', '.bin');
           mkdirSync(binDir, { recursive: true });
-          const binPath = join(binDir, 'grove-fixture');
+          const binPath = join(binDir, 'starbloom-fixture');
           writeFileSync(binPath, '#!/bin/sh\necho "local bin ok"\n');
           chmodSync(binPath, 0o755);
           writeFileSync(
@@ -76,7 +76,7 @@ describe('scriptRunner helper', () => {
             JSON.stringify({
               name: 'script-fixture-bin',
               version: '1.0.0',
-              scripts: { hello: 'grove-fixture' },
+              scripts: { hello: 'starbloom-fixture' },
             }),
           );
 

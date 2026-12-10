@@ -1,4 +1,4 @@
-// npm Registry Client for Node Grove.
+// npm Registry Client for StarBloom.
 // Reads registry configuration from environment and .npmrc, querying package
 // metadata (abbreviated packument) with caching, rate limiting, and private scope protection.
 

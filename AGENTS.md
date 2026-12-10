@@ -1,12 +1,12 @@
-# Agent Instructions — Node Grove
+# Agent Instructions — StarBloom
 
 ## What this project is
 
-Node Grove renders a Node.js project as an interactive 3D "atomic" grove: every
+StarBloom renders a Node.js project as an interactive 3D "atomic" starbloom: every
 dependency, devDependency, npm script, config file and top-level folder becomes a
 node with an icon, orbital rings and billboard labels. It ships as:
 
-- a **CLI** (`node-grove` / `ngrove` → `bin/node-grove.mjs` + `server/index.mjs`)
+- a **CLI** (`starbloom` / `sbloom` → `bin/starbloom.mjs` + `server/index.mjs`)
 - a **Next.js app** (the visualization UI, statically exported to `out/`)
 
 **Stack (pinned — see "Dependency pins" before bumping anything):**
@@ -25,7 +25,7 @@ Path alias: `@/*` → `src/*`. TypeScript is strict **plus** `noUncheckedIndexed
 
 ## Architectural Manifesto — Local CLI Package (Read Before Coding)
 
-Node Grove is a **developer tool running locally on the user's machine** (`127.0.0.1`), packaged as an npm global CLI. It is **not** a traditional web application, cloud service, or multi-tenant website.
+StarBloom is a **developer tool running locally on the user's machine** (`127.0.0.1`), packaged as an npm global CLI. It is **not** a traditional web application, cloud service, or multi-tenant website.
 
 Keep these principles front and center when designing or reviewing changes:
 
@@ -105,7 +105,7 @@ src/
 │       ├── Timeline/            # CommitList, TimelineSlider & playback controls
 │       ├── InspectorSidebar.tsx # Package metadata, CVEs, file preview & script runner
 │       ├── Instructions.tsx     # Transient control hints (dismisses)
-│       └── NodeGroveLogo.tsx    # Brand mark (inline SVG)
+│       └── StarBloomLogo.tsx    # Brand mark (inline SVG)
 ├── lib/
 │   ├── treeGraph.ts             # buildLinks / buildParentMap / resolveEffectiveIcons (pure)
 │   ├── gitDiff.ts               # presence & content diff (added, removed, modified)
@@ -154,7 +154,7 @@ server/    git.mjs (+ .d.mts)    shared git runner, branch/status/fetch/timeline
            concurrency.mjs       per-route queue for expensive work
            requestGuard.mjs      same-origin, JSON and video-upload checks
            index.mjs             Express server + /api/* parity routes
-bin/       node-grove.mjs (CLI entry)
+bin/       starbloom.mjs (CLI entry)
 docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, OPEN_SOURCE
 ```
 
@@ -223,8 +223,8 @@ visual diff.
 
 - `src/lib/gitDiff.ts` compares both presence (`added` / `removed`) and content/version
   hashes (`modified` sets).
-- `HomeTree` owns both scans. `DiffSelector` emits `grove:diffbasechange` and
-  only renders the counts it gets back through `grove:diffresult`.
+- `HomeTree` owns both scans. `DiffSelector` emits `starbloom:diffbasechange` and
+  only renders the counts it gets back through `starbloom:diffresult`.
 - `Tree` receives `diff={{ baseRef, base }}` and:
   - merges base-only nodes into the layout as **ghosts** until
     `useDiffPlayback` marks them `gone`, then drops them so the tree closes the
@@ -270,7 +270,7 @@ t('inspector.filesCount', { count: files.length }); // _one / _other
 ```
 
 - `I18nProvider` wraps `_app.tsx`. The first render is always English (stable
-  hydration for `out/`); an effect restores `localStorage['grove:locale']` or the
+  hydration for `out/`); an effect restores `localStorage['starbloom:locale']` or the
   browser language. The choice is persisted and mirrored to `<html lang>`.
 - `useTranslation` never throws: outside the provider (unit tests) it returns the
   English catalogue and a no-op `setLocale`.
@@ -302,12 +302,12 @@ These come from a real profiling session; breaking them regresses FPS hard:
 5. **Keep diff visuals instanced.** `DiffHalos` draws every highlighted node with
    two `InstancedMesh`es; one mesh per node would add a draw call each.
 6. **Keep shadow maps disabled.** Three.js shadow maps (`shadows` on `Canvas`) add
-   render loop and shader pass overhead; the grove uses ambient, point and directional
+   render loop and shader pass overhead; the starbloom uses ambient, point and directional
    lights without shadow projection, so shadow mapping is off.
 7. **`@ts-ignore` only for Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`,
    `<Billboard>`, `<Line>`) where the JSX namespace is missing.
 8. **Draw calls dominate big graphs.** Labels are the heaviest per-atom cost:
-   a 1000-node grove with every plate mounted reaches ~4.3k meshes. Label
+   a 1000-node starbloom with every plate mounted reaches ~4.3k meshes. Label
    plates are virtualized only by the Auto-quality cascade (`labels` step,
    FPS-driven with hysteresis and cooldown), never by node count. Measure mesh
    count before adding per-atom meshes.
@@ -322,7 +322,7 @@ These come from a real profiling session; breaking them regresses FPS hard:
    (0 full, 1 single face, 2 billboarded impostor); `Tree` passes 0 today, so
    Auto-quality never trades instanced icon fidelity for draw calls — geometric
    LOD stays a per-node decision for non-instanced icons. Measure with `?perf=1`
-   (`window.__grovePerf`) against the same build with `?instancing=off`, or run
+   (`window.__starbloomPerf`) against the same build with `?instancing=off`, or run
    `yarn measure:draw-calls --ab <url>`; the protocol, reference numbers and
    regression criteria live in `docs/PERFORMANCE.md`. Both flags are local
    diagnostics, not settings.
@@ -330,8 +330,8 @@ These come from a real profiling session; breaking them regresses FPS hard:
     `scan-diff` copy-on-write and prefetches `nextSha`; `stableDiffLayout` keeps
     the force pass frozen; `buildLinks` and the diff choreography stay linear in
     the changed set. Measured rule of thumb: ~1.4 s per commit on a 10k-node
-    grove (headless floor) — anything that rescans, re-settles or re-renders the
-    whole grove per commit regresses it into seconds.
+    starbloom (headless floor) — anything that rescans, re-settles or re-renders the
+    whole starbloom per commit regresses it into seconds.
 
 ---
 
@@ -396,31 +396,31 @@ Cross-component communication uses `window` CustomEvents:
 
 | Event                        | From → to                                    | Payload                                                                                     |
 | ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `grove:branchchange`         | `BranchSelector` → `HomeTree`                | `{ ref }`; clears the diff                                                                  |
-| `grove:diffbasechange`       | `DiffSelector` → `HomeTree`                  | `{ base: string \| null }`                                                                  |
-| `grove:diffresult`           | `HomeTree` → `DiffSelector`                  | `{ baseRef, added, removed, modified } \| null`                                             |
-| `grove:diffisolate`          | `DiffSelector` / Key I → `Tree`              | `{ isolate: boolean }` (toggles changed subgraph isolation)                                 |
-| `grove:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }` (filters diff layer halos & scope) |
-| `grove:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer?: string }` (triggers cinematic camera flight to diff cluster)                     |
-| `grove:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none; re-read branches/status and both scans                                                |
-| `grove:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`                                  |
-| `grove:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                                                              |
-| `grove:camerazoom`           | `StatusBar` → `Scene`                        | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`                                  |
-| `grove:fitcamera`            | `StatusBar` → `Tree`                         | none; resets user interaction & triggers fit                                                |
-| `grove:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }` (triggers 2s orbital flight & halo)                                   |
-| `grove:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }` (indexes graph for ⌘K instant search)                                       |
-| `grove:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }` (triggers shutter flash & toast)                                 |
-| `grove:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
-| `grove:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (navigates to `/diagnostics?tab=security`)                                             |
-| `grove:complexityreport`     | `StatusBar` → `Tree` / `InspectorSidebar`    | `ComplexityReport` (updates instanced 3D complexity halos)                                  |
-| `grove:openqualitymodal`     | `StatusBar` / `InspectorSidebar` → Diagnostics | none (navigates to diagnostics code quality tab)                             |
-| `grove:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD           | `{ active?: boolean }` (toggles 3D orbital tour)                                            |
-| `grove:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail` (drives HUD step & waypoint data)                                 |
-| `grove:presentationnav`      | `PresentationHud` → `Canvas`                 | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }`                   |
-| `grove:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes: MinimapNodeData[] }` (syncs 3D coordinates to 2D radar)                           |
-| `grove:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail` (drives 2D camera position & FOV frustum cone)                         |
-| `grove:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }` (smoothly translates orbit target and eye vector)                            |
-| `grove:minimaptoggle`        | `StatusBar` / Key M → `Minimap`              | `{ open?: boolean }` (toggles radar HUD open, collapsed, or hidden)                         |
+| `starbloom:branchchange`         | `BranchSelector` → `HomeTree`                | `{ ref }`; clears the diff                                                                  |
+| `starbloom:diffbasechange`       | `DiffSelector` → `HomeTree`                  | `{ base: string \| null }`                                                                  |
+| `starbloom:diffresult`           | `HomeTree` → `DiffSelector`                  | `{ baseRef, added, removed, modified } \| null`                                             |
+| `starbloom:diffisolate`          | `DiffSelector` / Key I → `Tree`              | `{ isolate: boolean }` (toggles changed subgraph isolation)                                 |
+| `starbloom:difffilter`           | `DiffSelector` → `Tree`                      | `{ layer: 'all' \| 'added' \| 'modified' \| 'removed' }` (filters diff layer halos & scope) |
+| `starbloom:diffsubgraphfocus`    | `DiffSelector` → `Tree`                      | `{ layer?: string }` (triggers cinematic camera flight to diff cluster)                     |
+| `starbloom:gitrefresh`           | `RemoteChip` → header + `HomeTree`           | none; re-read branches/status and both scans                                                |
+| `starbloom:graphmetrics`         | `Tree` → `StatusBar`                         | `{ nodesCount, linksCount, isPhysicsFrozen, fitDistance }`                                  |
+| `starbloom:cameradistance`       | `Scene` / `Tree` → `StatusBar`               | `{ distance }`                                                                              |
+| `starbloom:camerazoom`           | `StatusBar` → `Scene`                        | `{ type: 'fit' \| 'preset' \| 'scrub' \| 'step', value? }`                                  |
+| `starbloom:fitcamera`            | `StatusBar` → `Tree`                         | none; resets user interaction & triggers fit                                                |
+| `starbloom:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }` (triggers 2s orbital flight & halo)                                   |
+| `starbloom:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }` (indexes graph for ⌘K instant search)                                       |
+| `starbloom:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }` (triggers shutter flash & toast)                                 |
+| `starbloom:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
+| `starbloom:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (navigates to `/diagnostics?tab=security`)                                             |
+| `starbloom:complexityreport`     | `StatusBar` → `Tree` / `InspectorSidebar`    | `ComplexityReport` (updates instanced 3D complexity halos)                                  |
+| `starbloom:openqualitymodal`     | `StatusBar` / `InspectorSidebar` → Diagnostics | none (navigates to diagnostics code quality tab)                             |
+| `starbloom:presentationtoggle`   | `StatusBar` / Key P → Canvas / HUD           | `{ active?: boolean }` (toggles 3D orbital tour)                                            |
+| `starbloom:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail` (drives HUD step & waypoint data)                                 |
+| `starbloom:presentationnav`      | `PresentationHud` → `Canvas`                 | `{ action: 'next' \| 'prev' \| 'pause' \| 'resume' \| 'jump' \| 'stop' }`                   |
+| `starbloom:minimapnodes`         | `Tree` → `Minimap`                           | `{ nodes: MinimapNodeData[] }` (syncs 3D coordinates to 2D radar)                           |
+| `starbloom:cameraupdate`         | `Scene` / `Tree` → `Minimap`                 | `CameraUpdateDetail` (drives 2D camera position & FOV frustum cone)                         |
+| `starbloom:camerapan`            | `Minimap` → `Scene` / `Tree`                 | `{ x, y?, z }` (smoothly translates orbit target and eye vector)                            |
+| `starbloom:minimaptoggle`        | `StatusBar` / Key M → `Minimap`              | `{ open?: boolean }` (toggles radar HUD open, collapsed, or hidden)                         |
 
 ### Git online (remote + manual fetch)
 
@@ -467,7 +467,7 @@ yarn test           # vitest run (src/**/*.test.{ts,tsx}; jsdom + RTL + @react-t
 yarn verify:git     # assert-based check of the git plumbing (~1s)
 yarn export         # static export into out/ (EXPORT=true)
 
-./bin/node-grove.mjs .           # run the CLI against a project
+./bin/starbloom.mjs .           # run the CLI against a project
 ```
 
 Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.

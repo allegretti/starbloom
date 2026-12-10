@@ -530,7 +530,7 @@ export function WorkspaceTabsSection({
                     className={cn(
                       'flex flex-col justify-between gap-2.5 rounded-xl border p-3 transition-all duration-150',
                       isActive
-                        ? 'border-grove-accent/55 bg-grove-accent/10'
+                        ? 'border-starbloom-accent/55 bg-starbloom-accent/10'
                         : 'border-white/[0.08] bg-white/[0.025] hover:border-white/20 hover:bg-white/[0.04]',
                     )}>
                     <div>
@@ -572,7 +572,7 @@ export function WorkspaceTabsSection({
                     placeholder='{"themePreset": "obsidian", "starCount": 500}'
                     value={jsonInput}
                     onChange={(e) => setJsonInput(e.target.value)}
-                    className='w-full resize-y rounded-lg border border-white/12 bg-black/45 p-2.5 font-mono text-[0.74rem] text-slate-200 outline-none focus:border-grove-accent'
+                    className='w-full resize-y rounded-lg border border-white/12 bg-black/45 p-2.5 font-mono text-[0.74rem] text-slate-200 outline-none focus:border-starbloom-accent'
                   />
                   <div className='flex flex-wrap items-center justify-between gap-2'>
                     <div className='flex flex-wrap items-center gap-2'>

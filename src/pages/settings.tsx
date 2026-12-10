@@ -6,14 +6,14 @@ import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import {
   useSettings,
   DEFAULT_SETTINGS,
-  GroveSettings,
+  StarBloomSettings,
   PresetKey,
   detectActivePreset,
   countModifiedFromDefault,
 } from '@/context/SettingsContext';
 import { pulsePhysics, unfreezePhysics } from '@/components/canvas/physicsControl';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { SettingsIcon } from '@/components/dom/NavIcons';
 import { getPreviousPath } from '@/lib/navigationHistory';
 import { cn } from '@/lib/cn';
@@ -90,13 +90,13 @@ export default function SettingsPage() {
   // Page-specific cleanup when leaving Settings (panel layout is handled by StudioPanel).
   useEffect(() => {
     return () => {
-      emit('grove:previewdiff', { active: false });
-      emit('grove:selectnode', { nodeId: null });
+      emit('starbloom:previewdiff', { active: false });
+      emit('starbloom:selectnode', { nodeId: null });
     };
   }, []);
 
   // Listen to graph scan data so Node Zoom & Flight Test pick rich real nodes from the user's project
-  useGroveEvent<Record<string, TechConfig>>('grove:scandata', (detail) => {
+  useStarBloomEvent<Record<string, TechConfig>>('starbloom:scandata', (detail) => {
     if (detail && typeof detail === 'object') {
       setScanMap(detail);
     }
@@ -119,13 +119,13 @@ export default function SettingsPage() {
     };
   }, []);
 
-  useGroveEvent<GraphMetricsDetail>('grove:graphmetrics', (detail) => {
+  useStarBloomEvent<GraphMetricsDetail>('starbloom:graphmetrics', (detail) => {
     if (detail && detail.isPhysicsFrozen !== undefined) {
       setIsPhysicsFrozen(detail.isPhysicsFrozen);
     }
   });
 
-  useGroveEvent<{ active?: boolean }>('grove:previewdiffstate', (detail) => {
+  useStarBloomEvent<{ active?: boolean }>('starbloom:previewdiffstate', (detail) => {
     setIsSimulatingDiff(Boolean(detail?.active));
   });
 
@@ -157,21 +157,21 @@ export default function SettingsPage() {
     if (activeTab === 'atoms' && prevTab !== 'atoms') {
       const targetNode = exemplarNodeIds[exemplarIndex % exemplarNodeIds.length] ?? 'package.json';
       setIsNodeZoomActive(true);
-      emit('grove:selectnode', { nodeId: targetNode });
+      emit('starbloom:selectnode', { nodeId: targetNode });
     } else if (activeTab !== 'atoms' && prevTab === 'atoms' && isNodeZoomActive) {
       setIsNodeZoomActive(false);
-      emit('grove:selectnode', { nodeId: null });
+      emit('starbloom:selectnode', { nodeId: null });
     }
   }, [activeTab, exemplarIndex, exemplarNodeIds, isNodeZoomActive]);
 
   const handleToggleNodeZoom = () => {
     if (isNodeZoomActive) {
       setIsNodeZoomActive(false);
-      emit('grove:selectnode', { nodeId: null });
+      emit('starbloom:selectnode', { nodeId: null });
     } else {
       const targetNode = exemplarNodeIds[exemplarIndex % exemplarNodeIds.length] ?? 'package.json';
       setIsNodeZoomActive(true);
-      emit('grove:selectnode', { nodeId: targetNode });
+      emit('starbloom:selectnode', { nodeId: targetNode });
     }
   };
 
@@ -180,29 +180,33 @@ export default function SettingsPage() {
     setExemplarIndex(nextIdx);
     const targetNode = exemplarNodeIds[nextIdx] ?? 'package.json';
     setIsNodeZoomActive(true);
-    emit('grove:selectnode', { nodeId: targetNode });
+    emit('starbloom:selectnode', { nodeId: targetNode });
   };
 
   const handleTestFlight = () => {
     const idx = flightToggleIndexRef.current % exemplarNodeIds.length;
     flightToggleIndexRef.current += 1;
     const targetNode = exemplarNodeIds[idx] ?? 'package.json';
-    emit('grove:selectnode', { nodeId: targetNode });
+    emit('starbloom:selectnode', { nodeId: targetNode });
   };
 
   const handleSimulateDiff = () => {
     if (isSimulatingDiff) {
-      emit('grove:previewdiff', { active: false });
+      emit('starbloom:previewdiff', { active: false });
       return;
     }
-    emit('grove:previewdiff', {
+    emit('starbloom:previewdiff', {
       active: true,
       staggerMs: settings.diffStaggerMs,
       transitionSec: settings.diffTransitionDuration,
     });
   };
 
-  const handlePhysicsChange = <K extends keyof GroveSettings>(key: K, value: GroveSettings[K], pulse = 0.45) => {
+  const handlePhysicsChange = <K extends keyof StarBloomSettings>(
+    key: K,
+    value: StarBloomSettings[K],
+    pulse = 0.45,
+  ) => {
     updateSetting(key, value);
     if (pulse > 0) {
       pulsePhysics(pulse);
@@ -211,7 +215,7 @@ export default function SettingsPage() {
     }
   };
 
-  const resetSingle = <K extends keyof GroveSettings>(key: K, isPhysics = false) => {
+  const resetSingle = <K extends keyof StarBloomSettings>(key: K, isPhysics = false) => {
     updateSetting(key, DEFAULT_SETTINGS[key]);
     if (isPhysics) {
       pulsePhysics(0.45);
@@ -235,7 +239,7 @@ export default function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'grove-settings.json';
+    a.download = 'starbloom-settings.json';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -315,12 +319,12 @@ export default function SettingsPage() {
       resetDefaults();
       pulsePhysics(0.5);
     } else if (pendingAction.type === 'reset-ui') {
-      for (const key of ['grove:settings:panel-width', 'grove:diagnostics:panel-width']) {
+      for (const key of ['starbloom:settings:panel-width', 'starbloom:diagnostics:panel-width']) {
         localStorage.removeItem(key);
       }
       resetLocale();
       resetDefaults(false);
-      emit('grove:panelwidthreset');
+      emit('starbloom:panelwidthreset');
       pulsePhysics(0.5);
     } else {
       localStorage.clear();
@@ -430,13 +434,13 @@ export default function SettingsPage() {
     <>
       {settings.viewMode === '2d' && <HomeD3Tree />}
       <div className='pointer-events-none fixed inset-x-0 bottom-[44px] top-[60px] z-30 flex justify-end px-3 max-md:bottom-[40px] max-md:top-[56px] max-md:px-1.5'>
-        {/* Right Frosted Glass Grove Studio Drawer */}
+        {/* Right Frosted Glass StarBloom Studio Drawer */}
         <StudioPanel
-          storageKey='grove:settings:panel-width'
+          storageKey='starbloom:settings:panel-width'
           color='purple'
           defaultWidthRatio={0.5}
           dataSettingsPanel
-          className='border border-[var(--grove-border,rgba(255,255,255,0.1))] bg-[var(--grove-bg-panel,rgba(14,17,26,0.84))] text-[var(--grove-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--grove-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]'>
+          className='border border-[var(--starbloom-border,rgba(255,255,255,0.1))] bg-[var(--starbloom-bg-panel,rgba(14,17,26,0.84))] text-[var(--starbloom-text,#f8fafc)] shadow-[-12px_0_44px_rgba(0,0,0,0.6)] [backdrop-filter:blur(var(--starbloom-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--starbloom-glass-blur,14px))]'>
           {/* 1. Studio Top Header */}
           <div className='flex flex-shrink-0 items-center justify-between border-b border-white/[0.08] bg-slate-900/60 px-4 py-3'>
             <div className='flex min-w-0 items-center gap-3'>
@@ -506,9 +510,9 @@ export default function SettingsPage() {
                     title={t(`settings.preset.${pKey}.desc` as MessageKey)}
                     aria-pressed={isCurrent}
                     className={cn(
-                      'flex-shrink-0 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                      'flex-shrink-0 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
                       isCurrent
-                        ? 'border-grove-accent/60 bg-grove-accent/20 text-grove-accent shadow-[0_0_10px_rgb(var(--grove-accent-rgb)/0.18)]'
+                        ? 'border-starbloom-accent/60 bg-starbloom-accent/20 text-starbloom-accent shadow-[0_0_10px_rgb(var(--starbloom-accent-rgb)/0.18)]'
                         : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/20 hover:bg-white/[0.08] hover:text-white',
                     )}>
                     {t(`settings.preset.${pKey}.name` as MessageKey)}
@@ -552,7 +556,7 @@ export default function SettingsPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('settings.studio.searchPlaceholder')}
                     aria-label={t('settings.studio.searchPlaceholder')}
-                    className='w-full rounded-lg border border-white/10 bg-white/[0.05] py-1.5 pl-7 pr-6 text-[0.74rem] text-white placeholder:text-white/35 outline-none transition-colors focus:border-grove-accent/55 focus:bg-white/[0.08]'
+                    className='w-full rounded-lg border border-white/10 bg-white/[0.05] py-1.5 pl-7 pr-6 text-[0.74rem] text-white placeholder:text-white/35 outline-none transition-colors focus:border-starbloom-accent/55 focus:bg-white/[0.08]'
                   />
                   {isSearching && (
                     <button
@@ -571,7 +575,7 @@ export default function SettingsPage() {
                 role='tablist'
                 aria-orientation='vertical'
                 aria-label={t('settings.title')}
-                className='grove-scroll flex flex-1 flex-col gap-0.5 overflow-y-auto p-2'>
+                className='starbloom-scroll flex flex-1 flex-col gap-0.5 overflow-y-auto p-2'>
                 {SIDEBAR_GROUPS.map((group, groupIdx) => (
                   <React.Fragment key={group.join('-')}>
                     {groupIdx > 0 && <div aria-hidden='true' className='my-1.5 border-t border-white/[0.06]' />}
@@ -591,9 +595,9 @@ export default function SettingsPage() {
                             setActiveTab(tabKey);
                           }}
                           className={cn(
-                            'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent',
+                            'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
                             selected
-                              ? 'bg-grove-accent/22 text-white shadow-[inset_0_0_0_1px_rgb(var(--grove-accent-rgb)/0.45)]'
+                              ? 'bg-starbloom-accent/22 text-white shadow-[inset_0_0_0_1px_rgb(var(--starbloom-accent-rgb)/0.45)]'
                               : 'text-white/65 hover:bg-white/[0.05] hover:text-white',
                           )}>
                           <SettingsDomainIcon domain={tabKey} size='sm' />
@@ -607,7 +611,7 @@ export default function SettingsPage() {
             </nav>
 
             {/* Right Scrollable Domain Content Pane */}
-            <div role='tabpanel' className='grove-scroll flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
+            <div role='tabpanel' className='starbloom-scroll flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4'>
               {!hasAnySearchMatch && (
                 <div className='flex flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] py-10 text-center text-xs text-white/50'>
                   <span>{t('settings.studio.noResults')}</span>
@@ -736,5 +740,5 @@ export default function SettingsPage() {
 SettingsPage.canvas = () => <HomeTree />;
 
 export const getStaticProps: GetStaticProps<PageProps> = async () => {
-  return { props: { title: 'Settings - Node Grove' } };
+  return { props: { title: 'Settings - StarBloom' } };
 };

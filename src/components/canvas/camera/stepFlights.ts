@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { TechConfig } from '@/config/techIcons';
 import { computeActionCluster, computeGraphCenter } from '@/lib/graphHull';
-import type { FlyToNodeDetail } from '@/lib/groveEvents';
+import type { FlyToNodeDetail } from '@/lib/starbloomEvents';
 import { VIRTUAL_ORTHO_CONSTANT } from '../Scene';
 import { calculateFocusDistance, easeInOutQuint } from '../cameraMath';
 import {

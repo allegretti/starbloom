@@ -51,9 +51,9 @@ describe('packageInfo helper', () => {
     });
 
     it('returns installed=false for a non-existent package', () => {
-      const info = getPackageInfo(projectRoot, 'non-existent-grove-pkg');
+      const info = getPackageInfo(projectRoot, 'non-existent-starbloom-pkg');
       expect(info.installed).toBe(false);
-      expect(info.name).toBe('non-existent-grove-pkg');
+      expect(info.name).toBe('non-existent-starbloom-pkg');
     });
 
     it('throws on path traversal attempt', () => {

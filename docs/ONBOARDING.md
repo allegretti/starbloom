@@ -1,4 +1,4 @@
-# Onboarding — Node Grove
+# Onboarding — StarBloom
 
 A first-day tour for developers joining the project. Read this once, then keep
 [AGENTS.md](../AGENTS.md) open while you code.
@@ -7,11 +7,11 @@ A first-day tour for developers joining the project. Read this once, then keep
 
 ## 1. What you are building
 
-Node Grove renders a Node.js project as a living 3D universe: every dependency,
+StarBloom renders a Node.js project as a living 3D universe: every dependency,
 script, config file and top-level folder becomes an atom with an icon, orbitals
 and a billboard label. It ships as:
 
-- **CLI** — `node-grove` (`bin/node-grove.mjs` + `server/index.mjs`), a local
+- **CLI** — `starbloom` (`bin/starbloom.mjs` + `server/index.mjs`), a local
   Express server bound to `127.0.0.1` that serves a pre-built UI.
 - **Next.js app** — the visualization UI, compiled to static files in `out/`.
 
@@ -31,7 +31,7 @@ To run the packaged CLI against any project from source:
 
 ```bash
 yarn export
-./bin/node-grove.mjs /path/to/some/project
+./bin/starbloom.mjs /path/to/some/project
 ```
 
 Before your first commit, run the full gate:
@@ -124,7 +124,7 @@ hydration mismatch.
 | Icon registry              | `src/components/canvas/NodeAtom/icons/index.ts`             |
 | Scanners (two, keep synced)| `scripts/scanProject.mjs` + `src/pages/api/git/scan.api.ts` |
 | Express API + static UI    | `server/index.mjs`                                          |
-| CLI options                | `bin/node-grove.mjs`                                        |
+| CLI options                | `bin/starbloom.mjs`                                        |
 
 ---
 

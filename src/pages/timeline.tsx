@@ -11,7 +11,7 @@ import TimelineTree from '@/components/canvas/TimelineTree';
 import InspectorSidebar, { InspectorItem } from '@/components/dom/InspectorSidebar';
 import { TimelineIcon } from '@/components/dom/NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { useInspectorPanel } from '@/hooks/useInspectorPanel';
 import { TechConfig } from '@/config/techIcons';
 
@@ -40,17 +40,17 @@ export default function TimelinePage() {
     if (qRef) setRef(qRef === 'WORKTREE' ? 'HEAD' : qRef);
   }, [router.query]);
 
-  useGroveEvent<{ ref?: string }>('grove:branchchange', (detail) => {
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
     if (detail?.ref) setRef(detail.ref === 'WORKTREE' ? 'HEAD' : detail.ref);
   });
 
   // Toggle history sidebar from StatusBar or keyboard
-  useGroveEvent<{ open?: boolean }>('grove:timelinehistorytoggle', (detail) => {
+  useStarBloomEvent<{ open?: boolean }>('starbloom:timelinehistorytoggle', (detail) => {
     setIsHistoryOpen((prev) => (detail?.open !== undefined ? detail.open : !prev));
   });
 
   useEffect(() => {
-    emit('grove:timelinehistorystate', { open: isHistoryOpen });
+    emit('starbloom:timelinehistorystate', { open: isHistoryOpen });
   }, [isHistoryOpen]);
 
   useEffect(() => {
@@ -93,12 +93,12 @@ export default function TimelinePage() {
 
   // Broadcast current playback speed to the 3D canvas for adaptive laser timings
   useEffect(() => {
-    emit('grove:timelinespeed', { speed });
+    emit('starbloom:timelinespeed', { speed });
   }, [speed]);
 
   // Broadcast play/pause transitions so 3D timeline camera follow can resume on Play
   useEffect(() => {
-    emit('grove:timelineplay', { playing: isPlaying });
+    emit('starbloom:timelineplay', { playing: isPlaying });
   }, [isPlaying]);
 
   // When playback finishes at the final commit, frame the entire project with a slow fit-screen.
@@ -112,9 +112,9 @@ export default function TimelinePage() {
     }
   };
 
-  useGroveEvent('grove:usercamerainteraction', cancelPendingAutoFit);
-  useGroveEvent('grove:camerapan', cancelPendingAutoFit);
-  useGroveEvent<{ slow?: boolean }>('grove:fitcamera', (detail) => {
+  useStarBloomEvent('starbloom:usercamerainteraction', cancelPendingAutoFit);
+  useStarBloomEvent('starbloom:camerapan', cancelPendingAutoFit);
+  useStarBloomEvent<{ slow?: boolean }>('starbloom:fitcamera', (detail) => {
     if (!detail?.slow) cancelPendingAutoFit();
   });
 
@@ -128,7 +128,7 @@ export default function TimelinePage() {
     const delayMs = Math.max(1200, Math.round(1800 / speed));
     pendingAutoFitRef.current = setTimeout(() => {
       pendingAutoFitRef.current = null;
-      emit('grove:fitcamera', { slow: true });
+      emit('starbloom:fitcamera', { slow: true });
     }, delayMs);
     return cancelPendingAutoFit;
   }, [isPlaying, index, filteredCommits.length, speed]);
@@ -136,7 +136,7 @@ export default function TimelinePage() {
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
     if (activeCommit) {
-      emit('grove:timelinecommit', {
+      emit('starbloom:timelinecommit', {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
@@ -147,9 +147,9 @@ export default function TimelinePage() {
   }, [activeCommit, filteredCommits, index, speed]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
-  useGroveEvent('grove:timelinerequest', () => {
+  useStarBloomEvent('starbloom:timelinerequest', () => {
     if (activeCommit) {
-      emit('grove:timelinecommit', {
+      emit('starbloom:timelinecommit', {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
@@ -160,7 +160,7 @@ export default function TimelinePage() {
   });
 
   // Track scan status emitted by the 3D canvas
-  useGroveEvent<TimelineScanDetail>('grove:timelinescan', (detail) => {
+  useStarBloomEvent<TimelineScanDetail>('starbloom:timelinescan', (detail) => {
     if (!detail) return;
     if (detail.sha === activeCommit?.sha) {
       setScanStatus(detail.status);
@@ -173,7 +173,7 @@ export default function TimelinePage() {
   // Inspector sidebar support
   const [scanData, setScanData] = useState<Record<string, TechConfig>>({});
 
-  useGroveEvent<unknown>('grove:scandata', (raw) => {
+  useStarBloomEvent<unknown>('starbloom:scandata', (raw) => {
     if (!raw) return;
     const data = ((raw as { scan?: unknown }).scan ? (raw as { scan: unknown }).scan : raw) as Record<
       string,
@@ -182,11 +182,11 @@ export default function TimelinePage() {
     if (data && typeof data === 'object') setScanData(data);
   });
 
-  useGroveEvent<InspectorItem>('grove:inspect', (detail) => {
+  useStarBloomEvent<InspectorItem>('starbloom:inspect', (detail) => {
     if (detail) openInspector(detail);
   });
 
-  useGroveEvent<{ nodeId: string | null }>('grove:nodeselect', (detail) => {
+  useStarBloomEvent<{ nodeId: string | null }>('starbloom:nodeselect', (detail) => {
     if (detail && detail.nodeId === null) {
       closeInspector();
     }
@@ -194,8 +194,8 @@ export default function TimelinePage() {
 
   const handleInspectorClose = () => {
     closeInspector();
-    emit('grove:selectnode', { nodeId: null });
-    emit('grove:nodeselect', { nodeId: null });
+    emit('starbloom:selectnode', { nodeId: null });
+    emit('starbloom:nodeselect', { nodeId: null });
   };
 
   const handleSelectCommit = (sha: string) => {
@@ -306,7 +306,7 @@ export default function TimelinePage() {
 }
 
 export const getStaticProps: GetStaticProps<PageProps> = async () => {
-  return { props: { title: 'Timeline — Node Grove' } };
+  return { props: { title: 'Timeline — StarBloom' } };
 };
 
 TimelinePage.canvas = () => <TimelineTree />;

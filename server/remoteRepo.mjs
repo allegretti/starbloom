@@ -1,5 +1,5 @@
 // Helpers to detect, validate, clone, and clean up remote git repositories
-// for instant visualization in Node Grove (e.g. npx node-grove https://github.com/...)
+// for instant visualization in StarBloom (e.g. npx starbloom https://github.com/...)
 
 import { spawn, execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -131,7 +131,7 @@ export async function cloneRemoteRepo(rawUrl, options = {}) {
 
   const url = normalizeGitUrl(rawUrl);
   const repoName = extractRepoName(url);
-  const tempPrefix = join(tmpdir(), options.tempDirPrefix || `node-grove-${repoName}-`);
+  const tempPrefix = join(tmpdir(), options.tempDirPrefix || `starbloom-${repoName}-`);
   const cloneDir = mkdtempSync(tempPrefix);
 
   const cleanup = () => {

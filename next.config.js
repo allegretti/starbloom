@@ -1,5 +1,5 @@
 /**
- * Next.js Configuration for Node Grove
+ * Next.js Configuration for StarBloom
  *
  * This file uses a plugin composition pattern to apply
  * @next/bundle-analyzer - Bundle size analysis (ANALYZE=true)

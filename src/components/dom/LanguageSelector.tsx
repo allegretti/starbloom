@@ -64,7 +64,7 @@ export function LanguageSelector() {
         className={cn(
           'group inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-base leading-none transition-all duration-150',
           'hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:shadow-[0_0_12px_rgba(255,255,255,0.08)]',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2',
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-2',
           isOpen && 'border-white/25 bg-white/10 shadow-[0_0_14px_rgba(255,255,255,0.1)]',
         )}>
         <span role='img' aria-label={currentLabel} className='select-none text-[17px]'>
@@ -110,7 +110,7 @@ export function LanguageSelector() {
                   className={cn(
                     'flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all duration-100',
                     isCurrent
-                      ? 'border border-grove-accent/30 bg-grove-accent/15 text-white shadow-[0_0_10px_rgba(56,189,248,0.15)]'
+                      ? 'border border-starbloom-accent/30 bg-starbloom-accent/15 text-white shadow-[0_0_10px_rgba(56,189,248,0.15)]'
                       : 'border border-transparent bg-transparent text-slate-300 hover:border-white/10 hover:bg-white/[0.06] hover:text-white',
                   )}>
                   <div className='flex items-center gap-2.5'>
@@ -131,7 +131,7 @@ export function LanguageSelector() {
                       strokeLinecap='round'
                       strokeLinejoin='round'
                       aria-hidden='true'
-                      className='text-grove-accent'>
+                      className='text-starbloom-accent'>
                       <polyline points='20 6 9 17 4 12' />
                     </svg>
                   )}

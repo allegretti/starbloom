@@ -406,7 +406,7 @@ export async function fetchRemote(repoPath, { remote } = {}) {
 
 // One fetch per project at a time. Kept on globalThis because a route module
 // can be re-evaluated (Next HMR) between two clicks.
-const INFLIGHT = Symbol.for('grove.fetch.inflight');
+const INFLIGHT = Symbol.for('starbloom.fetch.inflight');
 
 export function fetchRemoteOnce(repoPath, options) {
   const inflight = (globalThis[INFLIGHT] ??= new Map());

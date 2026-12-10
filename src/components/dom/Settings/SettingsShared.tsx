@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DEFAULT_SETTINGS, type GroveSettings, type PresetKey } from '@/context/SettingsContext';
+import { DEFAULT_SETTINGS, type StarBloomSettings, type PresetKey } from '@/context/SettingsContext';
 import { cn } from '@/lib/cn';
 
 export type PendingAction =
@@ -19,9 +19,9 @@ export type StudioTabKey =
   | 'advanced';
 
 export interface SettingsTabBaseProps {
-  settings: GroveSettings;
-  updateSetting: <K extends keyof GroveSettings>(key: K, value: GroveSettings[K]) => void;
-  resetSingle: <K extends keyof GroveSettings>(key: K, isPhysics?: boolean) => void;
+  settings: StarBloomSettings;
+  updateSetting: <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K]) => void;
+  resetSingle: <K extends keyof StarBloomSettings>(key: K, isPhysics?: boolean) => void;
   matchesSearch: (...terms: string[]) => boolean;
   showSection: (tabKey: StudioTabKey, sectionTerms: string[]) => boolean;
   isSearching?: boolean;
@@ -275,7 +275,7 @@ export function CollapsibleGroup({
         type='button'
         aria-expanded={isOpen}
         onClick={() => setOpen((prev) => !prev)}
-        className='flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-[-2px]'>
+        className='flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-[-2px]'>
         <div className='flex min-w-0 flex-1 items-center gap-2'>
           <span className='truncate text-[12px] font-semibold text-white/90'>{title}</span>
           {badge}
@@ -314,15 +314,15 @@ export function ActionButton({
       type='button'
       {...props}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-[5px] text-[0.74rem] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-[5px] text-[0.74rem] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'ghost' &&
           'border-white/12 bg-white/[0.06] text-white/80 hover:border-white/25 hover:bg-white/12 hover:text-white',
         variant === 'danger' &&
           'border-red-500/25 bg-red-500/[0.12] text-red-300 hover:border-red-500/40 hover:bg-red-500/[0.22]',
         variant === 'primary' &&
-          'border-grove-accent bg-grove-accent/25 text-white hover:bg-grove-accent/35 shadow-[0_0_12px_rgb(var(--grove-accent-rgb)/0.2)]',
+          'border-starbloom-accent bg-starbloom-accent/25 text-white hover:bg-starbloom-accent/35 shadow-[0_0_12px_rgb(var(--starbloom-accent-rgb)/0.2)]',
         variant === 'accent' &&
-          'border-grove-accent/45 bg-grove-accent/15 text-grove-accent hover:border-grove-accent hover:bg-grove-accent/25',
+          'border-starbloom-accent/45 bg-starbloom-accent/15 text-starbloom-accent hover:border-starbloom-accent hover:bg-starbloom-accent/25',
         className,
       )}>
       {children}
@@ -333,13 +333,13 @@ export function ActionButton({
 export function SubgroupHeader({ title }: { title: string }) {
   return (
     <div className='mt-2 flex items-center gap-2 pt-1 first:mt-0 first:pt-0'>
-      <span className='text-[11px] font-bold uppercase tracking-[0.08em] text-grove-accent/90'>{title}</span>
+      <span className='text-[11px] font-bold uppercase tracking-[0.08em] text-starbloom-accent/90'>{title}</span>
       <div className='h-px flex-1 bg-white/[0.08]' />
     </div>
   );
 }
 
-export function isSettingModified<K extends keyof GroveSettings>(settings: GroveSettings, key: K): boolean {
+export function isSettingModified<K extends keyof StarBloomSettings>(settings: StarBloomSettings, key: K): boolean {
   const a = settings[key];
   const b = DEFAULT_SETTINGS[key];
   if (typeof a === 'number' && typeof b === 'number') {

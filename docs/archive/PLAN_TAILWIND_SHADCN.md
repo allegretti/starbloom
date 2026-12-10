@@ -34,7 +34,7 @@ e **não** é tocado por este plano.
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Versão do Tailwind                  | **v3** (compatível com Next 13.5 + React 18)                                                                           |
 | Theming                             | **Completo**: `data-theme` no `<html>` + tokens CSS por preset + `accentColor` como override                           |
-| Naming dos tokens                   | Prefixo `--grove-*` (ver seção 3.2)                                                                                    |
+| Naming dos tokens                   | Prefixo `--starbloom-*` (ver seção 3.2)                                                                                    |
 | `src/styles/index.css`              | **Substituído inteiro** pelas diretivas `@tailwind` (padrão Tailwind)                                                  |
 | Helpers (`focusRing`, `glassPanel`) | Classes utilitárias Tailwind (sem `css` do styled-components)                                                          |
 | keyframes (`spinAnimation`)         | `animate-spin` do Tailwind; keyframes customizados vão para o CSS global/config                                        |
@@ -145,7 +145,7 @@ aplica, em `useEffect`:
 
 ```ts
 document.documentElement.dataset.theme = settings.themePreset;
-document.documentElement.style.setProperty('--grove-accent', settings.accentColor);
+document.documentElement.style.setProperty('--starbloom-accent', settings.accentColor);
 ```
 
 Como o `SettingsContext` já carrega o estado do `localStorage` em um efeito, o
@@ -156,20 +156,20 @@ atributo é aplicado após a hidratação — mesmo padrão do `I18nProvider`. O
 
 | Token                | deep-space               | obsidian                 | midnight-emerald         | minimal-slate               |
 | -------------------- | ------------------------ | ------------------------ | ------------------------ | --------------------------- |
-| `--grove-bg`         | `rgba(10, 14, 23, 0.82)` | `rgba(6, 6, 8, 0.92)`    | `rgba(8, 12, 16, 0.88)`  | `rgba(241, 245, 249, 0.95)` |
-| `--grove-bg-panel`   | `rgba(14, 17, 26, 0.88)` | `rgba(10, 10, 14, 0.92)` | `rgba(12, 18, 24, 0.90)` | `rgba(255, 255, 255, 0.9)`  |
-| `--grove-text`       | `#e5e7eb`                | `#e5e7eb`                | `#e5e7eb`                | `#0f172a`                   |
-| `--grove-text-muted` | `#94a3b8`                | `#94a3b8`                | `#94a3b8`                | `#475569`                   |
-| `--grove-accent`     | `#38bdf8`                | `#94a3b8`                | `#10b981`                | `#0ea5e9`                   |
-| `--grove-border`     | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.06)` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.1)`           |
-| `--grove-success`    | `#34d399`                | `#34d399`                | `#34d399`                | `#059669`                   |
-| `--grove-danger`     | `#f87171`                | `#f87171`                | `#f87171`                | `#dc2626`                   |
-| `--grove-warning`    | `#fbbf24`                | `#fbbf24`                | `#fbbf24`                | `#d97706`                   |
-| `--grove-glass-blur` | `20px`                   | `24px`                   | `16px`                   | `12px`                      |
+| `--starbloom-bg`         | `rgba(10, 14, 23, 0.82)` | `rgba(6, 6, 8, 0.92)`    | `rgba(8, 12, 16, 0.88)`  | `rgba(241, 245, 249, 0.95)` |
+| `--starbloom-bg-panel`   | `rgba(14, 17, 26, 0.88)` | `rgba(10, 10, 14, 0.92)` | `rgba(12, 18, 24, 0.90)` | `rgba(255, 255, 255, 0.9)`  |
+| `--starbloom-text`       | `#e5e7eb`                | `#e5e7eb`                | `#e5e7eb`                | `#0f172a`                   |
+| `--starbloom-text-muted` | `#94a3b8`                | `#94a3b8`                | `#94a3b8`                | `#475569`                   |
+| `--starbloom-accent`     | `#38bdf8`                | `#94a3b8`                | `#10b981`                | `#0ea5e9`                   |
+| `--starbloom-border`     | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.06)` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.1)`           |
+| `--starbloom-success`    | `#34d399`                | `#34d399`                | `#34d399`                | `#059669`                   |
+| `--starbloom-danger`     | `#f87171`                | `#f87171`                | `#f87171`                | `#dc2626`                   |
+| `--starbloom-warning`    | `#fbbf24`                | `#fbbf24`                | `#fbbf24`                | `#d97706`                   |
+| `--starbloom-glass-blur` | `20px`                   | `24px`                   | `16px`                   | `12px`                      |
 
 Uso nos componentes: classes Tailwind com valores arbitrários, por exemplo
-`bg-[var(--grove-bg-panel)]`, `text-[var(--grove-text-muted)]`,
-`border-[var(--grove-border)]`, `outline-[var(--grove-accent)]`.
+`bg-[var(--starbloom-bg-panel)]`, `text-[var(--starbloom-text-muted)]`,
+`border-[var(--starbloom-border)]`, `outline-[var(--starbloom-accent)]`.
 
 ### 4.3 Helpers compartilhados
 
@@ -177,7 +177,7 @@ Uso nos componentes: classes Tailwind com valores arbitrários, por exemplo
 
 - `focusRing(color, offset)` → helper que devolve uma string de classes
   (ex.: `focus-visible:outline-2 focus-visible:outline-offset-1
-focus-visible:outline-[var(--grove-accent)]`), combinada com `cn()`.
+focus-visible:outline-[var(--starbloom-accent)]`), combinada com `cn()`.
 - `glassPanel` → classe utilitária definida em `@layer components` no
   `src/styles/index.css`, ou conjunto de utilitários reutilizado via `cn()`.
 - `SANS_FONT`, `SANS_FONT_COMPACT`, `MONO_FONT` → mapeados para
@@ -202,7 +202,7 @@ focus-visible:outline-[var(--grove-accent)]`), combinada com `cn()`.
 | **Radix UI / shadcn quebra `tsc`** com os tipos atuais              | Fase 6 é separada: se quebrar, adiar a fase sem bloquear a migração principal.                                                                                                                         |
 | **Preflight do Tailwind difere do reset atual**                     | Substituição é intencional (decisão aprovada). Validar visualmente as 3 páginas (`/`, `/timeline`, `/settings`) e o build estático.                                                                    |
 | **Theming é funcionalidade nova**                                   | Tratado como fase própria (Fase 0), com tokens explícitos e `data-theme`; não é efeito colateral da migração.                                                                                          |
-| **`focusRing` com cor dinâmica**                                    | Usar CSS var (`--grove-accent`) nas classes arbitrárias; helper `cn()` para compor.                                                                                                                    |
+| **`focusRing` com cor dinâmica**                                    | Usar CSS var (`--starbloom-accent`) nas classes arbitrárias; helper `cn()` para compor.                                                                                                                    |
 | **Classes `className` customizadas existentes**                     | Decidir por arquivo: mover para `@layer components` no CSS global ou converter para utilitários Tailwind. Preferência: converter quando trivial; CSS global quando a classe é semântica e reutilizada. |
 | **FOUC no static export**                                           | `:root` define o preset padrão; `data-theme` é aplicado após hidratação. Validar `out/`.                                                                                                               |
 | **`yarn build` e `yarn export` em paralelo**                        | Nunca rodar juntos (ambos escrevem `.next/`); validar sempre em sequência.                                                                                                                             |
@@ -223,7 +223,7 @@ focus-visible:outline-[var(--grove-accent)]`), combinada com `cn()`.
 - [x] Criar `tailwind.config.ts` e `postcss.config.js`
 - [x] Criar `src/lib/cn.ts`
 - [x] Substituir `src/styles/index.css` por `@tailwind` + tokens + keyframes
-- [x] Ligar `data-theme` e `--grove-accent` no `SettingsContext`/`_app.tsx`
+- [x] Ligar `data-theme` e `--starbloom-accent` no `SettingsContext`/`_app.tsx`
 - [x] Remover `compiler.styledComponents` do `next.config.js`
 - [x] Validar `tsc + lint + test + build + export`
 
@@ -324,7 +324,7 @@ yarn export
 | Tailwind v3 ou v4?                | **v3**                                                                    |
 | Manter temas?                     | **Sim, theming completo** via `data-theme` + tokens                       |
 | `data-theme` onde?                | **`<html>`**                                                              |
-| Naming dos tokens?                | **`--grove-*`**                                                           |
+| Naming dos tokens?                | **`--starbloom-*`**                                                           |
 | Valores por preset?               | **Proposta na seção 4.2**                                                 |
 | `index.css`?                      | **Substituir inteiro** por `@tailwind`                                    |
 | Componentes shadcn?               | **`button`, `input`, `select`, `dialog`, `dropdown-menu`, `scroll-area`** |

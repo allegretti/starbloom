@@ -1,4 +1,4 @@
-# Performance Measurement Guide — Node Grove
+# Performance Measurement Guide — StarBloom
 
 How to measure real rendering cost on a local machine, compare two code paths
 on the same build, and decide whether a change is a real win or noise.
@@ -10,15 +10,15 @@ the probes are local-only, disabled by default, and never phone home.
 
 ## 1. What is measured
 
-Node Grove renders through a single persistent R3F `<Canvas>`. The dominant
-cost in large groves is **draw calls** and the meshes behind them — labels,
+StarBloom renders through a single persistent R3F `<Canvas>`. The dominant
+cost in large starblooms is **draw calls** and the meshes behind them — labels,
 icon parts, connection lines, halos and stars all contribute.
 
 Two URL flags expose the numbers on the **same build**:
 
 | Flag               | Effect                                                                                       |
 | ------------------ | -------------------------------------------------------------------------------------------- |
-| `?perf=1`          | Every 30 frames, publishes a snapshot to `window.__grovePerf`.                                |
+| `?perf=1`          | Every 30 frames, publishes a snapshot to `window.__starbloomPerf`.                                |
 | `?instancing=off`  | Forces the pre-instancing icon path (one mesh per node) for an A/B baseline.                  |
 
 `?instancing=off` is a diagnostic escape hatch, **not** a settings toggle. It is
@@ -41,11 +41,11 @@ If port 3000 is busy:
 yarn next dev -p 3100
 ```
 
-Open `http://localhost:3100/?perf=1`, wait until the grove has finished
+Open `http://localhost:3100/?perf=1`, wait until the starbloom has finished
 assembling and the force layout settles, then read the snapshot:
 
 ```js
-window.__grovePerf;
+window.__starbloomPerf;
 ```
 
 Take the reading **after assembly and diff playback are over** — during those
@@ -120,7 +120,7 @@ both arms must differ **only** in the feature under test.
 
    ```js
    localStorage.setItem(
-     'grove:settings:v1',
+     'starbloom:settings:v1',
      JSON.stringify({
        autoQuality: false,
        assemblyDelay: 0,
@@ -187,7 +187,7 @@ The same workflow can be done by hand with Chrome's DevTools Protocol:
 3. Navigate to `/?perf=1` (arm A) or `/?perf=1&instancing=off` (arm B), then poll
 
    ```js
-   Runtime.evaluate({ expression: 'JSON.stringify(window.__grovePerf || null)', returnByValue: true })
+   Runtime.evaluate({ expression: 'JSON.stringify(window.__starbloomPerf || null)', returnByValue: true })
    ```
 
    once per second. Wait until `nodes` is stable for three consecutive samples,

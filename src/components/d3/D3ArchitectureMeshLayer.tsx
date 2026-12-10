@@ -32,7 +32,7 @@ export const D3ArchitectureMeshLayer = React.memo(function D3ArchitectureMeshLay
   if (links.length === 0) return null;
 
   return (
-    <g className='grove-d3-architecture-mesh' fill='none'>
+    <g className='starbloom-d3-architecture-mesh' fill='none'>
       {links.map((link) => {
         const src = getNodeById(link.source);
         const tgt = getNodeById(link.target);

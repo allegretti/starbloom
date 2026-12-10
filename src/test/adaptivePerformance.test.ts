@@ -117,9 +117,9 @@ describe('AdaptivePerformanceTracker', () => {
     expect(tracker.getMetrics().droppedFramesCount).toBe(0);
   });
 
-  it('dispatches grove:adaptiveperf event on tier change', () => {
+  it('dispatches starbloom:adaptiveperf event on tier change', () => {
     const listener = vi.fn();
-    window.addEventListener('grove:adaptiveperf', listener);
+    window.addEventListener('starbloom:adaptiveperf', listener);
 
     tracker.setEnabled(true);
     expect(listener).toHaveBeenCalled();
@@ -131,7 +131,7 @@ describe('AdaptivePerformanceTracker', () => {
     const detail = (lastCall[0] as CustomEvent<AdaptivePerfMetrics>).detail;
     expect(detail.tier).toBe(1);
 
-    window.removeEventListener('grove:adaptiveperf', listener);
+    window.removeEventListener('starbloom:adaptiveperf', listener);
   });
 
   it('global singleton functions work correctly', () => {

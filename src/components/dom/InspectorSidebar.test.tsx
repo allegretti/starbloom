@@ -93,7 +93,7 @@ describe('InspectorSidebar', () => {
 
       act(() => {
         window.dispatchEvent(
-          new CustomEvent('grove:outdatedreport', {
+          new CustomEvent('starbloom:outdatedreport', {
             detail: {
               ok: true,
               summary: { major: 1, minor: 0, patch: 0, total: 1 },
@@ -300,9 +300,9 @@ describe('InspectorSidebar', () => {
           Promise.resolve(
             jsonResponse({
               content: JSON.stringify({
-                name: 'node-grove',
+                name: 'starbloom',
                 version: '4.18.1',
-                description: 'A 3D project grove',
+                description: 'A 3D project starbloom',
                 license: 'MIT',
                 type: 'module',
                 packageManager: 'yarn@4.18.1',
@@ -321,14 +321,14 @@ describe('InspectorSidebar', () => {
 
       const inspectSpy = vi.fn();
       const selectNodeSpy = vi.fn();
-      window.addEventListener('grove:inspect', inspectSpy);
-      window.addEventListener('grove:selectnode', selectNodeSpy);
+      window.addEventListener('starbloom:inspect', inspectSpy);
+      window.addEventListener('starbloom:selectnode', selectNodeSpy);
 
       render(<InspectorSidebar item={packageJsonItem} onClose={() => undefined} />);
 
       const panel = await screen.findByTestId('package-json-panel');
       expect(panel).toBeTruthy();
-      expect(screen.getByText('node-grove')).toBeTruthy();
+      expect(screen.getByText('starbloom')).toBeTruthy();
       expect(screen.getByText('v4.18.1')).toBeTruthy();
       expect(screen.getByText('Git Ref: WORKTREE')).toBeTruthy();
       expect(screen.getByText('Go to Deps (2)')).toBeTruthy();
@@ -353,8 +353,8 @@ describe('InspectorSidebar', () => {
         },
       ]);
 
-      window.removeEventListener('grove:inspect', inspectSpy);
-      window.removeEventListener('grove:selectnode', selectNodeSpy);
+      window.removeEventListener('starbloom:inspect', inspectSpy);
+      window.removeEventListener('starbloom:selectnode', selectNodeSpy);
     });
 
     it('ignores malformed package.json values in the summary', async () => {
@@ -496,10 +496,10 @@ describe('InspectorSidebar', () => {
       // Initially no complexity card
       expect(screen.queryByTestId('file-complexity-card')).toBeNull();
 
-      // Dispatch grove:complexityreport event with data for src/lib/treeGraph.ts
+      // Dispatch starbloom:complexityreport event with data for src/lib/treeGraph.ts
       act(() => {
         window.dispatchEvent(
-          new CustomEvent('grove:complexityreport', {
+          new CustomEvent('starbloom:complexityreport', {
             detail: {
               ok: true,
               threshold: 15,
@@ -552,9 +552,9 @@ describe('InspectorSidebar', () => {
       expect(screen.getByText('Hotspot 24')).toBeTruthy();
       expect(screen.getByText('complexFn')).toBeTruthy();
 
-      // Clicking Open Quality Dashboard dispatches grove:openqualitymodal
+      // Clicking Open Quality Dashboard dispatches starbloom:openqualitymodal
       const openQualitySpy = vi.fn();
-      window.addEventListener('grove:openqualitymodal', openQualitySpy);
+      window.addEventListener('starbloom:openqualitymodal', openQualitySpy);
       const dashboardBtn = screen.getByText('Open Quality Dashboard');
       fireEvent.click(dashboardBtn);
       expect(openQualitySpy).toHaveBeenCalledTimes(1);
@@ -580,7 +580,7 @@ describe('InspectorSidebar', () => {
 
       act(() => {
         window.dispatchEvent(
-          new CustomEvent('grove:complexityreport', {
+          new CustomEvent('starbloom:complexityreport', {
             detail: {
               ok: true,
               threshold: 15,
@@ -629,14 +629,14 @@ describe('InspectorSidebar', () => {
 
     it('renders children list and dispatches select events on child click', async () => {
       const selectNodeSpy = vi.fn();
-      window.addEventListener('grove:selectnode', selectNodeSpy);
+      window.addEventListener('starbloom:selectnode', selectNodeSpy);
 
       render(<InspectorSidebar item={aggregatorItem} onClose={() => undefined} />);
 
       // Announce scandata
       act(() => {
         window.dispatchEvent(
-          new CustomEvent('grove:scandata', {
+          new CustomEvent('starbloom:scandata', {
             detail: {
               scan: {
                 src: { kind: 'folder', label: 'src', icon: 'folder', color: '#10b981' },
@@ -659,7 +659,7 @@ describe('InspectorSidebar', () => {
         }),
       );
 
-      window.removeEventListener('grove:selectnode', selectNodeSpy);
+      window.removeEventListener('starbloom:selectnode', selectNodeSpy);
     });
 
     it('uses the selected folder scan so diff-only children are listed', () => {
@@ -699,7 +699,7 @@ describe('InspectorSidebar', () => {
       };
 
       const selectNodeSpy = vi.fn();
-      window.addEventListener('grove:selectnode', selectNodeSpy);
+      window.addEventListener('starbloom:selectnode', selectNodeSpy);
 
       const mockScan: Record<string, TechConfig> = {
         devDeps: { kind: 'group', label: 'Dev Deps', icon: 'package.json', color: '#5d4e37' },
@@ -728,7 +728,7 @@ describe('InspectorSidebar', () => {
         }),
       );
 
-      window.removeEventListener('grove:selectnode', selectNodeSpy);
+      window.removeEventListener('starbloom:selectnode', selectNodeSpy);
     });
   });
 

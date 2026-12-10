@@ -23,7 +23,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': stat.size,
-      'Content-Disposition': `attachment; filename="node-grove-${jobId}.${ext}"`,
+      'Content-Disposition': `attachment; filename="starbloom-${jobId}.${ext}"`,
       'Cache-Control': 'no-store',
     });
 

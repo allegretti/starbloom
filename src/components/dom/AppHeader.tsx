@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { NodeGroveLogo } from './NodeGroveLogo';
+import { StarBloomLogo } from './StarBloomLogo';
 import { ProjectIcon, TimelineIcon, VideoIcon, DiagnosticsIcon, SettingsIcon } from './NavIcons';
 import { GitMenu, GitMenuProps } from './GitMenu';
 import { LanguageSelector } from './LanguageSelector';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
 
@@ -32,7 +32,7 @@ export function GlobalNav() {
   const { t } = useTranslation();
   const [isGit, setIsGit] = useState<boolean | null>(null);
 
-  useGroveEvent<{ isGit?: boolean }>('grove:gitstatus', (detail) => {
+  useStarBloomEvent<{ isGit?: boolean }>('starbloom:gitstatus', (detail) => {
     if (detail && typeof detail.isGit === 'boolean') {
       setIsGit(detail.isGit);
     }
@@ -82,7 +82,7 @@ export function GlobalNav() {
               aria-current={isActive ? 'page' : undefined}
               title={path === '/settings' ? `${t(labelKey)} (⌘,)` : undefined}
               className={cn(
-                'group inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 max-[640px]:gap-0 max-[640px]:px-2 max-[640px]:text-xs',
+                'group inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium no-underline transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-2 max-[640px]:gap-0 max-[640px]:px-2 max-[640px]:text-xs',
                 isActive
                   ? 'bg-white/10 text-white shadow-[0_1px_3px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)]'
                   : 'bg-transparent text-white/60 hover:bg-white/5 hover:text-white',
@@ -157,12 +157,12 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         'min-[900px]:gap-4',
         'border-b',
         'border-white/[0.08]',
-        'bg-[var(--grove-bg,rgba(10,14,23,0.82))]',
+        'bg-[var(--starbloom-bg,rgba(10,14,23,0.82))]',
         'px-2.5',
         'min-[900px]:px-5',
         'shadow-[0_4px_24px_rgba(0,0,0,0.35)]',
-        '[backdrop-filter:blur(var(--grove-glass-blur,14px))]',
-        '[-webkit-backdrop-filter:blur(var(--grove-glass-blur,14px))]',
+        '[backdrop-filter:blur(var(--starbloom-glass-blur,14px))]',
+        '[-webkit-backdrop-filter:blur(var(--starbloom-glass-blur,14px))]',
       )}>
       <div className={cn('pointer-events-auto', 'flex', 'flex-shrink-0', 'items-center', 'gap-2', 'min-[900px]:gap-3')}>
         <Link href='/' passHref legacyBehavior>
@@ -177,10 +177,10 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               'no-underline',
               'focus-visible:outline',
               'focus-visible:outline-2',
-              'focus-visible:outline-grove-accent',
+              'focus-visible:outline-starbloom-accent',
               'focus-visible:outline-offset-4',
             )}>
-            <NodeGroveLogo size={32} />
+            <StarBloomLogo size={32} />
             <span
               className={cn(
                 'hidden',
@@ -195,7 +195,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
                 'text-transparent',
                 'min-[421px]:inline-block',
               )}>
-              <span className='text-slate-400'>Node</span>Grove
+              <span className='text-slate-400'>Node</span>StarBloom
             </span>
           </a>
         </Link>
@@ -205,15 +205,15 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'hidden',
             'rounded-full',
             'border',
-            'border-grove-accent/25',
-            'bg-grove-accent/10',
+            'border-starbloom-accent/25',
+            'bg-starbloom-accent/10',
             'px-2',
             'py-0.5',
             'font-mono',
             'text-[11px]',
             'font-medium',
             'tracking-wide',
-            'text-grove-accent',
+            'text-starbloom-accent',
             'min-[681px]:inline-block',
           )}>
           v0.3.8
@@ -247,7 +247,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
         )}>
         <button
           type='button'
-          onClick={() => emit('grove:openspotlight')}
+          onClick={() => emit('starbloom:openspotlight')}
           title={t('header.searchPlaceholder')}
           aria-label={t('header.searchPlaceholder')}
           data-testid='header-search-button'
@@ -266,11 +266,11 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'text-slate-300',
             'transition-all',
             'duration-200',
-            'hover:border-grove-accent/35',
-            'hover:bg-grove-accent/10',
+            'hover:border-starbloom-accent/35',
+            'hover:bg-starbloom-accent/10',
             'hover:text-white',
-            '[&:hover_kbd]:border-grove-accent/35',
-            '[&:hover_kbd]:text-grove-accent',
+            '[&:hover_kbd]:border-starbloom-accent/35',
+            '[&:hover_kbd]:text-starbloom-accent',
             'max-[720px]:px-2',
           )}>
           <svg
@@ -283,7 +283,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             strokeLinecap='round'
             strokeLinejoin='round'
             aria-hidden='true'
-            className={cn('flex-shrink-0', 'text-grove-accent')}>
+            className={cn('flex-shrink-0', 'text-starbloom-accent')}>
             <circle cx='11' cy='11' r='8' />
             <line x1='21' y1='21' x2='16.65' y2='16.65' />
           </svg>

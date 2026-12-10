@@ -1,7 +1,7 @@
 /**
  * colorHarmony.ts
  *
- * Procedural harmonic complementary & analogous color distribution for Node Grove.
+ * Procedural harmonic complementary & analogous color distribution for StarBloom.
  * Computes deterministic, high-contrast, harmonious color palettes for child modules,
  * leaf packages, and unknown dependencies in 3D space.
  */

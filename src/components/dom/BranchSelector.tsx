@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { ControlGroup, ControlLabel, ControlSelect, ControlStatus } from './Controls';
 import { GitBranchIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import type { BranchLists } from '../../../server/git.mjs';
 
 interface BranchSelectorProps {
@@ -16,7 +16,7 @@ interface BranchSelectorProps {
  * Persistent git ref selector.
  *
  * It owns ONLY the ref selection: the header fetches the branch lists once and
- * the tree is the single owner of the scan fetch (`grove:branchchange` carries
+ * the tree is the single owner of the scan fetch (`starbloom:branchchange` carries
  * just `{ ref }`).
  */
 export function BranchSelector({ branches, offline = false, defaultRef }: BranchSelectorProps) {
@@ -44,7 +44,7 @@ export function BranchSelector({ branches, offline = false, defaultRef }: Branch
     const newRef = e.target.value;
     setRef(newRef);
     // Announce the change; the tree fetches the scan for this ref exactly once.
-    emit('grove:branchchange', { ref: newRef });
+    emit('starbloom:branchchange', { ref: newRef });
     router.push(window.location.pathname + '?ref=' + encodeURIComponent(newRef));
   };
 

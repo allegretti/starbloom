@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from '@/i18n/I18nContext';
-import { useGroveEvent } from '@/lib/groveEvents';
+import { useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { AdaptivePerfMetrics, PerformanceTier } from '@/lib/adaptivePerformance';
 
 export interface RecordingHudProps {
@@ -19,7 +19,7 @@ export function RecordingHud({ durationSec, fps = 60, onStop }: RecordingHudProp
   const { t } = useTranslation();
   const [metrics, setMetrics] = useState<AdaptivePerfMetrics | null>(null);
 
-  useGroveEvent<AdaptivePerfMetrics>('grove:adaptiveperf', (detail) => {
+  useStarBloomEvent<AdaptivePerfMetrics>('starbloom:adaptiveperf', (detail) => {
     if (detail) setMetrics(detail);
   });
 

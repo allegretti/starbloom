@@ -37,7 +37,7 @@ const mockReport: AuditReport = {
     lodash: {
       packageName: 'lodash',
       highestSeverity: 'critical',
-      topLevelParents: ['node-grove'],
+      topLevelParents: ['starbloom'],
       advisories: [
         {
           id: 101,
@@ -49,14 +49,14 @@ const mockReport: AuditReport = {
           patchedVersions: '>=4.17.12',
           recommendation: 'Upgrade to >=4.17.12',
           overview: 'Lodash before 4.17.12 is vulnerable',
-          paths: ['node-grove > lodash'],
+          paths: ['starbloom > lodash'],
         },
       ],
     },
     semver: {
       packageName: 'semver',
       highestSeverity: 'high',
-      topLevelParents: ['node-grove'],
+      topLevelParents: ['starbloom'],
       advisories: [
         {
           id: 102,
@@ -68,7 +68,7 @@ const mockReport: AuditReport = {
           patchedVersions: '>=7.5.2',
           recommendation: 'Upgrade to >=7.5.2',
           overview: 'ReDoS vulnerability in semver',
-          paths: ['node-grove > semver'],
+          paths: ['starbloom > semver'],
         },
       ],
     },
@@ -91,7 +91,7 @@ const mockOutdatedReport: OutdatedReport = {
       current: '18.2.0',
       wanted: '18.3.1',
       latest: '19.0.0',
-      dependent: 'node-grove',
+      dependent: 'starbloom',
       updateType: 'major',
     },
     zustand: {
@@ -99,7 +99,7 @@ const mockOutdatedReport: OutdatedReport = {
       current: '4.4.0',
       wanted: '4.5.2',
       latest: '4.5.2',
-      dependent: 'node-grove',
+      dependent: 'starbloom',
       updateType: 'minor',
     },
   },
@@ -244,7 +244,7 @@ describe('DiagnosticsPage', () => {
     });
 
     expect(writeText).toHaveBeenCalledOnce();
-    expect(writeText.mock.calls[0]?.[0]).toContain('# Node Grove Diagnostics Report');
+    expect(writeText.mock.calls[0]?.[0]).toContain('# StarBloom Diagnostics Report');
     expect(writeText.mock.calls[0]?.[0]).toContain('## Security CVEs');
     expect(writeText.mock.calls[0]?.[0]).toContain('## Code Quality');
     expect(writeText.mock.calls[0]?.[0]).toContain('## Outdated Packages');
@@ -289,7 +289,7 @@ describe('DiagnosticsPage', () => {
     expect(reportContent).toContain('## Code Quality');
     expect(reportContent).toContain('## Outdated Packages');
     expect(clickedDownloads).toHaveLength(1);
-    expect(clickedDownloads[0]?.download).toMatch(/^node-grove-diagnostics-\d{4}-\d{2}-\d{2}\.md$/);
+    expect(clickedDownloads[0]?.download).toMatch(/^starbloom-diagnostics-\d{4}-\d{2}-\d{2}\.md$/);
     expect(screen.getByRole('status').textContent).toBe('Diagnostics report downloaded.');
   });
 
@@ -327,7 +327,7 @@ describe('DiagnosticsPage', () => {
 
   it('focuses a security package in the 3D scene when its card is selected', async () => {
     const selectNodeSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
     await act(async () => {
       render(
         <I18nProvider>
@@ -340,7 +340,7 @@ describe('DiagnosticsPage', () => {
 
     expect(selectNodeSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: { nodeId: 'lodash' } }));
     expect(screen.queryByText('Focus 3D')).toBeNull();
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
   });
 
   it('filters packages by search query', async () => {
@@ -405,7 +405,7 @@ describe('DiagnosticsPage', () => {
 
   it('switches between security and outdated tabs and renders outdated packages', async () => {
     const selectNodeSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
     await act(async () => {
       render(
         <I18nProvider>
@@ -441,12 +441,12 @@ describe('DiagnosticsPage', () => {
     fireEvent.change(searchInput, { target: { value: 'react' } });
     expect(screen.getByText('react')).toBeDefined();
     expect(screen.queryByText('zustand')).toBeNull();
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
   });
 
   it('switches to quality tab and displays complexity metrics and files', async () => {
     const selectNodeSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
     await act(async () => {
       render(
         <I18nProvider>
@@ -482,12 +482,12 @@ describe('DiagnosticsPage', () => {
     const searchInput = screen.getByPlaceholderText(/filter by file or function name/i);
     fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
     expect(screen.queryByText('src/lib/heavyFunction.ts')).toBeNull();
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
   });
 
-  it('emits grove:panelresizing event during resizer drag', async () => {
+  it('emits starbloom:panelresizing event during resizer drag', async () => {
     const resizingSpy = vi.fn();
-    window.addEventListener('grove:panelresizing', resizingSpy);
+    window.addEventListener('starbloom:panelresizing', resizingSpy);
 
     await act(async () => {
       render(
@@ -520,11 +520,11 @@ describe('DiagnosticsPage', () => {
       }),
     );
 
-    window.removeEventListener('grove:panelresizing', resizingSpy);
+    window.removeEventListener('starbloom:panelresizing', resizingSpy);
   });
 
   it('initializes panel width to 50% of window.innerWidth when no localStorage entry exists', async () => {
-    localStorage.removeItem('grove:diagnostics:panel-width');
+    localStorage.removeItem('starbloom:diagnostics:panel-width');
     const originalWidth = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 1600 });
 
@@ -546,7 +546,7 @@ describe('DiagnosticsPage', () => {
   });
 
   it('restores remembered panel width from localStorage', async () => {
-    localStorage.setItem('grove:diagnostics:panel-width', '720');
+    localStorage.setItem('starbloom:diagnostics:panel-width', '720');
 
     try {
       await act(async () => {
@@ -560,13 +560,13 @@ describe('DiagnosticsPage', () => {
       const panel = screen.getByTestId('diagnostics-panel');
       expect(panel.style.width).toBe('720px');
     } finally {
-      localStorage.removeItem('grove:diagnostics:panel-width');
+      localStorage.removeItem('starbloom:diagnostics:panel-width');
     }
   });
 
   it('syncs layout width on mount and resets to 0 on unmount for smooth camera centering', async () => {
     const layoutSpy = vi.fn();
-    window.addEventListener('grove:panellayout', layoutSpy);
+    window.addEventListener('starbloom:panellayout', layoutSpy);
 
     let unmountFn: () => void = () => {};
     await act(async () => {
@@ -598,11 +598,11 @@ describe('DiagnosticsPage', () => {
       }),
     );
 
-    window.removeEventListener('grove:panellayout', layoutSpy);
+    window.removeEventListener('starbloom:panellayout', layoutSpy);
   });
 
   it('adjusts Code Quality threshold live via the strictness slider and disables at 0%', async () => {
-    localStorage.removeItem('node-grove-settings');
+    localStorage.removeItem('starbloom-settings');
 
     await act(async () => {
       render(

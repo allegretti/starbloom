@@ -11,7 +11,7 @@ import { D3LinksLayer } from './D3LinksLayer';
 import { D3ArchitectureMeshLayer } from './D3ArchitectureMeshLayer';
 import { D3NodesLayer } from './D3NodesLayer';
 import { D3LabelsOverlay } from './D3LabelsOverlay';
-import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
 import type { NodeDiagnosticSources } from '@/lib/haloColors';
 import type { AuditReport } from '@/lib/auditTypes';
@@ -87,13 +87,13 @@ export function D3Tree({
   );
   const complexityReport = complexityReportProp !== undefined ? complexityReportProp : internalComplexityReport;
 
-  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+  useStarBloomEvent<AuditReport>('starbloom:auditreport', (detail) => {
     if (detail) setInternalAuditReport(detail);
   });
-  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+  useStarBloomEvent<OutdatedReport>('starbloom:outdatedreport', (detail) => {
     if (detail) setInternalOutdatedReport(detail);
   });
-  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+  useStarBloomEvent<ComplexityReport>('starbloom:complexityreport', (detail) => {
     if (detail) setInternalComplexityReport(detail);
   });
 
@@ -142,7 +142,7 @@ export function D3Tree({
     if (!svgRef.current || !simulation) return;
 
     const svgElement = select(svgRef.current);
-    const nodeGroups = svgElement.selectAll<SVGGElement, D3NodeDatum>('.grove-d3-node');
+    const nodeGroups = svgElement.selectAll<SVGGElement, D3NodeDatum>('.starbloom-d3-node');
 
     nodeGroups.each(function () {
       const id = this.getAttribute('data-node-id');
@@ -182,7 +182,7 @@ export function D3Tree({
   }, [nodes.length, simulation, getNodeById]);
 
   useEffect(() => {
-    emit('grove:graphmetrics', {
+    emit('starbloom:graphmetrics', {
       nodesCount: nodes.length,
       linksCount: links.length,
       isPhysicsFrozen: isSettled,
@@ -212,14 +212,14 @@ export function D3Tree({
       return { id: node.id, x, y, radius: node.radius, color: node.config.color };
     });
 
-    emit<NavigatorNodesDetail>('grove:navigatornodes', {
+    emit<NavigatorNodesDetail>('starbloom:navigatornodes', {
       nodes: payloadNodes,
       bounds: { minX, maxX, minY, maxY },
       viewport: { width: dimensions.width, height: dimensions.height },
     });
   }, [nodes, dimensions, isSettled]);
 
-  useGroveEvent<{ enabled?: boolean }>('grove:togglemesh', (detail) => {
+  useStarBloomEvent<{ enabled?: boolean }>('starbloom:togglemesh', (detail) => {
     if (detail && detail.enabled !== undefined) {
       updateSetting('showArchitectureMesh', detail.enabled);
     } else {
@@ -227,7 +227,7 @@ export function D3Tree({
     }
   });
 
-  useGroveEvent<{ nodeId: string | null; source?: string }>('grove:selectnode', (detail) => {
+  useStarBloomEvent<{ nodeId: string | null; source?: string }>('starbloom:selectnode', (detail) => {
     if (!detail?.nodeId) {
       setSelectedNodeId(null);
       return;
@@ -243,8 +243,8 @@ export function D3Tree({
       if (e?.defaultPrevented) return;
       e?.stopPropagation();
       setSelectedNodeId(id);
-      emit('grove:selectnode', { nodeId: id, source: 'tree' });
-      emit('grove:nodeselect', { nodeId: id });
+      emit('starbloom:selectnode', { nodeId: id, source: 'tree' });
+      emit('starbloom:nodeselect', { nodeId: id });
 
       if (onNodeClick) {
         onNodeClick(id);
@@ -255,11 +255,11 @@ export function D3Tree({
       if (!config) return;
 
       if (config.kind === 'file' || config.kind === 'config') {
-        emit('grove:inspect', { type: 'file', path: id, ref: 'WORKTREE' });
+        emit('starbloom:inspect', { type: 'file', path: id, ref: 'WORKTREE' });
       } else if (id.startsWith('script:')) {
-        emit('grove:inspect', { type: 'script', name: id.slice('script:'.length), command: config.command });
+        emit('starbloom:inspect', { type: 'script', name: id.slice('script:'.length), command: config.command });
       } else if (config.kind === 'dep' || config.kind === 'devDep') {
-        emit('grove:inspect', {
+        emit('starbloom:inspect', {
           type: 'package',
           name: id,
           kind: config.kind,
@@ -267,7 +267,7 @@ export function D3Tree({
           label: config.label,
         });
       } else if (config.kind === 'folder' || config.kind === 'group') {
-        emit('grove:inspect', {
+        emit('starbloom:inspect', {
           type: 'aggregator',
           id,
           label: config.label || id,
@@ -306,7 +306,7 @@ export function D3Tree({
         className='cursor-grab active:cursor-grabbing select-none outline-none'
         onDoubleClick={() => handleFit(true)}>
         <defs>
-          <radialGradient id='grove-d3-glow' cx='50%' cy='50%' r='50%'>
+          <radialGradient id='starbloom-d3-glow' cx='50%' cy='50%' r='50%'>
             <stop offset='0%' stopColor={currentTheme.point1} stopOpacity='0.12' />
             <stop offset='100%' stopColor={currentTheme.bg} stopOpacity='0' />
           </radialGradient>
@@ -336,7 +336,7 @@ export function D3Tree({
           </marker>
         </defs>
 
-        <rect width='100%' height='100%' fill={`url(#grove-d3-glow)`} />
+        <rect width='100%' height='100%' fill={`url(#starbloom-d3-glow)`} />
 
         <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.k})`}>
           <D3LinksLayer

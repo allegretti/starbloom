@@ -21,7 +21,7 @@ export const LOCKFILES = new Set([
 /** Max generations below the icon owner that still inherit (owner + 1 child). */
 export const MAX_INHERIT_DEPTH = 1;
 
-/** Build the parent→child links of the grove from the project's node map. */
+/** Build the parent→child links of the starbloom from the project's node map. */
 export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
   const links: ForceLink[] = [];
   const children = new Set<string>();
@@ -82,7 +82,7 @@ export function buildLinks(techMap: Record<string, TechConfig>): ForceLink[] {
 
     // Every valid parent is a prefix of `b` followed by a boundary character, so
     // walking `b`'s own boundaries is O(len(b)). Scanning all nodes made this
-    // O(N²) — ~1.8 s per commit on a 10k-node grove.
+    // O(N²) — ~1.8 s per commit on a 10k-node starbloom.
     for (let i = 3; i < b.length; i++) {
       if (!ID_BOUNDARIES.has(b.charAt(i))) continue;
       if (i <= maxLen) continue;

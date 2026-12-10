@@ -168,7 +168,7 @@ export function OutdatedTab({
       </div>
 
       {/* Outdated Packages List or Clean State */}
-      <div className='flex-1 overflow-y-auto p-4 grove-scroll'>
+      <div className='flex-1 overflow-y-auto p-4 starbloom-scroll'>
         {filteredOutdated.length > 0 ? (
           <div className='flex flex-col gap-3'>
             {filteredOutdated.map((pkg) => {

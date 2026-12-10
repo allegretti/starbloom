@@ -1,4 +1,4 @@
-// Outdated & Deprecated dependencies detector for Node Grove.
+// Outdated & Deprecated dependencies detector for StarBloom.
 // Queries registry metadata for direct project dependencies (like Dependabot),
 // detecting outdated releases, deprecations, and abandoned packages without CLI dependencies.
 

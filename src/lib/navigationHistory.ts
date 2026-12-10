@@ -3,7 +3,7 @@
  * to close back to the user's previous active screen instead of a hardcoded Project ('/').
  */
 
-const STORAGE_KEY = 'grove:nav-history';
+const STORAGE_KEY = 'starbloom:nav-history';
 
 function readHistory(): string[] {
   if (typeof window === 'undefined') return [];

@@ -58,7 +58,7 @@ export function CommitDateBadge({ dateString, isHistoryOpen }: CommitDateBadgePr
       aria-label='Commit date'
       data-testid='commit-date-badge'
       className={cn(
-        'fixed bottom-[126px] z-[85] flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[var(--grove-bg,rgba(13,14,18,0.88))] px-2.5 py-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.5)] [backdrop-filter:blur(14px)] [-webkit-backdrop-filter:blur(14px)] transition-[left] duration-300 ease-out select-none pointer-events-none',
+        'fixed bottom-[126px] z-[85] flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[var(--starbloom-bg,rgba(13,14,18,0.88))] px-2.5 py-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.5)] [backdrop-filter:blur(14px)] [-webkit-backdrop-filter:blur(14px)] transition-[left] duration-300 ease-out select-none pointer-events-none',
         isHistoryOpen ? 'left-[344px]' : 'left-4',
       )}>
       {/* Year Box (same font size as month) */}

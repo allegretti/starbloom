@@ -47,22 +47,22 @@ describe('SpotlightSearch', () => {
     expect(screen.queryByTestId('spotlight-overlay')).toBeNull();
   });
 
-  it('opens on grove:openspotlight custom event', () => {
+  it('opens on starbloom:openspotlight custom event', () => {
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     expect(screen.getByTestId('spotlight-overlay')).toBeDefined();
   });
 
-  it('populates and filters real graph nodes from grove:scandata', () => {
+  it('populates and filters real graph nodes from starbloom:scandata', () => {
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     // Should list indexed items
@@ -81,14 +81,14 @@ describe('SpotlightSearch', () => {
   it('navigates items with ArrowDown/ArrowUp and selects on Enter', () => {
     const selectNodeSpy = vi.fn();
     const inspectSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
-    window.addEventListener('grove:inspect', inspectSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:inspect', inspectSpy);
 
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     const input = screen.getByTestId('spotlight-input');
@@ -106,21 +106,21 @@ describe('SpotlightSearch', () => {
     // Modal should close after selection
     expect(screen.queryByTestId('spotlight-overlay')).toBeNull();
 
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
-    window.removeEventListener('grove:inspect', inspectSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:inspect', inspectSpy);
   });
 
-  it('clicks on item to dispatch grove:selectnode and grove:inspect', () => {
+  it('clicks on item to dispatch starbloom:selectnode and starbloom:inspect', () => {
     const selectNodeSpy = vi.fn();
     const inspectSpy = vi.fn();
-    window.addEventListener('grove:selectnode', selectNodeSpy);
-    window.addEventListener('grove:inspect', inspectSpy);
+    window.addEventListener('starbloom:selectnode', selectNodeSpy);
+    window.addEventListener('starbloom:inspect', inspectSpy);
 
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     const reactItem = screen.getByTestId('spotlight-item-react');
@@ -137,16 +137,16 @@ describe('SpotlightSearch', () => {
       }),
     );
 
-    window.removeEventListener('grove:selectnode', selectNodeSpy);
-    window.removeEventListener('grove:inspect', inspectSpy);
+    window.removeEventListener('starbloom:selectnode', selectNodeSpy);
+    window.removeEventListener('starbloom:inspect', inspectSpy);
   });
 
   it('shows empty state when no items match the query', () => {
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     const input = screen.getByTestId('spotlight-input');
@@ -160,8 +160,8 @@ describe('SpotlightSearch', () => {
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     // Check tabs exist
@@ -190,8 +190,8 @@ describe('SpotlightSearch', () => {
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     const input = screen.getByTestId('spotlight-input');
@@ -215,8 +215,8 @@ describe('SpotlightSearch', () => {
     render(<SpotlightSearch />);
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:scandata', { detail: mockScan }));
-      window.dispatchEvent(new CustomEvent('grove:openspotlight'));
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
     });
 
     // Click Configs tab

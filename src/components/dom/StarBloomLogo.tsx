@@ -1,9 +1,9 @@
 /**
- * Node Grove mark: an atom (the app's visual language) with one orbiting
+ * StarBloom mark: an atom (the app's visual language) with one orbiting
  * satellite node. Rendered with `currentColor` so it inherits the header text
  * colour; the satellite keeps its emerald accent.
  */
-export function NodeGroveLogo({ size = 22 }: { size?: number }) {
+export function StarBloomLogo({ size = 22 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -22,4 +22,4 @@ export function NodeGroveLogo({ size = 22 }: { size?: number }) {
   );
 }
 
-export default NodeGroveLogo;
+export default StarBloomLogo;

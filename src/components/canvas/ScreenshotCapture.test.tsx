@@ -35,7 +35,7 @@ describe('ScreenshotCapture', () => {
 
   it('renders high-res scene and triggers download via link on capture event', async () => {
     const completedSpy = vi.fn();
-    window.addEventListener('grove:screenshotcompleted', completedSpy);
+    window.addEventListener('starbloom:screenshotcompleted', completedSpy);
 
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
@@ -43,7 +43,7 @@ describe('ScreenshotCapture', () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent<ScreenshotEventDetail>('grove:capturescreenshot', {
+        new CustomEvent<ScreenshotEventDetail>('starbloom:capturescreenshot', {
           detail: { highRes: true, copyToClipboard: false, fileName: 'custom-export.png' },
         }),
       );
@@ -66,12 +66,12 @@ describe('ScreenshotCapture', () => {
     expect(mockGl.setPixelRatio).toHaveBeenLastCalledWith(1);
 
     clickSpy.mockRestore();
-    window.removeEventListener('grove:screenshotcompleted', completedSpy);
+    window.removeEventListener('starbloom:screenshotcompleted', completedSpy);
   });
 
   it('copies image to clipboard when copyToClipboard is true', async () => {
     const completedSpy = vi.fn();
-    window.addEventListener('grove:screenshotcompleted', completedSpy);
+    window.addEventListener('starbloom:screenshotcompleted', completedSpy);
 
     const writeClipboardSpy = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, {
@@ -90,7 +90,7 @@ describe('ScreenshotCapture', () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent<ScreenshotEventDetail>('grove:capturescreenshot', {
+        new CustomEvent<ScreenshotEventDetail>('starbloom:capturescreenshot', {
           detail: { highRes: true, copyToClipboard: true },
         }),
       );
@@ -104,12 +104,12 @@ describe('ScreenshotCapture', () => {
       }),
     );
 
-    window.removeEventListener('grove:screenshotcompleted', completedSpy);
+    window.removeEventListener('starbloom:screenshotcompleted', completedSpy);
   });
 
   it('handles capture errors gracefully and dispatches failure detail', async () => {
     const completedSpy = vi.fn();
-    window.addEventListener('grove:screenshotcompleted', completedSpy);
+    window.addEventListener('starbloom:screenshotcompleted', completedSpy);
 
     mockGl.render.mockImplementationOnce(() => {
       throw new Error('WebGL context lost');
@@ -119,7 +119,7 @@ describe('ScreenshotCapture', () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent<ScreenshotEventDetail>('grove:capturescreenshot', {
+        new CustomEvent<ScreenshotEventDetail>('starbloom:capturescreenshot', {
           detail: { highRes: true },
         }),
       );
@@ -134,6 +134,6 @@ describe('ScreenshotCapture', () => {
     // Pixel ratio is still restored in finally block
     expect(mockGl.setPixelRatio).toHaveBeenLastCalledWith(1);
 
-    window.removeEventListener('grove:screenshotcompleted', completedSpy);
+    window.removeEventListener('starbloom:screenshotcompleted', completedSpy);
   });
 });

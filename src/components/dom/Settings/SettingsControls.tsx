@@ -89,10 +89,10 @@ export function SliderControl({
             onChange={(e) => onChange(parseFloat(e.target.value))}
             onPointerUp={onRelease}
             onKeyUp={onRelease}
-            className='grove-slider relative z-10 flex-1'
+            className='starbloom-slider relative z-10 flex-1'
           />
         </div>
-        <span className='min-w-[52px] rounded-md border border-grove-accent/25 bg-grove-accent/10 px-1.5 py-0.5 text-right font-mono text-[0.75rem] font-semibold tabular-nums text-grove-accent'>
+        <span className='min-w-[52px] rounded-md border border-starbloom-accent/25 bg-starbloom-accent/10 px-1.5 py-0.5 text-right font-mono text-[0.75rem] font-semibold tabular-nums text-starbloom-accent'>
           {displayValue}
         </span>
       </div>
@@ -123,9 +123,9 @@ export function ToggleSwitch({ checked, onChange, ariaLabel, disabled = false }:
       aria-label={ariaLabel}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-[22px] w-10 flex-shrink-0 cursor-pointer rounded-full border p-0 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45',
+        'relative h-[22px] w-10 flex-shrink-0 cursor-pointer rounded-full border p-0 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45',
         checked
-          ? 'border-grove-accent bg-grove-accent/85 hover:bg-grove-accent'
+          ? 'border-starbloom-accent bg-starbloom-accent/85 hover:bg-starbloom-accent'
           : 'border-white/12 bg-white/15 hover:bg-white/20',
         'after:absolute after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.45)] after:transition-[left] after:duration-200',
         checked ? 'after:left-5' : 'after:left-[2px]',
@@ -166,9 +166,9 @@ export function SegmentedControl<T extends string>({
           onClick={() => onChange(opt.value)}
           title={opt.label}
           className={cn(
-            'box-border w-full min-w-0 cursor-pointer truncate whitespace-nowrap rounded-md border px-2 py-1.5 text-center text-[0.75rem] font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1',
+            'box-border w-full min-w-0 cursor-pointer truncate whitespace-nowrap rounded-md border px-2 py-1.5 text-center text-[0.75rem] font-medium transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1',
             opt.value === value
-              ? 'border-grove-accent/55 bg-grove-accent/20 text-grove-accent shadow-[0_0_12px_rgb(var(--grove-accent-rgb)/0.14)]'
+              ? 'border-starbloom-accent/55 bg-starbloom-accent/20 text-starbloom-accent shadow-[0_0_12px_rgb(var(--starbloom-accent-rgb)/0.14)]'
               : 'border-transparent bg-transparent text-white/65 hover:bg-white/[0.06] hover:text-white',
           )}>
           {opt.label}
@@ -231,7 +231,7 @@ export function ColorSwatches({
           }
         }}
         className={cn(
-          'w-20 rounded-md border border-white/12 bg-black/40 px-1.5 py-[3px] text-center font-mono text-[0.75rem] text-white outline-none focus:border-transparent focus:outline-2 focus:outline-grove-accent',
+          'w-20 rounded-md border border-white/12 bg-black/40 px-1.5 py-[3px] text-center font-mono text-[0.75rem] text-white outline-none focus:border-transparent focus:outline-2 focus:outline-starbloom-accent',
           disabled && 'cursor-not-allowed opacity-50',
         )}
       />
@@ -267,9 +267,9 @@ export function ThemePresetCards({
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
             className={cn(
-              'group flex cursor-pointer flex-col gap-1.5 rounded-lg border p-2 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grove-accent focus-visible:outline-offset-1',
+              'group flex cursor-pointer flex-col gap-1.5 rounded-lg border p-2 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1',
               active
-                ? 'border-grove-accent/60 bg-grove-accent/15 shadow-[0_0_14px_rgb(var(--grove-accent-rgb)/0.16)]'
+                ? 'border-starbloom-accent/60 bg-starbloom-accent/15 shadow-[0_0_14px_rgb(var(--starbloom-accent-rgb)/0.16)]'
                 : 'border-white/10 bg-black/30 hover:border-white/20 hover:bg-white/[0.05]',
             )}>
             <div
@@ -286,7 +286,7 @@ export function ThemePresetCards({
             <span
               className={cn(
                 'truncate text-[11.5px] font-semibold',
-                active ? 'text-grove-accent' : 'text-white/75 group-hover:text-white',
+                active ? 'text-starbloom-accent' : 'text-white/75 group-hover:text-white',
               )}>
               {opt.label}
             </span>
@@ -328,7 +328,7 @@ export function SettingRow({
     <div
       className={cn(
         'relative flex flex-col gap-2 px-3.5 py-3 transition-colors duration-150',
-        indented && 'border-l-2 border-l-grove-accent/40 bg-white/[0.015] pl-7',
+        indented && 'border-l-2 border-l-starbloom-accent/40 bg-white/[0.015] pl-7',
         disabled ? 'opacity-70' : 'hover:bg-white/[0.02]',
       )}>
       <div className='flex items-start justify-between gap-3'>
@@ -340,7 +340,7 @@ export function SettingRow({
             {isModified && (
               <span
                 aria-hidden='true'
-                className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-grove-accent shadow-[0_0_5px_var(--grove-accent)]'
+                className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-starbloom-accent shadow-[0_0_5px_var(--starbloom-accent)]'
               />
             )}
             {isModified && onReset && (
@@ -349,7 +349,7 @@ export function SettingRow({
                 onClick={onReset}
                 title={resetTitle}
                 aria-label={`${resetTitle}: ${label}`}
-                className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-white/65 transition-colors hover:border-grove-accent/40 hover:bg-grove-accent/15 hover:text-grove-accent focus-visible:outline focus-visible:outline-1 focus-visible:outline-grove-accent'>
+                className='inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-white/65 transition-colors hover:border-starbloom-accent/40 hover:bg-starbloom-accent/15 hover:text-starbloom-accent focus-visible:outline focus-visible:outline-1 focus-visible:outline-starbloom-accent'>
                 ↺
               </button>
             )}

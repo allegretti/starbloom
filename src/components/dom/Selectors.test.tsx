@@ -29,8 +29,8 @@ afterEach(() => {
 });
 
 describe('DiffSelector', () => {
-  it('emits grove:diffbasechange with the chosen base (and null for off)', () => {
-    const spy = listen<{ base: string | null }>('grove:diffbasechange');
+  it('emits starbloom:diffbasechange with the chosen base (and null for off)', () => {
+    const spy = listen<{ base: string | null }>('starbloom:diffbasechange');
     render(<DiffSelector branches={branches} />);
     const select = screen.getByLabelText('Diff') as HTMLSelectElement;
 
@@ -41,13 +41,13 @@ describe('DiffSelector', () => {
     expect(spy.calls).toEqual([{ base: 'dev' }, { base: null }]);
   });
 
-  it('renders the +/- counts it receives through grove:diffresult', () => {
+  it('renders the +/- counts it receives through starbloom:diffresult', () => {
     render(<DiffSelector branches={branches} />);
     expect(screen.queryByText('+2')).toBeNull();
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1, modified: 3 } }),
+        new CustomEvent('starbloom:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1, modified: 3 } }),
       );
     });
     expect(screen.getByText('+2')).toBeTruthy();
@@ -55,19 +55,19 @@ describe('DiffSelector', () => {
     expect(screen.getByText('~3')).toBeTruthy();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:diffresult', { detail: null }));
+      window.dispatchEvent(new CustomEvent('starbloom:diffresult', { detail: null }));
     });
     expect(screen.queryByText('+2')).toBeNull();
   });
 
-  it('resets on grove:branchchange', () => {
+  it('resets on starbloom:branchchange', () => {
     render(<DiffSelector branches={branches} />);
     const select = screen.getByLabelText('Diff') as HTMLSelectElement;
     fireEvent.change(select, { target: { value: 'dev' } });
     expect(select.value).toBe('dev');
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('grove:branchchange', { detail: { ref: 'main' } }));
+      window.dispatchEvent(new CustomEvent('starbloom:branchchange', { detail: { ref: 'main' } }));
     });
     expect(select.value).toBe('');
   });
@@ -87,14 +87,14 @@ describe('DiffSelector', () => {
   });
 
   it('toggles diff isolation when Isolate button is clicked or I key is pressed', () => {
-    const isolateSpy = listen<{ isolate: boolean }>('grove:diffisolate');
-    const focusSpy = listen<{ layer?: string }>('grove:diffsubgraphfocus');
+    const isolateSpy = listen<{ isolate: boolean }>('starbloom:diffisolate');
+    const focusSpy = listen<{ layer?: string }>('starbloom:diffsubgraphfocus');
 
     render(<DiffSelector branches={branches} />);
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 0, modified: 1 } }),
+        new CustomEvent('starbloom:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 0, modified: 1 } }),
       );
     });
 
@@ -122,13 +122,13 @@ describe('DiffSelector', () => {
   });
 
   it('filters by layer when diff badge is clicked and resets when All is clicked', () => {
-    const filterSpy = listen<{ layer: string }>('grove:difffilter');
+    const filterSpy = listen<{ layer: string }>('starbloom:difffilter');
 
     render(<DiffSelector branches={branches} />);
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('grove:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1, modified: 3 } }),
+        new CustomEvent('starbloom:diffresult', { detail: { baseRef: 'dev', added: 2, removed: 1, modified: 3 } }),
       );
     });
 
@@ -158,8 +158,8 @@ describe('BranchSelector', () => {
     expect(values).toEqual(['WORKTREE', 'HEAD', 'main', 'dev', 'origin/main']);
   });
 
-  it('emits grove:branchchange and pushes the ref to the URL', () => {
-    const spy = listen<{ ref: string }>('grove:branchchange');
+  it('emits starbloom:branchchange and pushes the ref to the URL', () => {
+    const spy = listen<{ ref: string }>('starbloom:branchchange');
     render(<BranchSelector branches={branches} />);
 
     fireEvent.change(screen.getByLabelText('Branch'), { target: { value: 'origin/main' } });

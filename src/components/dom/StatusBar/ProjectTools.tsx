@@ -1,7 +1,7 @@
 import { ShortcutKbd } from './ShortcutKbd';
 import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 
 interface ProjectToolsProps {
@@ -22,7 +22,7 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
         onClick={() => {
           const next = !settings.showArchitectureMesh;
           updateSetting('showArchitectureMesh', next);
-          emit('grove:togglemesh', { enabled: next });
+          emit('starbloom:togglemesh', { enabled: next });
         }}
         title={settings.showArchitectureMesh ? t('status.meshHide') : t('status.meshShow')}
         aria-label={t('status.meshToggle')}
@@ -88,7 +88,7 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
       {settings.viewMode === '2d' && (
         <button
           type='button'
-          onClick={() => emit('grove:navigatortoggle')}
+          onClick={() => emit('starbloom:navigatortoggle')}
           title={t('status.navigatorTitle')}
           aria-label={t('status.navigatorToggle')}
           data-testid='navigator-button'
@@ -114,7 +114,7 @@ export function ProjectTools({ isPresentationActive }: ProjectToolsProps) {
       {settings.viewMode !== '2d' && (
         <button
           type='button'
-          onClick={() => emit('grove:presentationtoggle', { active: !isPresentationActive })}
+          onClick={() => emit('starbloom:presentationtoggle', { active: !isPresentationActive })}
           title={isPresentationActive ? t('status.presentationStopTitle') : t('status.presentationStartTitle')}
           aria-label={isPresentationActive ? t('status.presentationStop') : t('status.presentation')}
           data-testid='presentation-mode-button'

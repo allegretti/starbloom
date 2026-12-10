@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { TechConfig } from '@/config/techIcons';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 
 // Type para o payload que o servidor envia
 export interface LiveScanPayload {
@@ -29,7 +29,7 @@ export function getWebSocketUrl(fallbackPort: number): string {
 }
 
 /**
- * Hook que gerencia a conexão WebSocket com o servidor Node Grove.
+ * Hook que gerencia a conexão WebSocket com o servidor StarBloom.
  *
  * Conecta em `ws://{host}/` e ouve eventos `scan-updated`.
  * Reconexão automática com backoff exponencial suave e teto de tentativas.
@@ -105,7 +105,7 @@ export function useLiveScan(port: number = 3042) {
           const data = JSON.parse(event.data) as LiveScanPayload;
           if (data && data.type === 'scan-updated' && data.data) {
             setLastScan(data.data);
-            emit('grove:livescandata', data.data);
+            emit('starbloom:livescandata', data.data);
           }
         } catch {
           // Ignora mensagens não-JSON

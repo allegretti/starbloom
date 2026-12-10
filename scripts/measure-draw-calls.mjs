@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Headless draw-call measurement for Node Grove.
+ * Headless draw-call measurement for StarBloom.
  *
  * Drives a local Chrome through the DevTools Protocol (no Playwright/Puppeteer),
- * opens `?perf=1`, waits for the grove to settle and reports real
- * `gl.info.render.calls` from `window.__grovePerf`.
+ * opens `?perf=1`, waits for the starbloom to settle and reports real
+ * `gl.info.render.calls` from `window.__starbloomPerf`.
  *
  * Requirements:
  *   - the dev server must already be running (`yarn dev`);
@@ -251,7 +251,7 @@ async function measureArm({ port, url, samples, waitMs }) {
 
   try {
     await session.send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `try { localStorage.setItem('grove:settings:v1', ${JSON.stringify(
+      source: `try { localStorage.setItem('starbloom:settings:v1', ${JSON.stringify(
         JSON.stringify(DEFAULT_SETTINGS),
       )}); } catch (error) {}`,
     });
@@ -266,7 +266,7 @@ async function measureArm({ port, url, samples, waitMs }) {
 
     while (Date.now() - started < waitMs && !session.crashed) {
       await sleep(1000);
-      const raw = await session.evaluate('JSON.stringify(window.__grovePerf || null)');
+      const raw = await session.evaluate('JSON.stringify(window.__starbloomPerf || null)');
       if (!raw || raw === 'null') continue;
 
       const snapshot = JSON.parse(raw);
@@ -353,7 +353,7 @@ async function main() {
 
   const chromePath = resolveChrome(options.chromePath);
   await assertPortFree(options.debugPort);
-  const profileDir = mkdtempSync(path.join(tmpdir(), 'grove-measure-'));
+  const profileDir = mkdtempSync(path.join(tmpdir(), 'starbloom-measure-'));
   const chrome = spawn(
     chromePath,
     [

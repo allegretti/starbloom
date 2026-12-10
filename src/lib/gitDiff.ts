@@ -1,6 +1,6 @@
 import type { TechConfig } from '@/config/techIcons';
 
-export interface GroveDiff {
+export interface StarBloomDiff {
   baseRef: string;
   /** Node ids that exist only in the current ref. */
   added: Set<string>;
@@ -21,7 +21,7 @@ export function diffScans(
   base: Record<string, TechConfig>,
   current: Record<string, TechConfig>,
   baseRef: string,
-): GroveDiff {
+): StarBloomDiff {
   const added = new Set<string>();
   const removed = new Set<string>();
   const modified = new Set<string>();

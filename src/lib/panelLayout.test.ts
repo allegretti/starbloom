@@ -10,7 +10,7 @@ describe('readSettingsPanelWidth', () => {
     expect(readSettingsPanelWidth()).toBe(0);
   });
 
-  it('parses positive pixel widths from --grove-settings-width', () => {
+  it('parses positive pixel widths from --starbloom-settings-width', () => {
     document.documentElement.style.setProperty(SETTINGS_PANEL_WIDTH_CSS_VAR, '480px');
     expect(readSettingsPanelWidth()).toBe(480);
   });

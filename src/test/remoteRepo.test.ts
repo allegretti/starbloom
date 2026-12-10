@@ -77,7 +77,7 @@ describe('remoteRepo', () => {
     it('extracts repository name from various URL shapes', () => {
       expect(extractRepoName('https://github.com/openclaw/openclaw.git')).toBe('openclaw');
       expect(extractRepoName('https://github.com/openclaw/openclaw')).toBe('openclaw');
-      expect(extractRepoName('git@github.com:allegretti/node-grove.git')).toBe('node-grove');
+      expect(extractRepoName('git@github.com:allegretti/starbloom.git')).toBe('starbloom');
       expect(extractRepoName('https://gitlab.com/group/subgroup/my-cool-app.git/')).toBe('my-cool-app');
     });
 

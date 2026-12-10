@@ -3,7 +3,7 @@ import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { getNodeArchitectureLinks } from '@/lib/architectureMesh';
 import { useTranslation } from '@/i18n/I18nContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { Badge, type InspectorItem, type PackageInfoData } from './InspectorShared';
 
 export interface PackageInspectorViewProps {
@@ -98,7 +98,7 @@ export function PackageInspectorView({
                     )}
                     <button
                       type='button'
-                      onClick={() => emit('grove:openauditmodal')}
+                      onClick={() => emit('starbloom:openauditmodal')}
                       style={{
                         background: `${sevColor}22`,
                         borderColor: `${sevColor}44`,

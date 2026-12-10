@@ -16,14 +16,14 @@ describe('AppHeader', () => {
 
     expect(screen.getByText('v0.3.8')).toBeDefined();
     expect(screen.getByText('Node')).toBeDefined();
-    expect(screen.getByText('Grove')).toBeDefined();
+    expect(screen.getByText('StarBloom')).toBeDefined();
     expect(screen.getByTestId('header-search-button')).toBeDefined();
   });
 
-  it('renders search trigger button and dispatches grove:openspotlight on click', () => {
+  it('renders search trigger button and dispatches starbloom:openspotlight on click', () => {
     mockUseRouter.mockReturnValue({ pathname: '/' });
     const openSpotlightSpy = vi.fn();
-    window.addEventListener('grove:openspotlight', openSpotlightSpy);
+    window.addEventListener('starbloom:openspotlight', openSpotlightSpy);
 
     render(<AppHeader />);
 
@@ -33,7 +33,7 @@ describe('AppHeader', () => {
     searchBtn.click();
     expect(openSpotlightSpy).toHaveBeenCalledTimes(1);
 
-    window.removeEventListener('grove:openspotlight', openSpotlightSpy);
+    window.removeEventListener('starbloom:openspotlight', openSpotlightSpy);
   });
 
   it('toggles /settings route on global Cmd+, / Ctrl+, shortcut', () => {
@@ -122,7 +122,7 @@ describe('GlobalNav navigation', () => {
     mockUseRouter.mockReturnValue({ pathname: '/' });
     render(<GlobalNav />);
 
-    fireEvent(window, new CustomEvent('grove:gitstatus', { detail: { isGit: false } }));
+    fireEvent(window, new CustomEvent('starbloom:gitstatus', { detail: { isGit: false } }));
 
     const disabledTimeline = screen.getByTitle('Timeline requires a Git repository');
     expect(disabledTimeline).toBeDefined();

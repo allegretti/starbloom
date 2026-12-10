@@ -10,8 +10,8 @@ describe('GitMenu', () => {
   const defaultStatus = {
     remote: {
       name: 'origin',
-      label: 'github.com/allegretti/node-grove',
-      webUrl: 'https://github.com/allegretti/node-grove',
+      label: 'github.com/allegretti/starbloom',
+      webUrl: 'https://github.com/allegretti/starbloom',
     },
     ahead: 0,
     behind: 0,
@@ -51,7 +51,7 @@ describe('GitMenu', () => {
 
     // Repository link at bottom of dropdown
     const repoItem = screen.getByRole('menuitem', { name: /repository/i });
-    expect(repoItem.getAttribute('href')).toBe('https://github.com/allegretti/node-grove');
+    expect(repoItem.getAttribute('href')).toBe('https://github.com/allegretti/starbloom');
 
     // Clicking an item closes menu
     fireEvent.click(repoItem);

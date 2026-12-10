@@ -25,7 +25,7 @@ import type { OutdatedReport } from '@/lib/outdatedTypes';
 import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import { getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
-import { emit, useGroveEvent, type FlyToNodeDetail } from '@/lib/groveEvents';
+import { emit, useStarBloomEvent, type FlyToNodeDetail } from '@/lib/starbloomEvents';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { resolveEffectiveIcons } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
@@ -74,7 +74,7 @@ interface TreeProps extends GroupProps {
   /**
    * Keeps the force layout frozen while a diff plays. Timeline replay walks
    * history commit by commit, and re-running the O(N²) repulsion on every step
-   * made a 10k-node grove take seconds per commit; the diff choreography alone
+   * made a 10k-node starbloom take seconds per commit; the diff choreography alone
    * is enough there.
    */
   stableDiffLayout?: boolean;
@@ -446,7 +446,7 @@ export default function Tree({
 
   const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
   const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
-  useGroveEvent<AuditReport>('grove:auditreport', (detail) => {
+  useStarBloomEvent<AuditReport>('starbloom:auditreport', (detail) => {
     if (detail) setInternalAuditReport(detail);
   });
 
@@ -454,7 +454,7 @@ export default function Tree({
     outdatedReportProp ?? null,
   );
   const outdatedReport = outdatedReportProp !== undefined ? outdatedReportProp : internalOutdatedReport;
-  useGroveEvent<OutdatedReport>('grove:outdatedreport', (detail) => {
+  useStarBloomEvent<OutdatedReport>('starbloom:outdatedreport', (detail) => {
     if (detail) setInternalOutdatedReport(detail);
   });
 
@@ -462,11 +462,11 @@ export default function Tree({
     complexityReportProp ?? null,
   );
   const complexityReport = complexityReportProp !== undefined ? complexityReportProp : internalComplexityReport;
-  useGroveEvent<ComplexityReport>('grove:complexityreport', (detail) => {
+  useStarBloomEvent<ComplexityReport>('starbloom:complexityreport', (detail) => {
     if (detail) setInternalComplexityReport(detail);
   });
 
-  useGroveEvent<{ enabled?: boolean }>('grove:togglemesh', (detail) => {
+  useStarBloomEvent<{ enabled?: boolean }>('starbloom:togglemesh', (detail) => {
     if (detail && detail.enabled !== undefined) return;
     updateSetting('showArchitectureMesh', !settings.showArchitectureMesh);
   });
@@ -724,11 +724,11 @@ export default function Tree({
         panelRecenterRef.current = true;
       }
     };
-    window.addEventListener('grove:settingslayout', onLayout);
-    window.addEventListener('grove:panellayout', onLayout);
+    window.addEventListener('starbloom:settingslayout', onLayout);
+    window.addEventListener('starbloom:panellayout', onLayout);
     return () => {
-      window.removeEventListener('grove:settingslayout', onLayout);
-      window.removeEventListener('grove:panellayout', onLayout);
+      window.removeEventListener('starbloom:settingslayout', onLayout);
+      window.removeEventListener('starbloom:panellayout', onLayout);
     };
   }, []);
 
@@ -899,9 +899,9 @@ export default function Tree({
     ) {
       const isLargeBranchSwitch = newIds.length > 25 || newIds.length / currentIds.length > 0.35;
       if (isLargeBranchSwitch) {
-        emit('grove:fitcamera');
+        emit('starbloom:fitcamera');
       } else {
-        emit<FlyToNodeDetail>('grove:flyntonode', { nodeId: newIds[0]!, nodeIds: newIds });
+        emit<FlyToNodeDetail>('starbloom:flyntonode', { nodeId: newIds[0]!, nodeIds: newIds });
       }
     }
   }, [data, selectedIdRef]);

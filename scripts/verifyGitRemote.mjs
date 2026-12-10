@@ -36,10 +36,10 @@ const check = async (label, fn) => {
 console.log('# remote URL parsing');
 
 await check('scp-like URL', () => {
-  assert.deepEqual(toRemoteInfo('origin', 'git@github.com:allegretti/node-grove.git'), {
+  assert.deepEqual(toRemoteInfo('origin', 'git@github.com:allegretti/starbloom.git'), {
     name: 'origin',
-    label: 'github.com/allegretti/node-grove',
-    webUrl: 'https://github.com/allegretti/node-grove',
+    label: 'github.com/allegretti/starbloom',
+    webUrl: 'https://github.com/allegretti/starbloom',
   });
 });
 
@@ -96,7 +96,7 @@ await check('rejects paths that shift the rev:path split', () => {
   for (const path of ['package.json', 'src/pages/index.tsx']) assert.equal(isSafePath(path), true, path);
 });
 
-const root = mkdtempSync(join(os.tmpdir(), 'grove-verify-'));
+const root = mkdtempSync(join(os.tmpdir(), 'starbloom-verify-'));
 try {
   console.log('# repository flows');
 

@@ -59,7 +59,7 @@ const scratchTemp = new THREE.Vector3();
 const scratchTargetPosBuffer: THREE.Vector3[] = [];
 const upVector = new THREE.Vector3(0, 1, 0);
 
-// Gource tuning parameters adapted to Node Grove local space
+// Gource tuning parameters adapted to StarBloom local space
 const GOURCE_PERSONAL_SPACE = 3.6; // Repulsion between authors
 const MIN_NODE_CLEARANCE = 3.2; // Keep avatar off active nodes so beams stay visible
 const MIN_CAM_LOCAL_DIST = 6.0; // Minimum local distance from camera lens

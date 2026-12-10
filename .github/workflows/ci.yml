@@ -47,7 +47,7 @@ jobs:
       - name: Enforce Yarn only (ensure no package-lock.json)
         run: |
           if [ -f package-lock.json ]; then
-            echo "Error: package-lock.json found! Node Grove strictly enforces Yarn and yarn.lock."
+            echo "Error: package-lock.json found! StarBloom strictly enforces Yarn and yarn.lock."
             exit 1
           fi
 
@@ -75,16 +75,16 @@ jobs:
 
       - name: Verify CLI Executable
         run: |
-          chmod +x ./bin/node-grove.mjs || true
-          node ./bin/node-grove.mjs --help
+          chmod +x ./bin/starbloom.mjs || true
+          node ./bin/starbloom.mjs --help
 
           # Smoke test: boot the CLI against this repo, hit /api/scan, then stop it.
           PORT=3456
-          LOG="$RUNNER_TEMP/node-grove-smoke.log"
-          SCAN="$RUNNER_TEMP/node-grove-scan.json"
-          node ./bin/node-grove.mjs . --port "$PORT" --no-open > "$LOG" 2>&1 &
-          GROVE_PID=$!
-          trap 'kill "$GROVE_PID" 2>/dev/null || true' EXIT
+          LOG="$RUNNER_TEMP/starbloom-smoke.log"
+          SCAN="$RUNNER_TEMP/starbloom-scan.json"
+          node ./bin/starbloom.mjs . --port "$PORT" --no-open > "$LOG" 2>&1 &
+          STARBLOOM_PID=$!
+          trap 'kill "$STARBLOOM_PID" 2>/dev/null || true' EXIT
 
           for _ in $(seq 1 40); do
             if curl --silent --fail "http://127.0.0.1:$PORT/api/scan" -o "$SCAN"; then
@@ -102,6 +102,6 @@ jobs:
           node -e "const fs = require('node:fs'); const scan = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); if (!scan || typeof scan !== 'object' || Object.keys(scan).length === 0) { console.error('CLI smoke test: empty scan payload'); process.exit(1); }" "$SCAN"
           echo "CLI smoke test passed"
 
-          kill "$GROVE_PID"
-          wait "$GROVE_PID" 2>/dev/null || true
+          kill "$STARBLOOM_PID"
+          wait "$STARBLOOM_PID" 2>/dev/null || true
           trap - EXIT

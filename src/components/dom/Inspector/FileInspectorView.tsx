@@ -11,7 +11,7 @@ import {
 import { getNodeDiagnosticLevel } from '@/lib/haloColors';
 import { useTranslation } from '@/i18n/I18nContext';
 import { useSettings } from '@/context/SettingsContext';
-import { emit } from '@/lib/groveEvents';
+import { emit } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import {
   Badge,
@@ -451,7 +451,7 @@ export function FileInspectorView({
 
                       <button
                         type='button'
-                        onClick={() => emit('grove:openqualitymodal')}
+                        onClick={() => emit('starbloom:openqualitymodal')}
                         className='mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 py-1.5 text-[0.75rem] font-semibold text-cyan-300 transition-all hover:bg-cyan-500/20 active:scale-98'>
                         {t('inspector.openQualityModal')}
                       </button>

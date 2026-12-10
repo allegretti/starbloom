@@ -20,4 +20,4 @@ npm package name (e.g. `@prisma/client`, `astro`, `@nestjs/core`).
 - Official Vector / SVG logo URL: [e.g. link or upload]
 
 **Additional context**
-Any specifics on how this node should appear in the 3D grove.
+Any specifics on how this node should appear in the 3D starbloom.

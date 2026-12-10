@@ -71,20 +71,20 @@ describe('server/outdated', () => {
           current: '13.5.11',
           wanted: '13.5.11',
           latest: '16.4.3',
-          dependent: 'node-grove',
+          dependent: 'starbloom',
           location: '/app/node_modules/next',
         },
         react: {
           current: '18.0.0',
           wanted: '18.2.0',
           latest: '18.2.0',
-          dependent: 'node-grove',
+          dependent: 'starbloom',
         },
         vitest: {
           current: '1.6.1',
           wanted: '1.6.5',
           latest: '1.6.5',
-          dependent: 'node-grove',
+          dependent: 'starbloom',
         },
       });
 
