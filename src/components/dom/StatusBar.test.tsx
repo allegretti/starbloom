@@ -794,6 +794,30 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
   });
 
+  it('ignores the P shortcut in 2D mode while allowing it in 3D mode', async () => {
+    const presentationSpy = vi.fn();
+    window.addEventListener('grove:presentationtoggle', presentationSpy);
+
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    const { unmount } = render(
+      <SettingsProvider>
+        <StatusBar pathname='/' />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+
+    fireEvent.keyDown(window, { key: 'p' });
+    expect(presentationSpy).not.toHaveBeenCalled();
+    unmount();
+
+    localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '3d' }));
+    await renderStatusBar({ pathname: '/' });
+    fireEvent.keyDown(window, { key: 'p' });
+    expect(presentationSpy).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener('grove:presentationtoggle', presentationSpy);
+  });
+
   it('always switches d3NodeStyle to classic when entering 2D mode from 3D/ISO', async () => {
     localStorage.setItem('grove:settings:v1', JSON.stringify({ viewMode: '3d', d3NodeStyle: 'deluxe' }));
     render(

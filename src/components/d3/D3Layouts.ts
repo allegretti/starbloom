@@ -23,17 +23,6 @@ interface HierarchyDatum {
   parentId?: string;
 }
 
-function resolveHierarchyLinks(data: Record<string, TechConfig>): D3LayoutLink[] {
-  const rawLinks = buildLinks(data);
-  const validLinks: D3LayoutLink[] = [];
-  for (const link of rawLinks) {
-    if (data[link.source] && data[link.target]) {
-      validLinks.push({ source: link.source, target: link.target });
-    }
-  }
-  return validLinks;
-}
-
 /**
  * Builds a guaranteed single-root acyclic hierarchy compatible with `d3-hierarchy`
  * `stratify()`, repairing missing ancestors or cycles in partial/test scans.
@@ -92,15 +81,6 @@ function buildSafeHierarchy(data: Record<string, TechConfig>): {
   }
 
   return { root, links };
-}
-
-/**
- * Initial placeholder layout for force-directed mode.
- * Dynamic positioning is executed iteratively by `useD3ForceTree`.
- */
-export function forceDirectedLayout(data: Record<string, TechConfig>, _width: number, _height: number): D3LayoutResult {
-  const nodes: D3LayoutNode[] = Object.keys(data).map((id) => ({ id, x: 0, y: 0 }));
-  return { nodes, links: resolveHierarchyLinks(data) };
 }
 
 /** Radial tidy tree radiating symmetrically from the root at (0, 0). */

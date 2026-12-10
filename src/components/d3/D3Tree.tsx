@@ -67,6 +67,7 @@ export function D3Tree({
 
   const { transform, handleFit, focusNode } = useD3Zoom({
     svgRef,
+    mounted,
     nodes,
     dimensions,
     isSettled,

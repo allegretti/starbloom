@@ -35,7 +35,7 @@ export function useStatusBarShortcuts({
       } else if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
         triggerScreenshot();
-      } else if (e.key === 'p' || e.key === 'P') {
+      } else if (viewMode !== '2d' && (e.key === 'p' || e.key === 'P')) {
         e.preventDefault();
         emit('grove:presentationtoggle', { active: !isPresentationActiveRef.current });
       } else if (e.key === 'Escape' && isPresentationActiveRef.current) {

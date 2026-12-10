@@ -368,4 +368,37 @@ describe('D3Tree', () => {
     expect(container.querySelector('[data-node-id="lodash"] circle[stroke="#f43f5e"]')).not.toBeNull();
     expect(container.querySelector('[data-node-id="react"] circle[stroke="#f59e0b"]')).not.toBeNull();
   });
+
+  it('shifts 2D pan horizontally without changing zoom when a side panel resizes', () => {
+    const { container } = renderWithProviders(<D3Tree data={mockData} />);
+    const parseTransform = () => {
+      const g = container.querySelector('svg > g[transform*="scale("]');
+      const attr = g?.getAttribute('transform') ?? '';
+      const match = attr.match(/translate\(([-\d.eE]+),\s*([-\d.eE]+)\)\s*scale\(([-\d.eE]+)\)/);
+      return match ? { x: Number(match[1]), y: Number(match[2]), k: Number(match[3]) } : null;
+    };
+
+    const before = parseTransform();
+    expect(before).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: true } }));
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 400 } }));
+    });
+
+    const afterOpen = parseTransform();
+    expect(afterOpen).not.toBeNull();
+    expect(afterOpen!.x).toBeCloseTo(before!.x - 200, 1);
+    expect(afterOpen!.y).toBeCloseTo(before!.y, 1);
+    expect(afterOpen!.k).toBeCloseTo(before!.k, 4);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 0 } }));
+      window.dispatchEvent(new CustomEvent('grove:panelresizing', { detail: { resizing: false } }));
+    });
+
+    const afterClose = parseTransform();
+    expect(afterClose!.x).toBeCloseTo(before!.x, 1);
+    expect(afterClose!.k).toBeCloseTo(before!.k, 4);
+  });
 });

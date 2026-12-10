@@ -5,12 +5,14 @@ import 'd3-transition';
 import type { D3Layout } from '@/context/SettingsContext';
 import type { D3NodeDatum } from './useD3ForceTree';
 import { emit, useGroveEvent } from '@/lib/groveEvents';
+import { prefersReducedMotion } from '@/lib/motion';
 import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 import type { NavigatorPanDetail, NavigatorViewportDetail } from '@/components/dom/Navigator/types';
 
 export interface UseD3ZoomOptions {
   svgRef: RefObject<SVGSVGElement | null>;
+  mounted?: boolean;
   nodes: D3NodeDatum[];
   dimensions: { width: number; height: number };
   isSettled: boolean;
@@ -28,12 +30,22 @@ export interface UseD3ZoomResult {
  * Manages D3 zoom/pan/fit behaviors, viewport panel offset compensation,
  * and synchronization with Navigator and StatusBar camera controls.
  */
-export function useD3Zoom({ svgRef, nodes, dimensions, isSettled, d3Layout }: UseD3ZoomOptions): UseD3ZoomResult {
+export function useD3Zoom({
+  svgRef,
+  mounted = true,
+  nodes,
+  dimensions,
+  isSettled,
+  d3Layout,
+}: UseD3ZoomOptions): UseD3ZoomResult {
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const fitScaleRef = useRef<number>(1);
   const settingsWidthRef = useRef<number>(0);
+  const isPanelResizingRef = useRef<boolean>(false);
   const isInitialMountRef = useRef<boolean>(true);
   const hasAutoFittedRef = useRef<boolean>(false);
+  const dimensionsRef = useRef(dimensions);
+  dimensionsRef.current = dimensions;
 
   const [transform, setTransform] = useState<{ x: number; y: number; k: number }>({
     x: 600,
@@ -43,31 +55,63 @@ export function useD3Zoom({ svgRef, nodes, dimensions, isSettled, d3Layout }: Us
   const transformRef = useRef(transform);
   transformRef.current = transform;
 
-  // Track open right-hand side panel width so Fit Screen centers within remaining viewport
+  // Track open right-hand side panel width and smoothly/immediately shift pan to keep
+  // the 2D graph centered in the remaining viewport without altering the current zoom.
   useEffect(() => {
     settingsWidthRef.current = readSettingsPanelWidth();
+
+    const onResizing = (e: Event) => {
+      const detail = (e as CustomEvent<{ resizing?: boolean }>).detail;
+      isPanelResizingRef.current = Boolean(detail?.resizing);
+    };
+
     const onLayout = (e: Event) => {
       const detail = (e as CustomEvent<{ width?: number }>).detail;
       const next = detail && typeof detail.width === 'number' ? detail.width : readSettingsPanelWidth();
-      if (Number.isFinite(next) && next >= 0) {
-        settingsWidthRef.current = next;
+      if (!Number.isFinite(next) || next < 0) return;
+
+      const prev = settingsWidthRef.current;
+      settingsWidthRef.current = next;
+
+      if (next === prev || !svgRef.current || !zoomBehaviorRef.current || isInitialMountRef.current) {
+        return;
+      }
+
+      const deltaX = (prev - next) / 2;
+      if (Math.abs(deltaX) < 0.5) return;
+
+      const cur = transformRef.current;
+      const nextTransform = zoomIdentity.translate(cur.x + deltaX, cur.y).scale(cur.k);
+      const svgElement = select(svgRef.current);
+
+      if (isPanelResizingRef.current || prefersReducedMotion()) {
+        svgElement.call(zoomBehaviorRef.current.transform, nextTransform);
+      } else {
+        svgElement.transition().duration(300).call(zoomBehaviorRef.current.transform, nextTransform);
       }
     };
+
     window.addEventListener('grove:settingslayout', onLayout);
     window.addEventListener('grove:panellayout', onLayout);
+    window.addEventListener('grove:panelresizing', onResizing);
     return () => {
       window.removeEventListener('grove:settingslayout', onLayout);
       window.removeEventListener('grove:panellayout', onLayout);
+      window.removeEventListener('grove:panelresizing', onResizing);
     };
-  }, []);
+  }, [svgRef]);
 
-  // Setup D3 Zoom on the SVG
+  // Setup D3 Zoom on the SVG (attaches once when mounted without tearing down on window resize)
   useEffect(() => {
-    if (!svgRef.current) return;
+    if (!mounted || !svgRef.current) return;
 
     const svgElement = select(svgRef.current);
 
     const zoomBehavior = zoom<SVGSVGElement, unknown>()
+      .extent(() => [
+        [0, 0],
+        [Math.max(1, dimensionsRef.current.width), Math.max(1, dimensionsRef.current.height)],
+      ])
       .scaleExtent([0.05, 12])
       .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
         setTransform({
@@ -87,16 +131,17 @@ export function useD3Zoom({ svgRef, nodes, dimensions, isSettled, d3Layout }: Us
 
     if (isInitialMountRef.current) {
       isInitialMountRef.current = false;
-      const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+      const { width, height } = dimensionsRef.current;
+      const usableWidth = Math.max(200, width - settingsWidthRef.current);
       const initialX = usableWidth / 2;
-      const initialY = dimensions.height / 2;
+      const initialY = height / 2;
       svgElement.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
     }
 
     return () => {
       svgElement.on('.zoom', null);
     };
-  }, [svgRef, dimensions.width, dimensions.height]);
+  }, [svgRef, mounted]);
 
   // Keep the Navigator viewport rectangle in sync with the D3 zoom transform.
   useEffect(() => {
