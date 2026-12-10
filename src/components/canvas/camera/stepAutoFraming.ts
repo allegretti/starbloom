@@ -103,7 +103,6 @@ export interface StepAutoFramingParams {
   isSlowFittingRef: MutableRefObject<boolean>;
   panelRecenterRef: MutableRefObject<boolean>;
   isPanelResizingRef: MutableRefObject<boolean>;
-  userInteractedRef: MutableRefObject<boolean>;
 }
 
 export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): void {
@@ -121,7 +120,6 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
     isSlowFittingRef,
     panelRecenterRef,
     isPanelResizingRef,
-    userInteractedRef,
   } = params;
   const target = controls.target!;
 
@@ -149,9 +147,6 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
     Math.abs(centerWorldY - nextTargetY) < 0.05
   ) {
     panelRecenterRef.current = false;
-    if (!isFittingRef.current) {
-      userInteractedRef.current = true;
-    }
   }
 
   if (!preserveDepthForPanel) {

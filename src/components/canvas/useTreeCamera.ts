@@ -181,12 +181,15 @@ export function useTreeCamera({
     }
   }, [timelineMode, rotated, zoomed, moved, scheduleTimelineResume]);
 
+  const autoFitToScreenRef = useRef(settings.autoFitToScreen);
+  autoFitToScreenRef.current = settings.autoFitToScreen;
+
   useEffect(() => {
     const flight = flightRef.current;
     clearFlightTarget(flight);
     flight.settledOnNewNode = false;
     userInteractedRef.current = false;
-    isFittingRef.current = true;
+    isFittingRef.current = Boolean(autoFitToScreenRef.current);
     resetInteractions();
   }, [settings.viewMode, resetInteractions]);
 
@@ -378,6 +381,7 @@ export function useTreeCamera({
 
     if (isPanelResizingRef.current && selectedId === null && flight.phase === 'idle') {
       snapPanelResizeOffset(controls, camera, centerWorldX, centerWorldY);
+      return;
     }
 
     const desiredZoom = orthoCam
@@ -387,11 +391,6 @@ export function useTreeCamera({
     let desiredDistance = orthoCam
       ? VIRTUAL_ORTHO_CONSTANT / desiredZoom
       : Math.min(1200, Math.max(25, maxDistNeeded * 1.3));
-
-    if (!settings.autoFitToScreen) {
-      isFittingRef.current = false;
-      return;
-    }
 
     const maxZoomDistance = 1200 / (settings.autoFitMaxZoom / 100);
     desiredDistance = Math.min(desiredDistance, maxZoomDistance);
@@ -460,7 +459,9 @@ export function useTreeCamera({
 
     if (
       selectedId !== null ||
-      ((userInteractedRef.current || flight.settledOnNewNode) && !isFittingRef.current && !recenteringForPanel)
+      ((userInteractedRef.current || flight.settledOnNewNode || !settings.autoFitToScreen) &&
+        !isFittingRef.current &&
+        !recenteringForPanel)
     ) {
       return;
     }
@@ -479,7 +480,6 @@ export function useTreeCamera({
       isSlowFittingRef,
       panelRecenterRef,
       isPanelResizingRef,
-      userInteractedRef,
     });
   });
 }

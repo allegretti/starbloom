@@ -22,12 +22,16 @@ vi.mock('@react-three/drei', async () => {
   return { ...actual, Text, Sparkles, Billboard };
 });
 
+import type { GroveSettings } from '@/context/SettingsContext';
+
+let mockSettingsOverrides: Partial<GroveSettings> = {};
+
 vi.mock('@/context/SettingsContext', async () => {
   const actual = await vi.importActual<typeof import('@/context/SettingsContext')>('@/context/SettingsContext');
   return {
     ...actual,
     useSettings: () => ({
-      settings: { ...actual.DEFAULT_SETTINGS, assemblyDelay: 0, fastPhysics: false },
+      settings: { ...actual.DEFAULT_SETTINGS, assemblyDelay: 0, fastPhysics: false, ...mockSettingsOverrides },
       updateSetting: () => {},
       updateMultiple: () => {},
       applyPreset: () => {},
@@ -83,6 +87,7 @@ function RegisterTestControls({
 
 describe('Tree Camera Framing & User Interaction', () => {
   beforeEach(() => {
+    mockSettingsOverrides = {};
     document.documentElement.style.setProperty('--grove-settings-width', '0px');
   });
 
@@ -691,6 +696,105 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.advanceFrames(120, 0.02);
 
     expect(testCamera.position.distanceTo(target)).toBeCloseTo(manualDistance, 2);
+
+    await renderer.unmount();
+  });
+
+  it('keeps auto-framing and new-node flights active after opening and closing a side panel', async () => {
+    const target = new THREE.Vector3();
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    await renderer.advanceFrames(200, 0.016);
+
+    // Open then close a panel without interacting with the camera.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 520 } }));
+    });
+    await renderer.advanceFrames(150, 0.016);
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:settingslayout', { detail: { width: 0 } }));
+    });
+    await renderer.advanceFrames(150, 0.016);
+
+    testCamera.position.set(0, 0, 120);
+    const distBeforeNewNode = testCamera.position.distanceTo(target);
+    const updatedData: Record<string, TechConfig> = {
+      ...sampleTreeData,
+      zod: {
+        label: 'zod',
+        kind: 'dep',
+        color: '#3b82f6',
+        icon: 'node',
+        scale: 1.0,
+      },
+    };
+
+    await renderer.update(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={updatedData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(140, 0.02);
+
+    // Panel recenter must NOT lock userInteractedRef and block new-node flight.
+    expect(testCamera.position.distanceTo(target)).toBeLessThan(distBeforeNewNode);
+
+    await renderer.unmount();
+  });
+
+  it('still allows manual fitcamera and panel recenter when autoFitToScreen is disabled', async () => {
+    mockSettingsOverrides = { autoFitToScreen: false };
+    const target = new THREE.Vector3(0, 0, 0);
+    const cameraRef: { current: THREE.Camera | null } = { current: null };
+    const captureCamera = (camera: THREE.Camera) => {
+      cameraRef.current = camera;
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={captureCamera} />
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+
+    const testCamera = cameraRef.current;
+    if (!testCamera) throw new Error('Test camera was not registered');
+
+    testCamera.position.set(0, 0, 140);
+    const initialDistance = testCamera.position.distanceTo(target);
+    await renderer.advanceFrames(60, 0.016);
+    // Passive auto-framing stays off when autoFitToScreen is false.
+    expect(testCamera.position.distanceTo(target)).toBeCloseTo(initialDistance, 1);
+
+    // Pan away then close panel: panel recenter still works without changing zoom depth.
+    target.x += 50;
+    testCamera.position.x += 50;
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:panellayout', { detail: { width: 400 } }));
+    });
+    await renderer.advanceFrames(180, 0.016);
+    expect(target.x).toBeLessThan(20);
+
+    // Explicit Fit Screen (`grove:fitcamera`) still frames the grove.
+    await ReactThreeTestRenderer.act(async () => {
+      window.dispatchEvent(new CustomEvent('grove:fitcamera'));
+    });
+    await renderer.advanceFrames(120, 0.02);
+    expect(testCamera.position.distanceTo(target)).toBeLessThan(initialDistance);
 
     await renderer.unmount();
   });
