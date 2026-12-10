@@ -490,6 +490,9 @@ export const en = {
   'settings.autoFitMaxZoom': 'Maximum Auto Zoom',
   'settings.autoFitMaxZoomDesc': 'Upper limit for how close the automatic framing may move the camera.',
   'settings.autoFitMaxZoomDisabledHint': 'Turn on Auto Fit to Screen to adjust the maximum zoom',
+  'settings.cameraFollowNewNodes': 'Orbit Toward New Nodes',
+  'settings.cameraFollowNewNodesDesc':
+    'Smoothly rotate the 3D camera so newly created or revealed nodes stay in front while the grove builds.',
   'settings.occlusionCulling': 'Occlusion Culling',
   'settings.occlusionCullingDesc':
     'Hide nodes beyond the distance threshold to reduce draw calls. Physics keeps simulating hidden nodes.',
@@ -646,6 +649,7 @@ export const en = {
   'settings.aria.autoQualityObservationSeconds': 'Auto-quality observation window',
   'settings.aria.autoFitToScreen': 'Auto fit to screen',
   'settings.aria.autoFitMaxZoom': 'Maximum auto zoom',
+  'settings.aria.cameraFollowNewNodes': 'Orbit toward new nodes',
   'settings.aria.occlusionCulling': 'Occlusion culling',
   'settings.aria.occlusionCullingDistance': 'Occlusion culling distance',
   'settings.aria.labelDistance': 'Label visibility distance',

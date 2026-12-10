@@ -462,6 +462,9 @@ export const de: Messages = {
   'settings.autoFitMaxZoomDesc': 'Obergrenze dafür, wie nah die automatische Einrahmung die Kamera bewegen darf.',
   'settings.autoFitMaxZoomDisabledHint':
     'Aktiviere „Automatisch an Bildschirm anpassen“, um den maximalen Zoom zu ändern',
+  'settings.cameraFollowNewNodes': 'Zu neuen Knoten schwenken',
+  'settings.cameraFollowNewNodesDesc':
+    'Dreht die 3D-Kamera sanft, sodass neu erstellte oder eingeblendete Knoten beim Aufbau vorne bleiben.',
   'settings.occlusionCulling': 'Occlusion Culling',
   'settings.occlusionCullingDesc':
     'Blendet Knoten jenseits der Distanzschwelle aus, um Draw Calls zu reduzieren. Die Physik simuliert ausgeblendete Knoten weiter.',
@@ -625,6 +628,7 @@ export const de: Messages = {
   'settings.aria.autoQualityObservationSeconds': 'Beobachtungsfenster der Auto-Qualität',
   'settings.aria.autoFitToScreen': 'Automatisch an Bildschirm anpassen',
   'settings.aria.autoFitMaxZoom': 'Maximaler automatischer Zoom',
+  'settings.aria.cameraFollowNewNodes': 'Zu neuen Knoten schwenken',
   'settings.aria.occlusionCulling': 'Occlusion Culling',
   'settings.aria.occlusionCullingDistance': 'Culling-Distanz',
   'settings.aria.labelDistance': 'Beschriftungsabstand',

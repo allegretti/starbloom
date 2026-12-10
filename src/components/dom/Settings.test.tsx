@@ -731,4 +731,16 @@ describe('SettingsPage (Grove Studio)', () => {
     fireEvent.click(screen.getByLabelText('Clear search'));
     expect(screen.getByRole('button', { name: /Screenshots/i }).getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('renders and toggles the cameraFollowNewNodes setting in Project settings', () => {
+    renderWithProvider();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Project' }));
+    const toggle = screen.getByLabelText('Orbit toward new nodes');
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(JSON.parse(localStorage.getItem('grove:settings:v1') || '{}').cameraFollowNewNodes).toBe(false);
+  });
 });

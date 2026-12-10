@@ -466,6 +466,9 @@ export const es: Messages = {
   'settings.autoFitMaxZoom': 'Zoom Automático Máximo',
   'settings.autoFitMaxZoomDesc': 'Límite de acercamiento que puede aplicar el encuadre automático.',
   'settings.autoFitMaxZoomDisabledHint': 'Activa el Ajuste Automático a Pantalla para ajustar el zoom máximo',
+  'settings.cameraFollowNewNodes': 'Orbitar hacia Nuevos Nodos',
+  'settings.cameraFollowNewNodesDesc':
+    'Gira suavemente la cámara 3D para mantener al frente los nodos recién creados o revelados mientras se construye el grafo.',
   'settings.occlusionCulling': 'Oclusión (Culling)',
   'settings.occlusionCullingDesc':
     'Oculta los nodos más allá del umbral de distancia para reducir llamadas de dibujo. La física sigue simulando los nodos ocultos.',
@@ -631,6 +634,7 @@ export const es: Messages = {
   'settings.aria.autoQualityObservationSeconds': 'Ventana de observación de Auto-calidad',
   'settings.aria.autoFitToScreen': 'Ajuste automático a pantalla',
   'settings.aria.autoFitMaxZoom': 'Zoom automático máximo',
+  'settings.aria.cameraFollowNewNodes': 'Orbitar hacia nuevos nodos',
   'settings.aria.occlusionCulling': 'Oclusión de nodos',
   'settings.aria.occlusionCullingDistance': 'Distancia de oclusión',
   'settings.aria.labelDistance': 'Distancia de los rótulos',

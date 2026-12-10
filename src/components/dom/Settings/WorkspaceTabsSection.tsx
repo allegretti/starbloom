@@ -71,6 +71,11 @@ export function WorkspaceTabsSection({
         'auto-fit',
         'framing',
         'zoom',
+        t('settings.cameraFollowNewNodes'),
+        t('settings.cameraFollowNewNodesDesc'),
+        'follow',
+        'orbit',
+        'new-nodes',
         t('settings.occlusionCulling'),
         t('settings.occlusionCullingDesc'),
         'occlusion-culling',
@@ -142,6 +147,29 @@ export function WorkspaceTabsSection({
                   onChange={(val) => updateSetting('autoFitMaxZoom', val)}
                 />
               </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.cameraFollowNewNodes'),
+              t('settings.cameraFollowNewNodesDesc'),
+              'follow',
+              'orbit',
+              'new-nodes',
+            ) && (
+              <SettingRow
+                label={t('settings.cameraFollowNewNodes')}
+                description={t('settings.cameraFollowNewNodesDesc')}
+                isModified={isSettingModified(settings, 'cameraFollowNewNodes')}
+                onReset={() => resetSingle('cameraFollowNewNodes')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.cameraFollowNewNodes}
+                    ariaLabel={t('settings.aria.cameraFollowNewNodes')}
+                    onChange={(checked) => updateSetting('cameraFollowNewNodes', checked)}
+                  />
+                }
+              />
             )}
 
             {matchesSearch(

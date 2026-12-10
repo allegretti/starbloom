@@ -5,6 +5,7 @@ import { forwardRef, useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import Tree from './Tree';
 import Camera2D from './Camera2D';
+import { computeFrontierOrbitDirection } from './camera/stepAutoFraming';
 import type { TechConfig } from '@/config/techIcons';
 import { InteractionProvider } from '@/context/InteractionContext';
 
@@ -796,6 +797,149 @@ describe('Tree Camera Framing & User Interaction', () => {
     await renderer.advanceFrames(120, 0.02);
     expect(testCamera.position.distanceTo(target)).toBeLessThan(initialDistance);
 
+    await renderer.unmount();
+  });
+
+  it('orbits horizontal azimuth toward the newly created frontier while keeping overview elevation and distance', () => {
+    const camPos = new THREE.Vector3(0, 20, 100);
+    const target = new THREE.Vector3(0, 0, 0);
+    const positions = new Map<string, THREE.Vector3>([['new-node', new THREE.Vector3(40, 0, 0)]]);
+    const smoothedXZ = { x: 0, z: 0, initialized: false };
+    const outDir = new THREE.Vector3();
+
+    for (let i = 0; i < 60; i++) {
+      const moved = computeFrontierOrbitDirection(
+        camPos,
+        target,
+        0,
+        0,
+        ['new-node'],
+        positions,
+        0.5,
+        0.05,
+        smoothedXZ,
+        outDir,
+      );
+      if (moved) {
+        camPos.copy(target).addScaledVector(outDir, 100);
+      }
+    }
+
+    // Camera orbited around to the +X side so the frontier node at (+20, 0, 0) is directly in front.
+    expect(camPos.x).toBeGreaterThan(80);
+    expect(Math.abs(camPos.z)).toBeLessThan(15);
+    // Elevation (+y = 20 at distance ~102) is preserved.
+    expect(camPos.y).toBeCloseTo(19.6, 0);
+  });
+
+  it('orbits toward progressive assembly frontier when enabled and stays stationary when disabled', async () => {
+    const multiNodeData: Record<string, TechConfig> = {
+      ...sampleTreeData,
+      deps: { label: 'Dependencies', kind: 'group', color: '#10b981', icon: 'node', scale: 1.0 },
+      src: { label: 'src', kind: 'folder', color: '#e3a857', icon: 'folder', scale: 1.1 },
+      'src/a.ts': { label: 'a.ts', kind: 'file', color: '#3178c6', icon: 'file', scale: 0.7 },
+      'src/b.ts': { label: 'b.ts', kind: 'file', color: '#3178c6', icon: 'file', scale: 0.7 },
+      'src/c.ts': { label: 'c.ts', kind: 'file', color: '#3178c6', icon: 'file', scale: 0.7 },
+      'src/d.ts': { label: 'd.ts', kind: 'file', color: '#3178c6', icon: 'file', scale: 0.7 },
+      'src/e.ts': { label: 'e.ts', kind: 'file', color: '#3178c6', icon: 'file', scale: 0.7 },
+    };
+
+    mockSettingsOverrides = { assemblyBatchSize: 4, assemblyDelay: 0, fastPhysics: false, cameraFollowNewNodes: true };
+    const targetOn = new THREE.Vector3();
+    const camRefOn: { current: THREE.Camera | null } = { current: null };
+    const rOn = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls
+          target={targetOn}
+          onCamera={(c) => {
+            camRefOn.current = c;
+          }}
+        />
+        <Tree data={multiNodeData} />
+      </InteractionProvider>,
+    );
+    const camOn = camRefOn.current!;
+    camOn.position.set(0, 10, 120);
+    const startAngleOn = Math.atan2(camOn.position.x - targetOn.x, camOn.position.z - targetOn.z);
+    await rOn.advanceFrames(120, 0.02);
+    const endAngleOn = Math.atan2(camOn.position.x - targetOn.x, camOn.position.z - targetOn.z);
+    const overviewDistOn = camOn.position.distanceTo(targetOn);
+    await rOn.unmount();
+
+    mockSettingsOverrides = {
+      assemblyBatchSize: 4,
+      assemblyDelay: 0,
+      fastPhysics: false,
+      cameraFollowNewNodes: false,
+    };
+    const targetOff = new THREE.Vector3();
+    const camRefOff: { current: THREE.Camera | null } = { current: null };
+    const rOff = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls
+          target={targetOff}
+          onCamera={(c) => {
+            camRefOff.current = c;
+          }}
+        />
+        <Tree data={multiNodeData} />
+      </InteractionProvider>,
+    );
+    const camOff = camRefOff.current!;
+    camOff.position.set(0, 10, 120);
+    const startAngleOff = Math.atan2(camOff.position.x - targetOff.x, camOff.position.z - targetOff.z);
+    await rOff.advanceFrames(120, 0.02);
+    const endAngleOff = Math.atan2(camOff.position.x - targetOff.x, camOff.position.z - targetOff.z);
+    await rOff.unmount();
+
+    // Overview framing distance stays zoomed out (>= 25), NOT tight node focus (< 20).
+    expect(overviewDistOn).toBeGreaterThanOrEqual(25);
+    expect(Math.abs(endAngleOn - startAngleOn)).toBeGreaterThan(0.05);
+    expect(Math.abs(endAngleOff - startAngleOff)).toBeLessThan(0.02);
+  });
+
+  it('ignores empty initial scan for flyntonode and triggers grove:fitcamera on large branch switches', async () => {
+    const flySpy = vi.fn();
+    const fitSpy = vi.fn();
+    window.addEventListener('grove:flyntonode', flySpy);
+    window.addEventListener('grove:fitcamera', fitSpy);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <Tree data={{}} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(5, 0.016);
+
+    // Transition from empty placeholder scan to initial project data: must NOT emit tight flyntonode.
+    await renderer.update(
+      <InteractionProvider>
+        <Tree data={sampleTreeData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(5, 0.016);
+    expect(flySpy).not.toHaveBeenCalled();
+
+    // Large branch switch (>25 added nodes) emits grove:fitcamera rather than tight cluster flight.
+    const branchData: Record<string, TechConfig> = { ...sampleTreeData };
+    for (let i = 0; i < 30; i++) {
+      branchData[`pkg-${i}`] = { label: `pkg-${i}`, kind: 'dep', color: '#3b82f6', icon: 'node', scale: 1 };
+    }
+    fitSpy.mockClear();
+    flySpy.mockClear();
+
+    await renderer.update(
+      <InteractionProvider>
+        <Tree data={branchData} />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(5, 0.016);
+
+    expect(fitSpy).toHaveBeenCalledTimes(1);
+    expect(flySpy).not.toHaveBeenCalled();
+
+    window.removeEventListener('grove:flyntonode', flySpy);
+    window.removeEventListener('grove:fitcamera', fitSpy);
     await renderer.unmount();
   });
 });

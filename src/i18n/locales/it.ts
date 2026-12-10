@@ -462,6 +462,9 @@ export const it: Messages = {
   'settings.autoFitMaxZoom': 'Zoom Automatico Massimo',
   'settings.autoFitMaxZoomDesc': "Limite di avvicinamento che l'inquadratura automatica può applicare.",
   'settings.autoFitMaxZoomDisabledHint': 'Attiva Adatta Automaticamente allo Schermo per regolare lo zoom massimo',
+  'settings.cameraFollowNewNodes': 'Orbita verso Nuovi Nodi',
+  'settings.cameraFollowNewNodesDesc':
+    'Ruota fluidamente la fotocamera 3D per mantenere davanti i nodi appena creati o rivelati mentre il grafo si costruisce.',
   'settings.occlusionCulling': 'Occlusion Culling',
   'settings.occlusionCullingDesc':
     'Nasconde i nodi oltre la soglia di distanza per ridurre le draw call. La fisica continua a simulare i nodi nascosti.',
@@ -626,6 +629,7 @@ export const it: Messages = {
   'settings.aria.autoQualityObservationSeconds': 'Finestra di osservazione di Auto-quality',
   'settings.aria.autoFitToScreen': 'Adatta automaticamente allo schermo',
   'settings.aria.autoFitMaxZoom': 'Zoom automatico massimo',
+  'settings.aria.cameraFollowNewNodes': 'Orbita verso nuovi nodi',
   'settings.aria.occlusionCulling': 'Occlusion culling',
   'settings.aria.occlusionCullingDistance': 'Distanza di culling',
   'settings.aria.labelDistance': 'Distanza delle etichette',

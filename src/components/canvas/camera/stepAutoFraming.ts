@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { MutableRefObject } from 'react';
 import { VIRTUAL_ORTHO_CONSTANT } from '../Scene';
 import type { ForceNodeData } from '../NodeAtom';
+import { prefersReducedMotion } from '@/lib/motion';
 import { computeFramingBounds } from '../cameraMath';
 import {
   broadcastCameraDistance,
@@ -89,6 +90,79 @@ export function snapPanelResizeOffset(
   updateControlsProgrammatically(controls);
 }
 
+export interface FrontierSmoothedXZ {
+  x: number;
+  z: number;
+  initialized: boolean;
+}
+
+/**
+ * Computes a unit camera-offset direction from `target` that smoothly orbits
+ * horizontal azimuth toward the centroid of `frontierIds`, keeping newly
+ * created/revealed nodes on the front side closest to the camera while
+ * preserving current elevation. Returns `false` when no orbit step is needed.
+ */
+export function computeFrontierOrbitDirection(
+  cameraPos: THREE.Vector3,
+  target: THREE.Vector3,
+  centerWorldX: number,
+  centerWorldZ: number,
+  frontierIds: string[],
+  positions: Map<string, THREE.Vector3>,
+  scale: number,
+  delta: number,
+  smoothedXZ: FrontierSmoothedXZ,
+  outDir: THREE.Vector3,
+): boolean {
+  let sumX = 0;
+  let sumZ = 0;
+  let count = 0;
+  for (let i = 0; i < frontierIds.length; i++) {
+    const id = frontierIds[i];
+    if (!id) continue;
+    const pos = positions.get(id);
+    if (!pos) continue;
+    sumX += pos.x * scale;
+    sumZ += (pos.z ?? 0) * scale;
+    count++;
+  }
+  if (count === 0) return false;
+
+  const avgX = sumX / count;
+  const avgZ = sumZ / count;
+  if (!smoothedXZ.initialized) {
+    smoothedXZ.x = avgX;
+    smoothedXZ.z = avgZ;
+    smoothedXZ.initialized = true;
+  } else {
+    const alpha = Math.min(1, delta * 3.0);
+    smoothedXZ.x = THREE.MathUtils.lerp(smoothedXZ.x, avgX, alpha);
+    smoothedXZ.z = THREE.MathUtils.lerp(smoothedXZ.z, avgZ, alpha);
+  }
+
+  const outX = smoothedXZ.x - centerWorldX;
+  const outZ = smoothedXZ.z - centerWorldZ;
+  if (Math.hypot(outX, outZ) < 0.75) return false;
+
+  const dx = cameraPos.x - target.x;
+  const dy = cameraPos.y - target.y;
+  const dz = cameraPos.z - target.z;
+  const curHoriz = Math.hypot(dx, dz);
+  const curAngle = curHoriz > 0.01 ? Math.atan2(dx, dz) : 0;
+  const curElev = Math.atan2(dy, Math.max(0.01, curHoriz));
+
+  const desiredAngle = Math.atan2(outX, outZ);
+  let angleDelta = desiredAngle - curAngle;
+  while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+  while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+  if (Math.abs(angleDelta) <= 0.015) return false;
+
+  const nextAngle = curAngle + angleDelta * Math.min(1, delta * 1.8);
+  const cosElev = Math.cos(curElev);
+  outDir.set(Math.sin(nextAngle) * cosElev, Math.sin(curElev), Math.cos(nextAngle) * cosElev).normalize();
+  return true;
+}
+
 export interface StepAutoFramingParams {
   controls: CameraControlsLike;
   camera: THREE.Camera;
@@ -103,6 +177,10 @@ export interface StepAutoFramingParams {
   isSlowFittingRef: MutableRefObject<boolean>;
   panelRecenterRef: MutableRefObject<boolean>;
   isPanelResizingRef: MutableRefObject<boolean>;
+  orbitFrontierIds?: string[] | null;
+  positions?: Map<string, THREE.Vector3>;
+  scale?: number;
+  smoothedFrontierXZ?: FrontierSmoothedXZ;
 }
 
 export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): void {
@@ -120,6 +198,10 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
     isSlowFittingRef,
     panelRecenterRef,
     isPanelResizingRef,
+    orbitFrontierIds,
+    positions,
+    scale,
+    smoothedFrontierXZ,
   } = params;
   const target = controls.target!;
 
@@ -188,8 +270,25 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
         broadcastCameraDistance(newDistance);
       }
 
-      scratchDir.subVectors(camera.position, target).normalize();
-      if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
+      const orbited =
+        Boolean(orbitFrontierIds && orbitFrontierIds.length > 0 && positions && smoothedFrontierXZ) &&
+        !prefersReducedMotion() &&
+        computeFrontierOrbitDirection(
+          camera.position,
+          target,
+          centerWorldX,
+          centerWorldZ,
+          orbitFrontierIds!,
+          positions!,
+          scale ?? 0.5,
+          delta,
+          smoothedFrontierXZ!,
+          scratchDir,
+        );
+      if (!orbited) {
+        scratchDir.subVectors(camera.position, target).normalize();
+        if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
+      }
       camera.position.copy(target).addScaledVector(scratchDir, newDistance);
     }
   }

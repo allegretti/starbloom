@@ -17,7 +17,6 @@ import {
 } from './NodeAtom';
 import { registerUnfreeze, registerPulse, registerSprout } from './physicsControl';
 import { useSettings } from '@/context/SettingsContext';
-import { useInteractions } from '@/context/InteractionContext';
 import { InstancedConnectionLines } from './InstancedConnectionLines';
 import { PresentationMode } from './PresentationMode';
 import { ArchitectureMesh } from './ArchitectureMesh';
@@ -411,7 +410,6 @@ export default function Tree({
 }: TreeProps) {
   const { camera } = useThree();
   const { settings, updateSetting } = useSettings();
-  const { rotated, zoomed, moved } = useInteractions();
 
   useEffect(() => {
     const color = settings.connectionLineColor || '#ffffff';
@@ -815,6 +813,30 @@ export default function Tree({
     return map;
   }, [effectiveLayoutData, sizeBounds, settings.minNodeScale, settings.maxNodeScale, settings.proportionalSizing]);
 
+  const prevRevealedCountRef = useRef(0);
+  const creationFrontierIdsRef = useRef<string[]>([]);
+  const creationFrontierVersionRef = useRef(0);
+  useEffect(() => {
+    if (revealAll || timelineMode) {
+      creationFrontierIdsRef.current = [];
+      prevRevealedCountRef.current = revealedCount;
+      return;
+    }
+    if (revealedCount < prevRevealedCountRef.current) {
+      prevRevealedCountRef.current = revealedCount;
+    }
+    if (revealedCount > prevRevealedCountRef.current) {
+      if (prevRevealedCountRef.current > 0 || revealedCount < nodesArray.length) {
+        const deltaCount = Math.max(1, revealedCount - prevRevealedCountRef.current);
+        const frontierCount = Math.min(48, Math.max(deltaCount, effectiveBatchSize));
+        const startIdx = Math.max(0, revealedCount - frontierCount);
+        creationFrontierIdsRef.current = nodesArray.slice(startIdx, revealedCount).map((n) => n.id);
+        creationFrontierVersionRef.current += 1;
+      }
+      prevRevealedCountRef.current = revealedCount;
+    }
+  }, [revealedCount, nodesArray, revealAll, timelineMode, effectiveBatchSize]);
+
   useTreeCamera({
     positions,
     isFrozen,
@@ -844,12 +866,23 @@ export default function Tree({
     panelRecenterRef,
     isPresentationActiveRef,
     setIsPresentationActive,
+    creationFrontierIdsRef,
+    creationFrontierVersionRef,
+    isAssembling: !revealAll && !timelineMode && revealedCount < nodesArray.length,
   });
+
+  const diffRef = useRef(diff);
+  diffRef.current = diff;
+  const timelineModeRef = useRef(timelineMode);
+  timelineModeRef.current = timelineMode;
+  const cameraFollowNewNodesRef = useRef(settings.cameraFollowNewNodes);
+  cameraFollowNewNodesRef.current = settings.cameraFollowNewNodes;
 
   const prevDataIdsRef = useRef<Set<string> | null>(null);
   useEffect(() => {
     const currentIds = Object.keys(data ?? {});
     if (prevDataIdsRef.current === null) {
+      if (currentIds.length === 0) return;
       prevDataIdsRef.current = new Set(currentIds);
       return;
     }
@@ -859,15 +892,19 @@ export default function Tree({
 
     if (
       newIds.length > 0 &&
-      diff === null &&
-      !timelineMode &&
-      selectedId === null &&
-      !(rotated || zoomed || moved) &&
-      settings.cameraFollowNewNodes
+      diffRef.current === null &&
+      !timelineModeRef.current &&
+      selectedIdRef.current === null &&
+      cameraFollowNewNodesRef.current
     ) {
-      emit<FlyToNodeDetail>('grove:flyntonode', { nodeId: newIds[0]!, nodeIds: newIds });
+      const isLargeBranchSwitch = newIds.length > 25 || newIds.length / currentIds.length > 0.35;
+      if (isLargeBranchSwitch) {
+        emit('grove:fitcamera');
+      } else {
+        emit<FlyToNodeDetail>('grove:flyntonode', { nodeId: newIds[0]!, nodeIds: newIds });
+      }
     }
-  }, [data, diff, timelineMode, selectedId, rotated, zoomed, moved, settings.cameraFollowNewNodes]);
+  }, [data, selectedIdRef]);
 
   const instancedIconGroups = useMemo(() => {
     const assemblySettled = !revealAll && revealedCount >= nodesArray.length;

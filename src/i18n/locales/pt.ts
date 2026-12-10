@@ -463,6 +463,9 @@ export const pt: Messages = {
   'settings.autoFitMaxZoom': 'Zoom Automático Máximo',
   'settings.autoFitMaxZoomDesc': 'Limite de aproximação que o enquadramento automático pode aplicar.',
   'settings.autoFitMaxZoomDisabledHint': 'Ative o Ajuste Automático à Tela para ajustar o zoom máximo',
+  'settings.cameraFollowNewNodes': 'Orbitar para Novos Nós',
+  'settings.cameraFollowNewNodesDesc':
+    'Gira suavemente a câmera 3D para manter os nós recém-criados ou revelados na frente enquanto a árvore é montada.',
   'settings.occlusionCulling': 'Ocultação de Nós (Culling)',
   'settings.occlusionCullingDesc':
     'Oculta nós além da distância limite para reduzir chamadas de desenho. A física continua simulando os nós ocultos.',
@@ -628,6 +631,7 @@ export const pt: Messages = {
   'settings.aria.autoQualityObservationSeconds': 'Janela de observação do Auto-quality',
   'settings.aria.autoFitToScreen': 'Ajuste automático à tela',
   'settings.aria.autoFitMaxZoom': 'Zoom automático máximo',
+  'settings.aria.cameraFollowNewNodes': 'Orbitar para novos nós',
   'settings.aria.occlusionCulling': 'Ocultação de nós',
   'settings.aria.occlusionCullingDistance': 'Distância de ocultação',
   'settings.aria.labelDistance': 'Distância dos rótulos',

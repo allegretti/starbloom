@@ -28,7 +28,12 @@ import {
   stepFlightOrTracking,
 } from './camera/stepFlights';
 import { stepTimelineDirector } from './camera/stepTimelineDirector';
-import { resolveFramingBounds, snapPanelResizeOffset, stepAutoFramingAndPanelRecenter } from './camera/stepAutoFraming';
+import {
+  resolveFramingBounds,
+  snapPanelResizeOffset,
+  stepAutoFramingAndPanelRecenter,
+  type FrontierSmoothedXZ,
+} from './camera/stepAutoFraming';
 
 export { calculateFocusDistance };
 
@@ -61,7 +66,13 @@ export interface UseTreeCameraOptions {
   panelRecenterRef: MutableRefObject<boolean>;
   isPresentationActiveRef: MutableRefObject<boolean>;
   setIsPresentationActive: (active: boolean) => void;
+  creationFrontierIdsRef?: MutableRefObject<string[]>;
+  creationFrontierVersionRef?: MutableRefObject<number>;
+  isAssembling?: boolean;
 }
+
+const FLY_TO_NODE_COOLDOWN_S = 2.5;
+const FRONTIER_ORBIT_TAIL_S = 1.8;
 
 /**
  * Orchestrates 3D/2D camera framing, cinematic flights, timeline director,
@@ -96,6 +107,9 @@ export function useTreeCamera({
   panelRecenterRef,
   isPresentationActiveRef,
   setIsPresentationActive,
+  creationFrontierIdsRef,
+  creationFrontierVersionRef,
+  isAssembling = false,
 }: UseTreeCameraOptions): void {
   const { camera, size } = useThree();
   const controls = useThree((state) => (state as { controls?: CameraControlsLike | null }).controls);
@@ -108,10 +122,16 @@ export function useTreeCamera({
   const prevSelectedIdRef = useRef<string | null>(null);
 
   const isFittingRef = useRef(false);
+  const isExplicitFitRef = useRef(false);
   const isSlowFittingRef = useRef(false);
   const isPanelResizingRef = useRef(false);
   const fitDistanceRef = useRef(25);
   const wasFrozenRef = useRef<boolean | null>(null);
+  const simTimeRef = useRef(0);
+  const lastUserInteractionSimTimeRef = useRef(-Infinity);
+  const frontierOrbitUntilSimTimeRef = useRef(0);
+  const lastSeenFrontierVersionRef = useRef(0);
+  const smoothedFrontierXZRef = useRef<FrontierSmoothedXZ>({ x: 0, z: 0, initialized: false });
 
   const lastBroadcastCamPos = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
   const lastBroadcastTarget = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
@@ -190,6 +210,8 @@ export function useTreeCamera({
     flight.settledOnNewNode = false;
     userInteractedRef.current = false;
     isFittingRef.current = Boolean(autoFitToScreenRef.current);
+    isExplicitFitRef.current = false;
+    smoothedFrontierXZRef.current.initialized = false;
     resetInteractions();
   }, [settings.viewMode, resetInteractions]);
 
@@ -206,19 +228,23 @@ export function useTreeCamera({
     flight.settledOnNewNode = false;
     userInteractedRef.current = false;
     isFittingRef.current = true;
+    isExplicitFitRef.current = true;
     isSlowFittingRef.current = Boolean(detail?.slow);
+    smoothedFrontierXZRef.current.initialized = false;
     resetInteractions();
   });
 
   useGroveEvent<FlyToNodeDetail>('grove:flyntonode', (detail) => {
     const flight = flightRef.current;
     if (!detail?.nodeId || !controls?.target || !camera) return;
-    if (userInteractedRef.current || selectedId !== null) return;
+    if (selectedId !== null) return;
+    if (simTimeRef.current - lastUserInteractionSimTimeRef.current < FLY_TO_NODE_COOLDOWN_S) return;
     if (flight.phase === 'flying-to-node' || flight.phase === 'tracking-node') return;
 
     if (initOrbitalClusterFlight(flight, controls, camera, detail, positions)) {
       userInteractedRef.current = false;
       isFittingRef.current = false;
+      isExplicitFitRef.current = false;
     }
   });
 
@@ -234,11 +260,14 @@ export function useTreeCamera({
       }
       flight.settledOnNewNode = false;
       userInteractedRef.current = true;
+      lastUserInteractionSimTimeRef.current = simTimeRef.current;
+      frontierOrbitUntilSimTimeRef.current = 0;
       timelineSpringRef.current.followPaused = true;
       resetTimelineVelocities(timelineSpringRef.current);
       scheduleTimelineResume();
       if (alwaysCancelFit || isFittingRef.current) {
         isFittingRef.current = false;
+        isExplicitFitRef.current = false;
         isSlowFittingRef.current = false;
       }
       if (isPresentationActiveRef.current) {
@@ -304,6 +333,12 @@ export function useTreeCamera({
   }, [broadcastMinimapNodes]);
 
   useFrame((_, delta) => {
+    simTimeRef.current += delta;
+    if (creationFrontierVersionRef && creationFrontierVersionRef.current !== lastSeenFrontierVersionRef.current) {
+      lastSeenFrontierVersionRef.current = creationFrontierVersionRef.current;
+      frontierOrbitUntilSimTimeRef.current = simTimeRef.current + FRONTIER_ORBIT_TAIL_S;
+    }
+
     const currentFrozen = isFrozen();
     if (currentFrozen !== wasFrozenRef.current) {
       wasFrozenRef.current = currentFrozen;
@@ -466,6 +501,14 @@ export function useTreeCamera({
       return;
     }
 
+    const shouldOrbitFrontier =
+      !timelineMode &&
+      settings.cameraFollowNewNodes &&
+      !userInteractedRef.current &&
+      !isExplicitFitRef.current &&
+      !recenteringForPanel &&
+      (isAssembling || simTimeRef.current < frontierOrbitUntilSimTimeRef.current);
+
     stepAutoFramingAndPanelRecenter({
       controls,
       camera,
@@ -480,6 +523,14 @@ export function useTreeCamera({
       isSlowFittingRef,
       panelRecenterRef,
       isPanelResizingRef,
+      orbitFrontierIds: shouldOrbitFrontier ? creationFrontierIdsRef?.current : null,
+      positions,
+      scale: s,
+      smoothedFrontierXZ: smoothedFrontierXZRef.current,
     });
+
+    if (!isFittingRef.current) {
+      isExplicitFitRef.current = false;
+    }
   });
 }
