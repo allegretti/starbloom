@@ -5,6 +5,12 @@ import { forwardRef, useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import Tree from './Tree';
 import Camera2D from './Camera2D';
+import {
+  DEFAULT_CAMERA_DISTANCE,
+  DEFAULT_CAMERA_ELEVATION_DEG,
+  DEFAULT_CAMERA_ELEVATION_RAD,
+  DEFAULT_CAMERA_POSITION,
+} from './Camera';
 import { computeFrontierOrbitDirection } from './camera/stepAutoFraming';
 import type { TechConfig } from '@/config/techIcons';
 import { InteractionProvider } from '@/context/InteractionContext';
@@ -947,5 +953,52 @@ describe('Tree Camera Framing & User Interaction', () => {
     window.removeEventListener('grove:flyntonode', flySpy);
     window.removeEventListener('grove:fitcamera', fitSpy);
     await renderer.unmount();
+  });
+
+  it('positions the default 3D camera ~10 degrees above horizontal for better halo visibility', () => {
+    const [x, y, z] = DEFAULT_CAMERA_POSITION;
+    const distance = Math.hypot(x, y, z);
+    const elevationDeg = (Math.atan2(y, z) * 180) / Math.PI;
+
+    expect(x).toBe(0);
+    expect(distance).toBeCloseTo(DEFAULT_CAMERA_DISTANCE, 2);
+    expect(elevationDeg).toBeCloseTo(DEFAULT_CAMERA_ELEVATION_DEG, 1);
+  });
+
+  it('gently elevates a flat 0-degree camera toward 10 degrees during frontier orbit while preserving higher angles', () => {
+    const target = new THREE.Vector3(0, 0, 0);
+    const positions = new Map<string, THREE.Vector3>([['new-node', new THREE.Vector3(0, 0, 40)]]);
+    const smoothedXZ = { x: 0, z: 0, initialized: false, angularVelocity: 0 };
+    const outDir = new THREE.Vector3();
+
+    const flatCam = new THREE.Vector3(0, 0, 100);
+    for (let i = 0; i < 80; i++) {
+      if (
+        computeFrontierOrbitDirection(flatCam, target, 0, 0, ['new-node'], positions, 0.5, 0.05, smoothedXZ, outDir)
+      ) {
+        flatCam.copy(target).addScaledVector(outDir, 100);
+      }
+    }
+    const finalElevRad = Math.atan2(flatCam.y, Math.hypot(flatCam.x, flatCam.z));
+    expect(finalElevRad).toBeGreaterThan(DEFAULT_CAMERA_ELEVATION_RAD * 0.85);
+    expect(finalElevRad).toBeLessThanOrEqual(DEFAULT_CAMERA_ELEVATION_RAD + 0.01);
+
+    // Already elevated (>= 10 deg) stays unchanged
+    const elevatedCam = new THREE.Vector3(0, 30, 100);
+    const startElev = Math.atan2(elevatedCam.y, Math.hypot(elevatedCam.x, elevatedCam.z));
+    const settled = computeFrontierOrbitDirection(
+      elevatedCam,
+      target,
+      0,
+      0,
+      ['new-node'],
+      positions,
+      0.5,
+      0.05,
+      { x: 0, z: 0, initialized: false, angularVelocity: 0 },
+      outDir,
+    );
+    expect(settled).toBe(false);
+    expect(startElev).toBeGreaterThan(DEFAULT_CAMERA_ELEVATION_RAD);
   });
 });

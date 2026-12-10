@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { MutableRefObject } from 'react';
 import { VIRTUAL_ORTHO_CONSTANT } from '../Scene';
+import { DEFAULT_CAMERA_ELEVATION_RAD } from '../Camera';
 import type { ForceNodeData } from '../NodeAtom';
 import { prefersReducedMotion } from '@/lib/motion';
 import { computeFramingBounds } from '../cameraMath';
@@ -163,14 +164,18 @@ export function computeFrontierOrbitDirection(
   const desiredVel = Math.abs(angleDelta) <= 0.01 ? 0 : THREE.MathUtils.clamp(angleDelta * 0.65, -0.45, 0.45);
   smoothedXZ.angularVelocity = THREE.MathUtils.lerp(smoothedXZ.angularVelocity, desiredVel, Math.min(1, delta * 1.8));
 
-  if (desiredVel === 0 && Math.abs(smoothedXZ.angularVelocity) <= 0.002) {
+  const targetElev = Math.max(curElev, DEFAULT_CAMERA_ELEVATION_RAD);
+  const needsElevLift = targetElev - curElev > 0.002;
+  const nextElev = needsElevLift ? THREE.MathUtils.lerp(curElev, targetElev, Math.min(1, delta * 0.9)) : curElev;
+
+  if (desiredVel === 0 && Math.abs(smoothedXZ.angularVelocity) <= 0.002 && !needsElevLift) {
     smoothedXZ.angularVelocity = 0;
     return false;
   }
 
   const nextAngle = curAngle + smoothedXZ.angularVelocity * delta;
-  const cosElev = Math.cos(curElev);
-  outDir.set(Math.sin(nextAngle) * cosElev, Math.sin(curElev), Math.cos(nextAngle) * cosElev).normalize();
+  const cosElev = Math.cos(nextElev);
+  outDir.set(Math.sin(nextAngle) * cosElev, Math.sin(nextElev), Math.cos(nextAngle) * cosElev).normalize();
   return true;
 }
 
