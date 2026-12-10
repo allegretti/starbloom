@@ -509,13 +509,16 @@ export function useTreeCamera({
       return;
     }
 
-    const shouldOrbitFrontier =
+    const canOrbitOrCoast =
       !timelineMode &&
       settings.cameraFollowNewNodes &&
       !userInteractedRef.current &&
       !isExplicitFitRef.current &&
-      !recenteringForPanel &&
-      (isAssembling || simTimeRef.current < frontierOrbitUntilSimTimeRef.current);
+      !recenteringForPanel;
+    const shouldOrbitFrontier =
+      canOrbitOrCoast && (isAssembling || simTimeRef.current < frontierOrbitUntilSimTimeRef.current);
+    const shouldCoastFrontier =
+      canOrbitOrCoast && !shouldOrbitFrontier && Math.abs(smoothedFrontierXZRef.current.angularVelocity) > 0.0008;
 
     stepAutoFramingAndPanelRecenter({
       controls,
@@ -532,6 +535,7 @@ export function useTreeCamera({
       panelRecenterRef,
       isPanelResizingRef,
       orbitFrontierIds: shouldOrbitFrontier ? creationFrontierIdsRef?.current : null,
+      coastFrontierOrbit: shouldCoastFrontier,
       positions,
       scale: s,
       smoothedFrontierXZ: smoothedFrontierXZRef.current,

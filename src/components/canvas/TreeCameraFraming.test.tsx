@@ -11,7 +11,7 @@ import {
   DEFAULT_CAMERA_ELEVATION_RAD,
   DEFAULT_CAMERA_POSITION,
 } from './Camera';
-import { computeFrontierOrbitDirection } from './camera/stepAutoFraming';
+import { computeFrontierOrbitDirection, stepFrontierOrbitCoast } from './camera/stepAutoFraming';
 import type { TechConfig } from '@/config/techIcons';
 import { InteractionProvider } from '@/context/InteractionContext';
 
@@ -814,7 +814,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     const outDir = new THREE.Vector3();
 
     const startAngle = Math.atan2(camPos.x - target.x, camPos.z - target.z);
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 140; i++) {
       const moved = computeFrontierOrbitDirection(
         camPos,
         target,
@@ -1000,5 +1000,35 @@ describe('Tree Camera Framing & User Interaction', () => {
     );
     expect(settled).toBe(false);
     expect(startElev).toBeGreaterThan(DEFAULT_CAMERA_ELEVATION_RAD);
+  });
+
+  it('coasts with exponential inertia and preserves elevation before gently stopping', () => {
+    const camPos = new THREE.Vector3(0, 20, 100);
+    const target = new THREE.Vector3(0, 0, 0);
+    const smoothedXZ = { x: 0, z: 0, initialized: true, angularVelocity: 0.25 };
+    const outDir = new THREE.Vector3();
+
+    const startAngle = Math.atan2(camPos.x - target.x, camPos.z - target.z);
+    const startElev = Math.atan2(camPos.y, Math.hypot(camPos.x, camPos.z));
+    let prevSpeed = smoothedXZ.angularVelocity;
+    let activeSteps = 0;
+
+    for (let i = 0; i < 200; i++) {
+      const moved = stepFrontierOrbitCoast(camPos, target, 0.05, smoothedXZ, outDir);
+      if (!moved) break;
+      activeSteps++;
+      expect(smoothedXZ.angularVelocity).toBeLessThan(prevSpeed);
+      prevSpeed = smoothedXZ.angularVelocity;
+      camPos.copy(target).addScaledVector(outDir, 100);
+    }
+
+    const endAngle = Math.atan2(camPos.x - target.x, camPos.z - target.z);
+    const endElev = Math.atan2(camPos.y, Math.hypot(camPos.x, camPos.z));
+
+    expect(activeSteps).toBeGreaterThan(20);
+    expect(endAngle).toBeGreaterThan(startAngle + 0.1);
+    expect(endElev).toBeCloseTo(startElev, 3);
+    expect(smoothedXZ.angularVelocity).toBe(0);
+    expect(stepFrontierOrbitCoast(camPos, target, 0.05, smoothedXZ, outDir)).toBe(false);
   });
 });

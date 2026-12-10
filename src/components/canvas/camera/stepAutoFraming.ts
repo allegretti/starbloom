@@ -161,14 +161,21 @@ export function computeFrontierOrbitDirection(
     while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
   }
 
-  const desiredVel = Math.abs(angleDelta) <= 0.01 ? 0 : THREE.MathUtils.clamp(angleDelta * 0.65, -0.45, 0.45);
-  smoothedXZ.angularVelocity = THREE.MathUtils.lerp(smoothedXZ.angularVelocity, desiredVel, Math.min(1, delta * 1.8));
+  const desiredVel = Math.abs(angleDelta) <= 0.01 ? 0 : THREE.MathUtils.clamp(angleDelta * 0.55, -0.42, 0.42);
+  const isDecelerating =
+    Math.abs(desiredVel) < Math.abs(smoothedXZ.angularVelocity) || desiredVel * smoothedXZ.angularVelocity < 0;
+  const velRate = isDecelerating ? 0.7 : 1.5;
+  smoothedXZ.angularVelocity = THREE.MathUtils.lerp(
+    smoothedXZ.angularVelocity,
+    desiredVel,
+    Math.min(1, delta * velRate),
+  );
 
   const targetElev = Math.max(curElev, DEFAULT_CAMERA_ELEVATION_RAD);
   const needsElevLift = targetElev - curElev > 0.002;
   const nextElev = needsElevLift ? THREE.MathUtils.lerp(curElev, targetElev, Math.min(1, delta * 0.9)) : curElev;
 
-  if (desiredVel === 0 && Math.abs(smoothedXZ.angularVelocity) <= 0.002 && !needsElevLift) {
+  if (desiredVel === 0 && Math.abs(smoothedXZ.angularVelocity) <= 0.0008 && !needsElevLift) {
     smoothedXZ.angularVelocity = 0;
     return false;
   }
@@ -176,6 +183,41 @@ export function computeFrontierOrbitDirection(
   const nextAngle = curAngle + smoothedXZ.angularVelocity * delta;
   const cosElev = Math.cos(nextElev);
   outDir.set(Math.sin(nextAngle) * cosElev, Math.sin(nextElev), Math.cos(nextAngle) * cosElev).normalize();
+  return true;
+}
+
+/**
+ * Decays any residual orbital angular velocity smoothly after assembly finishes,
+ * letting the camera coast gently to a halt instead of stopping abruptly.
+ */
+export function stepFrontierOrbitCoast(
+  cameraPos: THREE.Vector3,
+  target: THREE.Vector3,
+  delta: number,
+  smoothedXZ: FrontierSmoothedXZ,
+  outDir: THREE.Vector3,
+): boolean {
+  if (Math.abs(smoothedXZ.angularVelocity) <= 0.0008) {
+    smoothedXZ.angularVelocity = 0;
+    return false;
+  }
+
+  smoothedXZ.angularVelocity *= Math.exp(-delta * 0.7);
+  if (Math.abs(smoothedXZ.angularVelocity) <= 0.0008) {
+    smoothedXZ.angularVelocity = 0;
+    return false;
+  }
+
+  const dx = cameraPos.x - target.x;
+  const dy = cameraPos.y - target.y;
+  const dz = cameraPos.z - target.z;
+  const curHoriz = Math.hypot(dx, dz);
+  const curAngle = curHoriz > 0.01 ? Math.atan2(dx, dz) : 0;
+  const curElev = Math.atan2(dy, Math.max(0.01, curHoriz));
+
+  const nextAngle = curAngle + smoothedXZ.angularVelocity * delta;
+  const cosElev = Math.cos(curElev);
+  outDir.set(Math.sin(nextAngle) * cosElev, Math.sin(curElev), Math.cos(nextAngle) * cosElev).normalize();
   return true;
 }
 
@@ -194,6 +236,7 @@ export interface StepAutoFramingParams {
   panelRecenterRef: MutableRefObject<boolean>;
   isPanelResizingRef: MutableRefObject<boolean>;
   orbitFrontierIds?: string[] | null;
+  coastFrontierOrbit?: boolean;
   positions?: Map<string, THREE.Vector3>;
   scale?: number;
   smoothedFrontierXZ?: FrontierSmoothedXZ;
@@ -215,6 +258,7 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
     panelRecenterRef,
     isPanelResizingRef,
     orbitFrontierIds,
+    coastFrontierOrbit = false,
     positions,
     scale,
     smoothedFrontierXZ,
@@ -286,22 +330,27 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
         broadcastCameraDistance(newDistance);
       }
 
-      const orbited =
-        Boolean(orbitFrontierIds && orbitFrontierIds.length > 0 && positions && smoothedFrontierXZ) &&
-        !prefersReducedMotion() &&
-        computeFrontierOrbitDirection(
-          camera.position,
-          target,
-          centerWorldX,
-          centerWorldZ,
-          orbitFrontierIds!,
-          positions!,
-          scale ?? 0.5,
-          delta,
-          smoothedFrontierXZ!,
-          scratchDir,
-        );
-      if (!orbited) {
+      const reducedMotion = prefersReducedMotion();
+      let rotated = false;
+      if (!reducedMotion && smoothedFrontierXZ) {
+        if (orbitFrontierIds && orbitFrontierIds.length > 0 && positions) {
+          rotated = computeFrontierOrbitDirection(
+            camera.position,
+            target,
+            centerWorldX,
+            centerWorldZ,
+            orbitFrontierIds,
+            positions,
+            scale ?? 0.5,
+            delta,
+            smoothedFrontierXZ,
+            scratchDir,
+          );
+        } else if (coastFrontierOrbit) {
+          rotated = stepFrontierOrbitCoast(camera.position, target, delta, smoothedFrontierXZ, scratchDir);
+        }
+      }
+      if (!rotated) {
         scratchDir.subVectors(camera.position, target).normalize();
         if (scratchDir.lengthSq() === 0) scratchDir.set(0, 0, 1);
       }
