@@ -24,7 +24,8 @@
     "url": "https://github.com/allegretti/starbloom.git"
   },
   "bin": {
-    "sbloom": "./bin/starbloom.mjs"
+    "sbloom": "./bin/starbloom.mjs",
+    "starbloom": "./bin/starbloom.mjs"
   },
   "main": "./server/index.mjs",
   "exports": {
