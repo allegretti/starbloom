@@ -804,10 +804,11 @@ describe('Tree Camera Framing & User Interaction', () => {
     const camPos = new THREE.Vector3(0, 20, 100);
     const target = new THREE.Vector3(0, 0, 0);
     const positions = new Map<string, THREE.Vector3>([['new-node', new THREE.Vector3(40, 0, 0)]]);
-    const smoothedXZ = { x: 0, z: 0, initialized: false };
+    const smoothedXZ = { x: 0, z: 0, initialized: false, angularVelocity: 0 };
     const outDir = new THREE.Vector3();
 
-    for (let i = 0; i < 60; i++) {
+    const startAngle = Math.atan2(camPos.x - target.x, camPos.z - target.z);
+    for (let i = 0; i < 110; i++) {
       const moved = computeFrontierOrbitDirection(
         camPos,
         target,
@@ -822,6 +823,11 @@ describe('Tree Camera Framing & User Interaction', () => {
       );
       if (moved) {
         camPos.copy(target).addScaledVector(outDir, 100);
+      }
+      if (i === 0) {
+        // First frame ramps smoothly from zero angular velocity instead of snapping.
+        const stepAngle = Math.atan2(camPos.x - target.x, camPos.z - target.z);
+        expect(Math.abs(stepAngle - startAngle)).toBeLessThan(0.03);
       }
     }
 

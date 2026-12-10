@@ -72,7 +72,7 @@ export interface UseTreeCameraOptions {
 }
 
 const FLY_TO_NODE_COOLDOWN_S = 2.5;
-const FRONTIER_ORBIT_TAIL_S = 1.8;
+const FRONTIER_ORBIT_TAIL_S = 5.0;
 
 /**
  * Orchestrates 3D/2D camera framing, cinematic flights, timeline director,
@@ -131,7 +131,12 @@ export function useTreeCamera({
   const lastUserInteractionSimTimeRef = useRef(-Infinity);
   const frontierOrbitUntilSimTimeRef = useRef(0);
   const lastSeenFrontierVersionRef = useRef(0);
-  const smoothedFrontierXZRef = useRef<FrontierSmoothedXZ>({ x: 0, z: 0, initialized: false });
+  const smoothedFrontierXZRef = useRef<FrontierSmoothedXZ>({
+    x: 0,
+    z: 0,
+    initialized: false,
+    angularVelocity: 0,
+  });
 
   const lastBroadcastCamPos = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
   const lastBroadcastTarget = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
@@ -212,6 +217,7 @@ export function useTreeCamera({
     isFittingRef.current = Boolean(autoFitToScreenRef.current);
     isExplicitFitRef.current = false;
     smoothedFrontierXZRef.current.initialized = false;
+    smoothedFrontierXZRef.current.angularVelocity = 0;
     resetInteractions();
   }, [settings.viewMode, resetInteractions]);
 
@@ -231,6 +237,7 @@ export function useTreeCamera({
     isExplicitFitRef.current = true;
     isSlowFittingRef.current = Boolean(detail?.slow);
     smoothedFrontierXZRef.current.initialized = false;
+    smoothedFrontierXZRef.current.angularVelocity = 0;
     resetInteractions();
   });
 
@@ -262,6 +269,7 @@ export function useTreeCamera({
       userInteractedRef.current = true;
       lastUserInteractionSimTimeRef.current = simTimeRef.current;
       frontierOrbitUntilSimTimeRef.current = 0;
+      smoothedFrontierXZRef.current.angularVelocity = 0;
       timelineSpringRef.current.followPaused = true;
       resetTimelineVelocities(timelineSpringRef.current);
       scheduleTimelineResume();

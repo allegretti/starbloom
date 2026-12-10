@@ -94,13 +94,15 @@ export interface FrontierSmoothedXZ {
   x: number;
   z: number;
   initialized: boolean;
+  angularVelocity: number;
 }
 
 /**
  * Computes a unit camera-offset direction from `target` that smoothly orbits
- * horizontal azimuth toward the centroid of `frontierIds`, keeping newly
- * created/revealed nodes on the front side closest to the camera while
- * preserving current elevation. Returns `false` when no orbit step is needed.
+ * horizontal azimuth toward the centroid of `frontierIds` using velocity
+ * damping and a capped angular rate, keeping newly created/revealed nodes on
+ * the front side closest to the camera while preserving current elevation.
+ * Returns `false` when settled and no orbit step is needed.
  */
 export function computeFrontierOrbitDirection(
   cameraPos: THREE.Vector3,
@@ -135,14 +137,13 @@ export function computeFrontierOrbitDirection(
     smoothedXZ.z = avgZ;
     smoothedXZ.initialized = true;
   } else {
-    const alpha = Math.min(1, delta * 3.0);
+    const alpha = Math.min(1, delta * 1.1);
     smoothedXZ.x = THREE.MathUtils.lerp(smoothedXZ.x, avgX, alpha);
     smoothedXZ.z = THREE.MathUtils.lerp(smoothedXZ.z, avgZ, alpha);
   }
 
   const outX = smoothedXZ.x - centerWorldX;
   const outZ = smoothedXZ.z - centerWorldZ;
-  if (Math.hypot(outX, outZ) < 0.75) return false;
 
   const dx = cameraPos.x - target.x;
   const dy = cameraPos.y - target.y;
@@ -151,13 +152,23 @@ export function computeFrontierOrbitDirection(
   const curAngle = curHoriz > 0.01 ? Math.atan2(dx, dz) : 0;
   const curElev = Math.atan2(dy, Math.max(0.01, curHoriz));
 
-  const desiredAngle = Math.atan2(outX, outZ);
-  let angleDelta = desiredAngle - curAngle;
-  while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
-  while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
-  if (Math.abs(angleDelta) <= 0.015) return false;
+  let angleDelta = 0;
+  if (Math.hypot(outX, outZ) >= 0.75) {
+    const desiredAngle = Math.atan2(outX, outZ);
+    angleDelta = desiredAngle - curAngle;
+    while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+    while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+  }
 
-  const nextAngle = curAngle + angleDelta * Math.min(1, delta * 1.8);
+  const desiredVel = Math.abs(angleDelta) <= 0.01 ? 0 : THREE.MathUtils.clamp(angleDelta * 0.65, -0.45, 0.45);
+  smoothedXZ.angularVelocity = THREE.MathUtils.lerp(smoothedXZ.angularVelocity, desiredVel, Math.min(1, delta * 1.8));
+
+  if (desiredVel === 0 && Math.abs(smoothedXZ.angularVelocity) <= 0.002) {
+    smoothedXZ.angularVelocity = 0;
+    return false;
+  }
+
+  const nextAngle = curAngle + smoothedXZ.angularVelocity * delta;
   const cosElev = Math.cos(curElev);
   outDir.set(Math.sin(nextAngle) * cosElev, Math.sin(curElev), Math.cos(nextAngle) * cosElev).normalize();
   return true;
