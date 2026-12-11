@@ -199,6 +199,7 @@ export function prewarmForceLayout(
   nodeDegrees: Map<string, number>,
   maps: ForceLayoutMaps,
   params: ForcePhysicsParams,
+  steps = 22,
 ): void {
   const prewarmPosList: THREE.Vector3[] = [];
   const prewarmForceList: THREE.Vector3[] = [];
@@ -212,7 +213,7 @@ export function prewarmForceLayout(
   const restScale = params.springRestLength / 5;
   const stiffScale = params.springStrength / 0.5;
 
-  for (let step = 0; step < 22; step++) {
+  for (let step = 0; step < steps; step++) {
     for (let i = 0; i < prewarmForceList.length; i++) {
       prewarmForceList[i]!.set(0, 0, 0);
     }

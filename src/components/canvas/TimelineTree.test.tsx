@@ -4,9 +4,14 @@ import TimelineTree from './TimelineTree';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
 vi.mock('@/components/canvas/Tree', () => ({
-  default: ({ data, diff, onNodeClick }: any) => (
+  default: ({ data, diff, freezeInitialLayout, onNodeClick }: any) => (
     <>
-      <div data-testid='mock-tree' data-nodes={Object.keys(data).length} data-diff={diff ? diff.baseRef : 'none'} />
+      <div
+        data-testid='mock-tree'
+        data-nodes={Object.keys(data).length}
+        data-diff={diff ? diff.baseRef : 'none'}
+        data-freeze={freezeInitialLayout ? 'true' : 'false'}
+      />
       <button data-testid='select-folder' onClick={() => onNodeClick('src/config')}>
         Select folder
       </button>
@@ -223,6 +228,7 @@ describe('TimelineTree', () => {
 
     expect(urls.some((u) => u.includes('/api/git/scan?ref=sha-9'))).toBe(true);
     expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('sha-9');
+    expect(getByTestId('mock-tree').getAttribute('data-freeze')).toBe('true');
     expect(getByTestId('mock-tree').getAttribute('data-nodes')).toBe('3');
   });
 });

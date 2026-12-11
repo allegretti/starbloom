@@ -33,6 +33,11 @@ interface ForceLayoutConfig {
    * population) and seeds new nodes deterministically around their parent.
    */
   stableLayout?: boolean;
+  /**
+   * Pre-settles and immediately freezes the initial layout (e.g. when starting
+   * timeline playback mid-history on a filtered date range with no initial bloom).
+   */
+  freezeInitialLayout?: boolean;
 }
 
 export interface ForceLayoutResult {
@@ -68,6 +73,7 @@ export function useForceLayout(
     boxSize = 150,
     fastPhysics = false,
     stableLayout = false,
+    freezeInitialLayout = false,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -140,15 +146,16 @@ export function useForceLayout(
     nodesKeyRef.current = nodesKey;
     const { keepLayout } = seedNodePositions(nodes, nodesArray, mapsRef.current, stableLayout, scaleFactor);
 
-    isFrozenRef.current = false;
     if (!keepLayout) {
       settledFramesRef.current.clear();
     }
     prevVelocitiesRef.current.clear();
 
     if ((fastPhysics || stableLayout) && nodesArray.length > 2 && !keepLayout) {
-      prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams);
+      prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams, freezeInitialLayout ? 40 : 22);
     }
+
+    isFrozenRef.current = Boolean(freezeInitialLayout && stableLayout);
   }
 
   const activePosListRef = useRef<THREE.Vector3[]>([]);

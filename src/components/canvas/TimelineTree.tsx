@@ -69,12 +69,12 @@ export function TimelineTree() {
   useStarBloomEvent<TimelineCommitDetail & { speed?: number }>('starbloom:timelinecommit', (detail) => {
     if (detail?.sha) {
       if (detail.resetHistory) {
+        // Keep `current` mounted while the new window loads so switching filters
+        // never unmounts `<Tree />` and re-triggers initial physics expansion.
         shown.current = null;
         nextSha.current = null;
         prefetchController.current?.abort();
         baselineShaRef.current = detail.baselineSha ?? null;
-        setPrevious(null);
-        setCurrent(null);
         setResetEpoch((n) => n + 1);
       } else if (shown.current === null && detail.baselineSha !== undefined) {
         baselineShaRef.current = detail.baselineSha ?? null;
@@ -297,6 +297,8 @@ export function TimelineTree() {
     }
   };
 
+  const hasPrebuiltBaseline = Boolean(diff && diff.baseRef !== 'EMPTY_ROOT');
+
   return (
     <Tree
       scale={0.5}
@@ -307,6 +309,7 @@ export function TimelineTree() {
       author={settings.showTimelineAvatar ? currentAuthor : null}
       speed={speed}
       stableDiffLayout
+      freezeInitialLayout={hasPrebuiltBaseline}
       timelineMode
     />
   );

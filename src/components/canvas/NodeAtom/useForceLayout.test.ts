@@ -279,4 +279,35 @@ describe('useForceLayout blooming & sprouting', () => {
 
     expect(result.current.velocities.get('child-1')!.length()).toBeLessThan(0.05);
   });
+
+  it('pre-settles and freezes immediately when stableLayout and freezeInitialLayout are true', () => {
+    const nodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root' }],
+      ['child-1', { id: 'child-1', label: 'child-1', parentId: 'root' }],
+      ['child-2', { id: 'child-2', label: 'child-2', parentId: 'root' }],
+      ['child-3', { id: 'child-3', label: 'child-3', parentId: 'root' }],
+    ]);
+    const links: ForceLink[] = [
+      { source: 'root', target: 'child-1' },
+      { source: 'root', target: 'child-2' },
+      { source: 'root', target: 'child-3' },
+    ];
+
+    const { result } = renderHook(() =>
+      useForceLayout(nodes, links, {
+        stableLayout: true,
+        freezeInitialLayout: true,
+      }),
+    );
+
+    expect(result.current.isFrozen()).toBe(true);
+    const snap = result.current.positions.get('child-1')!.clone();
+    expect(snap.distanceTo(result.current.positions.get('root')!)).toBeGreaterThan(0.5);
+    expect(result.current.velocities.get('child-1')!.length()).toBe(0);
+
+    act(() => {
+      result.current.update(0.016);
+    });
+    expect(result.current.positions.get('child-1')!.distanceTo(snap)).toBe(0);
+  });
 });

@@ -78,6 +78,8 @@ interface TreeProps extends GroupProps {
    * is enough there.
    */
   stableDiffLayout?: boolean;
+  /** Pre-settles & freezes the initial force layout (no bloom animation on mid-history timeline ranges) */
+  freezeInitialLayout?: boolean;
   /** Enables Timeline camera director (rotates & zooms smoothly toward active commit clusters) */
   timelineMode?: boolean;
 }
@@ -405,6 +407,7 @@ export default function Tree({
   targetActions,
   speed = 1,
   stableDiffLayout = false,
+  freezeInitialLayout = false,
   timelineMode = false,
   ...props
 }: TreeProps) {
@@ -606,6 +609,7 @@ export default function Tree({
       boxSize: settings.boxSize,
       fastPhysics: settings.fastPhysics,
       stableLayout: stableDiffLayout,
+      freezeInitialLayout,
     },
   );
 
@@ -691,7 +695,7 @@ export default function Tree({
         return () => clearTimeout(timer);
       }
       prevDiffRef.current = diff;
-      handleUnfreeze();
+      if (!stableDiffLayoutRef.current) handleUnfreeze();
     }
   }, [diff, handleUnfreeze]);
 
