@@ -95,17 +95,6 @@ export function stepTimelineDirector(params: StepTimelineDirectorParams): boolea
   const graphWorldZ = (spring.graphCenter.z ?? 0) * s;
   const clusterWorldRadius = cluster.radius * s;
 
-  let maxLaserRadiusWorld = clusterWorldRadius;
-  for (let i = 0; i < targetIds.length; i++) {
-    const p = positions.get(targetIds[i]!);
-    if (!p) continue;
-    const wx = p.x * s - clusterWorldX;
-    const wy = py + p.y * s - clusterWorldY;
-    const wz = (p.z ?? 0) * s - clusterWorldZ;
-    const d = Math.hypot(wx, wy, wz);
-    if (d > maxLaserRadiusWorld) maxLaserRadiusWorld = d;
-  }
-
   let outX = clusterWorldX - graphWorldX;
   let outZ = clusterWorldZ - graphWorldZ;
   if (Math.hypot(outX, outZ) < 0.05) {
@@ -118,20 +107,50 @@ export function stepTimelineDirector(params: StepTimelineDirectorParams): boolea
   }
 
   const desiredAngle = Math.atan2(outX, outZ);
+  const ELEVATION_SLOPE = 0.36;
+  const sinA = Math.sin(desiredAngle);
+  const cosA = Math.cos(desiredAngle);
+  const sinE = ELEVATION_SLOPE;
+  const cosE = Math.sqrt(1 - sinE * sinE);
+
   const perspCam = camera as THREE.PerspectiveCamera;
-  let requiredDist: number;
-  if (!orthoCam && typeof perspCam.fov === 'number' && perspCam.fov > 0) {
-    const fovRad = THREE.MathUtils.degToRad(perspCam.fov);
-    const aspect = typeof perspCam.aspect === 'number' && perspCam.aspect > 0 ? perspCam.aspect : 1.6;
-    const tanHalfV = Math.tan(fovRad * 0.5);
-    const limitingTan = Math.min(tanHalfV, tanHalfV * aspect);
-    requiredDist = (maxLaserRadiusWorld * 1.25) / Math.max(0.15, limitingTan) + maxLaserRadiusWorld * 0.35;
-  } else {
-    requiredDist = maxLaserRadiusWorld * 2.6 + 22;
+  const isPersp = !orthoCam && typeof perspCam.fov === 'number' && perspCam.fov > 0;
+  const fovRad = isPersp ? THREE.MathUtils.degToRad(perspCam.fov) : THREE.MathUtils.degToRad(50);
+  const aspect = typeof perspCam.aspect === 'number' && perspCam.aspect > 0 ? perspCam.aspect : 1.6;
+  const tanHalfV = Math.tan(fovRad * 0.5);
+  const tanHalfH = tanHalfV * aspect;
+
+  let requiredDist = 0;
+  let maxProjRight = 0;
+  let maxProjUp = 0;
+  for (let i = 0; i < targetIds.length; i++) {
+    const p = positions.get(targetIds[i]!);
+    if (!p) continue;
+    const dx = p.x * s - clusterWorldX;
+    const dy = py + p.y * s - clusterWorldY;
+    const dz = (p.z ?? 0) * s - clusterWorldZ;
+
+    // Project node offset onto desired camera right/up/toward-camera axes
+    const projRight = Math.abs(dx * cosA - dz * sinA);
+    const projUp = Math.abs(-dx * sinA * sinE + dy * cosE - dz * cosA * sinE);
+    const projTowardCam = Math.max(0, dx * sinA * cosE + dy * sinE + dz * cosA * cosE);
+
+    if (projRight > maxProjRight) maxProjRight = projRight;
+    if (projUp > maxProjUp) maxProjUp = projUp;
+
+    if (isPersp) {
+      const dH = (projRight * 1.12) / Math.max(0.15, tanHalfH) + projTowardCam;
+      const dV = (projUp * 1.18) / Math.max(0.15, tanHalfV) + projTowardCam;
+      if (dH > requiredDist) requiredDist = dH;
+      if (dV > requiredDist) requiredDist = dV;
+    }
   }
 
-  const desiredClusterDist = Math.max(24, Math.min(130, Math.max(clusterWorldRadius * 2.1 + 22, requiredDist)));
-  const ELEVATION_SLOPE = 0.36;
+  if (!isPersp) {
+    requiredDist = Math.max(maxProjUp * 2.1 + 16, (maxProjRight / Math.max(0.5, aspect)) * 2.1 + 16);
+  }
+
+  const desiredClusterDist = Math.max(22, Math.min(90, Math.max(requiredDist + 8, clusterWorldRadius * 0.9 + 20)));
 
   scratchCluster.set(clusterWorldX, clusterWorldY, clusterWorldZ);
 
