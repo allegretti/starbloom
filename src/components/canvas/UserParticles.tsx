@@ -222,8 +222,9 @@ export function UserParticles({
   const reducedMotion = prefersReducedMotion();
 
   useEffect(() => {
+    const activeLaserSet = activeLaserNodeIdsRef?.current;
     return () => {
-      activeLaserNodeIdsRef?.current.clear();
+      activeLaserSet?.clear();
     };
   }, [activeLaserNodeIdsRef]);
 
