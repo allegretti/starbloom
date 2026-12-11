@@ -587,6 +587,18 @@ export const it: Messages = {
   'settings.timelineBeamDuration': 'Durata raggi laser dell’avatar',
   'settings.timelineBeamDurationDesc':
     'Persistenza in tempo reale (secondi) dei raggi laser dell’autore indipendentemente dalla velocità.',
+  'settings.timelineTimePacing': 'Ritmo Modalità Tempo',
+  'settings.timelineTimePacingDesc':
+    'Uniforme distribuisce i commit in modo regolare sulla durata; Cronologico preserva orari reali e pause tra i commit.',
+  'settings.timelinePacingEven': 'Uniforme',
+  'settings.timelinePacingChronological': 'Cronologico',
+  'settings.timelineIdleSkip': 'Salta intervalli inattivi',
+  'settings.timelineIdleSkipDesc':
+    'Comprime i lunghi periodi senza commit in modalità Cronologica per evitare lunghe pause statiche.',
+  'settings.timelineIdleSkipDisabledHint': 'Seleziona il ritmo Cronologico per configurare il salto inattività',
+  'settings.timelineIdleSkipHours': 'Salta intervalli superiori a',
+  'settings.timelineIdleSkipHoursDesc':
+    'Finestra minima di inattività tra commit prima che la modalità Cronologica la comprima.',
   'settings.studio.tab.diagnostics': 'Diagnostica',
   'settings.studio.diagnostics.title': 'Diagnostica',
   'settings.studio.diagnostics.desc':
@@ -660,6 +672,9 @@ export const it: Messages = {
   'settings.aria.timelineCameraFollow': 'Inseguimento camera nella timeline',
   'settings.aria.loadRemoteAvatars': 'Immagini avatar autori',
   'settings.aria.timelineBeamDuration': 'Durata raggi laser dell’avatar',
+  'settings.aria.timelineTimePacing': 'Ritmo della modalità tempo nella timeline',
+  'settings.aria.timelineIdleSkip': 'Salta intervalli inattivi nella modalità cronologica',
+  'settings.aria.timelineIdleSkipHours': 'Soglia intervalli inattivi',
   'settings.aria.sparkles': 'Mostra scintille',
   'settings.aria.diffHalos': 'Mostra aloni del diff',
   'settings.preset.default.name': 'Bilanciato predefinito',

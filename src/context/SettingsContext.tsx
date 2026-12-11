@@ -2,6 +2,10 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef, Re
 import { emit } from '@/lib/starbloomEvents';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
+import type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing } from '@/lib/timelineSchedule';
+
+export type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing };
+
 export type IconStyle = 'sandwich' | 'extrude' | 'flat' | 'wireframe' | 'tetrahedron' | 'cube';
 export type LabelMode = 'proximity' | 'always' | 'hidden';
 export type BadgeMode = 'full' | 'simple' | 'hidden';
@@ -83,6 +87,11 @@ export interface StarBloomSettings {
   loadRemoteAvatars: boolean;
   timelineCameraFollow: boolean;
   timelineBeamDuration: number;
+  timelineMode: TimelinePlaybackMode;
+  timelineDurationSec: number;
+  timelineTimePacing: TimelineTimePacing;
+  timelineIdleSkip: boolean;
+  timelineIdleSkipHours: TimelineIdleSkipHours;
 
   // Diagnostics & Halos
   treatHighComplexityAsError: boolean;
@@ -180,6 +189,11 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   loadRemoteAvatars: true,
   timelineCameraFollow: true,
   timelineBeamDuration: 1.8,
+  timelineMode: 'time',
+  timelineDurationSec: 300,
+  timelineTimePacing: 'even',
+  timelineIdleSkip: true,
+  timelineIdleSkipHours: 1,
   treatHighComplexityAsError: true,
   complexityStrictness: 100,
   devMode: false,

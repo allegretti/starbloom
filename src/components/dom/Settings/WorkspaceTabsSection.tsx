@@ -1,10 +1,16 @@
 import React, { type ChangeEvent, type RefObject } from 'react';
-import { DEFAULT_SETTINGS, SETTINGS_PRESETS, type PresetKey } from '@/context/SettingsContext';
+import {
+  DEFAULT_SETTINGS,
+  SETTINGS_PRESETS,
+  type PresetKey,
+  type TimelineIdleSkipHours,
+  type TimelineTimePacing,
+} from '@/context/SettingsContext';
 import { strictnessToThreshold } from '@/lib/complexityThreshold';
 import { useTranslation } from '@/i18n/I18nContext';
 import type { MessageKey } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { SliderControl, ToggleSwitch, SettingRow } from './SettingsControls';
+import { SliderControl, ToggleSwitch, SegmentedControl, SettingRow } from './SettingsControls';
 import {
   ActionButton,
   CollapsibleGroup,
@@ -321,10 +327,16 @@ export function WorkspaceTabsSection({
         t('settings.timelineCameraFollow'),
         t('settings.loadRemoteAvatars'),
         t('settings.timelineBeamDuration'),
+        t('settings.timelineTimePacing'),
+        t('settings.timelineIdleSkip'),
+        t('settings.timelineIdleSkipHours'),
         'diff',
         'sparkle',
         'stagger',
         'timeline',
+        'pacing',
+        'chronological',
+        'idle',
         'avatar',
         'laser',
       ]) && (
@@ -492,6 +504,92 @@ export function WorkspaceTabsSection({
                   value={settings.timelineBeamDuration}
                   ariaLabel={t('settings.aria.timelineBeamDuration')}
                   onChange={(val) => updateSetting('timelineBeamDuration', val)}
+                />
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.timelineTimePacing'),
+              t('settings.timelineTimePacingDesc'),
+              'timeline',
+              'pacing',
+              'even',
+              'chronological',
+              'gource',
+            ) && (
+              <SettingRow
+                label={t('settings.timelineTimePacing')}
+                description={t('settings.timelineTimePacingDesc')}
+                isModified={isSettingModified(settings, 'timelineTimePacing')}
+                onReset={() => resetSingle('timelineTimePacing')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SegmentedControl<TimelineTimePacing>
+                  value={settings.timelineTimePacing}
+                  onChange={(val) => updateSetting('timelineTimePacing', val)}
+                  options={[
+                    { value: 'even', label: t('settings.timelinePacingEven') },
+                    { value: 'chronological', label: t('settings.timelinePacingChronological') },
+                  ]}
+                />
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.timelineIdleSkip'),
+              t('settings.timelineIdleSkipDesc'),
+              'timeline',
+              'idle',
+              'skip',
+              'gap',
+              'chronological',
+            ) && (
+              <SettingRow
+                label={t('settings.timelineIdleSkip')}
+                description={t('settings.timelineIdleSkipDesc')}
+                indented
+                isModified={isSettingModified(settings, 'timelineIdleSkip')}
+                onReset={() => resetSingle('timelineIdleSkip')}
+                resetTitle={t('settings.studio.resetItem')}
+                disabled={settings.timelineTimePacing !== 'chronological'}
+                disabledHint={t('settings.timelineIdleSkipDisabledHint')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.timelineIdleSkip}
+                    disabled={settings.timelineTimePacing !== 'chronological'}
+                    ariaLabel={t('settings.aria.timelineIdleSkip')}
+                    onChange={(checked) => updateSetting('timelineIdleSkip', checked)}
+                  />
+                }
+              />
+            )}
+
+            {matchesSearch(
+              t('settings.timelineIdleSkipHours'),
+              t('settings.timelineIdleSkipHoursDesc'),
+              'timeline',
+              'idle',
+              'gap',
+              'hours',
+            ) && (
+              <SettingRow
+                label={t('settings.timelineIdleSkipHours')}
+                description={t('settings.timelineIdleSkipHoursDesc')}
+                indented
+                isModified={isSettingModified(settings, 'timelineIdleSkipHours')}
+                onReset={() => resetSingle('timelineIdleSkipHours')}
+                resetTitle={t('settings.studio.resetItem')}
+                disabled={settings.timelineTimePacing !== 'chronological' || !settings.timelineIdleSkip}>
+                <SegmentedControl<`${TimelineIdleSkipHours}`>
+                  value={`${settings.timelineIdleSkipHours}`}
+                  disabled={settings.timelineTimePacing !== 'chronological' || !settings.timelineIdleSkip}
+                  onChange={(val) => updateSetting('timelineIdleSkipHours', Number(val) as TimelineIdleSkipHours)}
+                  options={[
+                    { value: '1', label: '1h' },
+                    { value: '6', label: '6h' },
+                    { value: '12', label: '12h' },
+                    { value: '24', label: '24h' },
+                    { value: '168', label: '7d' },
+                  ]}
                 />
               </SettingRow>
             )}

@@ -608,6 +608,18 @@ export const en = {
   'settings.timelineBeamDuration': 'Avatar Laser Beam Duration',
   'settings.timelineBeamDurationDesc':
     'Real-time persistence (in seconds) of author laser beams regardless of playback speed.',
+  'settings.timelineTimePacing': 'Timeline Time Pacing',
+  'settings.timelineTimePacingDesc':
+    'Even distributes commits uniformly across the timeline duration; Chronological preserves real timestamps and activity gaps.',
+  'settings.timelinePacingEven': 'Even',
+  'settings.timelinePacingChronological': 'Chronological',
+  'settings.timelineIdleSkip': 'Skip Idle Gaps',
+  'settings.timelineIdleSkipDesc':
+    'Compress long periods without commits in Chronological mode to avoid long static pauses.',
+  'settings.timelineIdleSkipDisabledHint': 'Select Chronological pacing to configure idle gap skipping',
+  'settings.timelineIdleSkipHours': 'Skip Gaps Longer Than',
+  'settings.timelineIdleSkipHoursDesc':
+    'Minimum inactivity window between commits before Chronological mode compresses it.',
   'settings.studio.tab.diagnostics': 'Diagnostics',
   'settings.studio.diagnostics.title': 'Diagnostics',
   'settings.studio.diagnostics.desc':
@@ -681,6 +693,9 @@ export const en = {
   'settings.aria.timelineCameraFollow': 'Timeline camera follow',
   'settings.aria.loadRemoteAvatars': 'Author avatar images',
   'settings.aria.timelineBeamDuration': 'Avatar laser beam duration',
+  'settings.aria.timelineTimePacing': 'Timeline time pacing mode',
+  'settings.aria.timelineIdleSkip': 'Skip idle gaps in chronological timeline mode',
+  'settings.aria.timelineIdleSkipHours': 'Idle gap compression threshold',
   'settings.aria.sparkles': 'Show sparkles',
   'settings.aria.diffHalos': 'Show diff halos',
   'settings.preset.default.name': 'Default Balanced',

@@ -586,6 +586,18 @@ export const de: Messages = {
   'settings.timelineBeamDuration': 'Dauer der Avatar-Laserstrahlen',
   'settings.timelineBeamDurationDesc':
     'Echtzeitdauer (in Sekunden) jedes Laserstrahls, unabhängig von der Wiedergabegeschwindigkeit.',
+  'settings.timelineTimePacing': 'Zeit-Modus-Taktung',
+  'settings.timelineTimePacingDesc':
+    'Gleichmäßig verteilt Commits gleichmäßig über die Gesamtdauer; Chronologisch behält echte Zeitstempel und Pausen bei.',
+  'settings.timelinePacingEven': 'Gleichmäßig',
+  'settings.timelinePacingChronological': 'Chronologisch',
+  'settings.timelineIdleSkip': 'Leerlaufpausen überspringen',
+  'settings.timelineIdleSkipDesc':
+    'Komprimiert lange Phasen ohne Commits im chronologischen Modus, um lange Stillstände zu vermeiden.',
+  'settings.timelineIdleSkipDisabledHint': 'Wähle die chronologische Taktung, um das Überspringen zu konfigurieren',
+  'settings.timelineIdleSkipHours': 'Pausen überspringen ab',
+  'settings.timelineIdleSkipHoursDesc':
+    'Mindestdauer ohne Commits, ab der der chronologische Modus die Lücke komprimiert.',
   'settings.studio.tab.diagnostics': 'Diagnose',
   'settings.studio.diagnostics.title': 'Diagnose',
   'settings.studio.diagnostics.desc':
@@ -659,6 +671,9 @@ export const de: Messages = {
   'settings.aria.timelineCameraFollow': 'Timeline-Kameraverfolgung',
   'settings.aria.loadRemoteAvatars': 'Autoren-Avatarbilder',
   'settings.aria.timelineBeamDuration': 'Dauer der Avatar-Laserstrahlen',
+  'settings.aria.timelineTimePacing': 'Zeit-Modus-Taktung der Timeline',
+  'settings.aria.timelineIdleSkip': 'Leerlaufpausen im chronologischen Modus überspringen',
+  'settings.aria.timelineIdleSkipHours': 'Schwellenwert für Leerlaufpausen',
   'settings.aria.sparkles': 'Funken anzeigen',
   'settings.aria.diffHalos': 'Diff-Halos anzeigen',
   'settings.preset.default.name': 'Ausgewogen (Standard)',

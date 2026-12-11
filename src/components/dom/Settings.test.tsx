@@ -743,4 +743,21 @@ describe('SettingsPage (StarBloom Studio)', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').cameraFollowNewNodes).toBe(false);
   });
+
+  it('configures chronological timeline pacing and idle skip settings in Diff settings', () => {
+    renderWithProvider();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Diff' }));
+
+    const idleToggle = screen.getByLabelText('Skip idle gaps in chronological timeline mode') as HTMLButtonElement;
+    expect(idleToggle.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chronological' }));
+    expect(idleToggle.disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: '6h' }));
+    const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
+    expect(stored.timelineTimePacing).toBe('chronological');
+    expect(stored.timelineIdleSkipHours).toBe(6);
+  });
 });

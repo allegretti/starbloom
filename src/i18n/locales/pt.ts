@@ -589,6 +589,18 @@ export const pt: Messages = {
   'settings.timelineBeamDuration': 'Duração do raio do avatar',
   'settings.timelineBeamDurationDesc':
     'Tempo real (em segundos) em que cada raio permanece aceso, independente da velocidade.',
+  'settings.timelineTimePacing': 'Ritmo do Modo Tempo',
+  'settings.timelineTimePacingDesc':
+    'Uniforme distribui os commits por igual na duração total; Cronológico preserva horários reais e pausas entre commits.',
+  'settings.timelinePacingEven': 'Uniforme',
+  'settings.timelinePacingChronological': 'Cronológico',
+  'settings.timelineIdleSkip': 'Pular intervalos ociosos',
+  'settings.timelineIdleSkipDesc':
+    'Comprime períodos longos sem commits no modo Cronológico para evitar pausas longas na visualização.',
+  'settings.timelineIdleSkipDisabledHint': 'Selecione o ritmo Cronológico para configurar o salto de ociosidade',
+  'settings.timelineIdleSkipHours': 'Pular intervalos maiores que',
+  'settings.timelineIdleSkipHoursDesc':
+    'Tempo mínimo sem commits no histórico para que o modo Cronológico comprima o intervalo.',
   'settings.studio.tab.diagnostics': 'Diagnósticos',
   'settings.studio.diagnostics.title': 'Diagnósticos',
   'settings.studio.diagnostics.desc':
@@ -662,6 +674,9 @@ export const pt: Messages = {
   'settings.aria.timelineCameraFollow': 'Câmera seguir timeline',
   'settings.aria.loadRemoteAvatars': 'Imagens de avatar dos autores',
   'settings.aria.timelineBeamDuration': 'Duração do raio do avatar',
+  'settings.aria.timelineTimePacing': 'Ritmo do modo tempo da timeline',
+  'settings.aria.timelineIdleSkip': 'Pular intervalos ociosos no modo cronológico',
+  'settings.aria.timelineIdleSkipHours': 'Limite de intervalo ocioso',
   'settings.aria.sparkles': 'Mostrar faíscas',
   'settings.aria.diffHalos': 'Mostrar halos de diff',
   'settings.preset.default.name': 'Equilibrado padrão',
