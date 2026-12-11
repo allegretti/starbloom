@@ -50,11 +50,13 @@ export function TimelineTree() {
   const { settings } = useSettings();
   const cache = useRef(new Map<string, Scan>());
   const [sha, setSha] = useState<string | null>(null);
+  const [resetEpoch, setResetEpoch] = useState(0);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
   const [speed, setSpeed] = useState<number>(1);
   const [current, setCurrent] = useState<Frame | null>(null);
   const [previous, setPrevious] = useState<Frame | null>(null);
   const shown = useRef<Frame | null>(null);
+  const baselineShaRef = useRef<string | null>(null);
   const nextSha = useRef<string | null>(null);
   const prefetchController = useRef<AbortController | null>(null);
   const speedRef = useRef(speed);
@@ -66,6 +68,17 @@ export function TimelineTree() {
 
   useStarBloomEvent<TimelineCommitDetail & { speed?: number }>('starbloom:timelinecommit', (detail) => {
     if (detail?.sha) {
+      if (detail.resetHistory) {
+        shown.current = null;
+        nextSha.current = null;
+        prefetchController.current?.abort();
+        baselineShaRef.current = detail.baselineSha ?? null;
+        setPrevious(null);
+        setCurrent(null);
+        setResetEpoch((n) => n + 1);
+      } else if (shown.current === null && detail.baselineSha !== undefined) {
+        baselineShaRef.current = detail.baselineSha ?? null;
+      }
       nextSha.current = detail.nextSha ?? null;
       setSha(detail.sha);
       if (detail.authorName) {
@@ -79,6 +92,7 @@ export function TimelineTree() {
 
   useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', () => {
     shown.current = null;
+    baselineShaRef.current = null;
     nextSha.current = null;
     prefetchController.current?.abort();
     setPrevious(null);
@@ -127,13 +141,13 @@ export function TimelineTree() {
         .catch(() => {});
     };
 
-    const show = (scan: Scan) => {
+    const show = (scan: Scan, explicitPrev?: Frame) => {
       if (shown.current?.sha !== sha) {
         const next = { sha, scan };
-        // For the first commit in timeline replay, compare against an empty scan
-        // so every single node in the repository is treated as newly created ('added')
-        // with green diff halos, scale-in sprout animation, and green lasers from the author!
-        const prevFrame = shown.current ?? { sha: 'EMPTY_ROOT', scan: {} };
+        // For root-history start, compare against EMPTY_ROOT so nodes sprout in;
+        // for mid-history windows, seed from the pre-window baseline so existing
+        // nodes start pre-built and static without an initial green bloom.
+        const prevFrame = shown.current ?? explicitPrev ?? { sha: 'EMPTY_ROOT', scan: {} };
         setPrevious(prevFrame);
         setCurrent(next);
         shown.current = next;
@@ -141,6 +155,70 @@ export function TimelineTree() {
       emitScan({ sha, status: 'ready' });
       prefetchNext(sha, scan);
     };
+
+    const requestedBaselineSha = shown.current === null ? baselineShaRef.current : null;
+    baselineShaRef.current = null;
+
+    if (requestedBaselineSha) {
+      const cachedBase = cache.current.get(requestedBaselineSha);
+      const cachedCurrent = cache.current.get(sha);
+      if (cachedBase && cachedCurrent) {
+        show(cachedCurrent, { sha: requestedBaselineSha, scan: cachedBase });
+        return;
+      }
+
+      const controller = new AbortController();
+      emitScan({ sha, status: 'loading' });
+
+      (async () => {
+        let baselineFrame: Frame | undefined = cachedBase ? { sha: requestedBaselineSha, scan: cachedBase } : undefined;
+        if (!baselineFrame) {
+          try {
+            const baseRes = await fetch(`/api/git/scan?ref=${encodeURIComponent(requestedBaselineSha)}`, {
+              signal: controller.signal,
+            });
+            if (baseRes.ok) {
+              const baseBody = (await baseRes.json()) as { scan?: Scan };
+              const baseScan = baseBody.scan ?? {};
+              cacheScan(cache.current, requestedBaselineSha, baseScan);
+              baselineFrame = { sha: requestedBaselineSha, scan: baseScan };
+            }
+          } catch (err: unknown) {
+            if (err instanceof Error && err.name === 'AbortError') throw err;
+          }
+        }
+
+        const nowCached = cache.current.get(sha);
+        if (nowCached) {
+          show(nowCached, baselineFrame);
+          return;
+        }
+
+        const baseSha = baselineFrame?.sha;
+        const baseScan = baselineFrame?.scan;
+        const endpoint =
+          baseSha && baseScan
+            ? `/api/git/scan-diff?ref=${encodeURIComponent(sha)}&base=${encodeURIComponent(baseSha)}`
+            : `/api/git/scan?ref=${encodeURIComponent(sha)}`;
+
+        const res = await fetch(endpoint, { signal: controller.signal });
+        if (!res.ok) throw new Error(`scan ${res.status}`);
+        const result = (await res.json()) as ScanDeltaResponse | { scan: Scan };
+        let scan: Scan;
+        if ('full' in result) {
+          scan = result.full ? (result.scan ?? {}) : mergeScanDelta(baseScan ?? {}, result.nodes, result.removed);
+        } else {
+          scan = result.scan;
+        }
+        cacheScan(cache.current, sha, scan);
+        show(scan, baselineFrame);
+      })().catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        emitScan({ sha, status: 'error' });
+      });
+
+      return () => controller.abort();
+    }
 
     const cached = cache.current.get(sha);
     if (cached) {
@@ -184,7 +262,7 @@ export function TimelineTree() {
       });
 
     return () => controller.abort();
-  }, [sha]);
+  }, [sha, resetEpoch]);
 
   const diff = useMemo<TreeDiff | null>(
     () => (previous ? { baseRef: previous.sha, base: previous.scan } : null),

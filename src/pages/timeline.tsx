@@ -233,30 +233,40 @@ export default function TimelinePage() {
     return cancelPendingAutoFit;
   }, [isPlaying, isAtEnd, speed]);
 
+  const windowBaselineSha = filteredCommits[0]?.parents[0] ?? null;
+  const windowKey = `${ref}|${filteredCommits[0]?.sha ?? ''}|${windowBaselineSha ?? ''}`;
+  const lastEmittedWindowRef = useRef<string | null>(null);
+
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
-    if (activeCommit) {
-      emit('starbloom:timelinecommit', {
-        sha: activeCommit.sha,
-        authorName: activeCommit.authorName,
-        authorEmail: activeCommit.authorEmail,
-        nextSha,
-        speed,
-      });
+    if (!activeCommit) return;
+    const isNewWindow = lastEmittedWindowRef.current !== windowKey;
+    if (isNewWindow) {
+      lastEmittedWindowRef.current = windowKey;
     }
-  }, [activeCommit, nextSha, speed]);
+    emit('starbloom:timelinecommit', {
+      sha: activeCommit.sha,
+      authorName: activeCommit.authorName,
+      authorEmail: activeCommit.authorEmail,
+      nextSha,
+      speed,
+      ...(isNewWindow ? { baselineSha: windowBaselineSha, resetHistory: true } : {}),
+    });
+  }, [activeCommit, nextSha, speed, windowKey, windowBaselineSha]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
   useStarBloomEvent('starbloom:timelinerequest', () => {
-    if (activeCommit) {
-      emit('starbloom:timelinecommit', {
-        sha: activeCommit.sha,
-        authorName: activeCommit.authorName,
-        authorEmail: activeCommit.authorEmail,
-        nextSha,
-        speed,
-      });
-    }
+    if (!activeCommit) return;
+    lastEmittedWindowRef.current = windowKey;
+    emit('starbloom:timelinecommit', {
+      sha: activeCommit.sha,
+      authorName: activeCommit.authorName,
+      authorEmail: activeCommit.authorEmail,
+      nextSha,
+      speed,
+      baselineSha: windowBaselineSha,
+      resetHistory: true,
+    });
   });
 
   // Track scan status emitted by the 3D canvas
@@ -312,6 +322,7 @@ export default function TimelinePage() {
   };
 
   const handleRangeChange = (nextRange: TimelineRangeState) => {
+    lastEmittedWindowRef.current = null;
     setRange(nextRange);
     setCommitIndex(0);
     setElapsedSec(0);

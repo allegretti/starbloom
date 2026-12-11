@@ -15,6 +15,13 @@ export interface TimelineCommitDetail {
    * is bounded by the playback cadence instead of the scan latency.
    */
   nextSha?: string;
+  /**
+   * Pre-window parent commit SHA used to seed a static pre-built baseline when
+   * starting playback mid-history (avoiding the initial bloom animation).
+   */
+  baselineSha?: string | null;
+  /** Resets the canvas diff baseline for a new filtered window. */
+  resetHistory?: boolean;
 }
 
 /** Canvas → DOM: load state of the scan for `sha`. */

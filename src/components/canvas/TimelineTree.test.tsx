@@ -158,4 +158,71 @@ describe('TimelineTree', () => {
     });
     expect(urls.length).toBe(requestsAfterPrefetch);
   });
+
+  it('seeds a static baseline from baselineSha on mid-history ranges and resets on resetHistory', async () => {
+    const urls: string[] = [];
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      urls.push(url);
+      if (url.includes('scan-diff') && url.includes('ref=sha-10') && url.includes('base=sha-9')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            full: false,
+            base: 'sha-9',
+            ref: 'sha-10',
+            nodes: { 'new-file.ts': { label: 'new-file.ts', kind: 'file' } },
+            removed: [],
+          }),
+        } as Response);
+      }
+      if (url.includes('/api/git/scan?ref=sha-9')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            scan: {
+              'package.json': { label: 'pkg', kind: 'file' },
+              'existing.ts': { label: 'existing.ts', kind: 'file' },
+            },
+          }),
+        } as Response);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          scan: { 'package.json': { label: 'pkg', kind: 'file' } },
+        }),
+      } as Response);
+    });
+
+    const { getByTestId } = render(<TimelineTree />);
+
+    // Root start preserves EMPTY_ROOT
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
+          detail: { sha: 'sha-1', baselineSha: null, resetHistory: true },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('EMPTY_ROOT');
+
+    // Switching to a mid-history window resets history and seeds from sha-9 baseline (no initial bloom)
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
+          detail: { sha: 'sha-10', baselineSha: 'sha-9', resetHistory: true },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(urls.some((u) => u.includes('/api/git/scan?ref=sha-9'))).toBe(true);
+    expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('sha-9');
+    expect(getByTestId('mock-tree').getAttribute('data-nodes')).toBe('3');
+  });
 });
