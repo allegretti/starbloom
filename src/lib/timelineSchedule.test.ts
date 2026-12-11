@@ -3,7 +3,6 @@ import type { TimelineCommit } from '@/lib/timelineTypes';
 import {
   buildTimelineSchedule,
   formatTimecode,
-  formatTimecodePadded,
   getBucketIndexAtTime,
   getElapsedForCommitIndex,
   maskTimecodeInput,
@@ -39,12 +38,14 @@ describe('timelineSchedule', () => {
     expect(parseTimecode('abc')).toBeNull();
     expect(parseTimecode('1:99')).toBeNull();
 
-    expect(formatTimecodePadded(0)).toBe('00:00:00');
-    expect(formatTimecodePadded(65)).toBe('00:01:05');
-    expect(formatTimecodePadded(300, { negative: true })).toBe('-00:05:00');
-    expect(maskTimecodeInput('000500')).toBe('00:05:00');
-    expect(maskTimecodeInput('0500a!')).toBe('05:00');
-    expect(maskTimecodeInput('123:456:789:00')).toBe('12:45:78');
+    expect(maskTimecodeInput('5')).toBe('5');
+    expect(maskTimecodeInput('50')).toBe('50');
+    expect(maskTimecodeInput('500')).toBe('5:00');
+    expect(maskTimecodeInput('1000')).toBe('10:00');
+    expect(maskTimecodeInput('13000')).toBe('1:30:00');
+    expect(maskTimecodeInput('123045')).toBe('12:30:45');
+    expect(maskTimecodeInput('1:30:00abc')).toBe('1:30:00');
+    expect(parseTimecode('1:30:00')).toBe(5400);
   });
 
   it('consolidates large commit histories into buckets matching target duration in even mode', () => {

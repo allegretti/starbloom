@@ -6,7 +6,7 @@ export type TimelineIdleSkipHours = 1 | 6 | 12 | 24 | 168;
 
 export const DEFAULT_TIMELINE_DURATION_SEC = 300;
 export const MIN_TIMELINE_DURATION_SEC = 5;
-export const MAX_TIMELINE_DURATION_SEC = 3600;
+export const MAX_TIMELINE_DURATION_SEC = 86400;
 export const DEFAULT_TIMELINE_BUCKET_MIN_SEC = 0.35;
 
 export interface TimelineBucket {
@@ -55,38 +55,17 @@ export function formatTimecode(seconds: number, options?: { negative?: boolean }
 }
 
 /**
- * Formats a duration or position in seconds using fixed `HH:MM:SS` padding (`00:00:00` or `-00:05:00`).
- */
-export function formatTimecodePadded(seconds: number, options?: { negative?: boolean }): string {
-  const safe = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0;
-  const hours = Math.floor(safe / 3600);
-  const mins = Math.floor((safe % 3600) / 60);
-  const secs = safe % 60;
-  const body = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  return options?.negative ? `-${body}` : body;
-}
-
-/**
- * Applies an `xx:xx:xx` timecode mask while typing:
- * - strips non-numeric / non-colon characters;
- * - groups pure-digit strings into pairs (`000500` -> `00:05:00`);
- * - limits colon-separated input to at most 3 segments of 2 digits (`xx:xx:xx`).
+ * Applies a right-to-left `XX:XX` / `XX:XX:XX` timecode mask while typing:
+ * - strips non-digit characters (up to 6 digits);
+ * - `500` -> `5:00`, `1000` -> `10:00`, `13000` -> `1:30:00`, `123045` -> `12:30:45`.
  */
 export function maskTimecodeInput(raw: string): string {
-  const stripped = raw.replace(/[^0-9:]/g, '');
-  if (!stripped.includes(':')) {
-    const digits = stripped.slice(0, 6);
-    const parts: string[] = [];
-    for (let i = 0; i < digits.length; i += 2) {
-      parts.push(digits.slice(i, i + 2));
-    }
-    return parts.join(':');
+  const digits = raw.replace(/\D/g, '').slice(0, 6);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) {
+    return `${digits.slice(0, -2)}:${digits.slice(-2)}`;
   }
-  return stripped
-    .split(':')
-    .slice(0, 3)
-    .map((seg) => seg.slice(0, 2))
-    .join(':');
+  return `${digits.slice(0, -4)}:${digits.slice(-4, -2)}:${digits.slice(-2)}`;
 }
 
 /**

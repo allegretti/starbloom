@@ -3,7 +3,7 @@ import type { TimelineCommit } from '@/lib/timelineTypes';
 import { TIMELINE_SPEEDS, type TimelineSpeed } from '@/hooks/useTimeline';
 import {
   clampTimelineDuration,
-  formatTimecodePadded,
+  formatTimecode,
   maskTimecodeInput,
   MAX_TIMELINE_DURATION_SEC,
   MIN_TIMELINE_DURATION_SEC,
@@ -408,13 +408,13 @@ export function TimelineSlider({
               type='text'
               inputMode='numeric'
               maxLength={8}
-              placeholder='00:00:00'
+              placeholder='0:00'
               data-testid='timeline-elapsed-input'
               aria-label={t('timeline.elapsedAria')}
-              value={elapsedDraft !== null ? elapsedDraft : formatTimecodePadded(safeElapsed)}
+              value={elapsedDraft !== null ? elapsedDraft : formatTimecode(safeElapsed)}
               onFocus={(e) => {
                 onPause?.();
-                setElapsedDraft(formatTimecodePadded(safeElapsed));
+                setElapsedDraft(formatTimecode(safeElapsed));
                 e.currentTarget.select();
               }}
               onChange={(e) => setElapsedDraft(maskTimecodeInput(e.target.value))}
@@ -485,14 +485,14 @@ export function TimelineSlider({
               type='text'
               inputMode='numeric'
               maxLength={8}
-              placeholder='00:00:00'
+              placeholder='5:00'
               data-testid='timeline-remaining-input'
               aria-label={t('timeline.remainingDurationAria')}
               title={t('timeline.remainingDurationAria')}
-              value={durationDraft !== null ? durationDraft : formatTimecodePadded(remainingSec, { negative: true })}
+              value={durationDraft !== null ? durationDraft : formatTimecode(remainingSec, { negative: true })}
               onFocus={(e) => {
                 onPause?.();
-                setDurationDraft(formatTimecodePadded(safeDuration));
+                setDurationDraft(formatTimecode(safeDuration));
                 e.currentTarget.select();
               }}
               onChange={(e) => setDurationDraft(maskTimecodeInput(e.target.value))}
