@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTimeline, useTimelinePlayback, useTimelineTimePlayback, type TimelineSpeed } from '@/hooks/useTimeline';
 import { filterCommits, listAuthors, type TimelineFilter, type TimelineScanDetail } from '@/lib/timelineTypes';
+import { EMPTY_TIMELINE_RANGE, sliceCommitsByRange, type TimelineRangeState } from '@/lib/timelineRange';
 import { buildTimelineSchedule } from '@/lib/timelineSchedule';
 import { useSettings } from '@/context/SettingsContext';
 import CommitList from '@/components/dom/Timeline/CommitList';
@@ -76,11 +77,13 @@ export default function TimelinePage() {
   const { commits, loading, error, isGit } = useTimeline(ref);
 
   const authors = useMemo(() => listAuthors(commits), [commits]);
+  const [range, setRange] = useState<TimelineRangeState>(() => ({ ...EMPTY_TIMELINE_RANGE }));
   const { settings, updateSetting } = useSettings();
   const mode = settings.timelineMode;
   const isTimeMode = mode === 'time';
 
-  const filteredCommits = useMemo(() => filterCommits(commits, filter), [commits, filter]);
+  const rangedCommits = useMemo(() => sliceCommitsByRange(commits, range), [commits, range]);
+  const filteredCommits = useMemo(() => filterCommits(rangedCommits, filter), [rangedCommits, filter]);
 
   const schedule = useMemo(
     () =>
@@ -308,6 +311,28 @@ export default function TimelinePage() {
     handleSeekIndex(seekIndex);
   };
 
+  const handleRangeChange = (nextRange: TimelineRangeState) => {
+    setRange(nextRange);
+    setCommitIndex(0);
+    setElapsedSec(0);
+  };
+
+  const handleSetStartSha = (sha: string | null) => {
+    handleRangeChange({
+      ...range,
+      startSha: sha,
+      preset: sha || range.endSha || range.since || range.until ? 'custom' : 'all',
+    });
+  };
+
+  const handleSetEndSha = (sha: string | null) => {
+    handleRangeChange({
+      ...range,
+      endSha: sha,
+      preset: range.startSha || sha || range.since || range.until ? 'custom' : 'all',
+    });
+  };
+
   const oldestDate = filteredCommits[0]?.date;
   const newestDate = filteredCommits[filteredCommits.length - 1]?.date;
 
@@ -358,6 +383,19 @@ export default function TimelinePage() {
 
   return (
     <>
+      {loading && commits.length === 0 && (
+        <div
+          role='status'
+          data-testid='timeline-loading-indicator'
+          className='pointer-events-none fixed top-[68px] left-1/2 -translate-x-1/2 z-[85] inline-flex items-center gap-2 rounded-full border border-purple-400/35 bg-[rgba(13,14,18,0.88)] px-3.5 py-1.5 text-xs font-medium text-purple-100 shadow-lg backdrop-blur-md'>
+          <span
+            aria-hidden='true'
+            className='h-3 w-3 animate-spin rounded-full border-2 border-purple-400/30 border-t-purple-300'
+          />
+          <span>{t('timeline.loadingHistory')}</span>
+        </div>
+      )}
+
       {isHistoryOpen && (
         <CommitList
           commits={commits}
@@ -370,6 +408,10 @@ export default function TimelinePage() {
           authors={authors}
           loading={loading}
           error={error}
+          startSha={range.startSha}
+          endSha={range.endSha}
+          onSetStartSha={handleSetStartSha}
+          onSetEndSha={handleSetEndSha}
         />
       )}
 
@@ -396,6 +438,8 @@ export default function TimelinePage() {
           setElapsedSec(sec);
         }}
         onDurationChange={(sec) => updateSetting('timelineDurationSec', sec)}
+        range={range}
+        onRangeChange={handleRangeChange}
       />
 
       {inspectorItem && (

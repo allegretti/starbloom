@@ -31,6 +31,20 @@ export function isSafePath(path) {
   );
 }
 
+const TIMELINE_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** Validates ISO-8601 date/datetime filters passed to `--since` / `--until`. */
+export function isSafeTimelineDate(value) {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 40 &&
+    !value.startsWith('-') &&
+    TIMELINE_DATE_PATTERN.test(value) &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
 export class GitError extends Error {
   /**
    * @param {'INVALID_REF'|'INVALID_REMOTE'|'NO_GIT'|'TIMEOUT'|'NOT_A_REPO'|'NO_REMOTE'|'AUTH'|'NETWORK'|'BUSY'|'GIT'} code
@@ -61,10 +75,10 @@ function toGitError(err, stderr) {
  *
  * @param {string} repoPath
  * @param {string[]} args
- * @param {{ timeout?: number, env?: Record<string, string> }} [options]
+ * @param {{ timeout?: number, maxBuffer?: number, env?: Record<string, string> }} [options]
  * @returns {Promise<string>}
  */
-export function runGit(repoPath, args, { timeout = DEFAULT_TIMEOUT_MS, env } = {}) {
+export function runGit(repoPath, args, { timeout = DEFAULT_TIMEOUT_MS, maxBuffer = 8 * 1024 * 1024, env } = {}) {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
@@ -72,7 +86,7 @@ export function runGit(repoPath, args, { timeout = DEFAULT_TIMEOUT_MS, env } = {
       {
         encoding: 'utf8',
         timeout,
-        maxBuffer: 8 * 1024 * 1024,
+        maxBuffer,
         env: {
           ...process.env,
           GIT_TERMINAL_PROMPT: '0',
@@ -281,7 +295,7 @@ export async function readStatus(repoPath) {
   return { isGit: true, remote, ahead, behind, available, user };
 }
 
-export const TIMELINE_MAX_LIMIT = 500;
+export const TIMELINE_MAX_LIMIT = 50000;
 
 // Unit (0x1f) and record (0x1e) separators cannot appear in a subject line, so
 // the parse never depends on how many lines a commit body has.
@@ -292,28 +306,44 @@ const TIMELINE_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1e';
  * Follows first parents only, so a merged feature branch shows up as the one
  * merge commit instead of interleaving its commits into the main line.
  *
- * `hasMore` is true when history was cut at `limit`; the newest commits are
- * always kept.
+ * `limit <= 0` reads the full history (up to `TIMELINE_MAX_LIMIT`).
+ * `hasMore` is true when history was cut at the effective limit; the newest
+ * commits are always kept.
  *
  * @param {string} repoPath
- * @param {{ ref?: string, limit?: number }} [options]
+ * @param {{ ref?: string, limit?: number, since?: string, until?: string }} [options]
  * @returns {Promise<{ isGit: boolean, commits: Array<{ sha: string, shortSha: string, authorName: string, authorEmail: string, date: string, parents: string[], message: string }>, hasMore: boolean }>}
  */
-export async function readTimeline(repoPath, { ref = 'HEAD', limit = 200 } = {}) {
+export async function readTimeline(repoPath, { ref = 'HEAD', limit = 0, since, until } = {}) {
   if (!(await isGitRepo(repoPath))) {
     return { isGit: false, commits: [], hasMore: false };
   }
   assertSafeRef(ref);
-  const max = Math.min(Math.max(Math.trunc(Number(limit)) || 1, 1), TIMELINE_MAX_LIMIT);
+  if (since !== undefined && since !== '' && !isSafeTimelineDate(since)) {
+    throw new GitError('INVALID_REF');
+  }
+  if (until !== undefined && until !== '' && !isSafeTimelineDate(until)) {
+    throw new GitError('INVALID_REF');
+  }
+
+  const parsedLimit = Number(limit);
+  const max =
+    Number.isFinite(parsedLimit) && parsedLimit > 0
+      ? Math.min(Math.trunc(parsedLimit), TIMELINE_MAX_LIMIT)
+      : TIMELINE_MAX_LIMIT;
 
   let out = '';
   try {
     // One extra commit tells us whether history was truncated.
-    out = await runGit(
-      repoPath,
-      ['log', '--first-parent', `--max-count=${max + 1}`, `--format=${TIMELINE_FORMAT}`, ref, '--'],
-      { timeout: 15000 },
-    );
+    const args = ['log', '--first-parent', `--max-count=${max + 1}`];
+    if (since) args.push(`--since=${since}`);
+    if (until) args.push(`--until=${until}`);
+    args.push(`--format=${TIMELINE_FORMAT}`, ref, '--');
+
+    out = await runGit(repoPath, args, {
+      timeout: 30000,
+      maxBuffer: 32 * 1024 * 1024,
+    });
   } catch (err) {
     if (
       err instanceof GitError &&

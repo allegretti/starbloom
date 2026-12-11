@@ -8,6 +8,7 @@ import {
   isGitRepo,
   isSafePath,
   isSafeRef,
+  isSafeTimelineDate,
   listBranches,
   readStatus,
   readTimeline,
@@ -117,7 +118,10 @@ async function readGitShowPayload({ absProjectPath, path, ref, ext, mime }) {
 }
 
 /** Registers `/api/git/*` routes on the Express app. */
-export function registerGitRoutes(app, { absProjectPath, scanDelta, withConcurrencyLimit, isJsonRequest, isSameOriginRequest }) {
+export function registerGitRoutes(
+  app,
+  { absProjectPath, scanDelta, withConcurrencyLimit, isJsonRequest, isSameOriginRequest },
+) {
   app.get('/api/git/branches', async (_req, res) => {
     try {
       res.json(await listBranches(absProjectPath));
@@ -262,8 +266,17 @@ export function registerGitRoutes(app, { absProjectPath, scanDelta, withConcurre
       return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });
     }
 
+    const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : 0;
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 0;
+    const since = typeof req.query.since === 'string' && req.query.since.trim() ? req.query.since.trim() : undefined;
+    const until = typeof req.query.until === 'string' && req.query.until.trim() ? req.query.until.trim() : undefined;
+
+    if ((since && !isSafeTimelineDate(since)) || (until && !isSafeTimelineDate(until))) {
+      return res.status(400).json({ error: 'invalid date range', code: 'INVALID_INPUT' });
+    }
+
     try {
-      res.json(await readTimeline(absProjectPath, { ref, limit: Number(req.query.limit) || 200 }));
+      res.json(await readTimeline(absProjectPath, { ref, limit, since, until }));
     } catch (err) {
       const code = err instanceof GitError ? err.code : 'GIT';
       if (code === 'NOT_A_REPO') {

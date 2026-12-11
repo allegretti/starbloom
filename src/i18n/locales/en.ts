@@ -938,6 +938,23 @@ export const en = {
   'timeline.latest': 'Latest Commit',
   'timeline.elapsedAria': 'Timeline elapsed position (e.g. 1:30)',
   'timeline.remainingDurationAria': 'Remaining time — click to edit total duration (e.g. 5:00)',
+  'timeline.loadingHistory': 'Loading commit history…',
+  'timeline.rangeAll': 'All',
+  'timeline.range24h': '24h',
+  'timeline.range7d': '7d',
+  'timeline.range30d': '30d',
+  'timeline.rangeCustom': 'Range',
+  'timeline.rangeTitle': 'Filter timeline date or commit range',
+  'timeline.rangeFrom': 'From',
+  'timeline.rangeTo': 'To',
+  'timeline.rangeStartSha': 'Start',
+  'timeline.rangeEndSha': 'End',
+  'timeline.rangeStartHere': 'Start here',
+  'timeline.rangeEndHere': 'End here',
+  'timeline.rangeClearStart': 'Clear start commit',
+  'timeline.rangeClearEnd': 'Clear end commit',
+  'timeline.showEarlier': 'Show earlier ({count})',
+  'timeline.showLater': 'Show later ({count})',
 
   // ---------------------------------------------------------------------------
   // Video export

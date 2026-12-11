@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import CommitList from './CommitList';
 import TimelineSlider, { formatCommitAuthors } from './TimelineSlider';
+import { EMPTY_TIMELINE_RANGE, sliceCommitsByRange, createPresetRange } from '@/lib/timelineRange';
 import CommitDateBadge, { formatCommitTime } from './CommitDateBadge';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { filterCommits, listAuthors, type TimelineCommit } from '@/lib/timelineTypes';
@@ -291,6 +292,54 @@ describe('TimelineSlider', () => {
     fireEvent.change(remainingInput, { target: { value: '10:00' } });
     fireEvent.keyDown(remainingInput, { key: 'Enter' });
     expect(onDurationChange).toHaveBeenCalledWith(600);
+  });
+
+  it('renders range popover presets and custom date inputs and updates range state', () => {
+    const onRangeChange = vi.fn();
+
+    render(
+      <TimelineSlider
+        currentCommit={mockCommits[1] ?? null}
+        currentIndex={1}
+        totalCount={3}
+        scanStatus='ready'
+        isPlaying={false}
+        speed={1}
+        onTogglePlay={vi.fn()}
+        onStep={vi.fn()}
+        onSeek={vi.fn()}
+        onSpeedChange={vi.fn()}
+        range={EMPTY_TIMELINE_RANGE}
+        onRangeChange={onRangeChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('timeline-range-trigger'));
+    expect(screen.getByTestId('timeline-range-popover')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('timeline-range-preset-7d'));
+    expect(onRangeChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        preset: '7d',
+      }),
+    );
+
+    const sliced = sliceCommitsByRange(mockCommits, {
+      preset: 'custom',
+      since: '2026-01-02',
+      until: '2026-01-02',
+      startSha: null,
+      endSha: null,
+    });
+    expect(sliced.map((c) => c.shortSha)).toEqual(['2222222']);
+
+    const shaSliced = sliceCommitsByRange(mockCommits, {
+      ...EMPTY_TIMELINE_RANGE,
+      startSha: mockCommits[1]!.sha,
+      endSha: mockCommits[2]!.sha,
+    });
+    expect(shaSliced.map((c) => c.shortSha)).toEqual(['2222222', '3333333']);
+    expect(createPresetRange('24h').since).toBeTruthy();
   });
 });
 

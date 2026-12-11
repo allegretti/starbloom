@@ -18,7 +18,13 @@ interface CommitListProps {
   authors: Array<{ name: string; count: number }>;
   loading?: boolean;
   error?: string | null;
+  startSha?: string | null;
+  endSha?: string | null;
+  onSetStartSha?: (sha: string | null) => void;
+  onSetEndSha?: (sha: string | null) => void;
 }
+
+const COMMIT_WINDOW_SIZE = 200;
 
 export function CommitList({
   commits,
@@ -31,6 +37,10 @@ export function CommitList({
   authors,
   loading,
   error,
+  startSha,
+  endSha,
+  onSetStartSha,
+  onSetEndSha,
 }: CommitListProps) {
   const { t, locale } = useTranslation();
   const { settings } = useSettings();
@@ -47,6 +57,43 @@ export function CommitList({
   }, [activeSha]);
 
   const totalCommits = commits.length;
+
+  const [windowBounds, setWindowBounds] = useState(() => {
+    const start = Math.max(0, activeOrderIndex - Math.floor(COMMIT_WINDOW_SIZE / 2));
+    return { start, end: start + COMMIT_WINDOW_SIZE };
+  });
+
+  useEffect(() => {
+    if (filteredCommits.length <= COMMIT_WINDOW_SIZE) {
+      setWindowBounds({ start: 0, end: filteredCommits.length });
+      return;
+    }
+    setWindowBounds((prev) => {
+      if (activeOrderIndex >= prev.start && activeOrderIndex < prev.end) {
+        return {
+          start: Math.max(0, Math.min(prev.start, filteredCommits.length - 1)),
+          end: Math.min(filteredCommits.length, Math.max(prev.end, prev.start + COMMIT_WINDOW_SIZE)),
+        };
+      }
+      const nextStart = Math.max(
+        0,
+        Math.min(activeOrderIndex - Math.floor(COMMIT_WINDOW_SIZE / 2), filteredCommits.length - COMMIT_WINDOW_SIZE),
+      );
+      return {
+        start: nextStart,
+        end: Math.min(filteredCommits.length, nextStart + COMMIT_WINDOW_SIZE),
+      };
+    });
+  }, [activeOrderIndex, filteredCommits.length]);
+
+  const effectiveStart = filteredCommits.length <= COMMIT_WINDOW_SIZE ? 0 : Math.max(0, windowBounds.start);
+  const effectiveEnd =
+    filteredCommits.length <= COMMIT_WINDOW_SIZE
+      ? filteredCommits.length
+      : Math.min(filteredCommits.length, windowBounds.end);
+  const visibleCommits = filteredCommits.slice(effectiveStart, effectiveEnd);
+  const hiddenBefore = effectiveStart;
+  const hiddenAfter = Math.max(0, filteredCommits.length - effectiveEnd);
 
   return (
     <aside
@@ -133,9 +180,28 @@ export function CommitList({
               role='listbox'
               aria-label={t('timeline.commitsAria')}
               className='m-0 flex-1 list-none overflow-y-auto p-1.5 overscroll-contain [scrollbar-width:thin]'>
-              {filteredCommits.map((commit, i) => {
+              {hiddenBefore > 0 && (
+                <li role='presentation' className='mb-1 flex justify-center'>
+                  <button
+                    type='button'
+                    data-testid='commit-list-show-earlier'
+                    onClick={() =>
+                      setWindowBounds((prev) => ({
+                        ...prev,
+                        start: Math.max(0, prev.start - COMMIT_WINDOW_SIZE),
+                      }))
+                    }
+                    className='w-full cursor-pointer rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[0.68rem] font-medium text-slate-300 hover:bg-white/[0.08] hover:text-white'>
+                    {t('timeline.showEarlier', { count: hiddenBefore })}
+                  </button>
+                </li>
+              )}
+              {visibleCommits.map((commit, offset) => {
+                const i = effectiveStart + offset;
                 const isActive = commit.sha === activeSha;
                 const isPast = i <= activeOrderIndex;
+                const isStart = startSha === commit.sha;
+                const isEnd = endSha === commit.sha;
                 const authorColor = getAuthorColor(commit.authorName);
                 const authorInitials = getAuthorInitials(commit.authorName);
                 const authorAvatarUrl = settings.loadRemoteAvatars
@@ -143,7 +209,7 @@ export function CommitList({
                   : null;
 
                 return (
-                  <li key={commit.sha} role='presentation'>
+                  <li key={commit.sha} role='presentation' className='group relative'>
                     <button
                       ref={isActive ? activeRowRef : undefined}
                       type='button'
@@ -206,9 +272,68 @@ export function CommitList({
                         </div>
                       </div>
                     </button>
+
+                    {(onSetStartSha || onSetEndSha) && (
+                      <div
+                        className={cn(
+                          'absolute right-1.5 top-1.5 flex items-center gap-1 transition-opacity',
+                          isStart || isEnd
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+                        )}>
+                        {onSetStartSha && (
+                          <button
+                            type='button'
+                            data-testid={`commit-start-${commit.shortSha}`}
+                            onClick={() => onSetStartSha(isStart ? null : commit.sha)}
+                            title={t('timeline.rangeStartHere')}
+                            aria-label={`${t('timeline.rangeStartHere')} (${commit.shortSha})`}
+                            className={cn(
+                              'cursor-pointer rounded border px-1 py-[1px] text-[0.58rem] font-semibold leading-tight backdrop-blur-sm',
+                              isStart
+                                ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-100'
+                                : 'border-white/15 bg-slate-900/90 text-slate-300 hover:border-emerald-400/50 hover:text-white',
+                            )}>
+                            {t('timeline.rangeStartSha')}
+                          </button>
+                        )}
+                        {onSetEndSha && (
+                          <button
+                            type='button'
+                            data-testid={`commit-end-${commit.shortSha}`}
+                            onClick={() => onSetEndSha(isEnd ? null : commit.sha)}
+                            title={t('timeline.rangeEndHere')}
+                            aria-label={`${t('timeline.rangeEndHere')} (${commit.shortSha})`}
+                            className={cn(
+                              'cursor-pointer rounded border px-1 py-[1px] text-[0.58rem] font-semibold leading-tight backdrop-blur-sm',
+                              isEnd
+                                ? 'border-amber-400/70 bg-amber-500/25 text-amber-100'
+                                : 'border-white/15 bg-slate-900/90 text-slate-300 hover:border-amber-400/50 hover:text-white',
+                            )}>
+                            {t('timeline.rangeEndSha')}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </li>
                 );
               })}
+              {hiddenAfter > 0 && (
+                <li role='presentation' className='mt-1 flex justify-center'>
+                  <button
+                    type='button'
+                    data-testid='commit-list-show-later'
+                    onClick={() =>
+                      setWindowBounds((prev) => ({
+                        ...prev,
+                        end: Math.min(filteredCommits.length, prev.end + COMMIT_WINDOW_SIZE),
+                      }))
+                    }
+                    className='w-full cursor-pointer rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[0.68rem] font-medium text-slate-300 hover:bg-white/[0.08] hover:text-white'>
+                    {t('timeline.showLater', { count: hiddenAfter })}
+                  </button>
+                </li>
+              )}
             </ol>
           )}
         </>

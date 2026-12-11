@@ -11,6 +11,8 @@ import {
 } from '@/lib/timelineSchedule';
 import { useTranslation } from '@/i18n/I18nContext';
 import { formatDate } from '@/lib/formatDate';
+import type { TimelineRangeState } from '@/lib/timelineRange';
+import TimelineRangePopover from './TimelineRangePopover';
 import { cn } from '@/lib/cn';
 
 interface TimelineSliderProps {
@@ -31,6 +33,8 @@ interface TimelineSliderProps {
   durationSec?: number;
   onSeekTime?: (seconds: number) => void;
   onDurationChange?: (seconds: number) => void;
+  range?: TimelineRangeState;
+  onRangeChange?: (next: TimelineRangeState) => void;
 }
 
 const CUTOUT_STROKE = 'var(--starbloom-bg, #0d0e12)';
@@ -103,6 +107,8 @@ export function TimelineSlider({
   durationSec = 300,
   onSeekTime,
   onDurationChange,
+  range,
+  onRangeChange,
 }: TimelineSliderProps) {
   const { t, locale } = useTranslation();
   const containerRef = useRef<HTMLElement | null>(null);
@@ -302,6 +308,8 @@ export function TimelineSlider({
           <span className='rounded border border-purple-400/25 bg-purple-400/[0.12] px-1.5 py-0.5 font-mono text-[0.64rem] font-semibold text-purple-200'>
             {totalCount > 0 ? `${currentIndex + 1} / ${totalCount}` : '0 / 0'}
           </span>
+
+          {range && onRangeChange && <TimelineRangePopover range={range} onChange={onRangeChange} />}
 
           <select
             value={speed}

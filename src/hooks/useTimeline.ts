@@ -12,11 +12,23 @@ export const TIMELINE_STEP_MS = 800;
 export const TIMELINE_SPEEDS = [0.5, 1, 2, 5, 10, 50, 100] as const;
 export type TimelineSpeed = (typeof TIMELINE_SPEEDS)[number];
 
+export interface UseTimelineOptions {
+  limit?: number;
+  since?: string | null;
+  until?: string | null;
+}
+
 /**
  * Loads the first-parent history of `ref` (oldest first) from
- * `/api/git/timeline`. A new ref aborts the previous request.
+ * `/api/git/timeline`. Defaults to full repository history (`limit = 0`,
+ * bounded on the server at `TIMELINE_MAX_LIMIT`). A new ref aborts the
+ * previous request.
  */
-export function useTimeline(ref: string, limit = 300) {
+export function useTimeline(ref: string, options: number | UseTimelineOptions = 0) {
+  const limit = typeof options === 'number' ? options : (options.limit ?? 0);
+  const since = typeof options === 'object' ? (options.since ?? null) : null;
+  const until = typeof options === 'object' ? (options.until ?? null) : null;
+
   const [commits, setCommits] = useState<TimelineCommit[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [isGit, setIsGit] = useState<boolean | null>(null);
@@ -29,7 +41,12 @@ export function useTimeline(ref: string, limit = 300) {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/git/timeline?ref=${encodeURIComponent(ref)}&limit=${limit}`, {
+    const params = new URLSearchParams({ ref });
+    if (limit > 0) params.set('limit', String(limit));
+    if (since) params.set('since', since);
+    if (until) params.set('until', until);
+
+    fetch(`/api/git/timeline?${params.toString()}`, {
       cache: 'no-store',
       signal: controller.signal,
     })
@@ -51,7 +68,7 @@ export function useTimeline(ref: string, limit = 300) {
       });
 
     return () => controller.abort();
-  }, [ref, limit, revision]);
+  }, [ref, limit, since, until, revision]);
 
   const refetch = useCallback(() => setRevision((r) => r + 1), []);
 

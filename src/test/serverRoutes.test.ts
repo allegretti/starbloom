@@ -163,6 +163,21 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     expect(body.hasMore).toBe(false);
   });
 
+  it('GET /api/git/timeline accepts ISO since/until and rejects unsafe date values', async () => {
+    const okRes = await fetch(`${baseUrl}/api/git/timeline?since=2020-01-01&until=2099-12-31`);
+    expect(okRes.status).toBe(200);
+
+    const emptyFuture = await fetch(`${baseUrl}/api/git/timeline?since=2099-01-01`);
+    expect(emptyFuture.status).toBe(200);
+    const emptyBody = (await emptyFuture.json()) as { commits: unknown[] };
+    expect(emptyBody.commits).toHaveLength(0);
+
+    const badRes = await fetch(`${baseUrl}/api/git/timeline?since=${encodeURIComponent('--exec=evil')}`);
+    expect(badRes.status).toBe(400);
+    const badBody = (await badRes.json()) as { code: string };
+    expect(badBody.code).toBe('INVALID_INPUT');
+  });
+
   it('GET /api/env/toolchain returns toolchain diagnostic report', async () => {
     const res = await fetch(`${baseUrl}/api/env/toolchain`);
     expect(res.status).toBe(200);

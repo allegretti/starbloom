@@ -19,6 +19,7 @@ export declare class GitError extends Error {
 
 export interface RunGitOptions {
   timeout?: number;
+  maxBuffer?: number;
   env?: Record<string, string>;
 }
 
@@ -58,13 +59,10 @@ export declare const DEFAULT_TIMEOUT_MS: number;
 export declare function isSafeRef(ref: unknown): boolean;
 export declare function assertSafeRef(ref: unknown): void;
 export declare function isSafePath(path: unknown): boolean;
+export declare function isSafeTimelineDate(value: unknown): boolean;
 export declare function runGit(repoPath: string, args: string[], options?: RunGitOptions): Promise<string>;
 export declare function runGitBuffer(repoPath: string, args: string[], options?: RunGitOptions): Promise<Buffer>;
-export declare function gitOrNull(
-  repoPath: string,
-  args: string[],
-  options?: RunGitOptions,
-): Promise<string | null>;
+export declare function gitOrNull(repoPath: string, args: string[], options?: RunGitOptions): Promise<string | null>;
 export declare function isGitRepo(repoPath: string): Promise<boolean>;
 export declare function listBranches(repoPath: string): Promise<BranchLists>;
 export declare function readRemote(repoPath: string): Promise<RemoteInfo | null>;
@@ -93,21 +91,18 @@ export interface Timeline {
 }
 
 export declare const TIMELINE_MAX_LIMIT: number;
-export declare function readTimeline(repoPath: string, options?: { ref?: string; limit?: number }): Promise<Timeline>;
+export declare function readTimeline(
+  repoPath: string,
+  options?: { ref?: string; limit?: number; since?: string; until?: string },
+): Promise<Timeline>;
 
 export interface FetchResult {
   remote: string;
   durationMs: number;
 }
 
-export declare function fetchRemote(
-  repoPath: string,
-  options?: { remote?: string },
-): Promise<FetchResult>;
-export declare function fetchRemoteOnce(
-  repoPath: string,
-  options?: { remote?: string },
-): Promise<FetchResult>;
+export declare function fetchRemote(repoPath: string, options?: { remote?: string }): Promise<FetchResult>;
+export declare function fetchRemoteOnce(repoPath: string, options?: { remote?: string }): Promise<FetchResult>;
 
 export declare const FETCH_MESSAGES: Record<string, string>;
 
