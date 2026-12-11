@@ -223,6 +223,33 @@ describe('TimelineSlider', () => {
     sliderSection.dispatchEvent(nativeMouseDown);
     expect(parentMouseDown).not.toHaveBeenCalled();
   });
+
+  it('renders overlapping double-chevron SVG icons on step/jump buttons distinct from Play', () => {
+    render(
+      <TimelineSlider
+        currentCommit={mockCommits[1] ?? null}
+        currentIndex={1}
+        totalCount={3}
+        scanStatus='ready'
+        isPlaying={false}
+        speed={1}
+        onTogglePlay={vi.fn()}
+        onStep={vi.fn()}
+        onSeek={vi.fn()}
+        onSpeedChange={vi.fn()}
+      />,
+    );
+
+    const nextBtn = screen.getByLabelText('Next commit');
+    const prevBtn = screen.getByLabelText('Previous commit');
+    const playBtn = screen.getByLabelText('Play');
+
+    expect(nextBtn.querySelectorAll('polygon')).toHaveLength(2);
+    expect(prevBtn.querySelectorAll('polygon')).toHaveLength(2);
+    expect(playBtn.querySelectorAll('polygon')).toHaveLength(1);
+    expect(screen.getByLabelText('Latest Commit').querySelectorAll('rect')).toHaveLength(1);
+    expect(screen.getByLabelText('Oldest Commit').querySelectorAll('rect')).toHaveLength(1);
+  });
 });
 
 describe('CommitDateBadge', () => {

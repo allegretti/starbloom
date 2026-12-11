@@ -20,6 +20,45 @@ interface TimelineSliderProps {
   newestDate?: string;
 }
 
+const CUTOUT_STROKE = 'var(--starbloom-bg, #0d0e12)';
+
+function DoubleChevronSvg({ direction, withBar }: { direction: 'left' | 'right'; withBar?: boolean }) {
+  const barX = direction === 'left' ? 1.5 : 15;
+  const backPoints = direction === 'left' ? '15.2,2.5 9.2,7 15.2,11.5' : '2.8,2.5 8.8,7 2.8,11.5';
+  const frontPoints = direction === 'left' ? '10.6,2.5 4.6,7 10.6,11.5' : '7.4,2.5 13.4,7 7.4,11.5';
+
+  return (
+    <svg width='16' height='12' viewBox='0 0 18 14' fill='none' aria-hidden='true'>
+      {withBar && <rect x={barX} y='2.5' width='1.8' height='9' rx='0.6' fill='currentColor' />}
+      <polygon points={backPoints} fill='currentColor' opacity='0.88' />
+      <polygon
+        points={frontPoints}
+        fill='currentColor'
+        stroke={CUTOUT_STROKE}
+        strokeWidth='2.2'
+        strokeLinejoin='round'
+        style={{ paintOrder: 'stroke' }}
+      />
+    </svg>
+  );
+}
+
+function PlayPauseSvg({ isPlaying }: { isPlaying: boolean }) {
+  if (isPlaying) {
+    return (
+      <svg width='12' height='12' viewBox='0 0 14 14' fill='currentColor' aria-hidden='true'>
+        <rect x='2.5' y='2' width='3' height='10' rx='0.8' />
+        <rect x='8.5' y='2' width='3' height='10' rx='0.8' />
+      </svg>
+    );
+  }
+  return (
+    <svg width='12' height='12' viewBox='0 0 14 14' fill='currentColor' aria-hidden='true'>
+      <polygon points='3.5,2 12,7 3.5,12' />
+    </svg>
+  );
+}
+
 export function formatCommitAuthors(rawAuthor?: string): string {
   if (!rawAuthor) return '';
   const parts = rawAuthor
@@ -232,7 +271,7 @@ export function TimelineSlider({
             title={t('timeline.oldestTitle')}
             aria-label={t('timeline.oldest')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
-            |◀
+            <DoubleChevronSvg direction='left' withBar />
           </button>
 
           <button
@@ -242,7 +281,7 @@ export function TimelineSlider({
             title={t('timeline.prevCommitTitle')}
             aria-label={t('timeline.prevCommit')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
-            ◀
+            <DoubleChevronSvg direction='left' />
           </button>
 
           <button
@@ -251,7 +290,7 @@ export function TimelineSlider({
             title={isPlaying ? t('timeline.pauseTitle') : t('timeline.playTitle')}
             aria-label={isPlaying ? t('timeline.pause') : t('timeline.play')}
             className='inline-flex h-[26px] w-[30px] cursor-pointer items-center justify-center rounded border border-purple-400/55 bg-purple-500/[0.25] text-[11px] text-purple-200 transition-all hover:border-purple-400/80 hover:bg-purple-500/[0.4] hover:text-white active:scale-95'>
-            {isPlaying ? '⏸' : '▶'}
+            <PlayPauseSvg isPlaying={isPlaying} />
           </button>
 
           <button
@@ -261,7 +300,7 @@ export function TimelineSlider({
             title={t('timeline.nextCommitTitle')}
             aria-label={t('timeline.nextCommit')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
-            ▶
+            <DoubleChevronSvg direction='right' />
           </button>
 
           <button
@@ -271,7 +310,7 @@ export function TimelineSlider({
             title={t('timeline.latestTitle')}
             aria-label={t('timeline.latest')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
-            ▶|
+            <DoubleChevronSvg direction='right' withBar />
           </button>
         </div>
 
