@@ -36,6 +36,8 @@ export interface UserParticlesProps {
   treePositionY?: number;
   /** Whether to fetch remote avatar images (e.g. GitHub avatars); when false, uses local initials only */
   loadRemoteAvatars?: boolean;
+  /** Live set populated every frame with target IDs currently linked by active laser beams */
+  activeLaserNodeIdsRef?: React.MutableRefObject<Set<string>>;
 }
 
 export function getActionLaserColors(type: ActionType): { outer: string; inner: string } {
@@ -207,6 +209,7 @@ export function UserParticles({
   treeScale = 1,
   treePositionY = 0,
   loadRemoteAvatars = true,
+  activeLaserNodeIdsRef,
 }: UserParticlesProps) {
   const authorsMapRef = useRef<Map<string, AuthorSlot>>(new Map());
   const [authorsList, setAuthorsList] = useState<AuthorSlot[]>([]);
@@ -215,6 +218,12 @@ export function UserParticles({
   const lastPositionsSizeRef = useRef<number>(-1);
   const lastCamLocalRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 14, 48));
   const reducedMotion = prefersReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      activeLaserNodeIdsRef?.current.clear();
+    };
+  }, [activeLaserNodeIdsRef]);
 
   const authorName = author?.name?.trim() ?? '';
   const authorEmail = author?.email?.trim();
@@ -365,6 +374,10 @@ export function UserParticles({
 
   // Real-time avatar pursuit & independent beam aging loop (zero setState inside useFrame)
   useFrame((state, delta) => {
+    const activeLaserIds = activeLaserNodeIdsRef?.current;
+    if (activeLaserIds) {
+      activeLaserIds.clear();
+    }
     const dt = Math.min(delta, 0.1);
     const slots = authorsMapRef.current;
     if (slots.size === 0) return;
@@ -414,6 +427,15 @@ export function UserParticles({
       }
 
       if (slot.opacity <= 0) continue;
+
+      if (activeLaserIds && slot.opacity > 0.01) {
+        for (let i = 0; i < slot.beams.length; i++) {
+          const beam = slot.beams[i]!;
+          if (beam.age < beam.duration && beam.hasEndPos) {
+            activeLaserIds.add(beam.targetId);
+          }
+        }
+      }
 
       const slotIdx = slot.isCurrentAuthor ? 0 : otherAuthorIdx++;
       scratchTargetPosBuffer.length = 0;

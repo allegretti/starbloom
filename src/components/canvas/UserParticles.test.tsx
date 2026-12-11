@@ -474,4 +474,42 @@ describe('UserParticles', () => {
       loadSpy.mockRestore();
     }
   });
+
+  it('tracks active laser-linked node IDs in activeLaserNodeIdsRef across aging beams', async () => {
+    const activeLaserNodeIdsRef = { current: new Set<string>() };
+    const positions = new Map<string, THREE.Vector3>([
+      ['src/first.ts', new THREE.Vector3(6, 0, 0)],
+      ['src/second.ts', new THREE.Vector3(-8, 0, 0)],
+    ]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[{ id: 'src/first.ts', type: 'added' }]}
+        positions={positions}
+        beamDuration={1.5}
+        activeLaserNodeIdsRef={activeLaserNodeIdsRef}
+      />,
+    );
+
+    await renderer.advanceFrames(2, 0.05);
+    expect(activeLaserNodeIdsRef.current.has('src/first.ts')).toBe(true);
+
+    // Move to a new commit touching only src/second.ts; src/first.ts beam is still alive
+    await renderer.update(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[{ id: 'src/second.ts', type: 'modified' }]}
+        positions={positions}
+        beamDuration={1.5}
+        activeLaserNodeIdsRef={activeLaserNodeIdsRef}
+      />,
+    );
+    await renderer.advanceFrames(2, 0.05);
+    expect(activeLaserNodeIdsRef.current.has('src/first.ts')).toBe(true);
+    expect(activeLaserNodeIdsRef.current.has('src/second.ts')).toBe(true);
+
+    await renderer.unmount();
+    expect(activeLaserNodeIdsRef.current.size).toBe(0);
+  });
 });

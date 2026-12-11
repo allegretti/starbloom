@@ -62,6 +62,7 @@ export interface UseTreeCameraOptions {
   diffDesiredDistRef: MutableRefObject<number>;
   computedTargetActions: TargetAction[];
   targetNodeIds?: string[];
+  activeLaserNodeIdsRef?: MutableRefObject<Set<string>>;
   settingsWidthRef: MutableRefObject<number>;
   panelRecenterRef: MutableRefObject<boolean>;
   isPresentationActiveRef: MutableRefObject<boolean>;
@@ -103,6 +104,7 @@ export function useTreeCamera({
   diffDesiredDistRef,
   computedTargetActions,
   targetNodeIds,
+  activeLaserNodeIdsRef,
   settingsWidthRef,
   panelRecenterRef,
   isPresentationActiveRef,
@@ -490,6 +492,7 @@ export function useTreeCamera({
         positions,
         computedTargetActions,
         targetNodeIds,
+        activeLaserNodeIdsRef,
         camera,
         controls,
         orthoCam,

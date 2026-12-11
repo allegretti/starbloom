@@ -816,6 +816,7 @@ export default function Tree({
   const prevRevealedCountRef = useRef(0);
   const creationFrontierIdsRef = useRef<string[]>([]);
   const creationFrontierVersionRef = useRef(0);
+  const activeLaserNodeIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (revealAll || timelineMode) {
       creationFrontierIdsRef.current = [];
@@ -862,6 +863,7 @@ export default function Tree({
     diffDesiredDistRef,
     computedTargetActions,
     targetNodeIds,
+    activeLaserNodeIdsRef,
     settingsWidthRef,
     panelRecenterRef,
     isPresentationActiveRef,
@@ -1096,6 +1098,7 @@ export default function Tree({
           treeScale={scale}
           treePositionY={positionY}
           loadRemoteAvatars={settings.loadRemoteAvatars}
+          activeLaserNodeIdsRef={activeLaserNodeIdsRef}
         />
       )}
 

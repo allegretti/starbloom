@@ -12,12 +12,14 @@ import {
 } from './cameraTypes';
 
 const scratchCluster = new THREE.Vector3();
+const scratchSeenIds = new Set<string>();
 
 export interface StepTimelineDirectorParams {
   spring: TimelineSpringState;
   positions: Map<string, THREE.Vector3>;
   computedTargetActions: TargetAction[];
   targetNodeIds: string[] | undefined;
+  activeLaserNodeIdsRef?: { current: Set<string> };
   camera: THREE.Camera;
   controls: CameraControlsLike;
   orthoCam: THREE.OrthographicCamera | null;
@@ -31,7 +33,19 @@ export interface StepTimelineDirectorParams {
  * Returns `true` when timeline framing claimed the frame and caller should return.
  */
 export function stepTimelineDirector(params: StepTimelineDirectorParams): boolean {
-  const { spring, positions, computedTargetActions, targetNodeIds, camera, controls, orthoCam, s, py, delta } = params;
+  const {
+    spring,
+    positions,
+    computedTargetActions,
+    targetNodeIds,
+    activeLaserNodeIdsRef,
+    camera,
+    controls,
+    orthoCam,
+    s,
+    py,
+    delta,
+  } = params;
   const target = controls.target!;
 
   if (positions.size > 0 && positions.size !== spring.graphPosSize) {
@@ -41,13 +55,30 @@ export function stepTimelineDirector(params: StepTimelineDirectorParams): boolea
 
   const targetIds = spring.targetIds;
   targetIds.length = 0;
+  scratchSeenIds.clear();
   for (let i = 0; i < computedTargetActions.length; i++) {
-    targetIds.push(computedTargetActions[i]!.id);
+    const id = computedTargetActions[i]!.id;
+    if (!scratchSeenIds.has(id)) {
+      scratchSeenIds.add(id);
+      targetIds.push(id);
+    }
   }
   if (targetIds.length === 0 && targetNodeIds) {
     for (let i = 0; i < targetNodeIds.length; i++) {
-      targetIds.push(targetNodeIds[i]!);
+      const id = targetNodeIds[i]!;
+      if (!scratchSeenIds.has(id)) {
+        scratchSeenIds.add(id);
+        targetIds.push(id);
+      }
     }
+  }
+  if (activeLaserNodeIdsRef) {
+    activeLaserNodeIdsRef.current.forEach((id) => {
+      if (!scratchSeenIds.has(id)) {
+        scratchSeenIds.add(id);
+        targetIds.push(id);
+      }
+    });
   }
 
   const cluster = computeActionCluster(targetIds, positions);
@@ -64,6 +95,17 @@ export function stepTimelineDirector(params: StepTimelineDirectorParams): boolea
   const graphWorldZ = (spring.graphCenter.z ?? 0) * s;
   const clusterWorldRadius = cluster.radius * s;
 
+  let maxLaserRadiusWorld = clusterWorldRadius;
+  for (let i = 0; i < targetIds.length; i++) {
+    const p = positions.get(targetIds[i]!);
+    if (!p) continue;
+    const wx = p.x * s - clusterWorldX;
+    const wy = py + p.y * s - clusterWorldY;
+    const wz = (p.z ?? 0) * s - clusterWorldZ;
+    const d = Math.hypot(wx, wy, wz);
+    if (d > maxLaserRadiusWorld) maxLaserRadiusWorld = d;
+  }
+
   let outX = clusterWorldX - graphWorldX;
   let outZ = clusterWorldZ - graphWorldZ;
   if (Math.hypot(outX, outZ) < 0.05) {
@@ -76,7 +118,19 @@ export function stepTimelineDirector(params: StepTimelineDirectorParams): boolea
   }
 
   const desiredAngle = Math.atan2(outX, outZ);
-  const desiredClusterDist = Math.max(24, Math.min(46, clusterWorldRadius * 2.1 + 22));
+  const perspCam = camera as THREE.PerspectiveCamera;
+  let requiredDist: number;
+  if (!orthoCam && typeof perspCam.fov === 'number' && perspCam.fov > 0) {
+    const fovRad = THREE.MathUtils.degToRad(perspCam.fov);
+    const aspect = typeof perspCam.aspect === 'number' && perspCam.aspect > 0 ? perspCam.aspect : 1.6;
+    const tanHalfV = Math.tan(fovRad * 0.5);
+    const limitingTan = Math.min(tanHalfV, tanHalfV * aspect);
+    requiredDist = (maxLaserRadiusWorld * 1.25) / Math.max(0.15, limitingTan) + maxLaserRadiusWorld * 0.35;
+  } else {
+    requiredDist = maxLaserRadiusWorld * 2.6 + 22;
+  }
+
+  const desiredClusterDist = Math.max(24, Math.min(130, Math.max(clusterWorldRadius * 2.1 + 22, requiredDist)));
   const ELEVATION_SLOPE = 0.36;
 
   scratchCluster.set(clusterWorldX, clusterWorldY, clusterWorldZ);
@@ -159,8 +213,9 @@ export function stepTimelineDirector(params: StepTimelineDirectorParams): boolea
   spring.elevVel += accelE * dt;
   const nextElevAngle = THREE.MathUtils.clamp(curElevAngle + spring.elevVel * dt, -0.35, 1.25);
 
-  // Gently ignore tiny zoom jitter (< 2.5 units) so small nearby commits don't pump zoom
-  const effectiveDistDiff = Math.abs(distDiff) > 2.5 ? distDiff : 0;
+  // Zoom out responsively so no active laser node clips outside the screen,
+  // while keeping a wider hysteresis band when zooming back in to prevent pumping.
+  const effectiveDistDiff = distDiff > 1.0 || distDiff < -2.5 ? distDiff : 0;
   const omegaD = 1.8;
   const accelD = effectiveDistDiff * (omegaD * omegaD) - spring.distVel * (2 * zeta * omegaD);
   spring.distVel += accelD * dt;
