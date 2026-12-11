@@ -137,19 +137,11 @@ export default function TimelinePage() {
   } = timePlayback;
 
   const modeSyncRef = useRef({
-    commitIndex,
-    commitPlaying,
     commitSpeed,
-    timeCommitIndex: activeBucket?.commitIndex ?? 0,
-    timePlaying,
     timeSpeed,
   });
   modeSyncRef.current = {
-    commitIndex,
-    commitPlaying,
     commitSpeed,
-    timeCommitIndex: activeBucket?.commitIndex ?? 0,
-    timePlaying,
     timeSpeed,
   };
 
@@ -158,19 +150,20 @@ export default function TimelinePage() {
     if (prevModeRef.current === mode) return;
     prevModeRef.current = mode;
     const snap = modeSyncRef.current;
+    lastEmittedWindowRef.current = null;
 
     if (mode === 'time') {
       setCommitPlaying(false);
-      seekToCommitIndex(snap.commitIndex);
+      setElapsedSec(0);
       setTimeSpeed(snap.commitSpeed);
-      setTimePlaying(snap.commitPlaying);
+      setTimePlaying(true);
     } else {
       setTimePlaying(false);
-      setCommitIndex(snap.timeCommitIndex);
+      setCommitIndex(0);
       setCommitSpeed(snap.timeSpeed);
-      setCommitPlaying(snap.timePlaying);
+      setCommitPlaying(true);
     }
-  }, [mode, seekToCommitIndex, setCommitIndex, setCommitPlaying, setCommitSpeed, setTimePlaying, setTimeSpeed]);
+  }, [mode, setElapsedSec, setCommitIndex, setCommitPlaying, setCommitSpeed, setTimePlaying, setTimeSpeed]);
 
   const index = isTimeMode ? (activeBucket?.commitIndex ?? 0) : commitIndex;
   const activeCommit = filteredCommits[index] ?? null;
