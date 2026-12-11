@@ -2,30 +2,80 @@ import React from 'react';
 import { ShortcutKbd } from './ShortcutKbd';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/starbloomEvents';
+import type { TimelinePlaybackMode } from '@/lib/timelineSchedule';
 import { cn } from '@/lib/cn';
 
 export interface TimelineToolsProps {
   isTimelineHistoryOpen: boolean;
   showTimelineAvatar: boolean;
   proportionalSizing: boolean;
+  timelineMode?: TimelinePlaybackMode;
   onToggleAvatar: () => void;
   onToggleProportionalSizing: () => void;
+  onToggleTimelineMode?: () => void;
 }
 
 /**
- * Center StatusBar controls displayed on `/timeline` (History drawer, author avatar toggle, proportional sizing).
+ * Center StatusBar controls displayed on `/timeline` (Time/Commits mode switch, History drawer, author avatar toggle, proportional sizing).
  */
 export function TimelineTools({
   isTimelineHistoryOpen,
   showTimelineAvatar,
   proportionalSizing,
+  timelineMode = 'time',
   onToggleAvatar,
   onToggleProportionalSizing,
+  onToggleTimelineMode,
 }: TimelineToolsProps) {
   const { t } = useTranslation();
 
   return (
     <div className='flex items-center gap-2'>
+      {onToggleTimelineMode && (
+        <div className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>
+          <button
+            type='button'
+            data-testid='timeline-mode-toggle'
+            onClick={onToggleTimelineMode}
+            aria-pressed={timelineMode === 'time'}
+            title={
+              timelineMode === 'time' ? t('status.timelineModeSwitchToCommits') : t('status.timelineModeSwitchToTime')
+            }
+            className={cn(
+              'inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-1',
+              timelineMode === 'time'
+                ? 'border-purple-400/50 bg-purple-500/20 text-purple-200 shadow-[0_0_10px_rgba(192,132,252,0.35)] hover:bg-purple-500/30'
+                : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-purple-400/40 hover:bg-purple-500/15 hover:text-white',
+            )}>
+            {timelineMode === 'time' ? (
+              <svg
+                width='13'
+                height='13'
+                viewBox='0 0 16 16'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                aria-hidden='true'>
+                <circle cx='8' cy='8' r='5.8' />
+                <path d='M8 4.6v3.4l2.3 1.4' strokeLinecap='round' strokeLinejoin='round' />
+              </svg>
+            ) : (
+              <svg
+                width='13'
+                height='13'
+                viewBox='0 0 16 16'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                aria-hidden='true'>
+                <circle cx='8' cy='8' r='2.5' />
+                <path d='M2 8h3.5M10.5 8H14' strokeLinecap='round' />
+              </svg>
+            )}
+            <span>{timelineMode === 'time' ? t('status.timelineModeTime') : t('status.timelineModeCommits')}</span>
+          </button>
+        </div>
+      )}
       <div
         aria-label={t('timeline.commitHistory')}
         className='inline-flex items-center gap-[3px] rounded-lg border border-white/[0.07] bg-white/[0.025] p-[2px_3px]'>

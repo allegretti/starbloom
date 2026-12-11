@@ -250,6 +250,48 @@ describe('TimelineSlider', () => {
     expect(screen.getByLabelText('Latest Commit').querySelectorAll('rect')).toHaveLength(1);
     expect(screen.getByLabelText('Oldest Commit').querySelectorAll('rect')).toHaveLength(1);
   });
+
+  it('renders editable elapsed (0:00) and remaining (-5:00) inputs in Time mode', () => {
+    const onSeekTime = vi.fn();
+    const onDurationChange = vi.fn();
+
+    render(
+      <TimelineSlider
+        currentCommit={mockCommits[1] ?? null}
+        currentIndex={1}
+        totalCount={3}
+        scanStatus='ready'
+        isPlaying={false}
+        speed={1}
+        onTogglePlay={vi.fn()}
+        onStep={vi.fn()}
+        onSeek={vi.fn()}
+        onSpeedChange={vi.fn()}
+        mode='time'
+        elapsedSec={65}
+        durationSec={300}
+        onSeekTime={onSeekTime}
+        onDurationChange={onDurationChange}
+      />,
+    );
+
+    const elapsedInput = screen.getByTestId('timeline-elapsed-input') as HTMLInputElement;
+    const remainingInput = screen.getByTestId('timeline-remaining-input') as HTMLInputElement;
+
+    expect(elapsedInput.value).toBe('1:05');
+    expect(remainingInput.value).toBe('-3:55');
+
+    fireEvent.focus(elapsedInput);
+    fireEvent.change(elapsedInput, { target: { value: '2:15' } });
+    fireEvent.keyDown(elapsedInput, { key: 'Enter' });
+    expect(onSeekTime).toHaveBeenCalledWith(135);
+
+    fireEvent.focus(remainingInput);
+    expect(remainingInput.value).toBe('5:00');
+    fireEvent.change(remainingInput, { target: { value: '10:00' } });
+    fireEvent.keyDown(remainingInput, { key: 'Enter' });
+    expect(onDurationChange).toHaveBeenCalledWith(600);
+  });
 });
 
 describe('CommitDateBadge', () => {

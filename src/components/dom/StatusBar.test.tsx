@@ -737,6 +737,10 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     expect(screen.queryByLabelText('Capture screenshot')).toBeNull();
     expect(screen.getByTestId('timeline-history-toggle')).toBeDefined();
+    expect(screen.getByTestId('timeline-mode-toggle')).toBeDefined();
+    expect(screen.getByTestId('timeline-mode-toggle').textContent).toContain('Time');
+    fireEvent.click(screen.getByTestId('timeline-mode-toggle'));
+    expect(screen.getByTestId('timeline-mode-toggle').textContent).toContain('Commits');
     expect(screen.getByTestId('timeline-avatar-toggle')).toBeDefined();
     expect(screen.getByTestId('proportional-sizing-button')).toBeDefined();
     expect(screen.queryByTestId('architecture-mesh-button')).toBeNull();

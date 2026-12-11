@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TimelineCommit } from '@/lib/timelineTypes';
+import {
+  getBucketIndexAtTime,
+  getElapsedForCommitIndex,
+  type TimelineBucket,
+  type TimelineSchedule,
+} from '@/lib/timelineSchedule';
 
 /** Base step duration at 1×; playback speed divides it. */
 export const TIMELINE_STEP_MS = 800;
@@ -92,6 +98,144 @@ export function useTimelinePlayback(count: number, readyIndex: number | null, in
   }, [isPlaying, index, readyIndex, count, speed, clamp]);
 
   return { index, setIndex, step, isPlaying, setIsPlaying, togglePlay, speed, setSpeed };
+}
+
+export interface UseTimelineTimePlaybackResult {
+  elapsedSec: number;
+  setElapsedSec: (sec: number) => void;
+  bucketIndex: number;
+  activeBucket: TimelineBucket | null;
+  isPlaying: boolean;
+  setIsPlaying: (playing: boolean) => void;
+  togglePlay: () => void;
+  stepBucket: (delta: number) => void;
+  seekToCommitIndex: (commitIndex: number) => void;
+  speed: TimelineSpeed;
+  setSpeed: (speed: TimelineSpeed) => void;
+}
+
+/**
+ * Drives continuous time-based timeline playback over a precomputed `TimelineSchedule`.
+ * Waits at bucket boundaries if the 3D canvas has not finished rendering the active bucket yet.
+ */
+export function useTimelineTimePlayback(
+  schedule: TimelineSchedule,
+  readySha: string | null,
+  initialPlaying = false,
+): UseTimelineTimePlaybackResult {
+  const [elapsedSec, setElapsedSecState] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(initialPlaying);
+  const [speed, setSpeed] = useState<TimelineSpeed>(1);
+
+  const scheduleRef = useRef(schedule);
+  scheduleRef.current = schedule;
+  const readyShaRef = useRef(readySha);
+  readyShaRef.current = readySha;
+  const elapsedRef = useRef(elapsedSec);
+  elapsedRef.current = elapsedSec;
+  const prevDurationRef = useRef(schedule.durationSec);
+
+  // Proportionally rescale elapsed position when total configured duration changes
+  useEffect(() => {
+    const prevDuration = prevDurationRef.current;
+    if (schedule.durationSec !== prevDuration) {
+      prevDurationRef.current = schedule.durationSec;
+      setElapsedSecState((prev) => {
+        const ratio = prevDuration > 0 ? prev / prevDuration : 0;
+        const scaled = ratio * schedule.durationSec;
+        return Math.max(0, Math.min(schedule.durationSec, Number.isFinite(scaled) ? scaled : 0));
+      });
+    }
+  }, [schedule.durationSec]);
+
+  // Clamp or reset if schedule becomes empty
+  useEffect(() => {
+    if (schedule.buckets.length === 0) {
+      setElapsedSecState(0);
+    }
+  }, [schedule.buckets.length]);
+
+  // Pause automatically once playback reaches the end of the timeline duration
+  useEffect(() => {
+    if (isPlaying && schedule.buckets.length > 0 && elapsedSec >= schedule.durationSec) {
+      setIsPlaying(false);
+    }
+  }, [isPlaying, elapsedSec, schedule.durationSec, schedule.buckets.length]);
+
+  useEffect(() => {
+    if (!isPlaying || schedule.buckets.length === 0) return;
+
+    const tickMs = 50;
+    const timer = setInterval(() => {
+      const currentSchedule = scheduleRef.current;
+      if (currentSchedule.buckets.length === 0) return;
+
+      setElapsedSecState((prev) => {
+        const curIdx = getBucketIndexAtTime(currentSchedule, prev);
+        const curBucket = currentSchedule.buckets[curIdx];
+        const stepSec = (tickMs / 1000) * speed;
+        const next = Math.min(currentSchedule.durationSec, prev + stepSec);
+        const nextIdx = getBucketIndexAtTime(currentSchedule, next);
+
+        if (nextIdx > curIdx && curBucket && readyShaRef.current !== curBucket.commit.sha) {
+          return prev;
+        }
+        return next;
+      });
+    }, tickMs);
+
+    return () => clearInterval(timer);
+  }, [isPlaying, speed, schedule.buckets.length]);
+
+  const setElapsedSec = useCallback((sec: number) => {
+    const maxSec = scheduleRef.current.durationSec;
+    const clamped = Number.isFinite(sec) ? Math.max(0, Math.min(maxSec, sec)) : 0;
+    elapsedRef.current = clamped;
+    setElapsedSecState(clamped);
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    if (!isPlaying && elapsedRef.current >= scheduleRef.current.durationSec - 0.05) {
+      elapsedRef.current = 0;
+      setElapsedSecState(0);
+    }
+    setIsPlaying((p) => !p);
+  }, [isPlaying]);
+
+  const stepBucket = useCallback((delta: number) => {
+    const currentSchedule = scheduleRef.current;
+    if (currentSchedule.buckets.length === 0) return;
+    const curIdx = getBucketIndexAtTime(currentSchedule, elapsedRef.current);
+    const targetIdx = Math.max(0, Math.min(currentSchedule.buckets.length - 1, curIdx + delta));
+    const target = currentSchedule.buckets[targetIdx];
+    if (target) {
+      elapsedRef.current = target.startSec;
+      setElapsedSecState(target.startSec);
+    }
+  }, []);
+
+  const seekToCommitIndex = useCallback((commitIndex: number) => {
+    const targetSec = getElapsedForCommitIndex(scheduleRef.current, commitIndex);
+    elapsedRef.current = targetSec;
+    setElapsedSecState(targetSec);
+  }, []);
+
+  const bucketIndex = getBucketIndexAtTime(schedule, elapsedSec);
+  const activeBucket = schedule.buckets[bucketIndex] ?? null;
+
+  return {
+    elapsedSec,
+    setElapsedSec,
+    bucketIndex,
+    activeBucket,
+    isPlaying,
+    setIsPlaying,
+    togglePlay,
+    stepBucket,
+    seekToCommitIndex,
+    speed,
+    setSpeed,
+  };
 }
 
 export default useTimeline;

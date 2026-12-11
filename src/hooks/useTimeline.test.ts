@@ -1,6 +1,13 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { useTimeline, useTimelinePlayback, TIMELINE_SPEEDS, TIMELINE_STEP_MS } from './useTimeline';
+import {
+  useTimeline,
+  useTimelinePlayback,
+  useTimelineTimePlayback,
+  TIMELINE_SPEEDS,
+  TIMELINE_STEP_MS,
+} from './useTimeline';
+import { buildTimelineSchedule } from '@/lib/timelineSchedule';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 
 const mockCommits: TimelineCommit[] = [
@@ -168,5 +175,71 @@ describe('useTimelinePlayback', () => {
       vi.advanceTimersByTime(TIMELINE_STEP_MS);
     });
     expect(result.current.index).toBe(1);
+  });
+});
+
+describe('useTimelineTimePlayback', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('advances elapsed time, waits for readySha at bucket boundaries, and rescales on duration change', () => {
+    const schedule10 = buildTimelineSchedule(mockCommits, {
+      durationSec: 10,
+      pacing: 'even',
+      idleSkip: false,
+      idleSkipHours: 1,
+    });
+
+    const { result, rerender } = renderHook(
+      ({ schedule, readySha }) => useTimelineTimePlayback(schedule, readySha, true),
+      {
+        initialProps: { schedule: schedule10, readySha: mockCommits[0]!.sha as string | null },
+      },
+    );
+
+    expect(result.current.bucketIndex).toBe(0);
+
+    // Advance 4 seconds: should cross into bucket 1 (starts at 3.33s) since readySha matched bucket 0
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(result.current.bucketIndex).toBe(1);
+    expect(result.current.elapsedSec).toBeGreaterThanOrEqual(3.9);
+
+    // readySha is still commit 0 (lags behind bucket 1), so advancing 4 more seconds holds before bucket 2 (6.67s)
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(result.current.bucketIndex).toBe(1);
+
+    // Commit 1 becomes ready: playback continues through bucket 1 and finishes at 10s
+    rerender({ schedule: schedule10, readySha: mockCommits[1]!.sha });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(result.current.elapsedSec).toBe(10);
+    expect(result.current.isPlaying).toBe(false);
+
+    // Changing duration proportionally rescales elapsed position
+    const schedule20 = buildTimelineSchedule(mockCommits, {
+      durationSec: 20,
+      pacing: 'even',
+      idleSkip: false,
+      idleSkipHours: 1,
+    });
+    rerender({ schedule: schedule20, readySha: mockCommits[2]!.sha });
+    expect(result.current.elapsedSec).toBe(20);
+
+    // togglePlay from the end rewinds to 0 and resumes
+    act(() => {
+      result.current.togglePlay();
+    });
+    expect(result.current.isPlaying).toBe(true);
+    expect(result.current.elapsedSec).toBe(0);
   });
 });

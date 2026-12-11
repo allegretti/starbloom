@@ -1,6 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 import { TIMELINE_SPEEDS, type TimelineSpeed } from '@/hooks/useTimeline';
+import {
+  clampTimelineDuration,
+  formatTimecode,
+  MAX_TIMELINE_DURATION_SEC,
+  MIN_TIMELINE_DURATION_SEC,
+  parseTimecode,
+  type TimelinePlaybackMode,
+} from '@/lib/timelineSchedule';
 import { useTranslation } from '@/i18n/I18nContext';
 import { formatDate } from '@/lib/formatDate';
 import { cn } from '@/lib/cn';
@@ -18,6 +26,11 @@ interface TimelineSliderProps {
   onSpeedChange: (speed: TimelineSpeed) => void;
   oldestDate?: string;
   newestDate?: string;
+  mode?: TimelinePlaybackMode;
+  elapsedSec?: number;
+  durationSec?: number;
+  onSeekTime?: (seconds: number) => void;
+  onDurationChange?: (seconds: number) => void;
 }
 
 const CUTOUT_STROKE = 'var(--starbloom-bg, #0d0e12)';
@@ -85,10 +98,17 @@ export function TimelineSlider({
   onSpeedChange,
   oldestDate,
   newestDate,
+  mode = 'commits',
+  elapsedSec = 0,
+  durationSec = 300,
+  onSeekTime,
+  onDurationChange,
 }: TimelineSliderProps) {
   const { t, locale } = useTranslation();
   const containerRef = useRef<HTMLElement | null>(null);
   const rangeRef = useRef<HTMLInputElement | null>(null);
+  const [elapsedDraft, setElapsedDraft] = useState<string | null>(null);
+  const [durationDraft, setDurationDraft] = useState<string | null>(null);
 
   // Strict native event isolation so dragging or scrubbing the timeline never triggers OrbitControls in 3D canvas
   useEffect(() => {
@@ -122,7 +142,36 @@ export function TimelineSlider({
   }, []);
 
   const max = Math.max(totalCount - 1, 0);
-  const progressPercent = max > 0 ? `${(currentIndex / max) * 100}%` : '0%';
+  const isTimeMode = mode === 'time';
+  const safeDuration = Math.max(1, durationSec);
+  const safeElapsed = Math.max(0, Math.min(safeDuration, elapsedSec));
+  const remainingSec = Math.max(0, safeDuration - safeElapsed);
+  const progressPercent = isTimeMode
+    ? `${(safeElapsed / safeDuration) * 100}%`
+    : max > 0
+      ? `${(currentIndex / max) * 100}%`
+      : '0%';
+
+  const commitElapsedDraft = () => {
+    if (elapsedDraft === null) return;
+    const parsed = parseTimecode(elapsedDraft, { min: 0, max: safeDuration });
+    if (parsed !== null) {
+      onSeekTime?.(parsed);
+    }
+    setElapsedDraft(null);
+  };
+
+  const commitDurationDraft = () => {
+    if (durationDraft === null) return;
+    const parsed = parseTimecode(durationDraft, {
+      min: MIN_TIMELINE_DURATION_SEC,
+      max: MAX_TIMELINE_DURATION_SEC,
+    });
+    if (parsed !== null) {
+      onDurationChange?.(clampTimelineDuration(parsed));
+    }
+    setDurationDraft(null);
+  };
 
   // Update live CSS property for native range background fill
   useEffect(() => {
@@ -155,16 +204,24 @@ export function TimelineSlider({
         onStep(1);
       } else if (e.key === 'Home') {
         e.preventDefault();
-        onSeek(0);
+        if (isTimeMode && onSeekTime) {
+          onSeekTime(0);
+        } else {
+          onSeek(0);
+        }
       } else if (e.key === 'End') {
         e.preventDefault();
-        onSeek(max);
+        if (isTimeMode && onSeekTime) {
+          onSeekTime(safeDuration);
+        } else {
+          onSeek(max);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onTogglePlay, onStep, onSeek, max]);
+  }, [onTogglePlay, onStep, onSeek, onSeekTime, isTimeMode, safeDuration, max]);
 
   const statusLabel =
     scanStatus === 'loading'
@@ -266,8 +323,8 @@ export function TimelineSlider({
         <div className='flex items-center gap-1 flex-shrink-0'>
           <button
             type='button'
-            onClick={() => onSeek(0)}
-            disabled={currentIndex <= 0}
+            onClick={() => (isTimeMode && onSeekTime ? onSeekTime(0) : onSeek(0))}
+            disabled={isTimeMode ? totalCount <= 1 || (currentIndex <= 0 && safeElapsed <= 0) : currentIndex <= 0}
             title={t('timeline.oldestTitle')}
             aria-label={t('timeline.oldest')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
@@ -305,8 +362,12 @@ export function TimelineSlider({
 
           <button
             type='button'
-            onClick={() => onSeek(max)}
-            disabled={currentIndex >= max}
+            onClick={() => (isTimeMode && onSeekTime ? onSeekTime(safeDuration) : onSeek(max))}
+            disabled={
+              isTimeMode
+                ? totalCount <= 1 || (currentIndex >= max && safeElapsed >= safeDuration - 0.05)
+                : currentIndex >= max
+            }
             title={t('timeline.latestTitle')}
             aria-label={t('timeline.latest')}
             className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded border border-white/10 bg-white/[0.05] text-[11px] text-slate-300 transition-all hover:border-purple-400/60 hover:bg-white/[0.12] hover:text-white disabled:pointer-events-none disabled:opacity-35 active:scale-95'>
@@ -315,21 +376,57 @@ export function TimelineSlider({
         </div>
 
         <div className='flex items-center gap-2 flex-1 min-w-0'>
-          {oldestDate && (
-            <span
-              className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0'
-              aria-hidden='true'>
-              {formatDate(oldestDate, locale)}
-            </span>
+          {isTimeMode ? (
+            <input
+              type='text'
+              data-testid='timeline-elapsed-input'
+              aria-label={t('timeline.elapsedAria')}
+              value={elapsedDraft !== null ? elapsedDraft : formatTimecode(safeElapsed)}
+              onFocus={(e) => {
+                setElapsedDraft(formatTimecode(safeElapsed));
+                e.currentTarget.select();
+              }}
+              onChange={(e) => setElapsedDraft(e.target.value)}
+              onBlur={commitElapsedDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitElapsedDraft();
+                  e.currentTarget.blur();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setElapsedDraft(null);
+                  e.currentTarget.blur();
+                }
+              }}
+              disabled={totalCount <= 0}
+              className='w-[56px] flex-shrink-0 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 text-center font-mono text-[0.66rem] font-semibold tabular-nums text-slate-200 outline-none transition-colors hover:border-purple-400/50 focus:border-purple-400/80 focus:bg-white/[0.1] focus:text-white disabled:opacity-40'
+            />
+          ) : (
+            oldestDate && (
+              <span
+                className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0'
+                aria-hidden='true'>
+                {formatDate(oldestDate, locale)}
+              </span>
+            )
           )}
 
           <input
             ref={rangeRef}
             type='range'
             min={0}
-            max={max}
-            value={currentIndex}
-            onChange={(e) => onSeek(Number(e.target.value))}
+            max={isTimeMode ? safeDuration : max}
+            step={isTimeMode ? 0.1 : 1}
+            value={isTimeMode ? safeElapsed : currentIndex}
+            onChange={(e) => {
+              const nextVal = Number(e.target.value);
+              if (isTimeMode && onSeekTime) {
+                onSeekTime(nextVal);
+              } else {
+                onSeek(nextVal);
+              }
+            }}
             disabled={totalCount <= 1}
             aria-label={t('timeline.scrubAria')}
             aria-valuetext={
@@ -344,12 +441,41 @@ export function TimelineSlider({
             className='h-1.5 w-full cursor-pointer appearance-none rounded-[3px] outline-none bg-[linear-gradient(to_right,#a78bfa_0%,#c084fc_var(--progress,0%),rgba(255,255,255,0.15)_var(--progress,0%),rgba(255,255,255,0.15)_100%)] transition-[background] duration-100 disabled:cursor-default disabled:opacity-40 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-purple-400 [&::-webkit-slider-thumb]:shadow-[0_0_8px_rgba(167,139,250,0.8)] [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-purple-400 [&::-moz-range-thumb]:shadow-[0_0_8px_rgba(167,139,250,0.8)]'
           />
 
-          {newestDate && (
-            <span
-              className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0'
-              aria-hidden='true'>
-              {formatDate(newestDate, locale)}
-            </span>
+          {isTimeMode ? (
+            <input
+              type='text'
+              data-testid='timeline-remaining-input'
+              aria-label={t('timeline.remainingDurationAria')}
+              title={t('timeline.remainingDurationAria')}
+              value={durationDraft !== null ? durationDraft : formatTimecode(remainingSec, { negative: true })}
+              onFocus={(e) => {
+                setDurationDraft(formatTimecode(safeDuration));
+                e.currentTarget.select();
+              }}
+              onChange={(e) => setDurationDraft(e.target.value)}
+              onBlur={commitDurationDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitDurationDraft();
+                  e.currentTarget.blur();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setDurationDraft(null);
+                  e.currentTarget.blur();
+                }
+              }}
+              disabled={totalCount <= 0}
+              className='w-[60px] flex-shrink-0 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 text-center font-mono text-[0.66rem] font-semibold tabular-nums text-slate-200 outline-none transition-colors hover:border-purple-400/50 focus:border-purple-400/80 focus:bg-white/[0.1] focus:text-white disabled:opacity-40'
+            />
+          ) : (
+            newestDate && (
+              <span
+                className='hidden sm:inline-block text-[0.62rem] tabular-nums font-mono text-slate-500 flex-shrink-0'
+                aria-hidden='true'>
+                {formatDate(newestDate, locale)}
+              </span>
+            )
           )}
         </div>
       </div>

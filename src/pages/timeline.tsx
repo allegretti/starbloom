@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useTimeline, useTimelinePlayback } from '@/hooks/useTimeline';
+import { useTimeline, useTimelinePlayback, useTimelineTimePlayback, type TimelineSpeed } from '@/hooks/useTimeline';
 import { filterCommits, listAuthors, type TimelineFilter, type TimelineScanDetail } from '@/lib/timelineTypes';
+import { buildTimelineSchedule } from '@/lib/timelineSchedule';
+import { useSettings } from '@/context/SettingsContext';
 import CommitList from '@/components/dom/Timeline/CommitList';
 import TimelineSlider from '@/components/dom/Timeline/TimelineSlider';
 import CommitDateBadge from '@/components/dom/Timeline/CommitDateBadge';
@@ -74,7 +76,28 @@ export default function TimelinePage() {
   const { commits, loading, error, isGit } = useTimeline(ref);
 
   const authors = useMemo(() => listAuthors(commits), [commits]);
+  const { settings, updateSetting } = useSettings();
+  const mode = settings.timelineMode;
+  const isTimeMode = mode === 'time';
+
   const filteredCommits = useMemo(() => filterCommits(commits, filter), [commits, filter]);
+
+  const schedule = useMemo(
+    () =>
+      buildTimelineSchedule(filteredCommits, {
+        durationSec: settings.timelineDurationSec,
+        pacing: settings.timelineTimePacing,
+        idleSkip: settings.timelineIdleSkip,
+        idleSkipHours: settings.timelineIdleSkipHours,
+      }),
+    [
+      filteredCommits,
+      settings.timelineDurationSec,
+      settings.timelineTimePacing,
+      settings.timelineIdleSkip,
+      settings.timelineIdleSkipHours,
+    ],
+  );
 
   // Determine which index in filteredCommits corresponds to readySha
   const readyIndex = useMemo(() => {
@@ -83,13 +106,88 @@ export default function TimelinePage() {
     return idx >= 0 ? idx : null;
   }, [readySha, filteredCommits]);
 
-  const { index, setIndex, step, isPlaying, setIsPlaying, togglePlay, speed, setSpeed } = useTimelinePlayback(
-    filteredCommits.length,
-    readyIndex,
-    true,
-  );
+  const commitPlayback = useTimelinePlayback(filteredCommits.length, !isTimeMode ? readyIndex : null, !isTimeMode);
+  const timePlayback = useTimelineTimePlayback(schedule, isTimeMode ? readySha : null, isTimeMode);
 
+  const {
+    index: commitIndex,
+    setIndex: setCommitIndex,
+    step: stepCommit,
+    isPlaying: commitPlaying,
+    setIsPlaying: setCommitPlaying,
+    togglePlay: toggleCommitPlay,
+    speed: commitSpeed,
+    setSpeed: setCommitSpeed,
+  } = commitPlayback;
+  const {
+    elapsedSec,
+    setElapsedSec,
+    bucketIndex,
+    activeBucket,
+    isPlaying: timePlaying,
+    setIsPlaying: setTimePlaying,
+    togglePlay: toggleTimePlay,
+    stepBucket,
+    seekToCommitIndex,
+    speed: timeSpeed,
+    setSpeed: setTimeSpeed,
+  } = timePlayback;
+
+  const modeSyncRef = useRef({
+    commitIndex,
+    commitPlaying,
+    commitSpeed,
+    timeCommitIndex: activeBucket?.commitIndex ?? 0,
+    timePlaying,
+    timeSpeed,
+  });
+  modeSyncRef.current = {
+    commitIndex,
+    commitPlaying,
+    commitSpeed,
+    timeCommitIndex: activeBucket?.commitIndex ?? 0,
+    timePlaying,
+    timeSpeed,
+  };
+
+  const prevModeRef = useRef(mode);
+  useEffect(() => {
+    if (prevModeRef.current === mode) return;
+    prevModeRef.current = mode;
+    const snap = modeSyncRef.current;
+
+    if (mode === 'time') {
+      setCommitPlaying(false);
+      seekToCommitIndex(snap.commitIndex);
+      setTimeSpeed(snap.commitSpeed);
+      setTimePlaying(snap.commitPlaying);
+    } else {
+      setTimePlaying(false);
+      setCommitIndex(snap.timeCommitIndex);
+      setCommitSpeed(snap.timeSpeed);
+      setCommitPlaying(snap.timePlaying);
+    }
+  }, [mode, seekToCommitIndex, setCommitIndex, setCommitPlaying, setCommitSpeed, setTimePlaying, setTimeSpeed]);
+
+  const index = isTimeMode ? (activeBucket?.commitIndex ?? 0) : commitIndex;
   const activeCommit = filteredCommits[index] ?? null;
+  const isPlaying = isTimeMode ? timePlaying : commitPlaying;
+  const speed = isTimeMode ? timeSpeed : commitSpeed;
+  const nextSha = isTimeMode ? schedule.buckets[bucketIndex + 1]?.commit.sha : filteredCommits[commitIndex + 1]?.sha;
+  const isAtEnd = isTimeMode
+    ? schedule.buckets.length > 0 && elapsedSec >= schedule.durationSec - 0.05
+    : filteredCommits.length > 0 && index >= filteredCommits.length - 1;
+
+  const togglePlay = isTimeMode ? toggleTimePlay : toggleCommitPlay;
+  const handleStep = isTimeMode ? stepBucket : stepCommit;
+  const handleSeekIndex = (idx: number) => {
+    if (isTimeMode) seekToCommitIndex(idx);
+    else setCommitIndex(idx);
+  };
+  const handleSpeedChange = (nextSpeed: TimelineSpeed) => {
+    setCommitSpeed(nextSpeed);
+    setTimeSpeed(nextSpeed);
+  };
 
   // Broadcast current playback speed to the 3D canvas for adaptive laser timings
   useEffect(() => {
@@ -119,8 +217,7 @@ export default function TimelinePage() {
   });
 
   useEffect(() => {
-    const justFinished =
-      wasPlayingRef.current && !isPlaying && filteredCommits.length > 0 && index >= filteredCommits.length - 1;
+    const justFinished = wasPlayingRef.current && !isPlaying && isAtEnd;
     wasPlayingRef.current = isPlaying;
     if (!justFinished) return;
 
@@ -131,7 +228,7 @@ export default function TimelinePage() {
       emit('starbloom:fitcamera', { slow: true });
     }, delayMs);
     return cancelPendingAutoFit;
-  }, [isPlaying, index, filteredCommits.length, speed]);
+  }, [isPlaying, isAtEnd, speed]);
 
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
@@ -140,11 +237,11 @@ export default function TimelinePage() {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
-        nextSha: filteredCommits[index + 1]?.sha,
+        nextSha,
         speed,
       });
     }
-  }, [activeCommit, filteredCommits, index, speed]);
+  }, [activeCommit, nextSha, speed]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
   useStarBloomEvent('starbloom:timelinerequest', () => {
@@ -153,7 +250,7 @@ export default function TimelinePage() {
         sha: activeCommit.sha,
         authorName: activeCommit.authorName,
         authorEmail: activeCommit.authorEmail,
-        nextSha: filteredCommits[index + 1]?.sha,
+        nextSha,
         speed,
       });
     }
@@ -199,14 +296,16 @@ export default function TimelinePage() {
   };
 
   const handleSelectCommit = (sha: string) => {
-    setIsPlaying(false);
+    setCommitPlaying(false);
+    setTimePlaying(false);
     const idx = filteredCommits.findIndex((c) => c.sha === sha);
-    if (idx >= 0) setIndex(idx);
+    if (idx >= 0) handleSeekIndex(idx);
   };
 
   const handleSeek = (seekIndex: number) => {
-    setIsPlaying(false);
-    setIndex(seekIndex);
+    setCommitPlaying(false);
+    setTimePlaying(false);
+    handleSeekIndex(seekIndex);
   };
 
   const oldestDate = filteredCommits[0]?.date;
@@ -284,11 +383,19 @@ export default function TimelinePage() {
         isPlaying={isPlaying}
         speed={speed}
         onTogglePlay={togglePlay}
-        onStep={step}
+        onStep={handleStep}
         onSeek={handleSeek}
-        onSpeedChange={setSpeed}
+        onSpeedChange={handleSpeedChange}
         oldestDate={oldestDate}
         newestDate={newestDate}
+        mode={mode}
+        elapsedSec={elapsedSec}
+        durationSec={schedule.durationSec}
+        onSeekTime={(sec) => {
+          setTimePlaying(false);
+          setElapsedSec(sec);
+        }}
+        onDurationChange={(sec) => updateSetting('timelineDurationSec', sec)}
       />
 
       {inspectorItem && (

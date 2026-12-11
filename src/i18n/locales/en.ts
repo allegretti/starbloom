@@ -227,6 +227,10 @@ export const en = {
   'status.proportionalSizingEnable': 'Enable proportional sizing by file weight',
   'status.proportionalSizingDisable': 'Disable proportional sizing (uniform node size)',
   'status.history': 'History',
+  'status.timelineModeTime': 'Time',
+  'status.timelineModeCommits': 'Commits',
+  'status.timelineModeSwitchToCommits': 'Time mode active — click to switch to Commits mode',
+  'status.timelineModeSwitchToTime': 'Commits mode active — click to switch to Time mode',
   'status.authorAvatar': 'Author 3D',
   'status.authorAvatarShow': 'Show 3D Author Avatar',
   'status.authorAvatarHide': 'Hide 3D Author Avatar',
@@ -932,6 +936,8 @@ export const en = {
   'timeline.oldest': 'Oldest Commit',
   'timeline.latestTitle': 'Latest Commit (End)',
   'timeline.latest': 'Latest Commit',
+  'timeline.elapsedAria': 'Timeline elapsed position (e.g. 1:30)',
+  'timeline.remainingDurationAria': 'Remaining time — click to edit total duration (e.g. 5:00)',
 
   // ---------------------------------------------------------------------------
   // Video export

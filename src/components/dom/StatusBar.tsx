@@ -400,8 +400,12 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               isTimelineHistoryOpen={isTimelineHistoryOpen}
               showTimelineAvatar={settings.showTimelineAvatar}
               proportionalSizing={settings.proportionalSizing}
+              timelineMode={settings.timelineMode}
               onToggleAvatar={() => updateSetting('showTimelineAvatar', !settings.showTimelineAvatar)}
               onToggleProportionalSizing={() => updateSetting('proportionalSizing', !settings.proportionalSizing)}
+              onToggleTimelineMode={() =>
+                updateSetting('timelineMode', settings.timelineMode === 'time' ? 'commits' : 'time')
+              }
             />
           )}
         </div>
