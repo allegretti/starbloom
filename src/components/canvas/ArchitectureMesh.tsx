@@ -10,6 +10,7 @@ export interface ArchitectureMeshProps {
   selectedNodeId?: string | null;
   enabled?: boolean;
   intensity?: number;
+  syncKey?: number;
 }
 
 const SEGMENTS_PER_LINK = 4;
@@ -35,6 +36,7 @@ export function ArchitectureMesh({
   selectedNodeId,
   enabled = true,
   intensity = 0.25,
+  syncKey = 0,
 }: ArchitectureMeshProps) {
   const lineSegmentsRef = useRef<THREE.LineSegments>(null);
   const geometryRef = useRef<THREE.BufferGeometry>(null);
@@ -70,7 +72,7 @@ export function ArchitectureMesh({
       if (geo.attributes['color']) geo.attributes['color'].needsUpdate = true;
     }
     syncedPositionsRef.current = false;
-  }, [totalVertices, activeLinks]);
+  }, [totalVertices, activeLinks, syncKey]);
 
   // Update vertex colors whenever selectedNodeId or intensity changes
   useEffect(() => {

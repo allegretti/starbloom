@@ -910,6 +910,7 @@ export const it: Messages = {
   'timeline.elapsedAria': 'Posizione trascorsa nella timeline (es. 1:30)',
   'timeline.remainingDurationAria': 'Tempo rimanente — clicca per modificare la durata totale (es. 5:00)',
   'timeline.loadingHistory': 'Caricamento della cronologia commit…',
+  'timeline.preparingBaseline': 'Preparazione stato iniziale della timeline…',
   'timeline.rangeAll': 'Tutto',
   'timeline.range24h': '24h',
   'timeline.range7d': '7g',

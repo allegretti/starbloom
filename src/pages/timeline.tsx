@@ -29,6 +29,11 @@ export default function TimelinePage() {
   const [filter, setFilter] = useState<TimelineFilter>({ author: null, query: '' });
   const [scanStatus, setScanStatus] = useState<'loading' | 'ready' | 'error' | 'idle'>('idle');
   const [readySha, setReadySha] = useState<string | null>(null);
+  const [preparingBaseline, setPreparingBaseline] = useState(false);
+
+  useStarBloomEvent<{ preparing?: boolean }>('starbloom:timelinebaseline', (detail) => {
+    setPreparingBaseline(Boolean(detail?.preparing));
+  });
   const {
     item: inspectorItem,
     exiting: inspectorExiting,
@@ -387,16 +392,18 @@ export default function TimelinePage() {
 
   return (
     <>
-      {loading && commits.length === 0 && (
+      {((loading && commits.length === 0) || preparingBaseline) && (
         <div
           role='status'
-          data-testid='timeline-loading-indicator'
-          className='pointer-events-none fixed top-[68px] left-1/2 -translate-x-1/2 z-[85] inline-flex items-center gap-2 rounded-full border border-purple-400/35 bg-[rgba(13,14,18,0.88)] px-3.5 py-1.5 text-xs font-medium text-purple-100 shadow-lg backdrop-blur-md'>
-          <span
-            aria-hidden='true'
-            className='h-3 w-3 animate-spin rounded-full border-2 border-purple-400/30 border-t-purple-300'
-          />
-          <span>{t('timeline.loadingHistory')}</span>
+          data-testid={preparingBaseline ? 'timeline-baseline-loader' : 'timeline-loading-indicator'}
+          className='pointer-events-none fixed inset-x-0 top-[50px] bottom-[118px] z-[84] flex items-center justify-center'>
+          <div className='inline-flex items-center gap-2.5 rounded-full border border-purple-400/35 bg-[rgba(13,14,18,0.9)] px-4 py-2 text-xs font-medium text-purple-100 shadow-2xl backdrop-blur-xl'>
+            <span
+              aria-hidden='true'
+              className='h-3.5 w-3.5 animate-spin rounded-full border-2 border-purple-400/30 border-t-purple-300'
+            />
+            <span>{preparingBaseline ? t('timeline.preparingBaseline') : t('timeline.loadingHistory')}</span>
+          </div>
         </div>
       )}
 

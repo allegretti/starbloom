@@ -912,6 +912,7 @@ export const de: Messages = {
   'timeline.elapsedAria': 'Vergangene Zeit in der Zeitleiste (z. B. 1:30)',
   'timeline.remainingDurationAria': 'Verbleibende Zeit — klicken, um Gesamtdauer zu bearbeiten (z. B. 5:00)',
   'timeline.loadingHistory': 'Lade Commit-Verlauf…',
+  'timeline.preparingBaseline': 'Bereite Zeitachsen-Schnappschuss vor…',
   'timeline.rangeAll': 'Alle',
   'timeline.range24h': '24h',
   'timeline.range7d': '7d',

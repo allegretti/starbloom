@@ -52,6 +52,8 @@ export function TimelineTree() {
   const [sha, setSha] = useState<string | null>(null);
   const [resetEpoch, setResetEpoch] = useState(0);
   const [layoutResetKey, setLayoutResetKey] = useState(0);
+  const [treeSettling, setTreeSettling] = useState(false);
+  const pendingReadyShaRef = useRef<string | null>(null);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
   const [speed, setSpeed] = useState<number>(1);
   const [current, setCurrent] = useState<Frame | null>(null);
@@ -76,9 +78,18 @@ export function TimelineTree() {
         nextSha.current = null;
         prefetchController.current?.abort();
         baselineShaRef.current = detail.baselineSha ?? null;
+        pendingReadyShaRef.current = null;
+        if (detail.baselineSha) {
+          emit('starbloom:timelinebaseline', { preparing: true });
+        } else {
+          emit('starbloom:timelinebaseline', { preparing: false });
+        }
         setResetEpoch((n) => n + 1);
       } else if (shown.current === null && detail.baselineSha !== undefined) {
         baselineShaRef.current = detail.baselineSha ?? null;
+        if (detail.baselineSha) {
+          emit('starbloom:timelinebaseline', { preparing: true });
+        }
       }
       nextSha.current = detail.nextSha ?? null;
       setSha(detail.sha);
@@ -94,12 +105,23 @@ export function TimelineTree() {
   useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', () => {
     shown.current = null;
     baselineShaRef.current = null;
+    pendingReadyShaRef.current = null;
     nextSha.current = null;
     prefetchController.current?.abort();
     setPrevious(null);
     setCurrent(null);
     setSha(null);
+    emit('starbloom:timelinebaseline', { preparing: false });
   });
+
+  // Once off-screen force settling finishes on large filtered ranges, reveal the ready tree
+  useEffect(() => {
+    if (treeSettling || !pendingReadyShaRef.current) return;
+    const readySha = pendingReadyShaRef.current;
+    pendingReadyShaRef.current = null;
+    emit('starbloom:timelinescan', { sha: readySha, status: 'ready' });
+    emit('starbloom:timelinebaseline', { preparing: false });
+  }, [treeSettling]);
 
   // A speculative scan outlives the commit it was started for, so drop it when
   // the canvas unmounts.
@@ -156,7 +178,16 @@ export function TimelineTree() {
           setLayoutResetKey((k) => k + 1);
         }
       }
-      emitScan({ sha, status: 'ready' });
+      const needsAsyncSettle = Boolean(explicitPrev && Object.keys(scan).length > 64);
+      if (needsAsyncSettle) {
+        pendingReadyShaRef.current = sha;
+        emitScan({ sha, status: 'loading' });
+        emit('starbloom:timelinebaseline', { preparing: true });
+      } else {
+        pendingReadyShaRef.current = null;
+        emitScan({ sha, status: 'ready' });
+        emit('starbloom:timelinebaseline', { preparing: false });
+      }
       prefetchNext(sha, scan);
     };
 
@@ -164,6 +195,7 @@ export function TimelineTree() {
     baselineShaRef.current = null;
 
     if (requestedBaselineSha) {
+      emit('starbloom:timelinebaseline', { preparing: true });
       const cachedBase = cache.current.get(requestedBaselineSha);
       const cachedCurrent = cache.current.get(sha);
       if (cachedBase && cachedCurrent) {
@@ -262,6 +294,8 @@ export function TimelineTree() {
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === 'AbortError') return;
+        pendingReadyShaRef.current = null;
+        emit('starbloom:timelinebaseline', { preparing: false });
         emitScan({ sha, status: 'error' });
       });
 
@@ -315,6 +349,7 @@ export function TimelineTree() {
       stableDiffLayout
       freezeInitialLayout={hasPrebuiltBaseline}
       layoutResetKey={layoutResetKey}
+      onBaselineSettlingChange={setTreeSettling}
       timelineMode
     />
   );

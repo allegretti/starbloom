@@ -367,5 +367,21 @@ describe('useForceLayout blooming & sprouting', () => {
       0.5,
     );
     expect(result.current.velocities.get('child-4')!.length()).toBe(0);
+
+    // Even if OrbitControls interaction wakes physics (unfreeze), settled nodes stay put (no bloom)
+    const beforeWake = new Map<string, THREE.Vector3>();
+    result.current.positions.forEach((pos, id) => beforeWake.set(id, pos.clone()));
+    act(() => {
+      result.current.unfreeze();
+      for (let f = 0; f < 10; f++) {
+        result.current.update(0.016);
+      }
+    });
+    let maxDrift = 0;
+    result.current.positions.forEach((pos, id) => {
+      const prev = beforeWake.get(id)!;
+      maxDrift = Math.max(maxDrift, pos.distanceTo(prev));
+    });
+    expect(maxDrift).toBeLessThan(0.5);
   });
 });

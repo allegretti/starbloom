@@ -1,4 +1,4 @@
-import { useRef, useMemo, useCallback } from 'react';
+import { useRef, useMemo, useCallback, useEffect, useState } from 'react';
 import * as THREE from 'three';
 import {
   FORCE_MIN_DIST,
@@ -54,11 +54,108 @@ export interface ForceLayoutResult {
   freeze: () => void;
   unfreeze: () => void;
   isFrozen: () => boolean;
+  isSettling: boolean;
+  settledVersion: number;
   pulse: (intensity?: number) => void;
   triggerSprout: () => void;
 }
 
 const sproutScratch = new THREE.Vector3();
+const SYNC_SETTLE_NODE_THRESHOLD = 64;
+
+function runExactPhysicsStep(
+  nodesArray: ForceNodeData[],
+  links: ForceLink[],
+  nodeDegrees: Map<string, number>,
+  parentToChildren: Map<string, string[]>,
+  maps: {
+    positions: Map<string, THREE.Vector3>;
+    velocities: Map<string, THREE.Vector3>;
+    forces: Map<string, THREE.Vector3>;
+    settledFrames: Map<string, number>;
+    prevVelocities: Map<string, THREE.Vector3>;
+  },
+  params: ForcePhysicsParams,
+  activeIds: Set<string> | null,
+  scratchPos: THREE.Vector3[],
+  scratchForce: THREE.Vector3[],
+  scratchSleep: boolean[],
+  applyRevealSprout: boolean,
+  prevActiveIds: Set<string>,
+): number {
+  if (applyRevealSprout && activeIds && !params.stableLayout) {
+    syncActiveNodeReveals(nodesArray, activeIds, prevActiveIds, maps, params.sproutStrength);
+  }
+
+  const settleThreshold = params.fastPhysics || params.stableLayout ? 8 : 20;
+  let activeCount = 0;
+
+  for (let idx = 0; idx < nodesArray.length; idx++) {
+    const id = nodesArray[idx]!.id;
+    const f = maps.forces.get(id);
+    if (f) f.set(0, 0, 0);
+    if (activeIds && !activeIds.has(id)) continue;
+    const p = maps.positions.get(id);
+    if (p && f) {
+      scratchPos[activeCount] = p;
+      scratchForce[activeCount] = f;
+      scratchSleep[activeCount] =
+        params.fastPhysics && !params.stableLayout && (maps.settledFrames.get(id) ?? 0) >= settleThreshold;
+      activeCount++;
+    }
+  }
+
+  const maxDist = (params.fastPhysics ? 38 : 65) * Math.pow(params.scaleFactor, 0.25);
+  accumulateRepulsionForces(
+    activeCount,
+    scratchPos,
+    scratchForce,
+    maxDist,
+    params.effectiveMinDist,
+    params.effectiveRepulsion,
+    scratchSleep,
+  );
+
+  const restScale = params.springRestLength / 5;
+  const stiffScale = params.springStrength / 0.5;
+  accumulateSpringForces(
+    links,
+    activeIds,
+    maps,
+    params.springRestLength,
+    params.springStrength,
+    restScale,
+    stiffScale,
+    true,
+  );
+  accumulateCenterAndBoundsForces(nodesArray, activeIds, maps, params);
+  integrateAndCheckSettle(nodesArray, activeIds, nodeDegrees, parentToChildren, maps, params, settleThreshold);
+
+  let maxSpeed = 0;
+  for (let idx = 0; idx < nodesArray.length; idx++) {
+    const v = maps.velocities.get(nodesArray[idx]!.id);
+    if (!v) continue;
+    const sp = v.length();
+    if (sp > maxSpeed) maxSpeed = sp;
+  }
+  return maxSpeed;
+}
+
+function zeroAllMotion(
+  nodesArray: ForceNodeData[],
+  maps: {
+    velocities: Map<string, THREE.Vector3>;
+    forces: Map<string, THREE.Vector3>;
+    prevVelocities: Map<string, THREE.Vector3>;
+  },
+): void {
+  for (let idx = 0; idx < nodesArray.length; idx++) {
+    const id = nodesArray[idx]!.id;
+    maps.velocities.get(id)?.set(0, 0, 0);
+    maps.forces.get(id)?.set(0, 0, 0);
+  }
+  maps.prevVelocities.clear();
+}
 
 /** Runs the 3D force-directed physics layout with auto-freeze settling. */
 export function useForceLayout(
@@ -87,6 +184,9 @@ export function useForceLayout(
   const velocitiesRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const forcesRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const isFrozenRef = useRef<boolean>(false);
+  const [isSettling, setIsSettling] = useState(false);
+  const [settledVersion, setSettledVersion] = useState(0);
+  const needsAsyncSettleRef = useRef(false);
   const nodesKeyRef = useRef<string>('');
   const prevLayoutResetKeyRef = useRef<number | undefined>(layoutResetKey);
   const activeIdsRef = useRef<Set<string> | null>(activeIdsProp);
@@ -162,6 +262,10 @@ export function useForceLayout(
     }
   }
 
+  const activePosListRef = useRef<THREE.Vector3[]>([]);
+  const activeForceListRef = useRef<THREE.Vector3[]>([]);
+  const activeSleepListRef = useRef<boolean[]>([]);
+
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
     const { keepLayout } = seedNodePositions(nodes, nodesArray, mapsRef.current, stableLayout, scaleFactor);
@@ -171,70 +275,153 @@ export function useForceLayout(
     }
     prevVelocitiesRef.current.clear();
 
-    if ((fastPhysics || stableLayout) && nodesArray.length > 2 && !keepLayout) {
-      prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams, freezeInitialLayout ? 90 : 22);
+    if (freezeInitialLayout && stableLayout && !keepLayout && nodesArray.length > 2) {
+      isFrozenRef.current = true;
+      if (nodesArray.length <= SYNC_SETTLE_NODE_THRESHOLD) {
+        let quietStreak = 0;
+        for (let step = 0; step < 140; step++) {
+          const maxSpeed = runExactPhysicsStep(
+            nodesArray,
+            links,
+            nodeDegrees,
+            parentToChildren,
+            mapsRef.current,
+            physicsParams,
+            null,
+            activePosListRef.current,
+            activeForceListRef.current,
+            activeSleepListRef.current,
+            false,
+            prevActiveIdsRef.current,
+          );
+          quietStreak = maxSpeed < 0.015 ? quietStreak + 1 : 0;
+          if (step >= 25 && quietStreak >= 3) break;
+        }
+        zeroAllMotion(nodesArray, mapsRef.current);
+        needsAsyncSettleRef.current = false;
+      } else {
+        needsAsyncSettleRef.current = true;
+      }
+    } else {
+      if ((fastPhysics || stableLayout) && nodesArray.length > 2 && !keepLayout) {
+        prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams, 22);
+      }
+      isFrozenRef.current = Boolean(freezeInitialLayout && stableLayout);
+      needsAsyncSettleRef.current = false;
     }
-
-    isFrozenRef.current = Boolean(freezeInitialLayout && stableLayout);
   }
-
-  const activePosListRef = useRef<THREE.Vector3[]>([]);
-  const activeForceListRef = useRef<THREE.Vector3[]>([]);
-  const activeSleepListRef = useRef<boolean[]>([]);
 
   const update = (_delta: number) => {
     if (isFrozenRef.current) return;
-
-    const activeIds = activeIdsRef.current;
-    const maps = mapsRef.current;
-
-    if (activeIds && !stableLayout) {
-      syncActiveNodeReveals(nodesArray, activeIds, prevActiveIdsRef.current, maps, sproutStrength);
-    }
-
-    const activePosList = activePosListRef.current;
-    const activeForceList = activeForceListRef.current;
-    const activeSleepList = activeSleepListRef.current;
-    const settleThreshold = fastPhysics || stableLayout ? 8 : 20;
-    let activeCount = 0;
-
-    for (let idx = 0; idx < nodesArray.length; idx++) {
-      const id = nodesArray[idx]!.id;
-      const f = forcesRef.current.get(id);
-      if (f) f.set(0, 0, 0);
-      if (activeIds && !activeIds.has(id)) continue;
-      const p = positionsRef.current.get(id);
-      if (p && f) {
-        activePosList[activeCount] = p;
-        activeForceList[activeCount] = f;
-        activeSleepList[activeCount] =
-          fastPhysics && !stableLayout && (settledFramesRef.current.get(id) ?? 0) >= settleThreshold;
-        activeCount++;
-      }
-    }
-
-    const maxDist = (fastPhysics ? 38 : 65) * Math.pow(scaleFactor, 0.25);
-    accumulateRepulsionForces(
-      activeCount,
-      activePosList,
-      activeForceList,
-      maxDist,
-      physicsParams.effectiveMinDist,
-      physicsParams.effectiveRepulsion,
-      activeSleepList,
+    runExactPhysicsStep(
+      nodesArray,
+      links,
+      nodeDegrees,
+      parentToChildren,
+      mapsRef.current,
+      physicsParams,
+      activeIdsRef.current,
+      activePosListRef.current,
+      activeForceListRef.current,
+      activeSleepListRef.current,
+      true,
+      prevActiveIdsRef.current,
     );
-
-    const restScale = springRestLength / 5;
-    const stiffScale = springStrength / 0.5;
-    accumulateSpringForces(links, activeIds, maps, springRestLength, springStrength, restScale, stiffScale, true);
-    accumulateCenterAndBoundsForces(nodesArray, activeIds, maps, physicsParams);
-    integrateAndCheckSettle(nodesArray, activeIds, nodeDegrees, parentToChildren, maps, physicsParams, settleThreshold);
   };
 
   const nodesArrayRef = useRef(nodesArray);
   nodesArrayRef.current = nodesArray;
+  const linksRef = useRef(links);
+  linksRef.current = links;
+  const nodeDegreesRef = useRef(nodeDegrees);
+  nodeDegreesRef.current = nodeDegrees;
+  const parentToChildrenRef = useRef(parentToChildren);
+  parentToChildrenRef.current = parentToChildren;
+  const physicsParamsRef = useRef(physicsParams);
+  physicsParamsRef.current = physicsParams;
   const sproutStrengthRef = useRef(sproutStrength);
   sproutStrengthRef.current = sproutStrength;
+
+  // Non-blocking off-screen exact-physics settling for large filtered baseline ranges (> 64 nodes)
+  useEffect(() => {
+    if (!needsAsyncSettleRef.current) return;
+    needsAsyncSettleRef.current = false;
+
+    const maps = mapsRef.current;
+    const list = nodesArrayRef.current;
+    const curLinks = linksRef.current;
+    const degrees = nodeDegreesRef.current;
+    const pToC = parentToChildrenRef.current;
+    const params = physicsParamsRef.current;
+
+    setIsSettling(true);
+    let cancelled = false;
+    let step = 0;
+    let quietStreak = 0;
+    const MAX_STEPS = 180;
+    const FRAME_BUDGET_MS = 12;
+    let rafId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNext = (cb: () => void) => {
+      if (typeof requestAnimationFrame === 'function') {
+        rafId = requestAnimationFrame(cb);
+      } else {
+        timerId = setTimeout(cb, 0);
+      }
+    };
+
+    const runChunk = () => {
+      if (cancelled) return;
+      const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      while (step < MAX_STEPS) {
+        const maxSpeed = runExactPhysicsStep(
+          list,
+          curLinks,
+          degrees,
+          pToC,
+          maps,
+          params,
+          null,
+          activePosListRef.current,
+          activeForceListRef.current,
+          activeSleepListRef.current,
+          false,
+          prevActiveIdsRef.current,
+        );
+        step++;
+        quietStreak = maxSpeed < 0.015 ? quietStreak + 1 : 0;
+        if (step >= 30 && quietStreak >= 3) break;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (nowMs - startMs >= FRAME_BUDGET_MS) break;
+      }
+
+      if (cancelled) return;
+
+      if (step < MAX_STEPS && !(step >= 30 && quietStreak >= 3)) {
+        scheduleNext(runChunk);
+        return;
+      }
+
+      zeroAllMotion(list, maps);
+      isFrozenRef.current = true;
+      setSettledVersion((v) => v + 1);
+      setIsSettling(false);
+    };
+
+    scheduleNext(runChunk);
+
+    return () => {
+      cancelled = true;
+      if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafId);
+      }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+      }
+      setIsSettling(false);
+    };
+  }, [nodesKey, layoutResetKey]);
 
   const reset = useCallback(() => {
     settledFramesRef.current.clear();
@@ -315,6 +502,8 @@ export function useForceLayout(
     freeze,
     unfreeze,
     isFrozen,
+    isSettling: isSettling || needsAsyncSettleRef.current,
+    settledVersion,
     pulse,
     triggerSprout,
   };

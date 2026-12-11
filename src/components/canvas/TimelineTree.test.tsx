@@ -199,6 +199,15 @@ describe('TimelineTree', () => {
       } as Response);
     });
 
+    const baselineStates: boolean[] = [];
+    const baselineListener = (e: Event) => {
+      const detail = (e as CustomEvent<{ preparing?: boolean }>).detail;
+      if (detail && typeof detail.preparing === 'boolean') {
+        baselineStates.push(detail.preparing);
+      }
+    };
+    window.addEventListener('starbloom:timelinebaseline', baselineListener);
+
     const { getByTestId } = render(<TimelineTree />);
 
     // Root start preserves EMPTY_ROOT
@@ -226,6 +235,11 @@ describe('TimelineTree', () => {
       await Promise.resolve();
     });
 
+    window.removeEventListener('starbloom:timelinebaseline', baselineListener);
+
+    expect(baselineStates[0]).toBe(false);
+    expect(baselineStates).toContain(true);
+    expect(baselineStates[baselineStates.length - 1]).toBe(false);
     expect(urls.some((u) => u.includes('/api/git/scan?ref=sha-9'))).toBe(true);
     expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('sha-9');
     expect(getByTestId('mock-tree').getAttribute('data-freeze')).toBe('true');

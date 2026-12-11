@@ -939,6 +939,7 @@ export const en = {
   'timeline.elapsedAria': 'Timeline elapsed position (e.g. 1:30)',
   'timeline.remainingDurationAria': 'Remaining time — click to edit total duration (e.g. 5:00)',
   'timeline.loadingHistory': 'Loading commit history…',
+  'timeline.preparingBaseline': 'Preparing timeline snapshot…',
   'timeline.rangeAll': 'All',
   'timeline.range24h': '24h',
   'timeline.range7d': '7d',

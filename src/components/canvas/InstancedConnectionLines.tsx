@@ -13,6 +13,7 @@ export interface InstancedConnectionLinesProps {
   lineWidth?: number;
   lineColor?: string;
   lineOpacity?: number;
+  syncKey?: number;
 }
 
 const sharedCylinderGeometry = new THREE.CylinderGeometry(0.025, 0.025, 1, 8, 1, true);
@@ -37,6 +38,7 @@ export const InstancedConnectionLines = memo(function InstancedConnectionLines({
   lineWidth = 0.025,
   lineColor = '#ffffff',
   lineOpacity = 0.35,
+  syncKey = 0,
 }: InstancedConnectionLinesProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const syncedRef = useRef(false);
@@ -71,10 +73,10 @@ export const InstancedConnectionLines = memo(function InstancedConnectionLines({
     [material],
   );
 
-  // Whenever links, selection, diff sets, or line styling change, force a one-frame sync even if physics is frozen
+  // Whenever links, selection, diff sets, line styling, or layout settle version change, force a one-frame sync even if physics is frozen
   useEffect(() => {
     syncedRef.current = false;
-  }, [links, addedSet, modifiedSet, selectedId, lineWidth, lineColor, capacity]);
+  }, [links, addedSet, modifiedSet, selectedId, lineWidth, lineColor, capacity, syncKey]);
 
   useFrame(() => {
     const mesh = meshRef.current;

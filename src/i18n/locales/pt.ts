@@ -913,6 +913,7 @@ export const pt: Messages = {
   'timeline.elapsedAria': 'Posição decorrida na linha do tempo (ex.: 1:30)',
   'timeline.remainingDurationAria': 'Tempo restante — clique para editar a duração total (ex.: 5:00)',
   'timeline.loadingHistory': 'Carregando histórico de commits…',
+  'timeline.preparingBaseline': 'Preparando estado inicial da timeline…',
   'timeline.rangeAll': 'Tudo',
   'timeline.range24h': '24h',
   'timeline.range7d': '7d',

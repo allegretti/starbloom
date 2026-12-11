@@ -82,6 +82,8 @@ interface TreeProps extends GroupProps {
   freezeInitialLayout?: boolean;
   /** Incremented when switching to a new mid-history window baseline so layout re-settles cleanly off-screen */
   layoutResetKey?: number;
+  /** Called when asynchronous off-screen baseline settling starts or completes */
+  onBaselineSettlingChange?: (settling: boolean) => void;
   /** Enables Timeline camera director (rotates & zooms smoothly toward active commit clusters) */
   timelineMode?: boolean;
 }
@@ -411,6 +413,7 @@ export default function Tree({
   stableDiffLayout = false,
   freezeInitialLayout = false,
   layoutResetKey,
+  onBaselineSettlingChange,
   timelineMode = false,
   ...props
 }: TreeProps) {
@@ -597,31 +600,49 @@ export default function Tree({
     return set;
   }, [revealedIds, renderNodes]);
 
-  const { positions, velocities, update, freeze, unfreeze, isFrozen, pulse, triggerSprout } = useForceLayout(
-    nodes,
-    links,
-    {
-      repulsionStrength: settings.repulsionStrength,
-      springStrength: settings.springStrength,
-      springRestLength: settings.springRestLength,
-      damping: settings.damping,
-      centerForce: settings.centerForce,
-      sproutStrength: settings.sproutStrength,
-      activeIds,
-      boxContained: settings.boxContained,
-      boxSize: settings.boxSize,
-      fastPhysics: settings.fastPhysics,
-      stableLayout: stableDiffLayout,
-      freezeInitialLayout,
-      layoutResetKey,
-    },
-  );
+  const {
+    positions,
+    velocities,
+    update,
+    freeze,
+    unfreeze,
+    isFrozen,
+    isSettling,
+    settledVersion,
+    pulse,
+    triggerSprout,
+  } = useForceLayout(nodes, links, {
+    repulsionStrength: settings.repulsionStrength,
+    springStrength: settings.springStrength,
+    springRestLength: settings.springRestLength,
+    damping: settings.damping,
+    centerForce: settings.centerForce,
+    sproutStrength: settings.sproutStrength,
+    activeIds,
+    boxContained: settings.boxContained,
+    boxSize: settings.boxSize,
+    fastPhysics: settings.fastPhysics,
+    stableLayout: stableDiffLayout,
+    freezeInitialLayout,
+    layoutResetKey,
+  });
 
   const settleCounterRef = useRef(0);
   const activeFramesRef = useRef(0);
   const physicsRegistryRef = useRef<Map<string, PhysicsNodeState>>(new Map());
   const registryDirtyRef = useRef(true);
   const exitingActiveRef = useRef(false);
+
+  useEffect(() => {
+    physicsRegistryRef.current.forEach((entry) => {
+      entry.synced = false;
+    });
+    registryDirtyRef.current = true;
+  }, [layoutResetKey, settledVersion]);
+
+  useEffect(() => {
+    onBaselineSettlingChange?.(isSettling);
+  }, [isSettling, onBaselineSettlingChange]);
 
   const handleUnfreeze = useCallback(() => {
     activeFramesRef.current = 0;
@@ -974,8 +995,15 @@ export default function Tree({
     [settings.occlusionCulling, settings.occlusionCullingDistance, scale, positionY],
   );
 
+  const linkSyncKey = (layoutResetKey ?? 0) + settledVersion;
+
   return (
-    <group position={[0, positionY, 0]} scale={scale} onPointerMissed={handlePointerMissed} {...props}>
+    <group
+      position={[0, positionY, 0]}
+      scale={scale}
+      visible={!isSettling}
+      onPointerMissed={handlePointerMissed}
+      {...props}>
       {settings.showLines && (
         <InstancedConnectionLines
           links={visibleLinks}
@@ -987,6 +1015,7 @@ export default function Tree({
           lineWidth={settings.connectionLineWidth}
           lineColor={settings.connectionLineColor}
           lineOpacity={settings.connectionLineIntensity}
+          syncKey={linkSyncKey}
         />
       )}
 
@@ -997,6 +1026,7 @@ export default function Tree({
         selectedNodeId={selectedId}
         enabled={settings.showArchitectureMesh}
         intensity={settings.architectureMeshIntensity}
+        syncKey={linkSyncKey}
       />
 
       {instancedIconGroups.map((group) => (
