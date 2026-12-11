@@ -12,6 +12,8 @@ import {
 } from '@/lib/timelineSchedule';
 import { useTranslation } from '@/i18n/I18nContext';
 import { formatDate } from '@/lib/formatDate';
+import { TIMELINE_BAR_HEIGHT, TIMELINE_HEIGHT_CSS_VAR } from '@/lib/panelLayout';
+import { emit } from '@/lib/starbloomEvents';
 import type { TimelineRangeState } from '@/lib/timelineRange';
 import TimelineRangePopover from './TimelineRangePopover';
 import { cn } from '@/lib/cn';
@@ -120,6 +122,15 @@ export function TimelineSlider({
   const [durationDraft, setDurationDraft] = useState<string | null>(null);
   const skipElapsedBlurRef = useRef(false);
   const skipDurationBlurRef = useRef(false);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(TIMELINE_HEIGHT_CSS_VAR, `${TIMELINE_BAR_HEIGHT}px`);
+    emit('starbloom:timelinelayout', { height: TIMELINE_BAR_HEIGHT });
+    return () => {
+      document.documentElement.style.setProperty(TIMELINE_HEIGHT_CSS_VAR, '0px');
+      emit('starbloom:timelinelayout', { height: 0 });
+    };
+  }, []);
 
   // Strict native event isolation so dragging or scrubbing the timeline never triggers OrbitControls in 3D canvas
   useEffect(() => {
