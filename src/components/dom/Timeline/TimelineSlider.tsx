@@ -3,7 +3,8 @@ import type { TimelineCommit } from '@/lib/timelineTypes';
 import { TIMELINE_SPEEDS, type TimelineSpeed } from '@/hooks/useTimeline';
 import {
   clampTimelineDuration,
-  formatTimecode,
+  formatTimecodePadded,
+  maskTimecodeInput,
   MAX_TIMELINE_DURATION_SEC,
   MIN_TIMELINE_DURATION_SEC,
   parseTimecode,
@@ -394,15 +395,18 @@ export function TimelineSlider({
           {isTimeMode ? (
             <input
               type='text'
+              inputMode='numeric'
+              maxLength={8}
+              placeholder='00:00:00'
               data-testid='timeline-elapsed-input'
               aria-label={t('timeline.elapsedAria')}
-              value={elapsedDraft !== null ? elapsedDraft : formatTimecode(safeElapsed)}
+              value={elapsedDraft !== null ? elapsedDraft : formatTimecodePadded(safeElapsed)}
               onFocus={(e) => {
                 onPause?.();
-                setElapsedDraft(formatTimecode(safeElapsed));
+                setElapsedDraft(formatTimecodePadded(safeElapsed));
                 e.currentTarget.select();
               }}
-              onChange={(e) => setElapsedDraft(e.target.value)}
+              onChange={(e) => setElapsedDraft(maskTimecodeInput(e.target.value))}
               onBlur={() => {
                 if (skipElapsedBlurRef.current) {
                   skipElapsedBlurRef.current = false;
@@ -424,7 +428,7 @@ export function TimelineSlider({
                 }
               }}
               disabled={totalCount <= 0}
-              className='w-[56px] flex-shrink-0 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 text-center font-mono text-[0.66rem] font-semibold tabular-nums text-slate-200 outline-none transition-colors hover:border-purple-400/50 focus:border-purple-400/80 focus:bg-white/[0.1] focus:text-white disabled:opacity-40'
+              className='w-[68px] flex-shrink-0 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 text-center font-mono text-[0.66rem] font-semibold tabular-nums text-slate-200 outline-none transition-colors hover:border-purple-400/50 focus:border-purple-400/80 focus:bg-white/[0.1] focus:text-white disabled:opacity-40'
             />
           ) : (
             oldestDate && (
@@ -468,16 +472,19 @@ export function TimelineSlider({
           {isTimeMode ? (
             <input
               type='text'
+              inputMode='numeric'
+              maxLength={8}
+              placeholder='00:00:00'
               data-testid='timeline-remaining-input'
               aria-label={t('timeline.remainingDurationAria')}
               title={t('timeline.remainingDurationAria')}
-              value={durationDraft !== null ? durationDraft : formatTimecode(remainingSec, { negative: true })}
+              value={durationDraft !== null ? durationDraft : formatTimecodePadded(remainingSec, { negative: true })}
               onFocus={(e) => {
                 onPause?.();
-                setDurationDraft(formatTimecode(safeDuration));
+                setDurationDraft(formatTimecodePadded(safeDuration));
                 e.currentTarget.select();
               }}
-              onChange={(e) => setDurationDraft(e.target.value)}
+              onChange={(e) => setDurationDraft(maskTimecodeInput(e.target.value))}
               onBlur={() => {
                 if (skipDurationBlurRef.current) {
                   skipDurationBlurRef.current = false;
@@ -499,7 +506,7 @@ export function TimelineSlider({
                 }
               }}
               disabled={totalCount <= 0}
-              className='w-[60px] flex-shrink-0 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 text-center font-mono text-[0.66rem] font-semibold tabular-nums text-slate-200 outline-none transition-colors hover:border-purple-400/50 focus:border-purple-400/80 focus:bg-white/[0.1] focus:text-white disabled:opacity-40'
+              className='w-[74px] flex-shrink-0 rounded border border-white/15 bg-white/[0.05] px-1.5 py-0.5 text-center font-mono text-[0.66rem] font-semibold tabular-nums text-slate-200 outline-none transition-colors hover:border-purple-400/50 focus:border-purple-400/80 focus:bg-white/[0.1] focus:text-white disabled:opacity-40'
             />
           ) : (
             newestDate && (

@@ -55,6 +55,41 @@ export function formatTimecode(seconds: number, options?: { negative?: boolean }
 }
 
 /**
+ * Formats a duration or position in seconds using fixed `HH:MM:SS` padding (`00:00:00` or `-00:05:00`).
+ */
+export function formatTimecodePadded(seconds: number, options?: { negative?: boolean }): string {
+  const safe = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0;
+  const hours = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  const body = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return options?.negative ? `-${body}` : body;
+}
+
+/**
+ * Applies an `xx:xx:xx` timecode mask while typing:
+ * - strips non-numeric / non-colon characters;
+ * - groups pure-digit strings into pairs (`000500` -> `00:05:00`);
+ * - limits colon-separated input to at most 3 segments of 2 digits (`xx:xx:xx`).
+ */
+export function maskTimecodeInput(raw: string): string {
+  const stripped = raw.replace(/[^0-9:]/g, '');
+  if (!stripped.includes(':')) {
+    const digits = stripped.slice(0, 6);
+    const parts: string[] = [];
+    for (let i = 0; i < digits.length; i += 2) {
+      parts.push(digits.slice(i, i + 2));
+    }
+    return parts.join(':');
+  }
+  return stripped
+    .split(':')
+    .slice(0, 3)
+    .map((seg) => seg.slice(0, 2))
+    .join(':');
+}
+
+/**
  * Parses human time input (`5:00`, `-5:00`, `1:30:00`, `90s`, `5m`, `120`) into seconds.
  * Returns `null` if the string cannot be interpreted as a valid non-negative time.
  */

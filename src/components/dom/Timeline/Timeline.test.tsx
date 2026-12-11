@@ -281,12 +281,13 @@ describe('TimelineSlider', () => {
     const elapsedInput = screen.getByTestId('timeline-elapsed-input') as HTMLInputElement;
     const remainingInput = screen.getByTestId('timeline-remaining-input') as HTMLInputElement;
 
-    expect(elapsedInput.value).toBe('1:05');
-    expect(remainingInput.value).toBe('-3:55');
+    expect(elapsedInput.value).toBe('00:01:05');
+    expect(remainingInput.value).toBe('-00:03:55');
 
     fireEvent.focus(elapsedInput);
     expect(onPause).toHaveBeenCalledTimes(1);
-    fireEvent.change(elapsedInput, { target: { value: '2:15' } });
+    fireEvent.change(elapsedInput, { target: { value: '000215' } });
+    expect(elapsedInput.value).toBe('00:02:15');
     fireEvent.keyDown(elapsedInput, { key: 'Enter' });
     expect(onSeekTime).toHaveBeenCalledTimes(1);
     expect(onSeekTime).toHaveBeenCalledWith(135);
@@ -294,13 +295,14 @@ describe('TimelineSlider', () => {
     // Focusing remaining input pauses playback, and unchanged duration does not emit onDurationChange
     fireEvent.focus(remainingInput);
     expect(onPause).toHaveBeenCalledTimes(2);
-    expect(remainingInput.value).toBe('5:00');
+    expect(remainingInput.value).toBe('00:05:00');
     fireEvent.keyDown(remainingInput, { key: 'Enter' });
     expect(onDurationChange).not.toHaveBeenCalled();
 
     // Changing duration commits new duration cleanly once
     fireEvent.focus(remainingInput);
-    fireEvent.change(remainingInput, { target: { value: '10:00' } });
+    fireEvent.change(remainingInput, { target: { value: '001000abc' } });
+    expect(remainingInput.value).toBe('00:10:00');
     fireEvent.keyDown(remainingInput, { key: 'Enter' });
     expect(onDurationChange).toHaveBeenCalledTimes(1);
     expect(onDurationChange).toHaveBeenCalledWith(600);
