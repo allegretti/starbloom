@@ -69,8 +69,9 @@ const GOURCE_IDLE_FADE_START = 4.0; // Seconds of idle before non-current author
 const GOURCE_IDLE_FADE_DURATION = 2.0; // Seconds to fade to 0 opacity
 const MAX_BEAMS_PER_AUTHOR = 48;
 
-// Pre-allocated trail points count
-const TRAIL_LENGTH = 14;
+// Pre-allocated trail points count (~0.7s trail at 60Hz sampling)
+export const AVATAR_TRAIL_LENGTH = 42;
+const TRAIL_SAMPLE_INTERVAL = 1 / 60;
 
 interface ActiveBeam {
   id: string;
@@ -98,6 +99,7 @@ interface AuthorSlot {
   opacity: number;
   trailHistory: THREE.Vector3[];
   trailHead: number;
+  trailAccum: number;
 }
 
 // Shared geometry singletons across all authors & frames
@@ -302,7 +304,7 @@ export function UserParticles({
 
       // Pre-allocate trail history
       const trailHistory: THREE.Vector3[] = [];
-      for (let i = 0; i < TRAIL_LENGTH; i++) {
+      for (let i = 0; i < AVATAR_TRAIL_LENGTH; i++) {
         trailHistory.push(initialPos.clone());
       }
 
@@ -322,6 +324,7 @@ export function UserParticles({
         opacity: 1.0,
         trailHistory,
         trailHead: 0,
+        trailAccum: 0,
       };
       authorsMapRef.current.set(authorName, slot);
     } else {
@@ -560,9 +563,11 @@ export function UserParticles({
         );
       }
 
-      // Update trail ring buffer
-      if (slot.vel.lengthSq() > 0.06) {
-        slot.trailHead = (slot.trailHead + 1) % TRAIL_LENGTH;
+      // Update trail ring buffer at fixed ~60Hz sample steps so length stays uniform across refresh rates
+      slot.trailAccum = Math.min(slot.trailAccum + dt, TRAIL_SAMPLE_INTERVAL * 6);
+      while (slot.trailAccum >= TRAIL_SAMPLE_INTERVAL) {
+        slot.trailAccum -= TRAIL_SAMPLE_INTERVAL;
+        slot.trailHead = (slot.trailHead + 1) % AVATAR_TRAIL_LENGTH;
         slot.trailHistory[slot.trailHead]?.copy(slot.pos);
       }
     }
@@ -772,21 +777,27 @@ function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
 
   const { trailGeo, trailMat } = useMemo(() => {
     const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(TRAIL_LENGTH * 3);
-    const alphas = new Float32Array(TRAIL_LENGTH);
+    const positions = new Float32Array(AVATAR_TRAIL_LENGTH * 3);
+    const colors = new Float32Array(AVATAR_TRAIL_LENGTH * 3);
+    const baseColor = new THREE.Color(slot.color);
 
-    for (let i = 0; i < TRAIL_LENGTH; i++) {
-      alphas[i] = (1 - i / TRAIL_LENGTH) * 0.6;
+    for (let i = 0; i < AVATAR_TRAIL_LENGTH; i++) {
+      // Exponential tail falloff into black, which fades cleanly to transparent under AdditiveBlending
+      const fade = Math.pow(1 - i / AVATAR_TRAIL_LENGTH, 1.5);
+      colors[i * 3] = baseColor.r * fade;
+      colors[i * 3 + 1] = baseColor.g * fade;
+      colors[i * 3 + 2] = baseColor.b * fade;
     }
 
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('alpha', new THREE.BufferAttribute(alphas, 1));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const mat = new THREE.PointsMaterial({
-      color: slot.color,
-      size: 0.22,
+      color: '#ffffff',
+      vertexColors: true,
+      size: 0.28,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -813,15 +824,15 @@ function AuthorMotionTrail({ slot }: { slot: AuthorSlot }) {
     if (!posAttr) return;
 
     const array = posAttr.array as Float32Array;
-    for (let i = 0; i < TRAIL_LENGTH; i++) {
-      const idx = (slot.trailHead - i + TRAIL_LENGTH) % TRAIL_LENGTH;
+    for (let i = 0; i < AVATAR_TRAIL_LENGTH; i++) {
+      const idx = (slot.trailHead - i + AVATAR_TRAIL_LENGTH) % AVATAR_TRAIL_LENGTH;
       const pt = slot.trailHistory[idx] ?? slot.pos;
       array[i * 3] = pt.x;
       array[i * 3 + 1] = pt.y;
       array[i * 3 + 2] = pt.z;
     }
     posAttr.needsUpdate = true;
-    trailMat.opacity = (tier === 1 ? 0.3 : 0.55) * slot.opacity;
+    trailMat.opacity = (tier === 1 ? 0.42 : 0.72) * slot.opacity;
   });
 
   return <points ref={pointsRef} geometry={trailGeo} material={trailMat} renderOrder={3} />;

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { forwardRef, useEffect } from 'react';
 import {
+  AVATAR_TRAIL_LENGTH,
   UserParticles,
   clearAvatarTextureCache,
   getCachedAvatarTexture,
@@ -511,5 +512,37 @@ describe('UserParticles', () => {
 
     await renderer.unmount();
     expect(activeLaserNodeIdsRef.current.size).toBe(0);
+  });
+
+  it('renders an extended avatar motion trail with per-vertex color fade', async () => {
+    expect(AVATAR_TRAIL_LENGTH).toBeGreaterThanOrEqual(36);
+    const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(6, 0, 0)]]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'TrailTester' }}
+        targetActions={[{ id: 'n1', type: 'modified' }]}
+        positions={positions}
+      />,
+    );
+
+    await renderer.advanceFrames(4, 0.016);
+
+    let trailPoints: THREE.Points | null = null;
+    renderer.scene.instance.traverse((obj) => {
+      if ((obj as THREE.Points).isPoints) {
+        trailPoints = obj as THREE.Points;
+      }
+    });
+
+    expect(trailPoints).not.toBeNull();
+    const posAttr = trailPoints!.geometry.attributes['position'] as THREE.BufferAttribute;
+    const colorAttr = trailPoints!.geometry.attributes['color'] as THREE.BufferAttribute;
+    expect(posAttr.count).toBe(AVATAR_TRAIL_LENGTH);
+    expect(colorAttr).toBeDefined();
+    expect(colorAttr.count).toBe(AVATAR_TRAIL_LENGTH);
+    expect((trailPoints!.material as THREE.PointsMaterial).vertexColors).toBe(true);
+
+    await renderer.unmount();
   });
 });
