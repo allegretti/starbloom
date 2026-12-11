@@ -51,6 +51,7 @@ export function TimelineTree() {
   const cache = useRef(new Map<string, Scan>());
   const [sha, setSha] = useState<string | null>(null);
   const [resetEpoch, setResetEpoch] = useState(0);
+  const [layoutResetKey, setLayoutResetKey] = useState(0);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
   const [speed, setSpeed] = useState<number>(1);
   const [current, setCurrent] = useState<Frame | null>(null);
@@ -151,6 +152,9 @@ export function TimelineTree() {
         setPrevious(prevFrame);
         setCurrent(next);
         shown.current = next;
+        if (explicitPrev) {
+          setLayoutResetKey((k) => k + 1);
+        }
       }
       emitScan({ sha, status: 'ready' });
       prefetchNext(sha, scan);
@@ -310,6 +314,7 @@ export function TimelineTree() {
       speed={speed}
       stableDiffLayout
       freezeInitialLayout={hasPrebuiltBaseline}
+      layoutResetKey={layoutResetKey}
       timelineMode
     />
   );

@@ -38,6 +38,12 @@ interface ForceLayoutConfig {
    * timeline playback mid-history on a filtered date range with no initial bloom).
    */
   freezeInitialLayout?: boolean;
+  /**
+   * Incremented when switching to a brand new pre-built window baseline so old
+   * layout positions are cleared and re-settled off-screen rather than keeping
+   * an unrelated initial layout.
+   */
+  layoutResetKey?: number;
 }
 
 export interface ForceLayoutResult {
@@ -74,6 +80,7 @@ export function useForceLayout(
     fastPhysics = false,
     stableLayout = false,
     freezeInitialLayout = false,
+    layoutResetKey,
   } = config;
 
   const positionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -81,6 +88,7 @@ export function useForceLayout(
   const forcesRef = useRef<Map<string, THREE.Vector3>>(new Map());
   const isFrozenRef = useRef<boolean>(false);
   const nodesKeyRef = useRef<string>('');
+  const prevLayoutResetKeyRef = useRef<number | undefined>(layoutResetKey);
   const activeIdsRef = useRef<Set<string> | null>(activeIdsProp);
   activeIdsRef.current = activeIdsProp;
   const prevActiveIdsRef = useRef<Set<string>>(new Set());
@@ -142,6 +150,18 @@ export function useForceLayout(
     currentBoxY: boxSize * 0.75,
   };
 
+  if (layoutResetKey !== prevLayoutResetKeyRef.current) {
+    prevLayoutResetKeyRef.current = layoutResetKey;
+    if (freezeInitialLayout) {
+      mapsRef.current.positions.clear();
+      mapsRef.current.velocities.clear();
+      mapsRef.current.forces.clear();
+      mapsRef.current.settledFrames.clear();
+      mapsRef.current.prevVelocities.clear();
+      nodesKeyRef.current = '';
+    }
+  }
+
   if (nodesKeyRef.current !== nodesKey) {
     nodesKeyRef.current = nodesKey;
     const { keepLayout } = seedNodePositions(nodes, nodesArray, mapsRef.current, stableLayout, scaleFactor);
@@ -152,7 +172,7 @@ export function useForceLayout(
     prevVelocitiesRef.current.clear();
 
     if ((fastPhysics || stableLayout) && nodesArray.length > 2 && !keepLayout) {
-      prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams, freezeInitialLayout ? 40 : 22);
+      prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams, freezeInitialLayout ? 90 : 22);
     }
 
     isFrozenRef.current = Boolean(freezeInitialLayout && stableLayout);

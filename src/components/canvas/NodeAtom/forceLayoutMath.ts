@@ -238,6 +238,7 @@ export function prewarmForceLayout(
       false,
     );
 
+    let maxStepMove = 0;
     for (let idx = 0; idx < nodesArray.length; idx++) {
       const node = nodesArray[idx]!;
       if (node.fixed) continue;
@@ -253,9 +254,12 @@ export function prewarmForceLayout(
       vel.addScaledVector(f, FORCE_DT / mass);
       vel.multiplyScalar(params.damping * 0.85);
       const speed = vel.length();
-      if (speed > FORCE_MAX_SPEED * 2.2) vel.multiplyScalar((FORCE_MAX_SPEED * 2.2) / speed);
+      if (speed > FORCE_MAX_SPEED * 2.5) vel.multiplyScalar((FORCE_MAX_SPEED * 2.5) / speed);
       pos.addScaledVector(vel, FORCE_DT);
+      const stepMove = vel.length() * FORCE_DT;
+      if (stepMove > maxStepMove) maxStepMove = stepMove;
     }
+    if (step >= 20 && maxStepMove < 0.03) break;
   }
 
   for (let idx = 0; idx < nodesArray.length; idx++) {

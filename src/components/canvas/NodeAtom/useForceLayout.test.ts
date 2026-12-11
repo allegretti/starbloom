@@ -310,4 +310,62 @@ describe('useForceLayout blooming & sprouting', () => {
     });
     expect(result.current.positions.get('child-1')!.distanceTo(snap)).toBe(0);
   });
+
+  it('clears old positions and pre-settles off-screen when layoutResetKey increments with freezeInitialLayout', () => {
+    const initialNodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root' }],
+      ['child-1', { id: 'child-1', label: 'child-1', parentId: 'root' }],
+    ]);
+    const initialLinks: ForceLink[] = [{ source: 'root', target: 'child-1' }];
+
+    const largerNodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root' }],
+      ['child-1', { id: 'child-1', label: 'child-1', parentId: 'root' }],
+      ['child-2', { id: 'child-2', label: 'child-2', parentId: 'root' }],
+      ['child-3', { id: 'child-3', label: 'child-3', parentId: 'root' }],
+      ['child-4', { id: 'child-4', label: 'child-4', parentId: 'root' }],
+    ]);
+    const largerLinks: ForceLink[] = [
+      { source: 'root', target: 'child-1' },
+      { source: 'root', target: 'child-2' },
+      { source: 'root', target: 'child-3' },
+      { source: 'root', target: 'child-4' },
+    ];
+
+    const { result, rerender } = renderHook(
+      ({ nodes, links, freezeInitialLayout, layoutResetKey }) =>
+        useForceLayout(nodes, links, {
+          stableLayout: true,
+          freezeInitialLayout,
+          layoutResetKey,
+        }),
+      {
+        initialProps: {
+          nodes: initialNodes,
+          links: initialLinks,
+          freezeInitialLayout: false,
+          layoutResetKey: 0,
+        },
+      },
+    );
+
+    const oldRootPos = result.current.positions.get('root')!;
+    oldRootPos.set(99, 0, 0);
+
+    // Switch to filtered mid-history window with layoutResetKey incremented
+    rerender({
+      nodes: largerNodes,
+      links: largerLinks,
+      freezeInitialLayout: true,
+      layoutResetKey: 1,
+    });
+
+    expect(result.current.isFrozen()).toBe(true);
+    // Old drifted position was reset and new nodes pre-warmed to equilibrium around centered root
+    expect(result.current.positions.get('root')!.x).toBeLessThan(20);
+    expect(result.current.positions.get('child-4')!.distanceTo(result.current.positions.get('root')!)).toBeGreaterThan(
+      0.5,
+    );
+    expect(result.current.velocities.get('child-4')!.length()).toBe(0);
+  });
 });
