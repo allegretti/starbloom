@@ -255,6 +255,7 @@ describe('TimelineSlider', () => {
   it('renders editable elapsed (0:00) and remaining (-5:00) inputs in Time mode', () => {
     const onSeekTime = vi.fn();
     const onDurationChange = vi.fn();
+    const onPause = vi.fn();
 
     render(
       <TimelineSlider
@@ -262,7 +263,7 @@ describe('TimelineSlider', () => {
         currentIndex={1}
         totalCount={3}
         scanStatus='ready'
-        isPlaying={false}
+        isPlaying={true}
         speed={1}
         onTogglePlay={vi.fn()}
         onStep={vi.fn()}
@@ -273,6 +274,7 @@ describe('TimelineSlider', () => {
         durationSec={300}
         onSeekTime={onSeekTime}
         onDurationChange={onDurationChange}
+        onPause={onPause}
       />,
     );
 
@@ -283,14 +285,24 @@ describe('TimelineSlider', () => {
     expect(remainingInput.value).toBe('-3:55');
 
     fireEvent.focus(elapsedInput);
+    expect(onPause).toHaveBeenCalledTimes(1);
     fireEvent.change(elapsedInput, { target: { value: '2:15' } });
     fireEvent.keyDown(elapsedInput, { key: 'Enter' });
+    expect(onSeekTime).toHaveBeenCalledTimes(1);
     expect(onSeekTime).toHaveBeenCalledWith(135);
 
+    // Focusing remaining input pauses playback, and unchanged duration does not emit onDurationChange
     fireEvent.focus(remainingInput);
+    expect(onPause).toHaveBeenCalledTimes(2);
     expect(remainingInput.value).toBe('5:00');
+    fireEvent.keyDown(remainingInput, { key: 'Enter' });
+    expect(onDurationChange).not.toHaveBeenCalled();
+
+    // Changing duration commits new duration cleanly once
+    fireEvent.focus(remainingInput);
     fireEvent.change(remainingInput, { target: { value: '10:00' } });
     fireEvent.keyDown(remainingInput, { key: 'Enter' });
+    expect(onDurationChange).toHaveBeenCalledTimes(1);
     expect(onDurationChange).toHaveBeenCalledWith(600);
   });
 

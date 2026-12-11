@@ -33,6 +33,7 @@ interface TimelineSliderProps {
   durationSec?: number;
   onSeekTime?: (seconds: number) => void;
   onDurationChange?: (seconds: number) => void;
+  onPause?: () => void;
   range?: TimelineRangeState;
   onRangeChange?: (next: TimelineRangeState) => void;
 }
@@ -107,6 +108,7 @@ export function TimelineSlider({
   durationSec = 300,
   onSeekTime,
   onDurationChange,
+  onPause,
   range,
   onRangeChange,
 }: TimelineSliderProps) {
@@ -115,6 +117,8 @@ export function TimelineSlider({
   const rangeRef = useRef<HTMLInputElement | null>(null);
   const [elapsedDraft, setElapsedDraft] = useState<string | null>(null);
   const [durationDraft, setDurationDraft] = useState<string | null>(null);
+  const skipElapsedBlurRef = useRef(false);
+  const skipDurationBlurRef = useRef(false);
 
   // Strict native event isolation so dragging or scrubbing the timeline never triggers OrbitControls in 3D canvas
   useEffect(() => {
@@ -174,7 +178,10 @@ export function TimelineSlider({
       max: MAX_TIMELINE_DURATION_SEC,
     });
     if (parsed !== null) {
-      onDurationChange?.(clampTimelineDuration(parsed));
+      const clamped = clampTimelineDuration(parsed);
+      if (clamped !== safeDuration) {
+        onDurationChange?.(clamped);
+      }
     }
     setDurationDraft(null);
   };
@@ -391,18 +398,27 @@ export function TimelineSlider({
               aria-label={t('timeline.elapsedAria')}
               value={elapsedDraft !== null ? elapsedDraft : formatTimecode(safeElapsed)}
               onFocus={(e) => {
+                onPause?.();
                 setElapsedDraft(formatTimecode(safeElapsed));
                 e.currentTarget.select();
               }}
               onChange={(e) => setElapsedDraft(e.target.value)}
-              onBlur={commitElapsedDraft}
+              onBlur={() => {
+                if (skipElapsedBlurRef.current) {
+                  skipElapsedBlurRef.current = false;
+                  return;
+                }
+                commitElapsedDraft();
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
+                  skipElapsedBlurRef.current = true;
                   commitElapsedDraft();
                   e.currentTarget.blur();
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
+                  skipElapsedBlurRef.current = true;
                   setElapsedDraft(null);
                   e.currentTarget.blur();
                 }
@@ -457,18 +473,27 @@ export function TimelineSlider({
               title={t('timeline.remainingDurationAria')}
               value={durationDraft !== null ? durationDraft : formatTimecode(remainingSec, { negative: true })}
               onFocus={(e) => {
+                onPause?.();
                 setDurationDraft(formatTimecode(safeDuration));
                 e.currentTarget.select();
               }}
               onChange={(e) => setDurationDraft(e.target.value)}
-              onBlur={commitDurationDraft}
+              onBlur={() => {
+                if (skipDurationBlurRef.current) {
+                  skipDurationBlurRef.current = false;
+                  return;
+                }
+                commitDurationDraft();
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
+                  skipDurationBlurRef.current = true;
                   commitDurationDraft();
                   e.currentTarget.blur();
                 } else if (e.key === 'Escape') {
                   e.preventDefault();
+                  skipDurationBlurRef.current = true;
                   setDurationDraft(null);
                   e.currentTarget.blur();
                 }

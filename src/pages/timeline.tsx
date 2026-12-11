@@ -448,7 +448,16 @@ export default function TimelinePage() {
           setTimePlaying(false);
           setElapsedSec(sec);
         }}
-        onDurationChange={(sec) => updateSetting('timelineDurationSec', sec)}
+        onPause={() => {
+          setCommitPlaying(false);
+          setTimePlaying(false);
+        }}
+        onDurationChange={(sec) => {
+          lastEmittedWindowRef.current = null;
+          updateSetting('timelineDurationSec', sec);
+          setElapsedSec(0);
+          setTimePlaying(true);
+        }}
         range={range}
         onRangeChange={handleRangeChange}
       />
