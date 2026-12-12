@@ -25,8 +25,12 @@ export default function Header({ title = titleDefault }: { title?: string }) {
       <meta name='viewport' content='width=device-width, minimum-scale=1, initial-scale=1.0' />
 
       {/* Icons: the only head metadata a locally-served tab actually uses. */}
+      <link rel='icon' type='image/svg+xml' href='/img/logo.svg' />
+      <link rel='icon' type='image/png' sizes='32x32' href='/icons/favicon-32x32.png' />
+      <link rel='icon' type='image/png' sizes='16x16' href='/icons/favicon-16x16.png' />
       <link rel='icon' href='/icons/favicon.ico' />
       <link rel='apple-touch-icon' sizes='180x180' href='/icons/apple-touch-icon.png' />
+      <link rel='mask-icon' href='/icons/safari-pinned-tab.svg' color='#38f878' />
     </Head>
   );
 }
