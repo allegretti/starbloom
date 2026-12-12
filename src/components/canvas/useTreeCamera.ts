@@ -70,6 +70,9 @@ export interface UseTreeCameraOptions {
   creationFrontierIdsRef?: MutableRefObject<string[]>;
   creationFrontierVersionRef?: MutableRefObject<number>;
   isAssembling?: boolean;
+  isSettling?: boolean;
+  settledVersion?: number;
+  layoutResetKey?: number;
 }
 
 const FLY_TO_NODE_COOLDOWN_S = 2.5;
@@ -112,6 +115,9 @@ export function useTreeCamera({
   creationFrontierIdsRef,
   creationFrontierVersionRef,
   isAssembling = false,
+  isSettling = false,
+  settledVersion = 0,
+  layoutResetKey = 0,
 }: UseTreeCameraOptions): void {
   const { camera, size } = useThree();
   const controls = useThree((state) => (state as { controls?: CameraControlsLike | null }).controls);
@@ -334,6 +340,11 @@ export function useTreeCamera({
     });
   }, [visibleNodes.length, visibleLinksCount, isFrozen]);
 
+  useEffect(() => {
+    framingCacheRef.current = null;
+    timelineSpringRef.current.graphPosSize = 0;
+  }, [settledVersion, layoutResetKey]);
+
   const broadcastMinimapNodes = useCallback(() => {
     emitMinimapNodesSnapshot(visibleNodes, positions, scale, positionY, effectiveLayoutData);
   }, [visibleNodes, positions, scale, positionY, effectiveLayoutData]);
@@ -378,7 +389,7 @@ export function useTreeCamera({
       }
     }
 
-    if (isPresentationActiveRef.current) return;
+    if (isPresentationActiveRef.current || isSettling) return;
 
     const flight = flightRef.current;
     const recenteringForPanel = panelRecenterRef.current && selectedId === null && flight.phase === 'idle';

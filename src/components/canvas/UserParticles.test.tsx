@@ -545,4 +545,164 @@ describe('UserParticles', () => {
 
     await renderer.unmount();
   });
+
+  it('keeps an author avatar visible past the idle period while present in upcomingAuthors', async () => {
+    const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(4, 0, 0)]]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+        upcomingAuthors={['Alice']}
+      />,
+    );
+
+    // Advance 10 seconds (well past 4s idle + 2s fadeout)
+    await renderer.advanceFrames(200, 0.05);
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const aliceEntity = particlesGroup?.children.find((c) => c.name === 'author-Alice')?.children[0];
+    expect(aliceEntity).toBeDefined();
+    expect(aliceEntity!.visible).toBe(true);
+
+    // Once Alice has no commits left in the lookahead window (final commit / >10 gap), she fades out smoothly
+    await renderer.update(
+      <UserParticles
+        author={{ name: 'Bob' }}
+        targetActions={[{ id: 'n1', type: 'modified' }]}
+        positions={positions}
+        upcomingAuthors={[]}
+      />,
+    );
+    await renderer.advanceFrames(15, 0.05);
+    expect(aliceEntity!.visible).toBe(true); // Smoothly fading instead of popping out in 1 frame
+
+    await renderer.advanceFrames(120, 0.05);
+    expect(aliceEntity!.visible).toBe(false);
+
+    await renderer.unmount();
+  });
+
+  it('fades out an author when excluded from upcomingAuthors while another upcoming author remains visible', async () => {
+    const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(4, 0, 0)]]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Alice' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+        upcomingAuthors={['Bob']}
+      />,
+    );
+
+    await renderer.update(
+      <UserParticles
+        author={{ name: 'Bob' }}
+        targetActions={[{ id: 'n1', type: 'modified' }]}
+        positions={positions}
+        upcomingAuthors={['Bob']}
+      />,
+    );
+
+    await renderer.advanceFrames(140, 0.05);
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const aliceEntity = particlesGroup?.children.find((c) => c.name === 'author-Alice')?.children[0];
+    const bobEntity = particlesGroup?.children.find((c) => c.name === 'author-Bob')?.children[0];
+    expect(aliceEntity?.visible).toBe(false);
+    expect(bobEntity?.visible).toBe(true);
+
+    await renderer.unmount();
+  });
+
+  it('pauses beam aging while settling and respawns first-commit lasers when commitKey resets', async () => {
+    const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(6, 0, 0)]]);
+    const activeLaserNodeIdsRef = { current: new Set<string>() };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'Starter' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+        beamDuration={1.0}
+        commitKey='sha-1:0'
+        isSettling={true}
+        settledVersion={0}
+        activeLaserNodeIdsRef={activeLaserNodeIdsRef}
+      />,
+    );
+
+    // Even after 2.5s while off-screen layout is settling, beams should not age out
+    await renderer.advanceFrames(50, 0.05);
+
+    // Reveal after settling completes
+    await renderer.update(
+      <UserParticles
+        author={{ name: 'Starter' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+        beamDuration={1.0}
+        commitKey='sha-1:0'
+        isSettling={false}
+        settledVersion={1}
+        activeLaserNodeIdsRef={activeLaserNodeIdsRef}
+      />,
+    );
+
+    await renderer.advanceFrames(2, 0.05);
+    expect(activeLaserNodeIdsRef.current.has('n1')).toBe(true);
+
+    // Wait past the 1.0s beam duration so beam expires
+    await renderer.advanceFrames(25, 0.05);
+    expect(activeLaserNodeIdsRef.current.has('n1')).toBe(false);
+
+    // Restarting timeline with a new commitKey respawns lasers even for the same commit/author
+    await renderer.update(
+      <UserParticles
+        author={{ name: 'Starter' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+        beamDuration={1.0}
+        commitKey='sha-1:1'
+        isSettling={false}
+        settledVersion={1}
+        activeLaserNodeIdsRef={activeLaserNodeIdsRef}
+      />,
+    );
+    await renderer.advanceFrames(2, 0.05);
+    expect(activeLaserNodeIdsRef.current.has('n1')).toBe(true);
+
+    await renderer.unmount();
+  });
+
+  it('fades author name and initials opacity together with the avatar during fade-out', async () => {
+    const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(4, 0, 0)]]);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'FadeSyncAuthor' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+      />,
+    );
+
+    // Advance partway into the fade-out window (4.0s idle + 1.0s fade = 5.0s -> ~0.5 opacity)
+    await renderer.advanceFrames(100, 0.05);
+
+    const textMeshes: Array<THREE.Object3D & { fillOpacity?: number; outlineOpacity?: number }> = [];
+    renderer.scene.instance.traverse((obj) => {
+      if (obj.name === 'text-mesh') {
+        textMeshes.push(obj as THREE.Object3D & { fillOpacity?: number; outlineOpacity?: number });
+      }
+    });
+
+    expect(textMeshes.length).toBeGreaterThanOrEqual(2);
+    for (const mesh of textMeshes) {
+      expect(mesh.fillOpacity).toBeDefined();
+      expect(mesh.fillOpacity!).toBeGreaterThan(0.1);
+      expect(mesh.fillOpacity!).toBeLessThan(0.9);
+      expect(mesh.outlineOpacity).toBeCloseTo(mesh.fillOpacity!, 3);
+    }
+
+    await renderer.unmount();
+  });
 });

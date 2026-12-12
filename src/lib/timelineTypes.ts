@@ -4,6 +4,8 @@
 export type { Timeline, TimelineCommit } from '../../server/git.mjs';
 import type { TimelineCommit } from '../../server/git.mjs';
 
+export const AVATAR_UPCOMING_LOOKAHEAD = 10;
+
 /** DOM → canvas: the commit the 3D tree should show. */
 export interface TimelineCommitDetail {
   sha: string;
@@ -15,6 +17,10 @@ export interface TimelineCommitDetail {
    * is bounded by the playback cadence instead of the scan latency.
    */
   nextSha?: string;
+  /** Distinct author names appearing within the next lookahead commits after `sha`. */
+  upcomingAuthors?: string[];
+  /** Minimum laser beam lifespan (seconds) so beams bridge until next commit - 1s. */
+  minBeamDurationSec?: number;
   /**
    * Pre-window parent commit SHA used to seed a static pre-built baseline when
    * starting playback mid-history (avoiding the initial bloom animation).

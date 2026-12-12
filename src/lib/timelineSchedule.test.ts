@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 import {
   buildTimelineSchedule,
+  computeDefaultTimelineDuration,
   formatTimecode,
   getBucketIndexAtTime,
   getElapsedForCommitIndex,
@@ -123,5 +124,24 @@ describe('timelineSchedule', () => {
     expect(getBucketIndexAtTime(schedule, 55)).toBe(5);
     expect(getBucketIndexAtTime(schedule, 150)).toBe(9);
     expect(getElapsedForCommitIndex(schedule, 4)).toBeCloseTo(40, 2);
+  });
+
+  it('scales default timeline duration sublinearly by commit count in 10s steps', () => {
+    const counts = [1, 5, 10, 50, 100, 1000, 10000];
+    const durations = counts.map((c) => computeDefaultTimelineDuration(c));
+
+    for (const d of durations) {
+      expect(d % 10).toBe(0);
+      expect(d).toBeGreaterThanOrEqual(10);
+      expect(d).toBeLessThanOrEqual(600);
+    }
+
+    expect(computeDefaultTimelineDuration(10)).toBe(20);
+    expect(computeDefaultTimelineDuration(1000)).toBe(120);
+    expect(computeDefaultTimelineDuration(10000)).toBe(330);
+
+    for (let i = 1; i < durations.length; i++) {
+      expect(durations[i]!).toBeGreaterThanOrEqual(durations[i - 1]!);
+    }
   });
 });

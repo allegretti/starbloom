@@ -56,6 +56,7 @@ export interface ForceLayoutResult {
   isFrozen: () => boolean;
   isSettling: boolean;
   settledVersion: number;
+  settledResetKey: number;
   pulse: (intensity?: number) => void;
   triggerSprout: () => void;
 }
@@ -82,7 +83,7 @@ function runExactPhysicsStep(
   scratchSleep: boolean[],
   applyRevealSprout: boolean,
   prevActiveIds: Set<string>,
-): number {
+): { maxSpeed: number; avgSpeed: number } {
   if (applyRevealSprout && activeIds && !params.stableLayout) {
     syncActiveNodeReveals(nodesArray, activeIds, prevActiveIds, maps, params.sproutStrength);
   }
@@ -132,13 +133,20 @@ function runExactPhysicsStep(
   integrateAndCheckSettle(nodesArray, activeIds, nodeDegrees, parentToChildren, maps, params, settleThreshold);
 
   let maxSpeed = 0;
+  let totalSpeed = 0;
+  let speedCount = 0;
   for (let idx = 0; idx < nodesArray.length; idx++) {
     const v = maps.velocities.get(nodesArray[idx]!.id);
     if (!v) continue;
     const sp = v.length();
     if (sp > maxSpeed) maxSpeed = sp;
+    totalSpeed += sp;
+    speedCount++;
   }
-  return maxSpeed;
+  return {
+    maxSpeed,
+    avgSpeed: speedCount > 0 ? totalSpeed / speedCount : 0,
+  };
 }
 
 function zeroAllMotion(
@@ -186,7 +194,9 @@ export function useForceLayout(
   const isFrozenRef = useRef<boolean>(false);
   const [isSettling, setIsSettling] = useState(false);
   const [settledVersion, setSettledVersion] = useState(0);
-  const needsAsyncSettleRef = useRef(false);
+  const currentResetKey = layoutResetKey ?? 0;
+  const [settledResetKeyState, setSettledResetKeyState] = useState(currentResetKey);
+  const pendingSettleTokenRef = useRef<string | null>(null);
   const nodesKeyRef = useRef<string>('');
   const prevLayoutResetKeyRef = useRef<number | undefined>(layoutResetKey);
   const activeIdsRef = useRef<Set<string> | null>(activeIdsProp);
@@ -279,8 +289,8 @@ export function useForceLayout(
       isFrozenRef.current = true;
       if (nodesArray.length <= SYNC_SETTLE_NODE_THRESHOLD) {
         let quietStreak = 0;
-        for (let step = 0; step < 140; step++) {
-          const maxSpeed = runExactPhysicsStep(
+        for (let step = 0; step < 180; step++) {
+          const { maxSpeed } = runExactPhysicsStep(
             nodesArray,
             links,
             nodeDegrees,
@@ -298,16 +308,16 @@ export function useForceLayout(
           if (step >= 25 && quietStreak >= 3) break;
         }
         zeroAllMotion(nodesArray, mapsRef.current);
-        needsAsyncSettleRef.current = false;
+        pendingSettleTokenRef.current = null;
       } else {
-        needsAsyncSettleRef.current = true;
+        pendingSettleTokenRef.current = `${currentResetKey}:${nodesKey}`;
       }
     } else {
       if ((fastPhysics || stableLayout) && nodesArray.length > 2 && !keepLayout) {
         prewarmForceLayout(nodesArray, links, nodeDegrees, mapsRef.current, physicsParams, 22);
       }
-      isFrozenRef.current = Boolean(freezeInitialLayout && stableLayout);
-      needsAsyncSettleRef.current = false;
+      isFrozenRef.current = Boolean(freezeInitialLayout && stableLayout && !keepLayout);
+      pendingSettleTokenRef.current = null;
     }
   }
 
@@ -344,8 +354,11 @@ export function useForceLayout(
 
   // Non-blocking off-screen exact-physics settling for large filtered baseline ranges (> 64 nodes)
   useEffect(() => {
-    if (!needsAsyncSettleRef.current) return;
-    needsAsyncSettleRef.current = false;
+    const token = `${currentResetKey}:${nodesKey}`;
+    if (pendingSettleTokenRef.current !== token) {
+      setIsSettling(false);
+      return;
+    }
 
     const maps = mapsRef.current;
     const list = nodesArrayRef.current;
@@ -358,7 +371,8 @@ export function useForceLayout(
     let cancelled = false;
     let step = 0;
     let quietStreak = 0;
-    const MAX_STEPS = 180;
+    const MAX_STEPS = 540;
+    const MIN_STEPS = 60;
     const FRAME_BUDGET_MS = 12;
     let rafId: number | null = null;
     let timerId: ReturnType<typeof setTimeout> | null = null;
@@ -371,11 +385,13 @@ export function useForceLayout(
       }
     };
 
+    const isConverged = (curStep: number, streak: number) => curStep >= MIN_STEPS && streak >= 4;
+
     const runChunk = () => {
-      if (cancelled) return;
+      if (cancelled || pendingSettleTokenRef.current !== token) return;
       const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
       while (step < MAX_STEPS) {
-        const maxSpeed = runExactPhysicsStep(
+        const { maxSpeed, avgSpeed } = runExactPhysicsStep(
           list,
           curLinks,
           degrees,
@@ -390,21 +406,24 @@ export function useForceLayout(
           prevActiveIdsRef.current,
         );
         step++;
-        quietStreak = maxSpeed < 0.015 ? quietStreak + 1 : 0;
-        if (step >= 30 && quietStreak >= 3) break;
+        const isQuiet = maxSpeed < 0.04 || (avgSpeed < 0.015 && maxSpeed < 0.12);
+        quietStreak = isQuiet ? quietStreak + 1 : 0;
+        if (isConverged(step, quietStreak)) break;
         const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (nowMs - startMs >= FRAME_BUDGET_MS) break;
       }
 
-      if (cancelled) return;
+      if (cancelled || pendingSettleTokenRef.current !== token) return;
 
-      if (step < MAX_STEPS && !(step >= 30 && quietStreak >= 3)) {
+      if (step < MAX_STEPS && !isConverged(step, quietStreak)) {
         scheduleNext(runChunk);
         return;
       }
 
       zeroAllMotion(list, maps);
       isFrozenRef.current = true;
+      pendingSettleTokenRef.current = null;
+      setSettledResetKeyState(currentResetKey);
       setSettledVersion((v) => v + 1);
       setIsSettling(false);
     };
@@ -419,9 +438,8 @@ export function useForceLayout(
       if (timerId !== null) {
         clearTimeout(timerId);
       }
-      setIsSettling(false);
     };
-  }, [nodesKey, layoutResetKey]);
+  }, [nodesKey, currentResetKey]);
 
   const reset = useCallback(() => {
     settledFramesRef.current.clear();
@@ -494,6 +512,9 @@ export function useForceLayout(
     }
   }, []);
 
+  const hasPendingSettle = pendingSettleTokenRef.current !== null;
+  const effectiveIsSettling = isSettling || hasPendingSettle;
+
   return {
     positions: positionsRef.current,
     velocities: velocitiesRef.current,
@@ -502,8 +523,9 @@ export function useForceLayout(
     freeze,
     unfreeze,
     isFrozen,
-    isSettling: isSettling || needsAsyncSettleRef.current,
+    isSettling: effectiveIsSettling,
     settledVersion,
+    settledResetKey: effectiveIsSettling ? settledResetKeyState : Math.max(settledResetKeyState, currentResetKey),
     pulse,
     triggerSprout,
   };

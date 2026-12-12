@@ -1,22 +1,38 @@
+import { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import TimelineTree from './TimelineTree';
 import type { TimelineCommitDetail, TimelineScanDetail } from '@/lib/timelineTypes';
 
 vi.mock('@/components/canvas/Tree', () => ({
-  default: ({ data, diff, freezeInitialLayout, onNodeClick }: any) => (
-    <>
-      <div
-        data-testid='mock-tree'
-        data-nodes={Object.keys(data).length}
-        data-diff={diff ? diff.baseRef : 'none'}
-        data-freeze={freezeInitialLayout ? 'true' : 'false'}
-      />
-      <button data-testid='select-folder' onClick={() => onNodeClick('src/config')}>
-        Select folder
-      </button>
-    </>
-  ),
+  default: function MockTree({
+    data,
+    diff,
+    freezeInitialLayout,
+    layoutResetKey,
+    onBaselineSettlingChange,
+    onBaselineSettled,
+    onNodeClick,
+  }: any) {
+    useEffect(() => {
+      onBaselineSettlingChange?.(false);
+      onBaselineSettled?.(layoutResetKey ?? 0);
+    }, [layoutResetKey, onBaselineSettlingChange, onBaselineSettled]);
+
+    return (
+      <>
+        <div
+          data-testid='mock-tree'
+          data-nodes={Object.keys(data).length}
+          data-diff={diff ? diff.baseRef : 'none'}
+          data-freeze={freezeInitialLayout ? 'true' : 'false'}
+        />
+        <button data-testid='select-folder' onClick={() => onNodeClick('src/config')}>
+          Select folder
+        </button>
+      </>
+    );
+  },
 }));
 
 vi.mock('@/components/canvas/UserParticles', () => ({
@@ -88,8 +104,9 @@ describe('TimelineTree', () => {
 
     expect(scanEvents).toContainEqual({ sha: 'sha-1', status: 'loading' });
     expect(scanEvents).toContainEqual({ sha: 'sha-1', status: 'ready' });
+    expect(document.querySelector('[data-testid="mock-tree"]')?.getAttribute('data-freeze')).toBe('false');
 
-    // Commit 2 (should diff against Commit 1)
+    // Commit 2 (should diff against Commit 1 and remain unfrozen for All-history replay)
     await act(async () => {
       window.dispatchEvent(
         new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', { detail: { sha: 'sha-2' } }),
@@ -99,6 +116,7 @@ describe('TimelineTree', () => {
 
     expect(scanEvents).toContainEqual({ sha: 'sha-2', status: 'loading' });
     expect(scanEvents).toContainEqual({ sha: 'sha-2', status: 'ready' });
+    expect(document.querySelector('[data-testid="mock-tree"]')?.getAttribute('data-freeze')).toBe('false');
     await act(async () => {
       const folderButton = document.querySelector('[data-testid="select-folder"]');
       folderButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -244,5 +262,135 @@ describe('TimelineTree', () => {
     expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('sha-9');
     expect(getByTestId('mock-tree').getAttribute('data-freeze')).toBe('true');
     expect(getByTestId('mock-tree').getAttribute('data-nodes')).toBe('3');
+
+    // Advancing to the next commit in the filtered window clears freezeInitialLayout so new nodes can relax
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
+          detail: { sha: 'sha-11' },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('sha-10');
+    expect(getByTestId('mock-tree').getAttribute('data-freeze')).toBe('false');
+  });
+
+  it('preserves baselineSha when an in-flight baseline fetch is aborted by another commit before initial render', async () => {
+    let resolveBase!: (value: Response) => void;
+    let baseCalls = 0;
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/api/git/scan?ref=sha-9')) {
+        baseCalls += 1;
+        if (baseCalls === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveBase = resolve;
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            scan: {
+              'package.json': { label: 'pkg', kind: 'file' },
+              'existing.ts': { label: 'existing.ts', kind: 'file' },
+            },
+          }),
+        } as Response);
+      }
+      if (url.includes('scan-diff') && url.includes('ref=sha-11') && url.includes('base=sha-9')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            full: false,
+            base: 'sha-9',
+            ref: 'sha-11',
+            nodes: { 'hydrated.ts': { label: 'hydrated.ts', kind: 'file' } },
+            removed: [],
+          }),
+        } as Response);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ scan: {} }),
+      } as Response);
+    });
+
+    const baselineStates: boolean[] = [];
+    const baselineListener = (e: Event) => {
+      const detail = (e as CustomEvent<{ preparing?: boolean }>).detail;
+      if (detail && typeof detail.preparing === 'boolean') baselineStates.push(detail.preparing);
+    };
+    window.addEventListener('starbloom:timelinebaseline', baselineListener);
+
+    const { getByTestId } = render(<TimelineTree />);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
+          detail: { sha: 'sha-10', baselineSha: 'sha-9', resetHistory: true },
+        }),
+      );
+    });
+
+    // Interrupt before the first baseline fetch finishes (e.g., schedule updated after hydration)
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
+          detail: { sha: 'sha-11' },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    resolveBase?.({
+      ok: true,
+      json: async () => ({ scan: {} }),
+    } as Response);
+
+    window.removeEventListener('starbloom:timelinebaseline', baselineListener);
+
+    expect(baseCalls).toBe(2);
+    expect(getByTestId('mock-tree').getAttribute('data-diff')).toBe('sha-9');
+    expect(getByTestId('mock-tree').getAttribute('data-freeze')).toBe('true');
+    expect(baselineStates[baselineStates.length - 1]).toBe(false);
+  });
+
+  it('clears the baseline loader when baseline fetch fails', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('network error'));
+
+    const baselineStates: boolean[] = [];
+    const scanEvents: TimelineScanDetail[] = [];
+    const baselineListener = (e: Event) => {
+      const detail = (e as CustomEvent<{ preparing?: boolean }>).detail;
+      if (detail && typeof detail.preparing === 'boolean') baselineStates.push(detail.preparing);
+    };
+    const scanListener = (e: Event) => {
+      scanEvents.push((e as CustomEvent<TimelineScanDetail>).detail);
+    };
+    window.addEventListener('starbloom:timelinebaseline', baselineListener);
+    window.addEventListener('starbloom:timelinescan', scanListener);
+
+    render(<TimelineTree />);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent<TimelineCommitDetail>('starbloom:timelinecommit', {
+          detail: { sha: 'sha-10', baselineSha: 'sha-9', resetHistory: true },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    window.removeEventListener('starbloom:timelinebaseline', baselineListener);
+    window.removeEventListener('starbloom:timelinescan', scanListener);
+
+    expect(baselineStates).toContain(true);
+    expect(baselineStates[baselineStates.length - 1]).toBe(false);
+    expect(scanEvents).toContainEqual({ sha: 'sha-10', status: 'error' });
   });
 });

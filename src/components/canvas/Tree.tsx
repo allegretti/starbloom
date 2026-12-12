@@ -65,6 +65,12 @@ interface TreeProps extends GroupProps {
   complexityReport?: ComplexityReport | null;
   /** Git author for Gource-style commit replay & 3D avatars */
   author?: AuthorInfo | null;
+  /** Distinct author names appearing within the next lookahead commits */
+  upcomingAuthors?: string[];
+  /** Minimum laser beam lifespan (seconds) so beams bridge until next commit - 1s */
+  minBeamDurationSec?: number;
+  /** Unique commit+reset key so restarting on the same commit #0 re-triggers first-commit lasers */
+  commitKey?: string;
   /** Target node IDs touched by current commit */
   targetNodeIds?: string[];
   /** Explicit per-target actions (added = green, modified = yellow, removed = red) */
@@ -84,6 +90,8 @@ interface TreeProps extends GroupProps {
   layoutResetKey?: number;
   /** Called when asynchronous off-screen baseline settling starts or completes */
   onBaselineSettlingChange?: (settling: boolean) => void;
+  /** Called with the latest settled layoutResetKey once baseline settling has finished */
+  onBaselineSettled?: (settledResetKey: number) => void;
   /** Enables Timeline camera director (rotates & zooms smoothly toward active commit clusters) */
   timelineMode?: boolean;
 }
@@ -407,6 +415,9 @@ export default function Tree({
   outdatedReport: outdatedReportProp,
   complexityReport: complexityReportProp,
   author,
+  upcomingAuthors,
+  minBeamDurationSec,
+  commitKey,
   targetNodeIds,
   targetActions,
   speed = 1,
@@ -414,6 +425,7 @@ export default function Tree({
   freezeInitialLayout = false,
   layoutResetKey,
   onBaselineSettlingChange,
+  onBaselineSettled,
   timelineMode = false,
   ...props
 }: TreeProps) {
@@ -609,6 +621,7 @@ export default function Tree({
     isFrozen,
     isSettling,
     settledVersion,
+    settledResetKey,
     pulse,
     triggerSprout,
   } = useForceLayout(nodes, links, {
@@ -644,6 +657,15 @@ export default function Tree({
     onBaselineSettlingChange?.(isSettling);
   }, [isSettling, onBaselineSettlingChange]);
 
+  useEffect(() => {
+    if (!isSettling) {
+      onBaselineSettled?.(settledResetKey);
+    }
+  }, [isSettling, settledResetKey, onBaselineSettled]);
+
+  const stableDiffLayoutRef = useRef(stableDiffLayout);
+  stableDiffLayoutRef.current = stableDiffLayout;
+
   const handleUnfreeze = useCallback(() => {
     activeFramesRef.current = 0;
     settleCounterRef.current = 0;
@@ -651,7 +673,14 @@ export default function Tree({
   }, [unfreeze]);
   unfreezeRef.current = handleUnfreeze;
 
-  useEffect(() => registerUnfreeze(handleUnfreeze), [handleUnfreeze]);
+  const handleCameraUnfreeze = useCallback(() => {
+    // Timeline/diff replays use stableDiffLayout specifically to avoid re-blooming
+    // on manual zoom/orbit interactions, even when paused.
+    if (stableDiffLayoutRef.current) return;
+    handleUnfreeze();
+  }, [handleUnfreeze]);
+
+  useEffect(() => registerUnfreeze(handleCameraUnfreeze), [handleCameraUnfreeze]);
   useEffect(() => registerPulse(pulse), [pulse]);
 
   const prevBoxContainedRef = useRef(settings.boxContained);
@@ -675,8 +704,6 @@ export default function Tree({
   }, [settings.autoFreeze, pulse]);
 
   const prevDiffRef = useRef<TreeDiff | null>(diff);
-  const stableDiffLayoutRef = useRef(stableDiffLayout);
-  stableDiffLayoutRef.current = stableDiffLayout;
   const lastCollapsedRef = useRef<string[]>([]);
   const sproutedIdsRef = useRef<Set<string>>(new Set());
   const [, setSproutCount] = useState(0);
@@ -900,6 +927,9 @@ export default function Tree({
     creationFrontierIdsRef,
     creationFrontierVersionRef,
     isAssembling: !revealAll && !timelineMode && revealedCount < nodesArray.length,
+    isSettling,
+    settledVersion,
+    layoutResetKey,
   });
 
   const diffRef = useRef(diff);
@@ -1128,11 +1158,15 @@ export default function Tree({
       {author && (
         <UserParticles
           author={author}
+          upcomingAuthors={upcomingAuthors}
           targetNodeIds={targetNodeIds}
           targetActions={computedTargetActions}
           positions={positions}
           speed={speed}
-          beamDuration={settings.timelineBeamDuration}
+          beamDuration={Math.max(settings.timelineBeamDuration, minBeamDurationSec ?? 0)}
+          commitKey={commitKey}
+          isSettling={isSettling}
+          settledVersion={settledVersion}
           treeScale={scale}
           treePositionY={positionY}
           loadRemoteAvatars={settings.loadRemoteAvatars}

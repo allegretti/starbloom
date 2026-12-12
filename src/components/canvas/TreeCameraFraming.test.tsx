@@ -12,6 +12,7 @@ import {
   DEFAULT_CAMERA_POSITION,
 } from './Camera';
 import { computeFrontierOrbitDirection, stepFrontierOrbitCoast } from './camera/stepAutoFraming';
+import { unfreezePhysics } from './physicsControl';
 import type { TechConfig } from '@/config/techIcons';
 import { InteractionProvider } from '@/context/InteractionContext';
 
@@ -1030,5 +1031,47 @@ describe('Tree Camera Framing & User Interaction', () => {
     expect(endElev).toBeCloseTo(startElev, 3);
     expect(smoothedXZ.angularVelocity).toBe(0);
     expect(stepFrontierOrbitCoast(camPos, target, 0.05, smoothedXZ, outDir)).toBe(false);
+  });
+
+  it('ignores camera-triggered unfreezePhysics when stableDiffLayout and freezeInitialLayout are active', async () => {
+    const target = new THREE.Vector3(0, 0, 0);
+    const metricsEvents: Array<{ isPhysicsFrozen?: boolean }> = [];
+    const onMetrics = (e: Event) => {
+      metricsEvents.push((e as CustomEvent<{ isPhysicsFrozen?: boolean }>).detail);
+    };
+    window.addEventListener('starbloom:graphmetrics', onMetrics);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <RegisterTestControls target={target} onCamera={() => {}} />
+        <Tree
+          data={sampleTreeData}
+          diff={{
+            baseRef: 'base-sha',
+            base: {
+              root: sampleTreeData['root']!,
+              'package.json': sampleTreeData['package.json']!,
+            },
+          }}
+          stableDiffLayout
+          freezeInitialLayout
+          timelineMode
+        />
+      </InteractionProvider>,
+    );
+
+    await ReactThreeTestRenderer.act(async () => {
+      await renderer.advanceFrames(2, 0.016);
+    });
+
+    metricsEvents.length = 0;
+    await ReactThreeTestRenderer.act(async () => {
+      unfreezePhysics();
+      await renderer.advanceFrames(3, 0.016);
+    });
+
+    window.removeEventListener('starbloom:graphmetrics', onMetrics);
+    expect(metricsEvents.some((m) => m.isPhysicsFrozen === false)).toBe(false);
+    await renderer.unmount();
   });
 });

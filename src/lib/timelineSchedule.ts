@@ -4,10 +4,21 @@ export type TimelinePlaybackMode = 'time' | 'commits';
 export type TimelineTimePacing = 'even' | 'chronological';
 export type TimelineIdleSkipHours = 1 | 6 | 12 | 24 | 168;
 
-export const DEFAULT_TIMELINE_DURATION_SEC = 300;
+export const DEFAULT_TIMELINE_DURATION_SEC = 120;
 export const MIN_TIMELINE_DURATION_SEC = 5;
 export const MAX_TIMELINE_DURATION_SEC = 86400;
 export const DEFAULT_TIMELINE_BUCKET_MIN_SEC = 0.35;
+
+/**
+ * Scales default timeline duration sublinearly by commit count in 10s steps:
+ * ~10 commits → 20s, ~100 commits → 40s, ~1,000 commits → 2:00, ~10,000 commits → 5:30.
+ */
+export function computeDefaultTimelineDuration(commitCount: number): number {
+  if (!Number.isFinite(commitCount) || commitCount <= 0) return DEFAULT_TIMELINE_DURATION_SEC;
+  const raw = 6.0 * Math.pow(commitCount, 0.435);
+  const rounded = Math.round(raw / 10) * 10;
+  return Math.max(10, Math.min(600, rounded));
+}
 
 export interface TimelineBucket {
   index: number;

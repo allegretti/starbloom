@@ -89,6 +89,7 @@ export interface StarBloomSettings {
   timelineBeamDuration: number;
   timelineMode: TimelinePlaybackMode;
   timelineDurationSec: number;
+  timelineDurationAuto: boolean;
   timelineTimePacing: TimelineTimePacing;
   timelineIdleSkip: boolean;
   timelineIdleSkipHours: TimelineIdleSkipHours;
@@ -190,7 +191,8 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   timelineCameraFollow: true,
   timelineBeamDuration: 1.8,
   timelineMode: 'time',
-  timelineDurationSec: 300,
+  timelineDurationSec: 120,
+  timelineDurationAuto: true,
   timelineTimePacing: 'even',
   timelineIdleSkip: true,
   timelineIdleSkipHours: 1,

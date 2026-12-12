@@ -2,10 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useTimeline, useTimelinePlayback, useTimelineTimePlayback, type TimelineSpeed } from '@/hooks/useTimeline';
-import { filterCommits, listAuthors, type TimelineFilter, type TimelineScanDetail } from '@/lib/timelineTypes';
+import {
+  TIMELINE_STEP_MS,
+  useTimeline,
+  useTimelinePlayback,
+  useTimelineTimePlayback,
+  type TimelineSpeed,
+} from '@/hooks/useTimeline';
+import {
+  AVATAR_UPCOMING_LOOKAHEAD,
+  filterCommits,
+  listAuthors,
+  type TimelineFilter,
+  type TimelineScanDetail,
+} from '@/lib/timelineTypes';
 import { EMPTY_TIMELINE_RANGE, sliceCommitsByRange, type TimelineRangeState } from '@/lib/timelineRange';
-import { buildTimelineSchedule } from '@/lib/timelineSchedule';
+import { buildTimelineSchedule, computeDefaultTimelineDuration } from '@/lib/timelineSchedule';
 import { useSettings } from '@/context/SettingsContext';
 import CommitList from '@/components/dom/Timeline/CommitList';
 import TimelineSlider from '@/components/dom/Timeline/TimelineSlider';
@@ -83,24 +95,28 @@ export default function TimelinePage() {
 
   const authors = useMemo(() => listAuthors(commits), [commits]);
   const [range, setRange] = useState<TimelineRangeState>(() => ({ ...EMPTY_TIMELINE_RANGE }));
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateMultiple } = useSettings();
   const mode = settings.timelineMode;
   const isTimeMode = mode === 'time';
+  const [restartNonce, setRestartNonce] = useState(0);
 
   const rangedCommits = useMemo(() => sliceCommitsByRange(commits, range), [commits, range]);
   const filteredCommits = useMemo(() => filterCommits(rangedCommits, filter), [rangedCommits, filter]);
+  const effectiveDurationSec = settings.timelineDurationAuto
+    ? computeDefaultTimelineDuration(filteredCommits.length)
+    : settings.timelineDurationSec;
 
   const schedule = useMemo(
     () =>
       buildTimelineSchedule(filteredCommits, {
-        durationSec: settings.timelineDurationSec,
+        durationSec: effectiveDurationSec,
         pacing: settings.timelineTimePacing,
         idleSkip: settings.timelineIdleSkip,
         idleSkipHours: settings.timelineIdleSkipHours,
       }),
     [
       filteredCommits,
-      settings.timelineDurationSec,
+      effectiveDurationSec,
       settings.timelineTimePacing,
       settings.timelineIdleSkip,
       settings.timelineIdleSkipHours,
@@ -180,6 +196,13 @@ export default function TimelinePage() {
     : filteredCommits.length > 0 && index >= filteredCommits.length - 1;
 
   const togglePlay = isTimeMode ? toggleTimePlay : toggleCommitPlay;
+  const handleTogglePlay = () => {
+    if (!isPlaying && isAtEnd) {
+      lastEmittedWindowRef.current = null;
+      setRestartNonce((n) => n + 1);
+    }
+    togglePlay();
+  };
   const handleStep = isTimeMode ? stepBucket : stepCommit;
   const handleSeekIndex = (idx: number) => {
     if (isTimeMode) seekToCommitIndex(idx);
@@ -235,6 +258,24 @@ export default function TimelinePage() {
   const windowKey = `${ref}|${filteredCommits[0]?.sha ?? ''}|${windowBaselineSha ?? ''}`;
   const lastEmittedWindowRef = useRef<string | null>(null);
 
+  const upcomingAuthors = useMemo(() => {
+    const seen = new Set<string>();
+    const slice = filteredCommits.slice(index + 1, index + 1 + AVATAR_UPCOMING_LOOKAHEAD);
+    for (const commit of slice) {
+      const name = commit.authorName?.trim();
+      if (name) seen.add(name);
+    }
+    return Array.from(seen);
+  }, [filteredCommits, index]);
+
+  const minBeamDurationSec = useMemo(() => {
+    if (isAtEnd || index >= filteredCommits.length - 1) return 0;
+    const intervalSec = isTimeMode
+      ? (activeBucket ? Math.max(0, activeBucket.endSec - activeBucket.startSec) : 0) / Math.max(0.25, speed)
+      : TIMELINE_STEP_MS / 1000 / Math.max(0.25, speed);
+    return Math.max(0, intervalSec - 1);
+  }, [isAtEnd, index, filteredCommits.length, isTimeMode, activeBucket, speed]);
+
   // Broadcast the selected commit to the 3D canvas
   useEffect(() => {
     if (!activeCommit) return;
@@ -247,10 +288,12 @@ export default function TimelinePage() {
       authorName: activeCommit.authorName,
       authorEmail: activeCommit.authorEmail,
       nextSha,
+      upcomingAuthors,
+      minBeamDurationSec,
       speed,
       ...(isNewWindow ? { baselineSha: windowBaselineSha, resetHistory: true } : {}),
     });
-  }, [activeCommit, nextSha, speed, windowKey, windowBaselineSha]);
+  }, [activeCommit, nextSha, upcomingAuthors, minBeamDurationSec, speed, windowKey, windowBaselineSha, restartNonce]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
   useStarBloomEvent('starbloom:timelinerequest', () => {
@@ -261,6 +304,8 @@ export default function TimelinePage() {
       authorName: activeCommit.authorName,
       authorEmail: activeCommit.authorEmail,
       nextSha,
+      upcomingAuthors,
+      minBeamDurationSec,
       speed,
       baselineSha: windowBaselineSha,
       resetHistory: true,
@@ -321,6 +366,9 @@ export default function TimelinePage() {
 
   const handleRangeChange = (nextRange: TimelineRangeState) => {
     lastEmittedWindowRef.current = null;
+    setRestartNonce((n) => n + 1);
+    setReadySha(null);
+    setScanStatus('idle');
     setRange(nextRange);
     setCommitIndex(0);
     setElapsedSec(0);
@@ -435,7 +483,7 @@ export default function TimelinePage() {
         scanStatus={scanStatus}
         isPlaying={isPlaying}
         speed={speed}
-        onTogglePlay={togglePlay}
+        onTogglePlay={handleTogglePlay}
         onStep={handleStep}
         onSeek={handleSeek}
         onSpeedChange={handleSpeedChange}
@@ -454,7 +502,8 @@ export default function TimelinePage() {
         }}
         onDurationChange={(sec) => {
           lastEmittedWindowRef.current = null;
-          updateSetting('timelineDurationSec', sec);
+          setRestartNonce((n) => n + 1);
+          updateMultiple({ timelineDurationSec: sec, timelineDurationAuto: false });
           setElapsedSec(0);
           setTimePlaying(true);
         }}

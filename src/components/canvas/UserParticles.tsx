@@ -38,6 +38,14 @@ export interface UserParticlesProps {
   loadRemoteAvatars?: boolean;
   /** Live set populated every frame with target IDs currently linked by active laser beams */
   activeLaserNodeIdsRef?: React.MutableRefObject<Set<string>>;
+  /** Authors appearing in the next commits; keeps their avatars visible without blinking */
+  upcomingAuthors?: string[];
+  /** Unique commit+reset key so restarting on the same commit respawns lasers cleanly */
+  commitKey?: string;
+  /** True while off-screen layout settling is running; pauses beam aging & triggers fire on reveal */
+  isSettling?: boolean;
+  /** Increments when off-screen baseline settling finishes so beams latch onto settled positions */
+  settledVersion?: number;
 }
 
 export function getActionLaserColors(type: ActionType): { outer: string; inner: string } {
@@ -212,8 +220,18 @@ export function UserParticles({
   treePositionY = 0,
   loadRemoteAvatars = true,
   activeLaserNodeIdsRef,
+  upcomingAuthors,
+  commitKey,
+  isSettling = false,
+  settledVersion = 0,
 }: UserParticlesProps) {
   const authorsMapRef = useRef<Map<string, AuthorSlot>>(new Map());
+  const upcomingAuthorsSet = useMemo(
+    () => (upcomingAuthors ? new Set(upcomingAuthors.map((n) => n.trim()).filter(Boolean)) : null),
+    [upcomingAuthors],
+  );
+  const upcomingAuthorsSetRef = useRef<Set<string> | null>(upcomingAuthorsSet);
+  upcomingAuthorsSetRef.current = upcomingAuthorsSet;
   const [authorsList, setAuthorsList] = useState<AuthorSlot[]>([]);
   const [, setCommitTick] = useState(0);
   const graphCenterRef = useRef<THREE.Vector3>(new THREE.Vector3());
@@ -249,11 +267,13 @@ export function UserParticles({
     if (!authorName) return;
 
     // Evict expired historical authors here (outside useFrame to avoid render-loop setState)
+    const upcomingSet = upcomingAuthorsSetRef.current;
     const evictionAge = GOURCE_IDLE_FADE_START + GOURCE_IDLE_FADE_DURATION + 2;
     authorsMapRef.current.forEach((existing, key) => {
       existing.isCurrentAuthor = false;
       existing.beams = existing.beams.filter((b) => b.age < b.duration);
-      if (existing.opacity <= 0 && existing.idleTime > evictionAge && key !== authorName) {
+      const keepUpcoming = upcomingSet !== null && upcomingSet.has(key);
+      if (!keepUpcoming && existing.opacity <= 0 && existing.idleTime > evictionAge && key !== authorName) {
         authorsMapRef.current.delete(key);
       }
     });
@@ -374,10 +394,21 @@ export function UserParticles({
 
     setAuthorsList(Array.from(authorsMapRef.current.values()));
     setCommitTick((t) => t + 1);
-  }, [authorName, authorEmail, actionsKey, resolvedActions, positions, effectiveBeamDuration, reducedMotion]);
+  }, [
+    authorName,
+    authorEmail,
+    actionsKey,
+    resolvedActions,
+    positions,
+    effectiveBeamDuration,
+    reducedMotion,
+    commitKey,
+    settledVersion,
+  ]);
 
   // Real-time avatar pursuit & independent beam aging loop (zero setState inside useFrame)
   useFrame((state, delta) => {
+    if (isSettling) return;
     const activeLaserIds = activeLaserNodeIdsRef?.current;
     if (activeLaserIds) {
       activeLaserIds.clear();
@@ -409,7 +440,9 @@ export function UserParticles({
     let otherAuthorIdx = 1;
 
     for (const slot of slotsArray) {
-      slot.idleTime += dt;
+      const upcomingSet = upcomingAuthorsSetRef.current;
+      const shouldStayVisible = upcomingSet !== null && upcomingSet.has(slot.name);
+      slot.idleTime = shouldStayVisible ? 0 : slot.idleTime + dt;
 
       // Advance independent real-time beam clocks regardless of playback speed or newer commits
       for (let i = 0; i < slot.beams.length; i++) {
@@ -422,8 +455,9 @@ export function UserParticles({
         }
       }
 
-      // Fade out any author once idle (including the last committer after the final commit)
-      if (slot.idleTime > GOURCE_IDLE_FADE_START) {
+      // Keep authors visible while they still have upcoming commits; fade out only on
+      // their final commit (or when absent from the next lookahead window).
+      if (!shouldStayVisible && slot.idleTime > GOURCE_IDLE_FADE_START) {
         const fadeElapsed = slot.idleTime - GOURCE_IDLE_FADE_START;
         slot.opacity = Math.max(0, 1.0 - fadeElapsed / GOURCE_IDLE_FADE_DURATION);
       } else {
@@ -608,6 +642,13 @@ function UserAuthorEntity({
 }: UserAuthorEntityProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  type TextWithOpacity = THREE.Object3D & {
+    fillOpacity?: number;
+    outlineOpacity?: number;
+    material?: THREE.Material | THREE.Material[];
+  };
+  const initialsTextRef = useRef<TextWithOpacity>(null);
+  const nameTextRef = useRef<TextWithOpacity>(null);
   const avatarTexture = useAvatarTexture(loadRemoteAvatars ? slot.avatarUrl : null);
 
   const authorMat = useMemo(() => {
@@ -693,11 +734,23 @@ function UserAuthorEntity({
       }
       meshGroupRef.current.scale.setScalar(screenUnitScale);
 
-      // Update material opacities smoothly
+      // Update material opacities smoothly (image, backdrop, ring, initials, and author name together)
       authorMat.opacity = 0.95 * slot.opacity;
       backdropMat.opacity = 0.92 * slot.opacity;
       ringMat.opacity = 0.9 * slot.opacity;
       if (avatarMat) avatarMat.opacity = slot.opacity;
+
+      const syncTextOpacity = (textObj: TextWithOpacity | null, opacity: number) => {
+        if (!textObj) return;
+        textObj.fillOpacity = opacity;
+        textObj.outlineOpacity = opacity;
+        const mat = textObj.material;
+        if (mat && !Array.isArray(mat) && 'opacity' in mat) {
+          (mat as THREE.Material & { opacity: number }).opacity = opacity;
+        }
+      };
+      syncTextOpacity(initialsTextRef.current, slot.opacity);
+      syncTextOpacity(nameTextRef.current, slot.opacity);
     }
 
     if (ringRef.current) {
@@ -719,6 +772,7 @@ function UserAuthorEntity({
               <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={authorMat} renderOrder={21} />
               {/* @ts-ignore */}
               <Text
+                ref={initialsTextRef}
                 position={[0, 0, 0.03]}
                 fontSize={0.38}
                 color='#ffffff'
@@ -728,6 +782,7 @@ function UserAuthorEntity({
                 anchorX='center'
                 anchorY='middle'
                 renderOrder={23}
+                material-transparent={true}
                 material-toneMapped={false}
                 material-depthTest={false}
                 material-depthWrite={false}>
@@ -742,6 +797,7 @@ function UserAuthorEntity({
           {/* Author Name Tag (positioned underneath the avatar) */}
           {/* @ts-ignore */}
           <Text
+            ref={nameTextRef}
             position={[0, -0.92, 0.02]}
             fontSize={0.295}
             color='#ffffff'
@@ -750,6 +806,7 @@ function UserAuthorEntity({
             anchorX='center'
             anchorY='top'
             renderOrder={23}
+            material-transparent={true}
             material-toneMapped={false}
             material-depthTest={false}
             material-depthWrite={false}>

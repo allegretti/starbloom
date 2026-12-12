@@ -1,5 +1,6 @@
+import { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useForceLayout, ForceNodeData, ForceLink } from './useForceLayout';
 
 describe('useForceLayout blooming & sprouting', () => {
@@ -383,5 +384,96 @@ describe('useForceLayout blooming & sprouting', () => {
       maxDrift = Math.max(maxDrift, pos.distanceTo(prev));
     });
     expect(maxDrift).toBeLessThan(0.5);
+  });
+
+  it('completes asynchronous off-screen settling under React StrictMode for > 64 nodes', async () => {
+    vi.useFakeTimers();
+    try {
+      const nodes = new Map<string, ForceNodeData>([['root', { id: 'root', label: 'root' }]]);
+      const links: ForceLink[] = [];
+      for (let i = 1; i <= 79; i++) {
+        const id = `node-${i}`;
+        nodes.set(id, { id, label: id, parentId: 'root' });
+        links.push({ source: 'root', target: id });
+      }
+
+      const { result } = renderHook(
+        () =>
+          useForceLayout(nodes, links, {
+            stableLayout: true,
+            freezeInitialLayout: true,
+            layoutResetKey: 1,
+          }),
+        { wrapper: StrictMode },
+      );
+
+      expect(result.current.isSettling).toBe(true);
+      expect(result.current.isFrozen()).toBe(true);
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      expect(result.current.isSettling).toBe(false);
+      expect(result.current.isFrozen()).toBe(true);
+      expect(result.current.settledVersion).toBeGreaterThanOrEqual(1);
+      expect(result.current.settledResetKey).toBe(1);
+
+      const rootPos = result.current.positions.get('root')!;
+      let totalDist = 0;
+      for (let i = 1; i <= 79; i++) {
+        totalDist += result.current.positions.get(`node-${i}`)!.distanceTo(rootPos);
+      }
+      expect(totalDist / 79).toBeGreaterThan(8);
+      expect(result.current.velocities.get('node-1')!.length()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps surviving settled positions and unfreezes when a subsequent commit adds nodes', () => {
+    const baseNodes = new Map<string, ForceNodeData>([
+      ['root', { id: 'root', label: 'root' }],
+      ['child-1', { id: 'child-1', label: 'child-1', parentId: 'root' }],
+      ['child-2', { id: 'child-2', label: 'child-2', parentId: 'root' }],
+    ]);
+    const baseLinks: ForceLink[] = [
+      { source: 'root', target: 'child-1' },
+      { source: 'root', target: 'child-2' },
+    ];
+
+    const nextNodes = new Map<string, ForceNodeData>(baseNodes);
+    nextNodes.set('child-3', { id: 'child-3', label: 'child-3', parentId: 'root' });
+    const nextLinks: ForceLink[] = [...baseLinks, { source: 'root', target: 'child-3' }];
+
+    const { result, rerender } = renderHook(
+      ({ nodes, links, freezeInitialLayout, layoutResetKey }) =>
+        useForceLayout(nodes, links, {
+          stableLayout: true,
+          freezeInitialLayout,
+          layoutResetKey,
+        }),
+      {
+        initialProps: {
+          nodes: baseNodes,
+          links: baseLinks,
+          freezeInitialLayout: true,
+          layoutResetKey: 1,
+        },
+      },
+    );
+
+    expect(result.current.isFrozen()).toBe(true);
+    const child1Snap = result.current.positions.get('child-1')!.clone();
+
+    rerender({
+      nodes: nextNodes,
+      links: nextLinks,
+      freezeInitialLayout: false,
+      layoutResetKey: 1,
+    });
+
+    expect(result.current.isFrozen()).toBe(false);
+    expect(result.current.positions.get('child-1')!.distanceTo(child1Snap)).toBe(0);
   });
 });
