@@ -114,6 +114,84 @@ export function computeFramingBounds(
   };
 }
 
+/**
+ * Computes the world-space target Y that balances the top and bottom perspective
+ * screen-space projections across all active nodes, avoiding bottom-heavy framing
+ * caused by foreshortening at angled camera elevations.
+ */
+export function computeProjectedVerticalCenterY(
+  activeNodes: ForceNodeData[],
+  positions: Map<string, THREE.Vector3>,
+  scale: number,
+  positionY: number,
+  centerWorldX: number,
+  centerWorldY: number,
+  centerWorldZ: number,
+  camDirX: number,
+  camDirY: number,
+  camDirZ: number,
+  distance: number,
+): number {
+  const dirLen = Math.hypot(camDirX, camDirY, camDirZ);
+  if (dirLen <= 0.0001 || distance <= 0.01) return centerWorldY;
+
+  const invDirLen = 1 / dirLen;
+  const dxUnit = camDirX * invDirLen;
+  const dyUnit = camDirY * invDirLen;
+  const dzUnit = camDirZ * invDirLen;
+
+  const fx = -dxUnit;
+  const fy = -dyUnit;
+  const fz = -dzUnit;
+  const rLen = Math.hypot(fx, fz);
+  if (rLen < 0.25) return centerWorldY;
+
+  const rx = -fz / rLen;
+  const rz = fx / rLen;
+  const ux = -rz * fy;
+  const uy = rLen;
+  const uz = rx * fy;
+
+  const camX = centerWorldX + dxUnit * distance;
+  const camY = centerWorldY + dyUnit * distance;
+  const camZ = centerWorldZ + dzUnit * distance;
+
+  let minProjY = Infinity;
+  let maxProjY = -Infinity;
+  let depthAtMin = 0;
+  let depthAtMax = 0;
+
+  for (let i = 0; i < activeNodes.length; i++) {
+    const node = activeNodes[i];
+    if (!node) continue;
+    const pos = positions.get(node.id);
+    if (!pos) continue;
+
+    const px = pos.x * scale - camX;
+    const py = positionY + pos.y * scale - camY;
+    const pz = (pos.z ?? 0) * scale - camZ;
+
+    const depth = px * fx + py * fy + pz * fz;
+    if (depth <= 1) continue;
+
+    const up = px * ux + py * uy + pz * uz;
+    const projY = up / depth;
+
+    if (projY < minProjY) {
+      minProjY = projY;
+      depthAtMin = depth;
+    }
+    if (projY > maxProjY) {
+      maxProjY = projY;
+      depthAtMax = depth;
+    }
+  }
+
+  if (minProjY === Infinity || depthAtMin <= 0 || depthAtMax <= 0) return centerWorldY;
+
+  return centerWorldY + (minProjY + maxProjY) / (1 / depthAtMin + 1 / depthAtMax) / uy;
+}
+
 /** Computes desired orthographic zoom to frame the active world-space bounds. */
 export function computeOrthoDesiredZoom(
   bounds: Pick<FramingBounds, 'minX' | 'maxX' | 'minY' | 'maxY'>,

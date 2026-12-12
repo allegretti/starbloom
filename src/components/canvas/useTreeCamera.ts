@@ -7,7 +7,8 @@ import type { TechConfig } from '@/config/techIcons';
 import type { DiffLayer, DiffSubgraphFocusDetail } from '@/components/dom/DiffSelector';
 import { emit, useStarBloomEvent, type FlyToNodeDetail } from '@/lib/starbloomEvents';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
-import { calculateFocusDistance, computeOrthoDesiredZoom } from './cameraMath';
+import { DEFAULT_CAMERA_ELEVATION_RAD } from './Camera';
+import { calculateFocusDistance, computeOrthoDesiredZoom, computeProjectedVerticalCenterY } from './cameraMath';
 import type { ForceNodeData } from './NodeAtom';
 import type { TargetAction } from './UserParticles';
 import {
@@ -435,11 +436,6 @@ export function useTreeCamera({
 
     const { minX, maxX, minY, maxY, centerWorldX, centerWorldY, centerWorldZ, maxDistNeeded } = bounds;
 
-    if (isPanelResizingRef.current && selectedId === null && flight.phase === 'idle') {
-      snapPanelResizeOffset(controls, camera, centerWorldX, centerWorldY);
-      return;
-    }
-
     const desiredZoom = orthoCam
       ? computeOrthoDesiredZoom({ minX, maxX, minY, maxY }, orthoCam, size.width, size.height, settingsWidthRef.current)
       : 20;
@@ -450,6 +446,44 @@ export function useTreeCamera({
 
     const maxZoomDistance = 1200 / (settings.autoFitMaxZoom / 100);
     desiredDistance = Math.min(desiredDistance, maxZoomDistance);
+
+    let framingCenterY = centerWorldY;
+    if (perspCam) {
+      const currentTarget = controls.target;
+      const curDist = camera.position.distanceTo(currentTarget);
+      let dirX = camera.position.x - currentTarget.x;
+      let dirY = camera.position.y - currentTarget.y;
+      let dirZ = camera.position.z - currentTarget.z;
+      if (dirX * dirX + dirY * dirY + dirZ * dirZ < 0.0001) {
+        dirX = 0;
+        dirY = Math.sin(DEFAULT_CAMERA_ELEVATION_RAD);
+        dirZ = Math.cos(DEFAULT_CAMERA_ELEVATION_RAD);
+      }
+      const effectiveDist =
+        (isPanelResizingRef.current || panelRecenterRef.current) && !isFittingRef.current
+          ? curDist
+          : isFittingRef.current
+            ? desiredDistance
+            : Math.max(curDist, desiredDistance);
+      framingCenterY = computeProjectedVerticalCenterY(
+        activeNodes,
+        positions,
+        s,
+        py,
+        centerWorldX,
+        centerWorldY,
+        centerWorldZ,
+        dirX,
+        dirY,
+        dirZ,
+        effectiveDist,
+      );
+    }
+
+    if (isPanelResizingRef.current && selectedId === null && flight.phase === 'idle') {
+      snapPanelResizeOffset(controls, camera, centerWorldX, framingCenterY);
+      return;
+    }
 
     if (
       stepFlightOrTracking({
@@ -467,7 +501,7 @@ export function useTreeCamera({
         s,
         py,
         centerWorldX,
-        centerWorldY,
+        centerWorldY: framingCenterY,
         centerWorldZ,
         desiredDistance,
       })
@@ -540,7 +574,7 @@ export function useTreeCamera({
       orthoCam,
       delta,
       centerWorldX,
-      centerWorldY,
+      centerWorldY: framingCenterY,
       centerWorldZ,
       desiredZoom,
       desiredDistance,
