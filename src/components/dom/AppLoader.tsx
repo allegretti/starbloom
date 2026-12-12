@@ -56,16 +56,16 @@ export function AppLoader() {
         'fixed inset-0 z-[150] flex flex-col items-center justify-center bg-[#070a13] font-sans text-slate-100 select-none transition-opacity duration-700 ease-out',
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}>
-      <div className={cn('flex', 'flex-col', 'items-center', 'gap-3')}>
+      <div className={cn('flex', 'flex-col', 'items-center', 'gap-4')}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           data-testid='app-loader-logo'
           src='/img/starbloom-logo.svg'
           alt='StarBloom'
-          width={207}
-          height={56}
+          width={198}
+          height={35}
           draggable={false}
-          className={cn('mb-1', 'h-14', 'w-auto', 'select-none')}
+          className={cn('h-[35px]', 'w-auto', 'select-none')}
         />
         <svg
           aria-label={t('loader.initializing')}
