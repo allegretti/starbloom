@@ -58,10 +58,23 @@ export function AppLoader() {
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}>
       <div className={cn('flex', 'flex-col', 'items-center', 'gap-3')}>
-        <div data-testid='app-loader-logo' className='flex items-center gap-2 text-[#38f878]'>
-          <StarBloomLogo size={32} />
-          <span className='bg-gradient-to-br from-white to-slate-300 bg-clip-text text-sm font-semibold tracking-tight text-transparent'>
-            StarBloom
+        <div
+          data-testid='app-loader-logo'
+          className={cn('mb-1', 'inline-flex', 'items-center', 'gap-[7px]', 'text-neutral-50')}>
+          <StarBloomLogo size={56} />
+          <span
+            className={cn(
+              'bg-gradient-to-br',
+              'from-white',
+              'to-slate-300',
+              'bg-clip-text',
+              'font-mono',
+              'text-[25.7px]',
+              'font-semibold',
+              'tracking-tight',
+              'text-transparent',
+            )}>
+            <span className='text-slate-400'>Star</span>Bloom
           </span>
         </div>
         <svg
