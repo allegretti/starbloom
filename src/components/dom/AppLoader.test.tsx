@@ -43,7 +43,8 @@ describe('AppLoader', () => {
     renderAppLoader(diagnosticsValue({ scan: true, audit: true, outdated: true, complexity: true }));
 
     expect(screen.getByTestId('app-initial-loader')).toBeTruthy();
-    expect(screen.getByText('Initializing')).toBeTruthy();
+    expect(screen.getByTestId('app-loader-logo')).toBeTruthy();
+    expect(screen.queryByText('Initializing')).toBeNull();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
   });
 

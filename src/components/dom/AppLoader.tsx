@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
+import { StarBloomLogo } from './StarBloomLogo';
 
 const PROGRESS_RADIUS = 19;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
@@ -57,9 +58,12 @@ export function AppLoader() {
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}>
       <div className={cn('flex', 'flex-col', 'items-center', 'gap-3')}>
-        <span className={cn('text-[10px]', 'uppercase', 'tracking-[0]', 'text-slate-500')}>
-          {t('loader.initializing')}
-        </span>
+        <div data-testid='app-loader-logo' className='flex items-center gap-2 text-[#38f878]'>
+          <StarBloomLogo size={32} />
+          <span className='bg-gradient-to-br from-white to-slate-300 bg-clip-text text-sm font-semibold tracking-tight text-transparent'>
+            StarBloom
+          </span>
+        </div>
         <svg
           aria-label={t('loader.initializing')}
           aria-valuemin={0}
