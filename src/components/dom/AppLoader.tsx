@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
-import { StarBloomLogo } from './StarBloomLogo';
 
 const PROGRESS_RADIUS = 19;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
@@ -58,25 +57,16 @@ export function AppLoader() {
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100',
       )}>
       <div className={cn('flex', 'flex-col', 'items-center', 'gap-3')}>
-        <div
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           data-testid='app-loader-logo'
-          className={cn('mb-1', 'inline-flex', 'items-center', 'gap-[7px]', 'text-neutral-50')}>
-          <StarBloomLogo size={56} />
-          <span
-            className={cn(
-              'bg-gradient-to-br',
-              'from-white',
-              'to-slate-300',
-              'bg-clip-text',
-              'font-mono',
-              'text-[25.7px]',
-              'font-semibold',
-              'tracking-tight',
-              'text-transparent',
-            )}>
-            <span className='text-slate-400'>Star</span>Bloom
-          </span>
-        </div>
+          src='/img/starbloom-logo.svg'
+          alt='StarBloom'
+          width={207}
+          height={56}
+          draggable={false}
+          className={cn('mb-1', 'h-14', 'w-auto', 'select-none')}
+        />
         <svg
           aria-label={t('loader.initializing')}
           aria-valuemin={0}

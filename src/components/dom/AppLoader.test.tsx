@@ -43,7 +43,9 @@ describe('AppLoader', () => {
     renderAppLoader(diagnosticsValue({ scan: true, audit: true, outdated: true, complexity: true }));
 
     expect(screen.getByTestId('app-initial-loader')).toBeTruthy();
-    expect(screen.getByTestId('app-loader-logo')).toBeTruthy();
+    const logo = screen.getByTestId('app-loader-logo');
+    expect(logo.getAttribute('src')).toBe('/img/starbloom-logo.svg');
+    expect(logo.getAttribute('alt')).toBe('StarBloom');
     expect(screen.queryByText('Initializing')).toBeNull();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
   });
