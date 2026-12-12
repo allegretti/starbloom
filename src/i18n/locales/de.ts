@@ -41,6 +41,10 @@ export const de: Messages = {
   'loader.stepPreparing': 'Bereite 3D-Umgebung vor...',
   'loader.ready': 'Bereit!',
   'loader.skip': 'Zum StarBloom überspringen →',
+  'loader.stepScanning': 'Projekt wird gescannt…',
+  'loader.stepDependencies': 'Abhängigkeiten werden analysiert…',
+  'loader.stepBuilding': '3D-Ansicht wird erstellt…',
+  'loader.stepAlmostReady': 'Fast fertig…',
 
   'nav.project': 'Projekt',
   'nav.timeline': 'Zeitleiste',

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppLoader } from './AppLoader';
 import { DiagnosticsContext, DiagnosticsContextValue } from '@/context/DiagnosticsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
+import { LOCALE_STORAGE_KEY } from '@/i18n';
 
 function diagnosticsValue(
   loading: DiagnosticsContextValue['loading'],
@@ -93,5 +94,65 @@ describe('AppLoader', () => {
     expect(screen.queryByTestId('app-initial-loader')).toBeNull();
 
     vi.useRealTimers();
+  });
+
+  it('shows exactly one localized status phrase per loading phase below the progress indicator', async () => {
+    const { rerender } = renderAppLoader(
+      diagnosticsValue({ scan: true, audit: true, outdated: true, complexity: true }),
+    );
+
+    expect(screen.getByTestId('app-loader-phase').textContent).toBe('Scanning your project…');
+    expect(screen.queryByText('Analyzing dependencies…')).toBeNull();
+
+    rerender(
+      <I18nProvider>
+        <DiagnosticsContext.Provider
+          value={diagnosticsValue({ scan: false, audit: true, outdated: true, complexity: true })}>
+          <AppLoader />
+        </DiagnosticsContext.Provider>
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('app-loader-phase').textContent).toBe('Analyzing dependencies…');
+    expect(screen.queryByText('Scanning your project…')).toBeNull();
+
+    rerender(
+      <I18nProvider>
+        <DiagnosticsContext.Provider
+          value={diagnosticsValue({ scan: false, audit: false, outdated: true, complexity: true })}>
+          <AppLoader />
+        </DiagnosticsContext.Provider>
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('app-loader-phase').textContent).toBe('Building the 3D view…');
+
+    rerender(
+      <I18nProvider>
+        <DiagnosticsContext.Provider
+          value={diagnosticsValue({ scan: false, audit: false, outdated: false, complexity: true })}>
+          <AppLoader />
+        </DiagnosticsContext.Provider>
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('app-loader-phase').textContent).toBe('Almost ready…');
+
+    rerender(
+      <I18nProvider>
+        <DiagnosticsContext.Provider
+          value={diagnosticsValue({ scan: false, audit: false, outdated: false, complexity: false }, true)}>
+          <AppLoader />
+        </DiagnosticsContext.Provider>
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('app-loader-phase').textContent).toBe('Almost ready…');
+  });
+
+  it('displays the persisted locale phrase from localStorage on initial loader', () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'pt');
+    try {
+      renderAppLoader(diagnosticsValue({ scan: true, audit: true, outdated: true, complexity: true }));
+      expect(screen.getByTestId('app-loader-phase').textContent).toBe('Escaneando seu projeto…');
+    } finally {
+      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    }
   });
 });

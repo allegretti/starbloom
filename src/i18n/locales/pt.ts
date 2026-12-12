@@ -41,6 +41,10 @@ export const pt: Messages = {
   'loader.stepPreparing': 'Preparando ambiente 3D...',
   'loader.ready': 'Pronto!',
   'loader.skip': 'Pular para o StarBloom →',
+  'loader.stepScanning': 'Escaneando seu projeto…',
+  'loader.stepDependencies': 'Analisando dependências…',
+  'loader.stepBuilding': 'Construindo a visualização 3D…',
+  'loader.stepAlmostReady': 'Quase pronto…',
 
   'nav.project': 'Projeto',
   'nav.timeline': 'Linha do Tempo',

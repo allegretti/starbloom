@@ -38,6 +38,14 @@ export function AppLoader() {
   const completedCount = Object.values(loading).filter((isLoading) => !isLoading).length;
   const progressPercent = isInitialComplete ? 100 : Math.round((completedCount / 4) * 100);
   const progressOffset = PROGRESS_CIRCUMFERENCE * (1 - progressPercent / 100);
+  const phaseKey =
+    isInitialComplete || completedCount >= 3
+      ? 'loader.stepAlmostReady'
+      : completedCount === 2
+        ? 'loader.stepBuilding'
+        : completedCount === 1
+          ? 'loader.stepDependencies'
+          : 'loader.stepScanning';
 
   if (!mounted || !visible) return null;
 
@@ -75,6 +83,12 @@ export function AppLoader() {
             className={cn('transition-[stroke-dashoffset]', 'duration-300', 'ease-out')}
           />
         </svg>
+        <span
+          data-testid='app-loader-phase'
+          aria-live='polite'
+          className={cn('text-xs', 'font-medium', 'text-slate-400')}>
+          {t(phaseKey)}
+        </span>
       </div>
     </div>
   );

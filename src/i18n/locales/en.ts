@@ -50,6 +50,10 @@ export const en = {
   'loader.stepPreparing': 'Preparing 3D environment...',
   'loader.ready': 'Ready!',
   'loader.skip': 'Skip to StarBloom →',
+  'loader.stepScanning': 'Scanning your project…',
+  'loader.stepDependencies': 'Analyzing dependencies…',
+  'loader.stepBuilding': 'Building the 3D view…',
+  'loader.stepAlmostReady': 'Almost ready…',
 
   // ---------------------------------------------------------------------------
   // Navigation / header
