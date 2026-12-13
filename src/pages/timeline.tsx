@@ -102,6 +102,15 @@ export default function TimelinePage() {
 
   const rangedCommits = useMemo(() => sliceCommitsByRange(commits, range), [commits, range]);
   const filteredCommits = useMemo(() => filterCommits(rangedCommits, filter), [rangedCommits, filter]);
+
+  // Persist active Timeline range/filter for Video Studio WYSIWYG inheritance
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('starbloom:timeline-state', JSON.stringify({ range, filter }));
+    } catch {
+      // Ignore storage errors in private/sandbox contexts
+    }
+  }, [range, filter]);
   const effectiveDurationSec = settings.timelineDurationAuto
     ? computeDefaultTimelineDuration(filteredCommits.length)
     : settings.timelineDurationSec;
