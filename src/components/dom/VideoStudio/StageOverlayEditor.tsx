@@ -19,6 +19,7 @@ export interface StageOverlayEditorProps {
   activeCommit?: ActiveCommitOverlayInfo | null;
   contributors: VideoStudioContributor[];
   techStack: TechStackEntry[];
+  locked?: boolean;
   surfaceMode?: 'dark' | 'light';
 }
 
@@ -63,6 +64,7 @@ export function StageOverlayEditor({
   activeCommit,
   contributors,
   techStack,
+  locked = false,
   surfaceMode = 'dark',
 }: StageOverlayEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -90,6 +92,7 @@ export function StageOverlayEditor({
   // Delete / Backspace removes selected overlay or hides selected Stage HUD
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (locked) return;
       const active = document.activeElement as HTMLElement | null;
       if (active && (active.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName))) {
         if (e.key === 'Escape') {
@@ -107,7 +110,7 @@ export function StageOverlayEditor({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [layers, selectedId, onDeleteOrHideLayer]);
+  }, [layers, selectedId, locked, onDeleteOrHideLayer]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -213,6 +216,7 @@ export function StageOverlayEditor({
   }, [onUpdateLayer]);
 
   const startLayerInteraction = (e: React.MouseEvent, layer: VideoStageLayer, dir: ResizeDir | null) => {
+    if (locked) return;
     if (!dir && editingTextId === layer.id) {
       return;
     }
@@ -243,21 +247,23 @@ export function StageOverlayEditor({
 
   const isLight = surfaceMode === 'light';
   const hudCardCls = isLight
-    ? 'border-slate-900/15 bg-white/85 text-slate-900 shadow-sm'
-    : 'border-white/15 bg-slate-950/78 text-slate-100 shadow-lg';
+    ? 'border-slate-900/15 bg-white/90 text-slate-900 shadow-lg [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)]'
+    : 'border-white/15 bg-slate-950/85 text-slate-100 shadow-xl [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)]';
   const hudSubCls = isLight ? 'text-slate-600' : 'text-slate-400';
 
   return (
     <div
       ref={stageRef}
       data-testid='video-stage-editor'
-      onMouseDown={(e) => {
-        if (e.target === stageRef.current) {
-          onSelectLayer(null);
-          setEditingTextId(null);
-        }
+      onMouseDown={() => {
+        if (locked) return;
+        onSelectLayer(null);
+        setEditingTextId(null);
       }}
-      className='pointer-events-none fixed top-[92px] bottom-[92px] left-0 right-0 z-[30] overflow-hidden'>
+      className={cn(
+        'fixed top-[92px] bottom-[92px] left-0 right-0 z-[30] overflow-hidden',
+        locked ? 'pointer-events-none' : 'pointer-events-auto',
+      )}>
       {/* Center Snap Guides */}
       {snapCenter.v && (
         <div className='pointer-events-none absolute top-0 bottom-0 left-1/2 z-[45] w-px bg-pink-500/60' />
@@ -287,7 +293,7 @@ export function StageOverlayEditor({
       {layers.map((layer) => {
         if (!layer.visible) return null;
         const clamped = clampStageRect(layer, 4, 4);
-        const isSelected = layer.id === selectedId;
+        const isSelected = !locked && layer.id === selectedId;
         const pixelHeight = (clamped.height / 100) * stageSize.height;
         const topCount = computeHudTopCount(pixelHeight);
 
@@ -306,15 +312,17 @@ export function StageOverlayEditor({
               opacity: Math.max(0.1, Math.min(1, layer.opacity / 100)),
             }}
             className={cn(
-              'pointer-events-auto absolute cursor-move select-none',
+              'absolute select-none',
+              locked ? 'pointer-events-none cursor-default' : 'pointer-events-auto cursor-move',
               isSelected && 'outline outline-1 outline-pink-500',
             )}>
             {/* 1. Freeform Text Block */}
             {layer.kind === 'text' && (
               <div
-                contentEditable={editingTextId === layer.id}
+                contentEditable={!locked && editingTextId === layer.id}
                 suppressContentEditableWarning
                 onDoubleClick={(e) => {
+                  if (locked) return;
                   e.stopPropagation();
                   onSelectLayer(layer.id);
                   setEditingTextId(layer.id);

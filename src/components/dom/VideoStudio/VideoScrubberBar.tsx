@@ -3,11 +3,8 @@ import type { RenderProgressState } from '@/hooks/useVideoRecorder';
 import { cn } from '@/lib/cn';
 
 export interface VideoScrubberBarProps {
-  isPlaying: boolean;
-  onTogglePlay: () => void;
   progressValue: number;
   maxValue: number;
-  onScrub: (value: number) => void;
   currentTimeLabel: string;
   totalTimeLabel: string;
   isRendering: boolean;
@@ -20,15 +17,12 @@ export interface VideoScrubberBarProps {
 }
 
 /**
- * Bottom playback scrubber & Video Pink/Rose `Render Video` primary action bar,
+ * Read-only video render progress bar & Video Pink/Rose `Render Video` button,
  * docked right above the persistent StatusBar.
  */
 export function VideoScrubberBar({
-  isPlaying,
-  onTogglePlay,
   progressValue,
   maxValue,
-  onScrub,
   currentTimeLabel,
   totalTimeLabel,
   isRendering,
@@ -44,6 +38,9 @@ export function VideoScrubberBar({
     ? 'border-slate-900/10 bg-white/90 text-slate-900'
     : 'border-white/[0.08] bg-[var(--starbloom-bg,rgba(13,14,18,0.92))] text-slate-100';
 
+  const safeMax = Math.max(1, maxValue);
+  const pct = Math.max(0, Math.min(100, (progressValue / safeMax) * 100));
+
   const progressText = isProcessing
     ? 'Encoding…'
     : renderProgress
@@ -54,44 +51,34 @@ export function VideoScrubberBar({
 
   return (
     <section
-      aria-label='Video Preview Scrubber'
+      aria-label='Video Render Progress'
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className={cn(
         'fixed bottom-[38px] left-0 right-0 z-[86] flex h-[54px] items-center gap-3 border-t px-3 sm:px-4 backdrop-blur-[16px] shadow-[0_-4px_20px_rgba(0,0,0,0.3)] select-none',
         barCls,
       )}>
-      <button
-        type='button'
-        data-testid='video-play-btn'
-        aria-label={isPlaying ? 'Pause Preview' : 'Play Preview'}
-        onClick={onTogglePlay}
-        disabled={disabled || isRendering || isProcessing}
-        className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer disabled:opacity-45',
-          isLight
-            ? 'border-slate-900/15 bg-slate-100 hover:bg-slate-200'
-            : 'border-white/10 bg-white/10 hover:bg-white/15',
-        )}>
-        <svg className='h-4 w-4' viewBox='0 0 24 24' fill='currentColor'>
-          {isPlaying ? <path d='M6 5h4v14H6zM14 5h4v14h-4z' /> : <path d='M8 5v14l11-7z' />}
-        </svg>
-      </button>
+      <span data-testid='video-current-time' className='w-12 shrink-0 font-mono text-xs opacity-80'>
+        {currentTimeLabel}
+      </span>
 
-      <span className='w-12 shrink-0 font-mono text-xs opacity-80'>{currentTimeLabel}</span>
+      {/* Read-only video frame progress bar */}
+      <div
+        role='progressbar'
+        aria-label='Video Render Timeline Progress'
+        aria-valuemin={0}
+        aria-valuemax={safeMax}
+        aria-valuenow={Math.min(safeMax, Math.max(0, progressValue))}
+        className={cn('relative h-2 flex-1 overflow-hidden rounded-full', isLight ? 'bg-slate-900/10' : 'bg-white/10')}>
+        <div
+          className='h-full rounded-full bg-gradient-to-r from-pink-500 to-rose-500 transition-[width] duration-100'
+          style={{ width: `${pct}%` }}
+        />
+      </div>
 
-      <input
-        type='range'
-        aria-label='Preview Scrubber'
-        min={0}
-        max={Math.max(1, maxValue)}
-        value={Math.min(Math.max(0, progressValue), Math.max(1, maxValue))}
-        disabled={disabled || isRendering || isProcessing}
-        onChange={(e) => onScrub(Number(e.target.value))}
-        className='flex-1 cursor-pointer accent-pink-500 disabled:opacity-50'
-      />
-
-      <span className='w-12 shrink-0 text-right font-mono text-xs opacity-65'>{totalTimeLabel}</span>
+      <span data-testid='video-total-time' className='w-12 shrink-0 text-right font-mono text-xs opacity-65'>
+        {totalTimeLabel}
+      </span>
 
       <div className={cn('h-5 w-px shrink-0', isLight ? 'bg-slate-900/10' : 'bg-white/10')} />
 

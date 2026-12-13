@@ -3,9 +3,11 @@ import type {
   ProjectCameraPreset,
   StageHudType,
   TextAlign,
+  VideoResolution,
   VideoSource,
   VideoStageLayer,
 } from '@/lib/videoStudioTypes';
+import { VIDEO_RESOLUTION_DIMS } from '@/lib/videoStudioTypes';
 import { cn } from '@/lib/cn';
 
 export interface VideoToolbarProps {
@@ -20,13 +22,14 @@ export interface VideoToolbarProps {
   onToggleHud: (hudType: StageHudType) => void;
   selectedLayer: VideoStageLayer | null;
   onUpdateSelectedLayer: (patch: Partial<VideoStageLayer>) => void;
-  resolution: '1080p' | '4k';
-  onResolutionChange: (res: '1080p' | '4k') => void;
+  resolution: VideoResolution;
+  onResolutionChange: (res: VideoResolution) => void;
   fps: 30 | 60;
   onFpsChange: (fps: 30 | 60) => void;
   format: 'mp4' | 'webm';
   onFormatChange: (fmt: 'mp4' | 'webm') => void;
   hasFfmpeg: boolean;
+  locked?: boolean;
   surfaceMode?: 'dark' | 'light';
 }
 
@@ -73,6 +76,7 @@ export function VideoToolbar({
   format,
   onFormatChange,
   hasFfmpeg,
+  locked = false,
   surfaceMode = 'dark',
 }: VideoToolbarProps) {
   const [openPopover, setOpenPopover] = useState<'logo' | 'color' | 'font' | 'opacity' | null>(null);
@@ -82,6 +86,10 @@ export function VideoToolbar({
 
   const toolbarRef = useRef<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (locked) setOpenPopover(null);
+  }, [locked]);
 
   useEffect(() => {
     if (selectedLayer) {
@@ -172,10 +180,12 @@ export function VideoToolbar({
       ref={toolbarRef}
       role='toolbar'
       aria-label='Video Studio Toolbar'
+      aria-disabled={locked || undefined}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'fixed top-[50px] left-0 right-0 z-[88] flex h-[42px] flex-nowrap items-center gap-2 border-b px-3 backdrop-blur-md shadow-sm select-none',
+        'fixed top-[50px] left-0 right-0 z-[88] flex h-[42px] flex-nowrap items-center gap-2 border-b px-3 backdrop-blur-md shadow-sm select-none transition-opacity',
+        locked && 'pointer-events-none opacity-45',
         barCls,
       )}>
       {/* 1. Content Source Switch */}
@@ -683,28 +693,23 @@ export function VideoToolbar({
         </div>
       </div>
 
-      {/* 5. Right Export Specs (Resolution, FPS, Format — NO Frame-Exact pill badge) */}
+      {/* 5. Right Export Specs (Resolution Dropdown, FPS, Format) */}
       <div className='ml-auto flex shrink-0 items-center gap-1.5'>
-        <div className={cn('flex items-center rounded-md border p-0.5 text-[11px]', pillGroupCls)}>
-          <button
-            type='button'
-            onClick={() => onResolutionChange('1080p')}
-            className={cn(
-              'rounded px-2 py-0.5 transition cursor-pointer',
-              resolution === '1080p' ? activePinkCls : 'text-slate-400 hover:text-current',
-            )}>
-            1080p
-          </button>
-          <button
-            type='button'
-            onClick={() => onResolutionChange('4k')}
-            className={cn(
-              'rounded px-2 py-0.5 transition cursor-pointer',
-              resolution === '4k' ? activePinkCls : 'text-slate-400 hover:text-current',
-            )}>
-            4K
-          </button>
-        </div>
+        <select
+          aria-label='Video resolution'
+          data-testid='resolution-select'
+          value={resolution}
+          onChange={(e) => onResolutionChange(e.target.value as VideoResolution)}
+          className={cn(
+            'h-7 rounded-md border px-2 text-[11px] font-medium outline-none cursor-pointer',
+            pillGroupCls,
+          )}>
+          {(Object.keys(VIDEO_RESOLUTION_DIMS) as VideoResolution[]).map((key) => (
+            <option key={key} value={key}>
+              {VIDEO_RESOLUTION_DIMS[key].label}
+            </option>
+          ))}
+        </select>
 
         <div className={cn('flex items-center rounded-md border p-0.5 text-[11px]', pillGroupCls)}>
           <button
