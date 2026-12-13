@@ -1,7 +1,27 @@
+import {
+  clampStageRect,
+  computeHudTopCount,
+  type HudStageLayer,
+  type LogoStageLayer,
+  type TechStackEntry,
+  type TextStageLayer,
+  type VideoStageLayer,
+  type VideoStudioContributor,
+} from '@/lib/videoStudioTypes';
+
 export interface ActiveCommitOverlayInfo {
   date?: string;
   shortSha?: string;
   authorName?: string;
+  message?: string;
+}
+
+export interface StageCompositeContext {
+  surfaceMode?: 'dark' | 'light';
+  activeCommit?: ActiveCommitOverlayInfo | null;
+  contributors?: VideoStudioContributor[];
+  techStack?: TechStackEntry[];
+  logoImages?: Record<string, HTMLImageElement>;
 }
 
 export interface AuthorLeaderboardItem {
@@ -300,5 +320,273 @@ export function compositeVideoFrame(
     if (options.showAuthors && options.topAuthors && options.topAuthors.length > 0) {
       drawAuthorLeaderboard(ctx, width, height, options.topAuthors);
     }
+  }
+}
+
+function wrapTextLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const paragraphs = text.split('\n');
+  const lines: string[] = [];
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push('');
+      continue;
+    }
+    let current = words[0] ?? '';
+    for (let i = 1; i < words.length; i += 1) {
+      const candidate = `${current} ${words[i]}`;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = words[i] ?? '';
+      }
+    }
+    lines.push(current);
+  }
+  return lines;
+}
+
+function drawTextLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: TextStageLayer,
+  x: number,
+  y: number,
+  w: number,
+  scaleFactor: number,
+) {
+  const fontSize = Math.max(10, Math.round(layer.fontSize * scaleFactor));
+  const weight = layer.bold ? '700' : '400';
+  const style = layer.italic ? 'italic' : 'normal';
+  ctx.font = `${style} ${weight} ${fontSize}px ${layer.fontFamily || 'Inter, sans-serif'}`;
+  ctx.fillStyle = layer.color || '#f8fafc';
+  ctx.textBaseline = 'top';
+
+  const align = layer.textAlign === 'justify' ? 'left' : layer.textAlign;
+  ctx.textAlign = align;
+
+  const anchorX = align === 'center' ? x + w / 2 : align === 'right' ? x + w : x;
+  const lineHeight = Math.round(fontSize * 1.28);
+  const lines = wrapTextLines(ctx, layer.text, Math.max(20, w));
+
+  lines.forEach((line, idx) => {
+    const lineY = y + idx * lineHeight;
+    ctx.fillText(line, anchorX, lineY);
+    if (layer.underline && line.length > 0) {
+      const lw = ctx.measureText(line).width;
+      const ux = align === 'center' ? anchorX - lw / 2 : align === 'right' ? anchorX - lw : anchorX;
+      ctx.fillRect(
+        ux,
+        lineY + fontSize + Math.max(1, Math.round(scaleFactor)),
+        lw,
+        Math.max(1, Math.round(scaleFactor)),
+      );
+    }
+  });
+}
+
+function drawBoxlessLogoLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: LogoStageLayer,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  context: StageCompositeContext,
+) {
+  const img = context.logoImages?.[layer.id];
+  if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const ratio = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+    const drawW = img.naturalWidth * ratio;
+    const drawH = img.naturalHeight * ratio;
+    const drawX = x + (w - drawW) / 2;
+    const drawY = y + (h - drawH) / 2;
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    return;
+  }
+
+  // Vector StarBloom mark + wordmark scaled cleanly inside box (no card wrapper)
+  const markR = Math.min(h * 0.34, w * 0.16);
+  const cx = x + markR * 1.35;
+  const cy = y + h / 2;
+
+  ctx.save();
+  ctx.strokeStyle = layer.color || '#ec4899';
+  ctx.lineWidth = Math.max(1.5, markR * 0.14);
+  for (const angleDeg of [28, -28, 90]) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((angleDeg * Math.PI) / 180);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, markR, markR * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = layer.color || '#ec4899';
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.max(2, markR * 0.22), 0, Math.PI * 2);
+  ctx.fill();
+
+  const textSize = Math.max(12, Math.round(h * 0.52));
+  ctx.font = `700 ${textSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
+  ctx.fillStyle = context.surfaceMode === 'light' ? '#0f172a' : '#f8fafc';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(layer.label || 'StarBloom', cx + markR * 1.45, cy);
+  ctx.restore();
+}
+
+function drawStageHudLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: HudStageLayer,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  scaleFactor: number,
+  context: StageCompositeContext,
+) {
+  const isLight = context.surfaceMode === 'light';
+  const bg = isLight ? 'rgba(255, 255, 255, 0.86)' : 'rgba(10, 14, 26, 0.82)';
+  const border = isLight ? 'rgba(15, 23, 42, 0.15)' : 'rgba(255, 255, 255, 0.14)';
+  const titleColor = layer.color || '#ec4899';
+  const primaryText = isLight ? '#0f172a' : '#f1f5f9';
+  const secondaryText = isLight ? '#475569' : '#94a3b8';
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, 10 * scaleFactor);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = Math.max(1, scaleFactor);
+  ctx.stroke();
+
+  ctx.beginPath();
+  drawRoundedRect(ctx, x, y, w, h, 10 * scaleFactor);
+  ctx.clip();
+
+  const padX = 12 * scaleFactor;
+  const padY = 10 * scaleFactor;
+
+  if (layer.hudType === 'date') {
+    const commit = context.activeCommit;
+    ctx.font = `700 ${Math.round(10 * scaleFactor)}px monospace`;
+    ctx.fillStyle = titleColor;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText('DATE & COMMIT', x + padX, y + padY);
+
+    if (commit?.shortSha) {
+      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
+      ctx.fillStyle = secondaryText;
+      ctx.textAlign = 'right';
+      ctx.fillText(commit.shortSha, x + w - padX, y + padY);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.font = `600 ${Math.round(Math.max(11, layer.fontSize) * scaleFactor)}px Inter, sans-serif`;
+    ctx.fillStyle = primaryText;
+    ctx.fillText(commit?.message || commit?.authorName || 'Timeline Replay', x + padX, y + padY + 18 * scaleFactor);
+
+    ctx.font = `${Math.round(10.5 * scaleFactor)}px monospace`;
+    ctx.fillStyle = secondaryText;
+    const dateStr = commit?.date ? commit.date.slice(0, 10) : '';
+    const sub = [dateStr, commit?.authorName].filter(Boolean).join(' • ');
+    ctx.fillText(sub || '—', x + padX, y + padY + 38 * scaleFactor);
+    ctx.restore();
+    return;
+  }
+
+  const logicalHeightPx = h / scaleFactor;
+  const topCount = computeHudTopCount(logicalHeightPx);
+  const heading = layer.hudType === 'contrib' ? 'TOP CONTRIBUTORS' : 'TOP TECH STACK';
+
+  ctx.font = `700 ${Math.round(10 * scaleFactor)}px monospace`;
+  ctx.fillStyle = titleColor;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillText(heading, x + padX, y + padY);
+
+  ctx.font = `500 ${Math.round(10 * scaleFactor)}px monospace`;
+  ctx.fillStyle = secondaryText;
+  ctx.textAlign = 'right';
+  ctx.fillText(`Top ${topCount}`, x + w - padX, y + padY);
+
+  const rowHeight = 20 * scaleFactor;
+  const startY = y + padY + 22 * scaleFactor;
+
+  if (layer.hudType === 'contrib') {
+    const rows = (context.contributors ?? []).slice(0, topCount);
+    rows.forEach((item, idx) => {
+      const rowY = startY + idx * rowHeight;
+      ctx.textAlign = 'left';
+      ctx.font = `500 ${Math.round(Math.max(10.5, layer.fontSize * 0.92) * scaleFactor)}px Inter, sans-serif`;
+      ctx.fillStyle = primaryText;
+      ctx.fillText(item.name, x + padX, rowY);
+
+      ctx.textAlign = 'right';
+      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
+      ctx.fillStyle = titleColor;
+      ctx.fillText(String(item.count), x + w - padX, rowY);
+    });
+  } else {
+    const rows = (context.techStack ?? []).slice(0, topCount);
+    rows.forEach((item, idx) => {
+      const rowY = startY + idx * rowHeight;
+      ctx.fillStyle = item.color || titleColor;
+      ctx.beginPath();
+      ctx.arc(x + padX + 4 * scaleFactor, rowY + 6 * scaleFactor, 3.5 * scaleFactor, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.font = `500 ${Math.round(Math.max(10.5, layer.fontSize * 0.92) * scaleFactor)}px Inter, sans-serif`;
+      ctx.fillStyle = primaryText;
+      ctx.fillText(item.name, x + padX + 14 * scaleFactor, rowY);
+
+      ctx.textAlign = 'right';
+      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
+      ctx.fillStyle = secondaryText;
+      ctx.fillText(`${item.pct}%`, x + w - padX, rowY);
+    });
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Composites WYSIWYG stage layers onto the export canvas using normalized bounds (`0..100%`).
+ */
+export function compositeStageLayers(
+  ctx: CanvasRenderingContext2D,
+  webglCanvas: HTMLCanvasElement,
+  layers: VideoStageLayer[],
+  context: StageCompositeContext = {},
+) {
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+  const scaleFactor = Math.max(0.65, height / 720);
+
+  ctx.drawImage(webglCanvas, 0, 0, width, height);
+
+  for (const layer of layers) {
+    if (!layer.visible) continue;
+    const clamped = clampStageRect(layer, 4, 4);
+    const px = (clamped.x / 100) * width;
+    const py = (clamped.y / 100) * height;
+    const pw = (clamped.width / 100) * width;
+    const ph = (clamped.height / 100) * height;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, layer.opacity / 100));
+
+    if (layer.kind === 'text') {
+      drawTextLayer(ctx, layer, px, py, pw, scaleFactor);
+    } else if (layer.kind === 'logo') {
+      drawBoxlessLogoLayer(ctx, layer, px, py, pw, ph, context);
+    } else {
+      drawStageHudLayer(ctx, layer, px, py, pw, ph, scaleFactor, context);
+    }
+
+    ctx.restore();
   }
 }
