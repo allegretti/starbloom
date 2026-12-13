@@ -14,10 +14,24 @@ export function StarBloomLogo({ size = 22 }: { size?: number }) {
       aria-hidden='true'
       focusable='false'>
       <g stroke='currentColor' strokeWidth='1.75' strokeLinecap='round'>
-        <ellipse cx='16' cy='16' rx='12' ry='5.25' transform='rotate(-30 16 16)' color='#38f878' />
-        <ellipse cx='16' cy='16' rx='12' ry='5.25' transform='rotate(30 16 16)' color='#38f878' />
+        <ellipse
+          cx='16'
+          cy='16'
+          rx='12'
+          ry='5.25'
+          transform='rotate(-30 16 16)'
+          color='var(--starbloom-logo-accent, #38f878)'
+        />
+        <ellipse
+          cx='16'
+          cy='16'
+          rx='12'
+          ry='5.25'
+          transform='rotate(30 16 16)'
+          color='var(--starbloom-logo-accent, #38f878)'
+        />
       </g>
-      <circle cx='16' cy='16' r='3.5' fill='currentColor' color='#38f878' />
+      <circle cx='16' cy='16' r='3.5' fill='currentColor' color='var(--starbloom-logo-accent, #38f878)' />
     </svg>
   );
 }

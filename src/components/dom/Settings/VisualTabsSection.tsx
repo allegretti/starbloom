@@ -1,5 +1,13 @@
 import React from 'react';
-import { DEFAULT_SETTINGS, type ThemePreset, type ViewMode, type D3NodeStyle } from '@/context/SettingsContext';
+import {
+  DEFAULT_SETTINGS,
+  useSettings,
+  type StarBloomSettings,
+  type ThemePreset,
+  type ViewMode,
+  type D3NodeStyle,
+} from '@/context/SettingsContext';
+import { BACKGROUND_SWATCHES } from '@/lib/themeSurface';
 import { useTranslation } from '@/i18n/I18nContext';
 import {
   SliderControl,
@@ -19,17 +27,20 @@ import {
 
 export interface VisualTabsSectionProps extends SettingsTabBaseProps {
   handleTestFlight: () => void;
+  updateMultiple?: (partial: Partial<StarBloomSettings>) => void;
 }
 
 export function VisualTabsSection({
   settings,
   updateSetting,
+  updateMultiple,
   resetSingle,
   matchesSearch,
   showSection,
   handleTestFlight,
 }: VisualTabsSectionProps) {
   const { t } = useTranslation();
+  const { surfaceMode, effectiveBackground } = useSettings();
   const isOrthoView = settings.viewMode !== '3d';
   const themeOptions = [
     {
@@ -65,10 +76,12 @@ export function VisualTabsSection({
     <>
       {showSection('appearance', [
         t('settings.themePreset'),
+        t('settings.backgroundColor'),
         t('settings.accentColor'),
         t('settings.harmonicPalette'),
         t('settings.glassBlur'),
         'theme',
+        'background',
         'blur',
         'color',
         'glass',
@@ -91,8 +104,45 @@ export function VisualTabsSection({
                 <ThemePresetCards
                   options={themeOptions}
                   value={settings.themePreset}
-                  onChange={(val) => updateSetting('themePreset', val)}
+                  onChange={(val) => {
+                    if (updateMultiple) {
+                      updateMultiple({ themePreset: val, backgroundColor: '' });
+                    } else {
+                      updateSetting('themePreset', val);
+                    }
+                  }}
                 />
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.backgroundColor'),
+              t('settings.backgroundColorDesc'),
+              'background',
+              'light',
+              'dark',
+              'color',
+            ) && (
+              <SettingRow
+                label={t('settings.backgroundColor')}
+                description={t('settings.backgroundColorDesc')}
+                isModified={isSettingModified(settings, 'backgroundColor')}
+                onReset={() => resetSingle('backgroundColor')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <div className='flex w-full flex-col gap-2'>
+                  <ColorSwatches
+                    swatches={BACKGROUND_SWATCHES}
+                    showPicker
+                    pickerAriaLabel={t('settings.aria.backgroundColor')}
+                    value={settings.backgroundColor || effectiveBackground}
+                    onChange={(hex) => updateSetting('backgroundColor', hex)}
+                  />
+                  <span
+                    data-testid='surface-mode-badge'
+                    className='inline-flex w-fit items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-300'>
+                    {t(surfaceMode === 'light' ? 'settings.surfaceModeLight' : 'settings.surfaceModeDark')}
+                  </span>
+                </div>
               </SettingRow>
             )}
 

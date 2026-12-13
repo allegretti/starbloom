@@ -52,6 +52,7 @@ export function AppLoader() {
   return (
     <div
       data-testid='app-initial-loader'
+      data-preserve-contrast='true'
       className={cn(
         'fixed inset-0 z-[150] flex flex-col items-center justify-center bg-[#070a13] font-sans text-slate-100 select-none transition-opacity duration-700 ease-out',
         fadingOut ? 'pointer-events-none opacity-0' : 'opacity-100',

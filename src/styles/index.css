@@ -62,6 +62,125 @@
   --starbloom-glass-blur: 14px;
 }
 
+:root[data-surface='light'] {
+  color-scheme: light;
+  --starbloom-bg: rgba(255, 255, 255, 0.86);
+  --starbloom-bg-panel: rgba(255, 255, 255, 0.92);
+  --starbloom-text: #0f172a;
+  --starbloom-text-muted: #475569;
+  --starbloom-border: rgba(15, 23, 42, 0.12);
+  --starbloom-logo-accent: #10b981;
+  --starbloom-success: #059669;
+  --starbloom-danger: #dc2626;
+  --starbloom-warning: #d97706;
+}
+
+:root[data-surface='light'] .starbloom-glass-panel {
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-surface='light'] .starbloom-scroll {
+  scrollbar-color: rgba(15, 23, 42, 0.25) rgba(15, 23, 42, 0.04);
+}
+
+:root[data-surface='light'] input[type='range'].starbloom-slider {
+  --slider-track-color: rgba(15, 23, 42, 0.16);
+}
+
+:root[data-surface='light'] input[type='range'].starbloom-slider::-webkit-slider-thumb {
+  border-color: #0f172a;
+}
+
+:root[data-surface='light'] input[type='range'].starbloom-slider::-moz-range-thumb {
+  border-color: #0f172a;
+}
+
+/* Automatic light-surface polarity overrides for dark-assumed chrome classes */
+:root[data-surface='light']
+  :is(
+    [class*='bg-[#0'],
+    [class*='bg-[rgba(10,14,24'],
+    [class*='bg-[rgba(13,17,28'],
+    [class*='bg-[rgba(13,14,18'],
+    [class*='bg-slate-9'],
+    [class*='bg-zinc-9']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  background-color: rgba(248, 250, 252, 0.94);
+}
+
+:root[data-surface='light'] [class*='bg-black/']:not([data-preserve-contrast], [data-preserve-contrast] *) {
+  background-color: rgba(15, 23, 42, 0.06);
+}
+
+:root[data-surface='light'] [class*='bg-white/']:not([data-preserve-contrast], [data-preserve-contrast] *) {
+  background-color: rgba(15, 23, 42, 0.05);
+}
+
+:root[data-surface='light'] [class*='hover:bg-white/']:hover:not([data-preserve-contrast], [data-preserve-contrast] *) {
+  background-color: rgba(15, 23, 42, 0.09);
+}
+
+:root[data-surface='light'] [class*='border-white/']:not([data-preserve-contrast], [data-preserve-contrast] *) {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-surface='light']
+  .text-white:not(
+    [data-preserve-contrast],
+    [data-preserve-contrast] *,
+    [class*='bg-sky-'],
+    [class*='bg-emerald-'],
+    [class*='bg-rose-'],
+    [class*='bg-red-'],
+    [class*='bg-amber-'],
+    [class*='bg-indigo-'],
+    [class*='bg-purple-'],
+    [class*='bg-green-']
+  ) {
+  color: #0f172a;
+}
+
+:root[data-surface='light']
+  :is(
+    [class*='text-white/'],
+    .text-neutral-50,
+    .text-neutral-100,
+    .text-slate-50,
+    .text-slate-100,
+    .text-slate-200
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #1e293b;
+}
+
+:root[data-surface='light']
+  :is(.text-slate-300, .text-zinc-300, .text-neutral-300):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #334155;
+}
+
+:root[data-surface='light']
+  :is(.text-slate-400, .text-slate-500, .text-zinc-400):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #475569;
+}
+
+:root[data-surface='light'] .hover\:text-white:hover:not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #0f172a;
+}
+
+:root[data-surface='light'] [class*='placeholder:text-slate-500']::placeholder {
+  color: #64748b;
+}
+
+:root[data-surface='light'] kbd:not([data-preserve-contrast]) {
+  background-color: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #334155;
+}
+
+:root[data-surface='light'] option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
 @layer components {
   .starbloom-glass-panel {
     background: var(--starbloom-bg-panel);

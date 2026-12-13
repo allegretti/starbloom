@@ -26,6 +26,7 @@ import { readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import { getNodeDiagnosticLevel, type NodeDiagnosticSources } from '@/lib/haloColors';
 import { emit, useStarBloomEvent, type FlyToNodeDetail } from '@/lib/starbloomEvents';
+import { resolveConnectionLineColor } from '@/lib/themeSurface';
 import { DIFF_TRANSITION_S } from '@/lib/diffTiming';
 import { resolveEffectiveIcons } from '../../lib/treeGraph';
 import type { TechConfig } from '@/config/techIcons';
@@ -430,7 +431,7 @@ export default function Tree({
   ...props
 }: TreeProps) {
   const { camera } = useThree();
-  const { settings, updateSetting } = useSettings();
+  const { settings, surfaceMode, updateSetting } = useSettings();
 
   useEffect(() => {
     const color = settings.connectionLineColor || '#ffffff';
@@ -1043,7 +1044,7 @@ export default function Tree({
           modifiedSet={modifiedSet}
           selectedId={selectedId}
           lineWidth={settings.connectionLineWidth}
-          lineColor={settings.connectionLineColor}
+          lineColor={resolveConnectionLineColor(settings.connectionLineColor, surfaceMode)}
           lineOpacity={settings.connectionLineIntensity}
           syncKey={linkSyncKey}
         />

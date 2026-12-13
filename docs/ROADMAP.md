@@ -17,7 +17,7 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 - [x] **Remove Info Box**: Remove the transient `Instructions` onboarding overlay (`Instructions.tsx`) now superseded by explicit viewport controls.
 - [ ] **Light Studio Preset**: Built-in light-background visual preset suitable for corporate presentations and slide decks where dark backgrounds are not allowed.
 - [ ] **3D Reference Grid**: Optional subtle perspective floor grid (with an option for full surrounding/wall grids) fading smoothly into the horizon.
-- [ ] **Custom Background Color & Automatic Light/Dark Theme**: Allow choosing any custom canvas background color and automatically switch the entire application's UI theme (light mode vs. dark mode, text/panel/chrome contrast, 3D label & connection-line legibility) based on background luminance.
+- [x] **Custom Background Color & Automatic Light/Dark Theme**: Allow choosing any custom canvas background color and automatically switch the entire application's UI theme (light mode vs. dark mode, text/panel/chrome contrast, 3D label & connection-line legibility) based on background luminance.
 
 ### [ ] `v0.4.2` — Video Engine, Studio & Stage HUD Widgets
 

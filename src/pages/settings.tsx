@@ -42,7 +42,7 @@ interface PageProps {
 export default function SettingsPage() {
   const { t, resetLocale } = useTranslation();
   const router = useRouter();
-  const { settings, updateSetting, applyPreset, resetDefaults, exportJson, importJson } = useSettings();
+  const { settings, updateSetting, updateMultiple, applyPreset, resetDefaults, exportJson, importJson } = useSettings();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
   const handleClose = useCallback(() => {
@@ -630,6 +630,7 @@ export default function SettingsPage() {
               <VisualTabsSection
                 settings={settings}
                 updateSetting={updateSetting}
+                updateMultiple={updateMultiple}
                 resetSingle={resetSingle}
                 matchesSearch={matchesSearch}
                 showSection={showSection}

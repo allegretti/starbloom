@@ -21,6 +21,9 @@ describe('SettingsContext', () => {
       wrapper: SettingsProvider,
     });
     expect(result.current.settings.themePreset).toBe('deep-space');
+    expect(result.current.settings.backgroundColor).toBe('');
+    expect(result.current.surfaceMode).toBe('dark');
+    expect(result.current.effectiveBackground).toBe('#070a18');
     expect(result.current.settings.accentColor).toBe('#38bdf8');
     expect(result.current.settings.starCount).toBe(1000);
     expect(result.current.settings.starSize).toBe(16);
@@ -274,5 +277,31 @@ describe('SettingsContext', () => {
     });
     expect(detectActivePreset(result.current.settings)).toBe('performance');
     expect(result.current.settings.themePreset).toBe('deep-space');
+  });
+
+  it('switches data-surface and --starbloom-theme-bg automatically from backgroundColor luminance', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    expect(document.documentElement.dataset['surface']).toBe('dark');
+    expect(document.documentElement.style.getPropertyValue('--starbloom-theme-bg')).toBe('#070a18');
+
+    act(() => {
+      result.current.updateSetting('backgroundColor', '#f8fafc');
+    });
+
+    expect(result.current.surfaceMode).toBe('light');
+    expect(result.current.effectiveBackground).toBe('#f8fafc');
+    expect(document.documentElement.dataset['surface']).toBe('light');
+    expect(document.documentElement.style.getPropertyValue('--starbloom-theme-bg')).toBe('#f8fafc');
+
+    act(() => {
+      result.current.updateSetting('backgroundColor', '#14161b');
+    });
+
+    expect(result.current.surfaceMode).toBe('dark');
+    expect(document.documentElement.dataset['surface']).toBe('dark');
+    expect(document.documentElement.style.getPropertyValue('--starbloom-theme-bg')).toBe('#14161b');
   });
 });

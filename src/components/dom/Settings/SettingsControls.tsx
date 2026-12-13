@@ -185,13 +185,18 @@ export function ColorSwatches({
   onChange,
   disabled = false,
   swatches = SWATCH_PRESETS,
+  showPicker = false,
+  pickerAriaLabel,
 }: {
   value: string;
   onChange: (hex: string) => void;
   disabled?: boolean;
   swatches?: string[];
+  showPicker?: boolean;
+  pickerAriaLabel?: string;
 }) {
   const { t } = useTranslation();
+  const validSixHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#070a18';
 
   return (
     <div className={cn('flex w-full flex-wrap items-center gap-2', disabled && 'pointer-events-none opacity-40')}>
@@ -201,6 +206,7 @@ export function ColorSwatches({
           <button
             key={hex}
             type='button'
+            data-preserve-contrast='true'
             disabled={disabled}
             aria-label={`Color ${hex}`}
             onClick={() => onChange(hex)}
@@ -210,18 +216,31 @@ export function ColorSwatches({
             }}
             className={cn(
               'h-5 w-5 cursor-pointer rounded-full border-2 transition-transform duration-150 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2',
-              isSwatchActive ? 'scale-110 border-white' : 'border-transparent',
+              isSwatchActive ? 'scale-110 border-starbloom-accent' : 'border-slate-500/35',
               disabled && 'cursor-not-allowed',
             )}
           />
         );
       })}
+      {showPicker && (
+        <input
+          type='color'
+          disabled={disabled}
+          value={validSixHex}
+          aria-label={pickerAriaLabel ?? t('settings.aria.customColor')}
+          onChange={(e) => onChange(e.target.value)}
+          className={cn(
+            'h-6 w-7 cursor-pointer rounded border border-white/15 bg-transparent p-0.5',
+            disabled && 'cursor-not-allowed opacity-50',
+          )}
+        />
+      )}
       <input
         type='text'
         maxLength={7}
         disabled={disabled}
         value={value}
-        aria-label={t('settings.aria.customColor')}
+        aria-label={pickerAriaLabel ?? t('settings.aria.customColor')}
         onChange={(e) => {
           const val = e.target.value;
           if (val.startsWith('#') || val === '') {

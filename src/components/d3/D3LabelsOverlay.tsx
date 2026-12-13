@@ -1,5 +1,6 @@
 import React from 'react';
 import type { D3NodeDatum, D3NodeStyle } from './useD3ForceTree';
+import type { SurfaceMode } from '@/lib/themeSurface';
 
 const PILL_HEIGHT = 24;
 const GAP_ABOVE = 8;
@@ -10,6 +11,7 @@ export interface D3LabelsOverlayProps {
   getNodeById: (id: string) => D3NodeDatum | undefined;
   nodeStyle: D3NodeStyle;
   accentColor: string;
+  surfaceMode?: SurfaceMode;
   transform: { x: number; y: number; k: number };
 }
 
@@ -23,6 +25,7 @@ export const D3LabelsOverlay = React.memo(function D3LabelsOverlay({
   getNodeById,
   nodeStyle,
   accentColor,
+  surfaceMode = 'dark',
   transform,
 }: D3LabelsOverlayProps) {
   const entries: Array<{ node: D3NodeDatum; isSelected: boolean }> = [];
@@ -66,8 +69,14 @@ export const D3LabelsOverlay = React.memo(function D3LabelsOverlay({
               width={pillWidth}
               height={PILL_HEIGHT}
               rx={6}
-              fill='rgba(10, 15, 28, 0.92)'
-              stroke={isSelected ? accentColor || '#38bdf8' : 'rgba(255, 255, 255, 0.18)'}
+              fill={surfaceMode === 'light' ? 'rgba(255, 255, 255, 0.94)' : 'rgba(10, 15, 28, 0.92)'}
+              stroke={
+                isSelected
+                  ? accentColor || '#38bdf8'
+                  : surfaceMode === 'light'
+                    ? 'rgba(15, 23, 42, 0.18)'
+                    : 'rgba(255, 255, 255, 0.18)'
+              }
               strokeWidth={isSelected ? 1.5 : 1}
             />
             <text
@@ -75,7 +84,7 @@ export const D3LabelsOverlay = React.memo(function D3LabelsOverlay({
               y={-PILL_HEIGHT / 2}
               textAnchor='middle'
               dominantBaseline='central'
-              fill='#f8fafc'
+              fill={surfaceMode === 'light' ? '#0f172a' : '#f8fafc'}
               fontSize='12'
               fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
               fontWeight='600'>

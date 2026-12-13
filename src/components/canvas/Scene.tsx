@@ -179,7 +179,7 @@ function AdaptiveStars({ starCount, starSize, starSpeed }: { starCount: number; 
 
 export default function Scene({ children, ...props }: SceneProps) {
   const settingsCtx = useSettings();
-  const { settings } = settingsCtx;
+  const { settings, surfaceMode, effectiveBackground } = settingsCtx;
   const controlsRef = useRef<OrbitControlsRef>(null);
   // Two persistent buffers, swapped on every change, so comparing the current
   // snapshot against the previous one never allocates.
@@ -390,6 +390,11 @@ export default function Scene({ children, ...props }: SceneProps) {
   };
 
   const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
+  const isLightSurface = surfaceMode === 'light';
+  const effectiveAmbientColor = isLightSurface ? '#ffffff' : currentTheme.ambient;
+  const effectiveAmbientIntensity = isLightSurface ? 0.65 : currentTheme.ambientIntensity;
+  const effectiveDirColor = isLightSurface ? '#ffffff' : currentTheme.dirLight;
+  const effectiveDirIntensity = isLightSurface ? 0.95 : currentTheme.dirLightIntensity;
 
   const is3D = settings.viewMode === '3d';
   const effectiveControlMode: ViewportControlMode = !is3D && controlMode === 'rotate' ? 'pan' : controlMode;
@@ -445,13 +450,6 @@ export default function Scene({ children, ...props }: SceneProps) {
     }
   }, [settings.viewMode]);
 
-  // Sincroniza variável CSS global com a cor de fundo do tema
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--starbloom-theme-bg', currentTheme.bg);
-    }
-  }, [currentTheme.bg]);
-
   const handleCanvasPointerMissed = (event: MouseEvent) => {
     const target = event?.target as HTMLElement | null;
     if (
@@ -484,7 +482,7 @@ export default function Scene({ children, ...props }: SceneProps) {
       <ScreenshotCapture />
       <PerfProbe />
       <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} />
-      <color attach='background' args={[currentTheme.bg]} />
+      <color attach='background' args={[effectiveBackground]} />
       {settings.viewMode === '2d' ? (
         <Camera2D key='2d' position={[0, 0, 80]} zoom={20} />
       ) : settings.viewMode === 'isometric' ? (
@@ -492,12 +490,8 @@ export default function Scene({ children, ...props }: SceneProps) {
       ) : (
         <Camera key='3d' fov={settings.cameraFov} />
       )}
-      <directionalLight
-        color={currentTheme.dirLight}
-        intensity={currentTheme.dirLightIntensity}
-        position={[5, 10, 5]}
-      />
-      <ambientLight color={currentTheme.ambient} intensity={currentTheme.ambientIntensity} />
+      <directionalLight color={effectiveDirColor} intensity={effectiveDirIntensity} position={[5, 10, 5]} />
+      <ambientLight color={effectiveAmbientColor} intensity={effectiveAmbientIntensity} />
       <pointLight position={[10, 10, 10]} color={currentTheme.point1} intensity={currentTheme.point1Intensity} />
       <pointLight position={[-10, 10, -10]} color={currentTheme.point2} intensity={currentTheme.point2Intensity} />
       <Preload all />
@@ -520,7 +514,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         onChange={handleOrbitChange}
       />
       <AdaptivePerformanceLoop />
-      {settings.starCount > 0 && (
+      {settings.starCount > 0 && !isLightSurface && (
         <AdaptiveStars starCount={settings.starCount} starSize={settings.starSize} starSpeed={settings.starSpeed} />
       )}
       <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>

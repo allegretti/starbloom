@@ -6,6 +6,7 @@ import { ProjectIcon, TimelineIcon, VideoIcon, DiagnosticsIcon, SettingsIcon } f
 import { GitMenu, GitMenuProps } from './GitMenu';
 import { LanguageSelector } from './LanguageSelector';
 import { useTranslation } from '@/i18n/I18nContext';
+import { useSettings } from '@/context/SettingsContext';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
@@ -127,6 +128,7 @@ export interface AppHeaderProps {
  */
 export function AppHeader({ gitProps }: AppHeaderProps = {}) {
   const { t } = useTranslation();
+  const { surfaceMode } = useSettings();
   const lastNonSettingsPathRef = useRef<string>('/');
   const routerInstance = useRouter();
 
@@ -202,8 +204,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
               className={cn(
                 'hidden',
                 'bg-gradient-to-br',
-                'from-white',
-                'to-slate-300',
+                surfaceMode === 'light' ? 'from-slate-900 to-slate-700' : 'from-white to-slate-300',
                 'bg-clip-text',
                 'font-mono',
                 'text-[14.7px]',
@@ -212,7 +213,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
                 'text-transparent',
                 'min-[421px]:inline-block',
               )}>
-              <span className='text-slate-400'>Star</span>Bloom
+              <span className={surfaceMode === 'light' ? 'text-slate-500' : 'text-slate-400'}>Star</span>Bloom
             </span>
           </a>
         </Link>

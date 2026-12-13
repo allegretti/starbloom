@@ -12,6 +12,7 @@ import { D3ArchitectureMeshLayer } from './D3ArchitectureMeshLayer';
 import { D3NodesLayer } from './D3NodesLayer';
 import { D3LabelsOverlay } from './D3LabelsOverlay';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
+import { resolveConnectionLineColor } from '@/lib/themeSurface';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
 import type { NodeDiagnosticSources } from '@/lib/haloColors';
 import type { AuditReport } from '@/lib/auditTypes';
@@ -40,7 +41,7 @@ export function D3Tree({
   outdatedReport: outdatedReportProp,
   complexityReport: complexityReportProp,
 }: D3TreeProps) {
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, surfaceMode, effectiveBackground } = useSettings();
   const [mounted, setMounted] = useState(false);
   const [dimensions, setDimensions] = useState({ width: 1200, height: 800 });
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -295,7 +296,7 @@ export function D3Tree({
         width: '100vw',
         height: '100vh',
         overflow: 'hidden',
-        backgroundColor: currentTheme.bg,
+        backgroundColor: effectiveBackground,
         ...style,
       }}
       className={className}>
@@ -308,7 +309,7 @@ export function D3Tree({
         <defs>
           <radialGradient id='starbloom-d3-glow' cx='50%' cy='50%' r='50%'>
             <stop offset='0%' stopColor={currentTheme.point1} stopOpacity='0.12' />
-            <stop offset='100%' stopColor={currentTheme.bg} stopOpacity='0' />
+            <stop offset='100%' stopColor={effectiveBackground} stopOpacity='0' />
           </radialGradient>
           <filter id='node-glow' x='-30%' y='-30%' width='160%' height='160%'>
             <feGaussianBlur stdDeviation='3' result='blur' />
@@ -336,7 +337,7 @@ export function D3Tree({
           </marker>
         </defs>
 
-        <rect width='100%' height='100%' fill={`url(#starbloom-d3-glow)`} />
+        {surfaceMode !== 'light' && <rect width='100%' height='100%' fill={`url(#starbloom-d3-glow)`} />}
 
         <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.k})`}>
           <D3LinksLayer
@@ -344,7 +345,7 @@ export function D3Tree({
             getNodeById={getNodeById}
             selectedNodeId={selectedNodeId}
             connectionLineWidth={settings.connectionLineWidth ?? 0.025}
-            connectionLineColor={settings.connectionLineColor || '#ffffff'}
+            connectionLineColor={resolveConnectionLineColor(settings.connectionLineColor || '#ffffff', surfaceMode)}
             connectionLineIntensity={settings.connectionLineIntensity ?? 0.35}
           />
 
@@ -375,6 +376,7 @@ export function D3Tree({
           getNodeById={getNodeById}
           nodeStyle={nodeStyle}
           accentColor={settings.accentColor || '#38bdf8'}
+          surfaceMode={surfaceMode}
           transform={transform}
         />
       </svg>

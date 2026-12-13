@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { emit } from '@/lib/starbloomEvents';
+import { resolveEffectiveBackground, resolveSurfaceMode, type SurfaceMode } from '@/lib/themeSurface';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
 import type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing } from '@/lib/timelineSchedule';
@@ -21,6 +22,7 @@ export type ScreenshotAction = 'download' | 'clipboard';
 export interface StarBloomSettings {
   // Theme & Cosmos
   themePreset: ThemePreset;
+  backgroundColor: string;
   accentColor: string;
   starCount: number;
   starSize: number;
@@ -133,6 +135,7 @@ export interface StarBloomSettings {
 
 export const DEFAULT_SETTINGS: StarBloomSettings = {
   themePreset: 'deep-space',
+  backgroundColor: '',
   accentColor: '#38bdf8',
   starCount: 1000,
   starSize: 16,
@@ -392,6 +395,8 @@ export function countModifiedFromDefault(current: StarBloomSettings): number {
 
 interface SettingsContextValue {
   settings: StarBloomSettings;
+  surfaceMode: SurfaceMode;
+  effectiveBackground: string;
   updateSetting: <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K]) => void;
   updateMultiple: (partial: Partial<StarBloomSettings>) => void;
   applyPreset: (presetKey: PresetKey, mode?: 'merge' | 'replace') => void;
@@ -400,8 +405,15 @@ interface SettingsContextValue {
   importJson: (jsonString: string) => boolean;
 }
 
+const defaultEffectiveBackground = resolveEffectiveBackground(
+  DEFAULT_SETTINGS.themePreset,
+  DEFAULT_SETTINGS.backgroundColor,
+);
+
 export const SettingsContext = createContext<SettingsContextValue>({
   settings: DEFAULT_SETTINGS,
+  surfaceMode: resolveSurfaceMode(defaultEffectiveBackground),
+  effectiveBackground: defaultEffectiveBackground,
   updateSetting: () => {},
   updateMultiple: () => {},
   applyPreset: () => {},
@@ -489,15 +501,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Synchronize data-theme and custom properties to document element
+  const effectiveBackground = resolveEffectiveBackground(settings.themePreset, settings.backgroundColor);
+  const surfaceMode = resolveSurfaceMode(effectiveBackground);
+
+  // Synchronize data-theme, data-surface, and custom properties to document element
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset['theme'] = settings.themePreset;
+      document.documentElement.dataset['surface'] = surfaceMode;
+      document.documentElement.style.setProperty('--starbloom-theme-bg', effectiveBackground);
       document.documentElement.style.setProperty('--starbloom-accent', settings.accentColor);
       document.documentElement.style.setProperty('--starbloom-accent-rgb', hexToRgbTriplet(settings.accentColor));
       document.documentElement.style.setProperty('--starbloom-glass-blur', `${settings.uiGlassBlur}px`);
     }
-  }, [settings.themePreset, settings.accentColor, settings.uiGlassBlur]);
+  }, [settings.themePreset, effectiveBackground, surfaceMode, settings.accentColor, settings.uiGlassBlur]);
 
   // Save to localStorage and notify global listeners
   const persistAndNotify = useCallback((newSettings: StarBloomSettings) => {
@@ -610,6 +627,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     <SettingsContext.Provider
       value={{
         settings,
+        surfaceMode,
+        effectiveBackground,
         updateSetting,
         updateMultiple,
         applyPreset,

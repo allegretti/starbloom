@@ -32,7 +32,7 @@ const Layout = forwardRef<HTMLDivElement, LayoutProps>(({ children, className, .
       {...props}
       ref={localRef}
       className={cn(
-        'absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-[var(--starbloom-bg,#18181b)] text-[#f9fafb] transition-colors duration-300',
+        'absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-[var(--starbloom-bg,#18181b)] text-[var(--starbloom-text,#f9fafb)] transition-colors duration-300',
         className,
       )}>
       {children}
