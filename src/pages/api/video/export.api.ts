@@ -40,7 +40,7 @@ export async function readStreamToBuffer(
   return Buffer.concat(chunks);
 }
 
-export type ExportApiResponse = (ExportJobStatus & { downloadUrl: string | null }) | { error: string };
+export type ExportApiResponse = (ExportJobStatus & { jobId?: string; downloadUrl: string | null }) | { error: string };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ExportApiResponse>) {
   if (req.method !== 'POST') {
@@ -51,7 +51,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return res.status(403).json({ error: 'Forbidden' });
   }
 
-  if (!isVideoUploadRequest(req.headers)) {
+  const mode = queryString(req.query['mode'], '');
+  if (mode !== 'frames' && !isVideoUploadRequest(req.headers)) {
     return res.status(415).json({ error: 'Unsupported media type' });
   }
 
@@ -61,10 +62,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   try {
     const jobId = createExportJob({ format, fps });
-    const buffer = await readStreamToBuffer(req);
 
-    if (buffer.length > 0) {
-      await processVideoUpload(jobId, buffer);
+    if (mode !== 'frames') {
+      const buffer = await readStreamToBuffer(req);
+      if (buffer.length > 0) {
+        await processVideoUpload(jobId, buffer);
+      }
     }
 
     const job = getExportJob(jobId);
@@ -73,6 +76,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     res.status(200).json({
+      jobId,
       ...job,
       downloadUrl: job.hasOutput ? `/api/video/download?jobId=${jobId}` : null,
     });
