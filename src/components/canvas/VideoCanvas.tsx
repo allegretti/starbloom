@@ -42,7 +42,6 @@ function applyProjectPresetPose(
         target.z + Math.cos(angle) * radius,
       );
     } else {
-      // topdown flyover
       const angle = t * Math.PI * 1.2;
       const radius = 28 - t * 4;
       camera.position.set(target.x + Math.sin(angle) * 6, target.y + radius, target.z + Math.cos(angle) * 6);
@@ -57,12 +56,7 @@ function applyProjectPresetPose(
 function ProjectCameraDirector({ active, preset }: { active: boolean; preset: ProjectCameraPreset }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls as unknown as ControlsLike | null);
-  const playingPreviewRef = useRef(false);
   const progressRef = useRef(0);
-
-  useStarBloomEvent<{ playing?: boolean }>('starbloom:videoprojectplay', (detail) => {
-    playingPreviewRef.current = Boolean(detail?.playing);
-  });
 
   useStarBloomEvent<{ preset?: ProjectCameraPreset; progress?: number }>('starbloom:videoprojectcamera', (detail) => {
     if (!active || !detail || typeof detail.progress !== 'number') return;
@@ -75,18 +69,114 @@ function ProjectCameraDirector({ active, preset }: { active: boolean; preset: Pr
     applyProjectPresetPose(camera, controls, preset, progressRef.current);
   }, [active, preset, camera, controls]);
 
-  useFrame((_, delta) => {
-    if (!active || !playingPreviewRef.current) return;
-    progressRef.current = (progressRef.current + delta * 0.06) % 1;
-    applyProjectPresetPose(camera, controls, preset, progressRef.current);
+  return null;
+}
+
+function VideoClockController({ source }: { source: VideoSource }) {
+  const gl = useThree((s) => s.gl);
+  const clock = useThree((s) => s.clock);
+  const setFrameloop = useThree((s) => s.setFrameloop);
+  const advance = useThree((s) => s.advance);
+
+  const isRenderingRef = useRef(false);
+  const isPreparingRef = useRef(false);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearSettleTimer = () => {
+    if (settleTimerRef.current !== null) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+  };
+
+  const paintStaticOnce = useRef(() => {});
+  paintStaticOnce.current = () => {
+    requestAnimationFrame(() => {
+      if (isRenderingRef.current) return;
+      setFrameloop('never');
+      advance(clock.elapsedTime + 0.0001);
+    });
+  };
+
+  // Start in static locked frameloop and always restore 'always' when leaving /video
+  useEffect(() => {
+    setFrameloop('never');
+    requestAnimationFrame(() => {
+      advance(clock.elapsedTime + 0.0001);
+    });
+    return () => {
+      clearSettleTimer();
+      setFrameloop('always');
+    };
+  }, [setFrameloop, advance, clock]);
+
+  useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
+    const active = Boolean(detail?.active);
+    isRenderingRef.current = active;
+    clearSettleTimer();
+    setFrameloop('never');
+    if (!active && !isPreparingRef.current) {
+      paintStaticOnce.current();
+    }
   });
+
+  useStarBloomEvent<{ preparing?: boolean }>('starbloom:timelinebaseline', (detail) => {
+    const preparing = Boolean(detail?.preparing);
+    isPreparingRef.current = preparing;
+    if (isRenderingRef.current) return;
+    clearSettleTimer();
+    if (preparing) {
+      setFrameloop('always');
+    } else {
+      paintStaticOnce.current();
+    }
+  });
+
+  useStarBloomEvent<{ status?: string }>('starbloom:timelinescan', (detail) => {
+    if (isRenderingRef.current || isPreparingRef.current) return;
+    if (detail?.status === 'ready') {
+      paintStaticOnce.current();
+    }
+  });
+
+  // Allow HomeTree initial layout burst when switching to Project while idle, then freeze statically
+  useStarBloomEvent('starbloom:scandata', () => {
+    if (isRenderingRef.current || source !== 'project') return;
+    clearSettleTimer();
+    setFrameloop('always');
+    settleTimerRef.current = setTimeout(() => {
+      settleTimerRef.current = null;
+      if (!isRenderingRef.current) {
+        paintStaticOnce.current();
+      }
+    }, 900);
+  });
+
+  useStarBloomEvent('starbloom:videoprojectcamera', () => {
+    if (!isRenderingRef.current) {
+      paintStaticOnce.current();
+    }
+  });
+
+  useStarBloomEvent<{ dtSec?: number; onRendered?: (canvas: HTMLCanvasElement) => void }>(
+    'starbloom:videostepframe',
+    (detail) => {
+      setFrameloop('never');
+      const dtSec = Math.max(0.0001, detail?.dtSec ?? 1 / 60);
+      advance(clock.elapsedTime + dtSec);
+      detail?.onRendered?.(gl.domElement);
+    },
+  );
+
+  // Subtle idle guard so nothing spins when frozen
+  useFrame(() => {});
 
   return null;
 }
 
 /**
- * Canvas switcher for `/video`, seamlessly hosting either the interactive Project bloom
- * (`HomeTree`) or the chronological Git replay (`TimelineTree`) inside the persistent Scene.
+ * Canvas switcher for `/video`, hosting either the static-until-rendered Project bloom
+ * (`HomeTree`) or the Timeline (`TimelineTree`) under deterministic clock stepping.
  */
 export function VideoCanvas() {
   const [source, setSource] = useState<VideoSource>('timeline');
@@ -103,6 +193,7 @@ export function VideoCanvas() {
 
   return (
     <>
+      <VideoClockController source={source} />
       <ProjectCameraDirector active={source === 'project'} preset={preset} />
       {source === 'project' ? <HomeTree /> : <TimelineTree />}
     </>

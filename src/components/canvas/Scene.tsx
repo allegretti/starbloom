@@ -99,6 +99,7 @@ type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 
 interface SceneProps {
   children: ReactNode;
+  controlsLocked?: boolean;
   [key: string]: unknown;
 }
 
@@ -189,7 +190,7 @@ function AdaptiveStars({ starCount, starSize, starSpeed }: { starCount: number; 
   );
 }
 
-export default function Scene({ children, ...props }: SceneProps) {
+export default function Scene({ children, controlsLocked = false, ...props }: SceneProps) {
   const settingsCtx = useSettings();
   const { settings, surfaceMode, effectiveBackground } = settingsCtx;
   const controlsRef = useRef<OrbitControlsRef>(null);
@@ -463,6 +464,7 @@ export default function Scene({ children, ...props }: SceneProps) {
   }, [settings.viewMode]);
 
   const handleCanvasPointerMissed = (event: MouseEvent) => {
+    if (controlsLocked) return;
     const target = event?.target as HTMLElement | null;
     if (
       target?.closest?.(
@@ -510,8 +512,10 @@ export default function Scene({ children, ...props }: SceneProps) {
       <OrbitControls
         makeDefault
         ref={controlsRef}
-        enabled={!isPanelResizing}
-        enableRotate={is3D}
+        enabled={!isPanelResizing && !controlsLocked}
+        enableRotate={is3D && !controlsLocked}
+        enablePan={!controlsLocked}
+        enableZoom={!controlsLocked}
         screenSpacePanning
         mouseButtons={{
           LEFT: leftMouseAction,

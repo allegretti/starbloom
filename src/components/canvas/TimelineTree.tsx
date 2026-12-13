@@ -65,6 +65,7 @@ export function TimelineTree() {
   const [previous, setPrevious] = useState<Frame | null>(null);
   const shown = useRef<Frame | null>(null);
   const baselineShaRef = useRef<string | null>(null);
+  const staticSnapshotShaRef = useRef<string | null>(null);
   const nextSha = useRef<string | null>(null);
   const prefetchController = useRef<AbortController | null>(null);
   const speedRef = useRef(speed);
@@ -75,7 +76,28 @@ export function TimelineTree() {
   });
 
   useStarBloomEvent<TimelineCommitDetail & { speed?: number }>('starbloom:timelinecommit', (detail) => {
+    if (detail?.emptyScene) {
+      shown.current = null;
+      baselineShaRef.current = null;
+      staticSnapshotShaRef.current = null;
+      pendingReadyRef.current = null;
+      nextSha.current = null;
+      prefetchController.current?.abort();
+      setIsBaselineFrame(false);
+      setTreeSettling(false);
+      setUpcomingAuthors(undefined);
+      setMinBeamDurationSec(0);
+      setCurrentAuthor(null);
+      setPrevious(null);
+      setCurrent(null);
+      setSha(null);
+      emit('starbloom:timelinebaseline', { preparing: false });
+      emitScan({ sha: '__EMPTY__', status: 'ready' });
+      return;
+    }
+
     if (detail?.sha) {
+      staticSnapshotShaRef.current = detail.staticSnapshot ? detail.sha : null;
       if (detail.resetHistory) {
         // Keep `current` mounted while the new window loads so switching filters
         // never unmounts `<Tree />` and re-triggers initial physics expansion.
@@ -84,7 +106,7 @@ export function TimelineTree() {
         prefetchController.current?.abort();
         baselineShaRef.current = detail.baselineSha ?? null;
         pendingReadyRef.current = null;
-        if (detail.baselineSha) {
+        if (detail.baselineSha || detail.staticSnapshot) {
           emit('starbloom:timelinebaseline', { preparing: true });
         } else {
           emit('starbloom:timelinebaseline', { preparing: false });
@@ -98,7 +120,9 @@ export function TimelineTree() {
       }
       nextSha.current = detail.nextSha ?? null;
       setSha(detail.sha);
-      if (detail.authorName) {
+      if (detail.staticSnapshot) {
+        setCurrentAuthor(null);
+      } else if (detail.authorName) {
         setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
       }
       if (Array.isArray(detail.upcomingAuthors)) {
@@ -180,26 +204,29 @@ export function TimelineTree() {
     };
 
     const show = (scan: Scan, explicitPrev?: Frame) => {
+      const isStatic = staticSnapshotShaRef.current === sha;
       let targetResetKey: number | null = pendingReadyRef.current?.targetResetKey ?? null;
       if (shown.current?.sha !== sha) {
         const next = { sha, scan };
         // For root-history start, compare against EMPTY_ROOT so nodes sprout in;
-        // for mid-history windows, seed from the pre-window baseline so existing
-        // nodes start pre-built and static without an initial green bloom.
-        const prevFrame = shown.current ?? explicitPrev ?? { sha: 'EMPTY_ROOT', scan: {} };
+        // for static baseline snapshots or mid-history windows, seed from the static
+        // scan so existing nodes start pre-built and settled without an initial bloom.
+        const prevFrame = isStatic ? { sha, scan } : (shown.current ?? explicitPrev ?? { sha: 'EMPTY_ROOT', scan: {} });
         setPrevious(prevFrame);
         setCurrent(next);
         shown.current = next;
         baselineShaRef.current = null;
-        setIsBaselineFrame(Boolean(explicitPrev));
-        if (explicitPrev) {
+        const freezeLayout = Boolean(explicitPrev || isStatic);
+        setIsBaselineFrame(freezeLayout);
+        if (isStatic) setCurrentAuthor(null);
+        if (freezeLayout) {
           const nextResetKey = layoutResetKeyRef.current + 1;
           layoutResetKeyRef.current = nextResetKey;
           setLayoutResetKey(nextResetKey);
           targetResetKey = nextResetKey;
         }
       }
-      if (explicitPrev || (pendingReadyRef.current && pendingReadyRef.current.sha === sha)) {
+      if (explicitPrev || isStatic || (pendingReadyRef.current && pendingReadyRef.current.sha === sha)) {
         pendingReadyRef.current = { sha, targetResetKey };
         emitScan({ sha, status: 'loading' });
         emit('starbloom:timelinebaseline', { preparing: true });
