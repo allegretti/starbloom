@@ -3,6 +3,7 @@ import { emit } from '@/lib/starbloomEvents';
 import { resolveEffectiveBackground, resolveSurfaceMode, type SurfaceMode } from '@/lib/themeSurface';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
+export type GridMode = 'off' | 'floor' | 'room';
 import type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing } from '@/lib/timelineSchedule';
 
 export type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing };
@@ -23,6 +24,7 @@ export interface StarBloomSettings {
   // Theme & Cosmos
   themePreset: ThemePreset;
   backgroundColor: string;
+  gridMode: GridMode;
   accentColor: string;
   starCount: number;
   starSize: number;
@@ -136,6 +138,7 @@ export interface StarBloomSettings {
 export const DEFAULT_SETTINGS: StarBloomSettings = {
   themePreset: 'deep-space',
   backgroundColor: '',
+  gridMode: 'off',
   accentColor: '#38bdf8',
   starCount: 1000,
   starSize: 16,

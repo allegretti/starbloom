@@ -9,6 +9,7 @@ import Camera2D from './Camera2D';
 import { CameraViewportOffset } from './CameraViewportOffset';
 import ScreenshotCapture from './ScreenshotCapture';
 import PerfProbe from './PerfProbe';
+import { ReferenceGrid } from './ReferenceGrid';
 import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
 import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
@@ -514,6 +515,9 @@ export default function Scene({ children, ...props }: SceneProps) {
         onChange={handleOrbitChange}
       />
       <AdaptivePerformanceLoop />
+      {settings.gridMode !== 'off' && settings.viewMode !== '2d' && (
+        <ReferenceGrid mode={settings.gridMode} surfaceMode={surfaceMode} />
+      )}
       {settings.starCount > 0 && !isLightSurface && (
         <AdaptiveStars starCount={settings.starCount} starSize={settings.starSize} starSpeed={settings.starSpeed} />
       )}

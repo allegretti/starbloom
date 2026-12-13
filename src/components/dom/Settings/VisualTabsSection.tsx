@@ -2,6 +2,7 @@ import React from 'react';
 import {
   DEFAULT_SETTINGS,
   useSettings,
+  type GridMode,
   type StarBloomSettings,
   type ThemePreset,
   type ViewMode,
@@ -77,11 +78,16 @@ export function VisualTabsSection({
       {showSection('appearance', [
         t('settings.themePreset'),
         t('settings.backgroundColor'),
+        t('settings.gridMode'),
         t('settings.accentColor'),
         t('settings.harmonicPalette'),
         t('settings.glassBlur'),
         'theme',
         'background',
+        'grid',
+        'floor',
+        'walls',
+        'reference',
         'blur',
         'color',
         'glass',
@@ -143,6 +149,32 @@ export function VisualTabsSection({
                     {t(surfaceMode === 'light' ? 'settings.surfaceModeLight' : 'settings.surfaceModeDark')}
                   </span>
                 </div>
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.gridMode'),
+              t('settings.gridModeDesc'),
+              'grid',
+              'floor',
+              'walls',
+              'reference',
+            ) && (
+              <SettingRow
+                label={t('settings.gridMode')}
+                description={t('settings.gridModeDesc')}
+                isModified={isSettingModified(settings, 'gridMode')}
+                onReset={() => resetSingle('gridMode')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SegmentedControl<GridMode>
+                  options={[
+                    { value: 'off', label: t('settings.gridOff') },
+                    { value: 'floor', label: t('settings.gridFloor') },
+                    { value: 'room', label: t('settings.gridRoom') },
+                  ]}
+                  value={settings.gridMode}
+                  onChange={(val) => updateSetting('gridMode', val)}
+                />
               </SettingRow>
             )}
 
