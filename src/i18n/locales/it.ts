@@ -142,17 +142,10 @@ export const it: Messages = {
   'file.noContent': '// Nessun contenuto ({error})',
   'file.error': 'Errore: {message}',
 
-  'instructions.rotatePrefix': 'Per',
-  'instructions.rotateHighlight': 'ruotare',
-  'instructions.rotateSuffix': ', trascina con il mouse.',
-  'instructions.zoomPrefix': 'Usa lo scroll per',
-  'instructions.zoomHighlight': 'lo zoom',
-  'instructions.zoomSuffix': '.',
-  'instructions.movePrefix': 'Premi',
-  'instructions.moveStrong': 'Shift',
-  'instructions.moveMiddle': '',
-  'instructions.moveHighlight': 'per spostarti',
-  'instructions.moveSuffix': '.',
+  'viewport.controlsLabel': 'Controlli vista 3D',
+  'viewport.rotate': 'Ruota (trascina per orbitare)',
+  'viewport.pan': 'Sposta (trascina per muoverti)',
+  'viewport.zoom': 'Zoom (trascina per ingrandire)',
 
   'status.viewMode3dTitle': 'Passa alla prospettiva orbitale 3D (Scorciatoia: 3)',
   'status.viewMode2dTitle': 'Passa alla modalità planare 2D (stile Gource, Scorciatoia: 2)',
@@ -1060,10 +1053,6 @@ export const it: Messages = {
   'quality.cyclomatic': 'Ciclica: {score}',
   'quality.cognitive': 'Cognitiva: {score}',
 
-  'pages.home.introBefore': 'Visualizzazione strutturale 3D interattiva di progetti Node. Creato da',
-  'pages.home.introAfter': '. Idea originale di Juan Bernabó.',
-  'pages.home.introInspired': 'Ispirato dallo straordinario',
-  'pages.home.introAndCreator': 'e dal suo eccezionale creatore',
   'pages.notFound': '404 - Qualcosa è andato storto',
   'pages.error': '500 - Qualcosa è andato storto',
 

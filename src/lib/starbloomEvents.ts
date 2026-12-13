@@ -5,6 +5,12 @@ export interface FlyToNodeDetail {
   nodeIds?: string[];
 }
 
+export type ViewportControlMode = 'rotate' | 'pan' | 'zoom';
+
+export interface ViewportModeDetail {
+  mode: ViewportControlMode;
+}
+
 /**
  * Typed wrapper around `window.dispatchEvent(new CustomEvent(...))`.
  *

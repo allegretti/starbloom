@@ -142,17 +142,10 @@ export const de: Messages = {
   'file.noContent': '// Kein Inhalt ({error})',
   'file.error': 'Fehler: {message}',
 
-  'instructions.rotatePrefix': 'Zum',
-  'instructions.rotateHighlight': 'Drehen',
-  'instructions.rotateSuffix': ' mit der Maus ziehen.',
-  'instructions.zoomPrefix': 'Mit dem Scrollrad',
-  'instructions.zoomHighlight': 'zoomen',
-  'instructions.zoomSuffix': '.',
-  'instructions.movePrefix': 'Drücke',
-  'instructions.moveStrong': 'Shift',
-  'instructions.moveMiddle': '',
-  'instructions.moveHighlight': 'zum Bewegen',
-  'instructions.moveSuffix': '.',
+  'viewport.controlsLabel': '3D-Ansichtssteuerung',
+  'viewport.rotate': 'Drehen (ziehen zum Kreisen)',
+  'viewport.pan': 'Verschieben (ziehen zum Bewegen)',
+  'viewport.zoom': 'Zoomen (ziehen für Zoom)',
 
   'status.viewMode3dTitle': 'Zur 3D-Orbitperspektive wechseln (Tastenkürzel: 3)',
   'status.viewMode2dTitle': 'Zum 2D-Planarmodus wechseln (Gource-Stil, Tastenkürzel: 2)',
@@ -1062,10 +1055,6 @@ export const de: Messages = {
   'quality.cyclomatic': 'Zyklomatisch: {score}',
   'quality.cognitive': 'Kognitiv: {score}',
 
-  'pages.home.introBefore': 'Interaktive 3D-Strukturvisualisierung von Node-Projekten. Erstellt von',
-  'pages.home.introAfter': '. Ursprüngliche Idee von Juan Bernabó.',
-  'pages.home.introInspired': 'Inspiriert vom fantastischen',
-  'pages.home.introAndCreator': 'und seinem außergewöhnlichen Schöpfer',
   'pages.notFound': '404 - Etwas ist schiefgelaufen',
   'pages.error': '500 - Etwas ist schiefgelaufen',
 

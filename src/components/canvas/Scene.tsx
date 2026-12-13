@@ -14,7 +14,7 @@ import { useInteractions } from '@/context/InteractionContext';
 import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsContext';
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 import type { CameraPanDetail } from '@/components/dom/Minimap';
-import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
+import { emit, useStarBloomEvent, type ViewportControlMode, type ViewportModeDetail } from '@/lib/starbloomEvents';
 import {
   recordAdaptiveFrame,
   getAdaptiveTier,
@@ -191,9 +191,16 @@ export default function Scene({ children, ...props }: SceneProps) {
   const lastFitDistRef = useRef(25);
   const { markInteraction } = useInteractions();
   const [isPanelResizing, setIsPanelResizing] = useState(false);
+  const [controlMode, setControlMode] = useState<ViewportControlMode>('rotate');
 
   useStarBloomEvent<{ resizing: boolean }>('starbloom:panelresizing', (detail) => {
     setIsPanelResizing(Boolean(detail?.resizing));
+  });
+
+  useStarBloomEvent<ViewportModeDetail>('starbloom:viewportmode', (detail) => {
+    if (detail?.mode) {
+      setControlMode(detail.mode);
+    }
   });
 
   // Snapshot initial camera state once controls mount (child effects run first)
@@ -385,24 +392,42 @@ export default function Scene({ children, ...props }: SceneProps) {
   const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
 
   const is3D = settings.viewMode === '3d';
+  const effectiveControlMode: ViewportControlMode = !is3D && controlMode === 'rotate' ? 'pan' : controlMode;
 
-  // Sincroniza configuração de controles entre modo 2D, ISO e 3D:
-  // No 2D/ISO, clique com botão esquerdo arrasta a cena (PAN) em vez de rotação.
+  const leftMouseAction =
+    effectiveControlMode === 'rotate'
+      ? THREE.MOUSE.ROTATE
+      : effectiveControlMode === 'zoom'
+        ? THREE.MOUSE.DOLLY
+        : THREE.MOUSE.PAN;
+  const oneTouchAction =
+    effectiveControlMode === 'rotate'
+      ? THREE.TOUCH.ROTATE
+      : effectiveControlMode === 'zoom'
+        ? THREE.TOUCH.DOLLY_PAN
+        : THREE.TOUCH.PAN;
+
+  // Synchronize OrbitControls interaction mode without resetting camera position.
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
     controls.enableRotate = is3D;
     controls.screenSpacePanning = true;
     controls.mouseButtons = {
-      LEFT: is3D ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
+      LEFT: leftMouseAction,
       MIDDLE: THREE.MOUSE.DOLLY,
       RIGHT: THREE.MOUSE.PAN,
     };
     controls.touches = {
-      ONE: is3D ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
+      ONE: oneTouchAction,
       TWO: THREE.TOUCH.DOLLY_PAN,
     };
+  }, [is3D, leftMouseAction, oneTouchAction]);
 
+  // Reposition camera only when viewMode changes (2D / ISO / 3D).
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
     const target = controls.target;
     const cam = controls.object;
     if (cam && target) {
@@ -418,7 +443,7 @@ export default function Scene({ children, ...props }: SceneProps) {
         setProgrammaticCamera(false);
       }
     }
-  }, [is3D, settings.viewMode]);
+  }, [settings.viewMode]);
 
   // Sincroniza variável CSS global com a cor de fundo do tema
   useEffect(() => {
@@ -483,12 +508,12 @@ export default function Scene({ children, ...props }: SceneProps) {
         enableRotate={is3D}
         screenSpacePanning
         mouseButtons={{
-          LEFT: is3D ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
+          LEFT: leftMouseAction,
           MIDDLE: THREE.MOUSE.DOLLY,
           RIGHT: THREE.MOUSE.PAN,
         }}
         touches={{
-          ONE: is3D ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
+          ONE: oneTouchAction,
           TWO: THREE.TOUCH.DOLLY_PAN,
         }}
         onStart={handleOrbitStart}

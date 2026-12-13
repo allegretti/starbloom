@@ -163,19 +163,12 @@ export const en = {
   'file.error': 'Error: {message}',
 
   // ---------------------------------------------------------------------------
-  // Onboarding instructions
+  // 3D Viewport controls
   // ---------------------------------------------------------------------------
-  'instructions.rotatePrefix': 'To',
-  'instructions.rotateHighlight': 'rotate',
-  'instructions.rotateSuffix': ', drag with mouse.',
-  'instructions.zoomPrefix': 'Use scroll to',
-  'instructions.zoomHighlight': 'zoom',
-  'instructions.zoomSuffix': '.',
-  'instructions.movePrefix': 'Press',
-  'instructions.moveStrong': 'Shift',
-  'instructions.moveMiddle': ' key',
-  'instructions.moveHighlight': 'to move',
-  'instructions.moveSuffix': '.',
+  'viewport.controlsLabel': '3D viewport controls',
+  'viewport.rotate': 'Rotate (drag to orbit)',
+  'viewport.pan': 'Pan (drag to move)',
+  'viewport.zoom': 'Zoom (drag to zoom)',
 
   // ---------------------------------------------------------------------------
   // Status bar
@@ -1098,10 +1091,6 @@ export const en = {
   // ---------------------------------------------------------------------------
   // Pages
   // ---------------------------------------------------------------------------
-  'pages.home.introBefore': 'Interactive 3D structural visualization of Node projects. Created by',
-  'pages.home.introAfter': '. Original idea by Juan Bernabó.',
-  'pages.home.introInspired': 'Inspired by the amazing',
-  'pages.home.introAndCreator': 'and its extraordinary creator',
   'pages.notFound': '404 - Something went wrong',
   'pages.error': '500 - Something went wrong',
 

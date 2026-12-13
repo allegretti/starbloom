@@ -1,0 +1,123 @@
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useSettings } from '@/context/SettingsContext';
+import { useTranslation } from '@/i18n/I18nContext';
+import { cn } from '@/lib/cn';
+import { emit, type ViewportControlMode, type ViewportModeDetail } from '@/lib/starbloomEvents';
+
+function RotateIcon() {
+  return (
+    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <path
+        d='M3 12a9 9 0 1 0 3-6.7L3 8'
+        stroke='currentColor'
+        strokeWidth='2'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+      <path d='M3 3v5h5' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
+    </svg>
+  );
+}
+
+function PanIcon() {
+  return (
+    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <path
+        d='M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3'
+        stroke='currentColor'
+        strokeWidth='2'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+    </svg>
+  );
+}
+
+function ZoomIcon() {
+  return (
+    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <circle cx='10.5' cy='10.5' r='6.5' stroke='currentColor' strokeWidth='2' />
+      <path d='M15.5 15.5L21 21' stroke='currentColor' strokeWidth='2' strokeLinecap='round' />
+    </svg>
+  );
+}
+
+/**
+ * Compact vertical on-canvas toolbar for switching primary left-drag interaction
+ * between Rotate (Orbit), Pan, and Zoom in the 3D viewport.
+ */
+export function ViewportControls() {
+  const router = useRouter();
+  const { settings } = useSettings();
+  const { t } = useTranslation();
+  const [mounted, setMounted] = useState(false);
+  const [mode, setMode] = useState<ViewportControlMode>('rotate');
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const is3D = settings.viewMode === '3d';
+  const effectiveMode: ViewportControlMode = !is3D && mode === 'rotate' ? 'pan' : mode;
+
+  useEffect(() => {
+    emit<ViewportModeDetail>('starbloom:viewportmode', { mode: effectiveMode });
+  }, [effectiveMode]);
+
+  if (!mounted) return null;
+
+  const isTimeline = router?.pathname === '/timeline';
+
+  const handleSelect = (nextMode: ViewportControlMode) => {
+    if (nextMode === 'rotate' && !is3D) return;
+    setMode(nextMode);
+    emit<ViewportModeDetail>('starbloom:viewportmode', { mode: nextMode });
+  };
+
+  const buttons: { id: ViewportControlMode; label: string; disabled?: boolean; icon: React.ReactNode }[] = [
+    { id: 'rotate', label: t('viewport.rotate'), disabled: !is3D, icon: <RotateIcon /> },
+    { id: 'pan', label: t('viewport.pan'), icon: <PanIcon /> },
+    { id: 'zoom', label: t('viewport.zoom'), icon: <ZoomIcon /> },
+  ];
+
+  return (
+    <div
+      role='toolbar'
+      aria-orientation='vertical'
+      aria-label={t('viewport.controlsLabel')}
+      data-overlay='true'
+      data-testid='viewport-controls'
+      className={cn(
+        'fixed left-3.5 z-[80] flex flex-col gap-1 rounded-xl border border-white/10 bg-[var(--starbloom-bg,rgba(13,14,18,0.82))] p-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md select-none',
+        isTimeline ? 'bottom-[168px]' : 'bottom-[50px]',
+      )}>
+      {buttons.map((btn) => {
+        const isActive = effectiveMode === btn.id;
+        return (
+          <button
+            key={btn.id}
+            type='button'
+            data-testid={`viewport-mode-${btn.id}`}
+            title={btn.label}
+            aria-label={btn.label}
+            aria-pressed={isActive}
+            disabled={btn.disabled}
+            onClick={() => handleSelect(btn.id)}
+            className={cn(
+              'flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
+              btn.disabled
+                ? 'cursor-not-allowed text-slate-600 opacity-45'
+                : isActive
+                  ? 'bg-white/15 text-white shadow-inner'
+                  : 'text-slate-400 hover:bg-white/[0.08] hover:text-slate-100',
+            )}>
+            {btn.icon}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default ViewportControls;

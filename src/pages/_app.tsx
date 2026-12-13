@@ -9,6 +9,7 @@ import { StatusBar } from '@/components/dom/StatusBar';
 import { SpotlightSearch } from '@/components/dom/SpotlightSearch';
 import { Minimap } from '@/components/dom/Minimap';
 import { Navigator } from '@/components/dom/Navigator';
+import { ViewportControls } from '@/components/dom/ViewportControls';
 import { InteractionProvider } from '@/context/InteractionContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { DiagnosticsProvider } from '@/context/DiagnosticsContext';
@@ -66,8 +67,12 @@ function AppOverlays() {
   const supports2D =
     router?.pathname === '/' || router?.pathname === '/settings' || router?.pathname === '/diagnostics';
   if (settings.viewMode === '2d' && supports2D) return <Navigator />;
-  if (router?.pathname === '/timeline') return <Minimap />;
-  return null;
+  return (
+    <>
+      <ViewportControls />
+      {router?.pathname === '/timeline' && <Minimap />}
+    </>
+  );
 }
 
 /**
