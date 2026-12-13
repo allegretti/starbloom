@@ -1,10 +1,11 @@
 # Roadmap — StarBloom
 
-Current version: **v0.3.86**. Official MVP Launch targeted for **v0.5.0**.
+Current version: **v0.3.86**.
+
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
-O lançamento oficial do **MVP do StarBloom será na versão 0.5.0**.
-Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
+The official **StarBloom MVP launch will be version 0.5.0**.
+Below is the sequenced plan of pre-launch versions and deliverables:
 
 ---
 
@@ -14,23 +15,23 @@ Abaixo está o planejamento sequenciado de versões e entregas pré-lançamento:
 
 - [ ] //_TODO_: ...
 
-### [ ] `v0.4.5` — Assets de Lançamento & Demonstração [Frente C]
+### [ ] `v0.4.5` — Launch Assets & Showcase [Track C]
 
-- [ ] Gravação de showcase oficial em alta definição (vídeo de 15 a 30 segundos do projeto nascendo e evoluindo).
-- [ ] GIF animado de alta qualidade para o topo do `README.md`.
-- [ ] Teste de empacotamento com `yarn pack` e validação de execução do tarball em diretório limpo.
+- [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving).
+- [ ] High-quality animated GIF for the top of `README.md`.
+- [ ] Packaging test with `yarn pack` and tarball execution validation in a clean directory.
 
 ---
 
-### [ ] `v0.4.7` — 🎯 MVP Launch Checklist (Bloqueadores para v0.5.0)
+### [ ] `v0.4.7` — 🎯 MVP Launch Checklist (Blockers for v0.5.0)
 
 #### Release Prep
 
-- [ ] Security audit (`yarn verify:security` — zero segredos, tokens ou chaves no histórico)
-- [ ] CODE_OF_CONDUCT.md + SECURITY.md (Contributor Covenant v2.5 + política de segurança e modelo de isolamento local)
+- [ ] Security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history)
+- [ ] `CODE_OF_CONDUCT.md` + `SECURITY.md` (Contributor Covenant v2.5 + security policy and local isolation model)
 
-### 🏆 `v0.5.0` — Lançamento Oficial do MVP
+### 🏆 `v0.5.0` — Official MVP Launch
 
-- [ ] Publicação do pacote `starbloom` no registro público do npm (`npm install -g starbloom` e `npx starbloom`).
-- [ ] Teste e validação de instalação global multiplataforma (macOS, Linux, Windows).
-- [ ] Divulgação pública (Show HN, GitHub Trending, comunidades open-source), documentação oficial e release notes.
+- [ ] Publish the `starbloom` package to the public npm registry (`npm install -g starbloom` and `npx starbloom`).
+- [ ] Cross-platform global installation testing and validation (macOS, Linux, Windows).
+- [ ] Public announcement (Show HN, GitHub Trending, open-source communities), official documentation, and release notes.
