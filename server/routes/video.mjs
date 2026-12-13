@@ -1,6 +1,13 @@
 import express from 'express';
 import { getFfmpegInstallInfo, hasFfmpeg } from '../ffmpegWrapper.mjs';
-import { createExportJob, getExportJob, getJobOutputPath, processVideoUpload } from '../videoExport.mjs';
+import {
+  createExportJob,
+  finalizeFrameAssembly,
+  getExportJob,
+  getJobOutputPath,
+  processVideoUpload,
+  saveFrame,
+} from '../videoExport.mjs';
 
 /** Registers `/api/video/*` export routes on the Express app. */
 export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadRequest }) {
@@ -21,7 +28,7 @@ export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadReq
     if (!isSameOriginRequest(req.headers)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
-    if (!isVideoUploadRequest(req.headers)) {
+    if (req.query.mode !== 'frames' && !isVideoUploadRequest(req.headers)) {
       return res.status(415).json({ error: 'Unsupported media type' });
     }
     next();
@@ -31,7 +38,13 @@ export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadReq
     try {
       const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
       const fps = Number(req.query.fps) || 60;
+      const mode = typeof req.query.mode === 'string' ? req.query.mode : '';
       const jobId = createExportJob({ format, fps });
+
+      if (mode === 'frames') {
+        const status = getExportJob(jobId);
+        return res.json({ jobId, ...status, downloadUrl: null });
+      }
 
       if (Buffer.isBuffer(req.body) && req.body.length > 0) {
         await processVideoUpload(jobId, req.body);
@@ -42,6 +55,61 @@ export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadReq
       res.json({ jobId, status: 'queued' });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
+    }
+  });
+
+  const guardPngFrameUpload = (req, res, next) => {
+    if (!isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const contentType = String(req.headers['content-type'] ?? '')
+      .toLowerCase()
+      .split(';')[0]
+      .trim();
+    if (contentType !== 'image/png') {
+      return res.status(415).json({ error: 'Unsupported media type' });
+    }
+    next();
+  };
+
+  app.post('/api/video/frame', guardPngFrameUpload, express.raw({ type: 'image/png', limit: '25mb' }), (req, res) => {
+    try {
+      const jobId = typeof req.query.jobId === 'string' ? req.query.jobId : '';
+      const index = Number(req.query.index);
+      if (!jobId || !Number.isInteger(index) || index < 0) {
+        return res.status(400).json({ error: 'Invalid jobId or frame index' });
+      }
+      if (!getExportJob(jobId)) {
+        return res.status(404).json({ error: 'job not found' });
+      }
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        return res.status(400).json({ error: 'Empty PNG frame buffer' });
+      }
+      saveFrame(jobId, index, req.body);
+      res.json({ ok: true, frameIndex: index });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'frame upload failed' });
+    }
+  });
+
+  app.post('/api/video/finalize', async (req, res) => {
+    if (!isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    try {
+      const jobId = typeof req.query.jobId === 'string' ? req.query.jobId : '';
+      const totalFrames = Number(req.query.totalFrames) || 0;
+      if (!jobId) {
+        return res.status(400).json({ error: 'Missing jobId' });
+      }
+      if (!getExportJob(jobId)) {
+        return res.status(404).json({ error: 'job not found' });
+      }
+      await finalizeFrameAssembly(jobId, totalFrames);
+      const status = getExportJob(jobId);
+      res.json({ jobId, ...status, downloadUrl: status?.hasOutput ? `/api/video/download?jobId=${jobId}` : null });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'video finalization failed' });
     }
   });
 
