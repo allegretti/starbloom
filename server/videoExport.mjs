@@ -6,8 +6,8 @@ import { hasFfmpeg, convertToMp4, assembleFrames } from './ffmpegWrapper.mjs';
 
 const EXPORTS_ROOT = join(tmpdir(), 'starbloom-exports');
 
-// In-memory job registry
-const jobs = new Map();
+// Persist registry across Next.js dev-mode per-route webpack bundles
+const jobs = globalThis.__starbloomVideoJobs ?? (globalThis.__starbloomVideoJobs = new Map());
 
 function ensureRoot() {
   if (!existsSync(EXPORTS_ROOT)) {
