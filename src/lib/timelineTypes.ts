@@ -28,6 +28,10 @@ export interface TimelineCommitDetail {
   baselineSha?: string | null;
   /** Resets the canvas diff baseline for a new filtered window. */
   resetHistory?: boolean;
+  /** Clears the scene to an empty canvas (Frame 0 before the first commit). */
+  emptyScene?: boolean;
+  /** Renders `sha` statically pre-settled with zero diff halos/bloom/lasers. */
+  staticSnapshot?: boolean;
 }
 
 /** Canvas → DOM: load state of the scan for `sha`. */

@@ -4,6 +4,14 @@ export type VideoSource = 'timeline' | 'project';
 export type ProjectCameraPreset = 'orbit' | 'dolly' | 'topdown';
 export type StageHudType = 'date' | 'contrib' | 'tech';
 export type TextAlign = 'left' | 'center' | 'right' | 'justify';
+export type VideoResolution = '480p' | '720p' | '1080p' | '4k';
+
+export const VIDEO_RESOLUTION_DIMS: Record<VideoResolution, { width: number; height: number; label: string }> = {
+  '480p': { width: 854, height: 480, label: '480p (SD)' },
+  '720p': { width: 1280, height: 720, label: '720p (HD)' },
+  '1080p': { width: 1920, height: 1080, label: '1080p (Full HD)' },
+  '4k': { width: 3840, height: 2160, label: '4K (UHD)' },
+};
 
 export interface StageRect {
   x: number;
