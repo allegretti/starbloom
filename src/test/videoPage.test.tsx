@@ -13,9 +13,8 @@ vi.mock('next/router', () => ({
   }),
 }));
 
-// Mock TimelineTree canvas component
-vi.mock('@/components/canvas/TimelineTree', () => ({
-  default: () => <div data-testid='mock-timeline-tree' />,
+vi.mock('@/components/canvas/VideoCanvas', () => ({
+  default: () => <div data-testid='mock-video-canvas' />,
 }));
 
 const mockCommits: TimelineCommit[] = [
@@ -51,6 +50,7 @@ vi.mock('@/hooks/useTimeline', () => ({
   useTimelinePlayback: () => ({
     index: 0,
     setIndex: vi.fn(),
+    isPlaying: false,
     setIsPlaying: vi.fn(),
     speed: 1,
     setSpeed: vi.fn(),
@@ -59,14 +59,20 @@ vi.mock('@/hooks/useTimeline', () => ({
 
 const mockStartRecording = vi.fn().mockReturnValue(true);
 const mockStopRecording = vi.fn();
+const mockStartFrameExactRender = vi.fn().mockResolvedValue(true);
+const mockCancelRender = vi.fn();
 
 vi.mock('@/hooks/useVideoRecorder', () => ({
   useVideoRecorder: () => ({
     isRecording: false,
     isProcessing: false,
+    isFrameExact: true,
+    renderProgress: null,
     durationSec: 0,
     startRecording: mockStartRecording,
     stopRecording: mockStopRecording,
+    startFrameExactRender: mockStartFrameExactRender,
+    cancelRender: mockCancelRender,
   }),
 }));
 
@@ -75,8 +81,8 @@ describe('VideoPage Studio (/video)', () => {
     vi.clearAllMocks();
     mockIsGit = true;
     mockLoading = false;
+    sessionStorage.clear();
 
-    // Mock fetch for video capabilities
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url === '/api/video/capabilities') {
         return Promise.resolve({
@@ -84,11 +90,22 @@ describe('VideoPage Studio (/video)', () => {
           json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
         });
       }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              scan: {
+                react: { icon: 'react', color: '#61dafb', label: 'react', kind: 'dep' },
+              },
+            }),
+        });
+      }
       return Promise.reject(new Error('Unknown url'));
-    }) as any;
+    }) as typeof fetch;
   });
 
-  it('renders the Video Studio sidebar and controls', async () => {
+  it('renders the compact macOS Preview toolbar, WYSIWYG Stage HUDs, and Render Video button', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -97,16 +114,21 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    // Header and section titles
-    expect(screen.getByRole('complementary', { name: /video studio/i })).toBeDefined();
-    expect(screen.getByText(/Title Card/i)).toBeDefined();
-    expect(screen.getByText(/Custom Logo/i)).toBeDefined();
-    expect(screen.getByText(/Video Overlays/i)).toBeDefined();
-    expect(screen.getByText(/Quality & Resolution/i)).toBeDefined();
-    expect(screen.getByText(/Render Video/i)).toBeDefined();
+    expect(screen.getByRole('toolbar', { name: /video studio toolbar/i })).toBeDefined();
+    expect(screen.getByTestId('video-stage-editor')).toBeDefined();
+    expect(screen.getByTestId('stage-layer-hud-date')).toBeDefined();
+    expect(screen.getByTestId('stage-layer-hud-contrib')).toBeDefined();
+    expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
+    expect(screen.getAllByText(/Alice Dev/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId('stage-layer-hud-tech').textContent).toContain('React');
+
+    const renderBtn = screen.getByTestId('video-render-btn');
+    expect(renderBtn.textContent).toContain('Render Video');
+    expect(renderBtn.className).toContain('from-pink-500');
+    expect(renderBtn.className).toContain('text-white');
   });
 
-  it('allows customizing title, subtitle and custom logo', async () => {
+  it('allows switching between Timeline and Project sources (showing preset only for Project)', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -115,20 +137,12 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    const titleInput = screen.getByPlaceholderText('StarBloom') as HTMLInputElement;
-    fireEvent.change(titleInput, { target: { value: 'My Awesome Project' } });
-    expect(titleInput.value).toBe('My Awesome Project');
-
-    const subtitleInput = screen.getByPlaceholderText('Software Evolution') as HTMLInputElement;
-    fireEvent.change(subtitleInput, { target: { value: 'From Genesis to Production' } });
-    expect(subtitleInput.value).toBe('From Genesis to Production');
-
-    const logoInput = screen.getByPlaceholderText(/e\.g\. \/logo\.svg/i) as HTMLInputElement;
-    fireEvent.change(logoInput, { target: { value: 'https://company.org/logo.png' } });
-    expect(logoInput.value).toBe('https://company.org/logo.png');
+    expect(screen.queryByTestId('project-preset-select')).toBeNull();
+    fireEvent.click(screen.getByTestId('source-project-btn'));
+    expect(screen.getByTestId('project-preset-select')).toBeDefined();
   });
 
-  it('allows toggling framerate (FPS) and resolution options', async () => {
+  it('adds text & boxless logo overlays and deletes them with Backspace + floating toast', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -137,24 +151,21 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    const fps30Btn = screen.getByRole('button', { name: '30 FPS' });
-    const fps60Btn = screen.getByRole('button', { name: '60 FPS' });
-    fireEvent.click(fps30Btn);
-    expect(fps30Btn.className).toContain('bg-pink-500');
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
+    expect(screen.getByTestId('resize-handle-nw')).toBeDefined();
+    expect(screen.getByTestId('resize-handle-se')).toBeDefined();
 
-    fireEvent.click(fps60Btn);
-    expect(fps60Btn.className).toContain('bg-pink-500');
+    fireEvent.keyDown(window, { key: 'Backspace' });
+    expect(screen.queryByTestId('stage-layer-text-1')).toBeNull();
+    expect(screen.getByText(/Text removed/i)).toBeDefined();
 
-    const res4kBtn = screen.getByRole('button', { name: '4K' });
-    const res1080pBtn = screen.getByRole('button', { name: '1080p' });
-    fireEvent.click(res4kBtn);
-    expect(res4kBtn.className).toContain('bg-pink-500');
-
-    fireEvent.click(res1080pBtn);
-    expect(res1080pBtn.className).toContain('bg-pink-500');
+    fireEvent.click(screen.getByTestId('toolbar-add-logo'));
+    fireEvent.click(screen.getByTestId('insert-brand-logo-btn'));
+    expect(screen.getByTestId('stage-layer-logo-2')).toBeDefined();
   });
 
-  it('renders author leaderboard and date overlays by default', async () => {
+  it('toggles Stage HUD visibility from toolbar switches and opens Aa typography popover', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -163,14 +174,46 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    const authorsOverlay = screen.getByTestId('video-authors-overlay');
-    expect(authorsOverlay).toBeDefined();
-    expect(authorsOverlay.textContent).toContain('Alice Dev');
-    expect(authorsOverlay.textContent).toContain('Bob Builder');
-    expect(screen.getByTestId('video-date-overlay')).toBeDefined();
+    const techSwitch = screen.getByTestId('hud-switch-tech');
+    fireEvent.click(techSwitch);
+    expect(screen.queryByTestId('stage-layer-hud-tech')).toBeNull();
+
+    // Re-enable and verify Aa typography + opacity popovers open
+    fireEvent.click(techSwitch);
+    expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('toolbar-font-trigger'));
+    expect(screen.getByLabelText('Font Family')).toBeDefined();
+    expect(screen.getByLabelText('Bold')).toBeDefined();
+    expect(screen.getByLabelText(/Align Center/i)).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('toolbar-opacity-trigger'));
+    expect(screen.getByLabelText('Opacity slider')).toBeDefined();
   });
 
-  it('shows friendly brew hint badge when FFmpeg is not available', async () => {
+  it('runs deterministic frame-exact render when FFmpeg is available', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('video-render-btn'));
+    });
+
+    expect(mockStartFrameExactRender).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fps: 60,
+        format: 'mp4',
+        resolution: '1080p',
+      }),
+    );
+  });
+
+  it('shows warning toast and falls back to realtime WebM when FFmpeg is unavailable', async () => {
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url === '/api/video/capabilities') {
         return Promise.resolve({
@@ -178,8 +221,14 @@ describe('VideoPage Studio (/video)', () => {
           json: () => Promise.resolve({ hasFfmpeg: false, formats: ['webm'] }),
         });
       }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ scan: {} }),
+        });
+      }
       return Promise.reject(new Error('Unknown url'));
-    }) as any;
+    }) as typeof fetch;
 
     await act(async () => {
       render(
@@ -189,11 +238,21 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    expect(screen.getByText(/FFmpeg not detected/i)).toBeDefined();
-    expect(screen.getByText(/brew install ffmpeg/i)).toBeDefined();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('video-render-btn'));
+    });
+
+    expect(screen.getByText(/not frame-exact/i)).toBeDefined();
+    expect(mockStartRecording).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fps: 60,
+        format: 'webm',
+        adaptivePerformance: false,
+      }),
+    );
   });
 
-  it('renders friendly empty state when outside of a git repository', async () => {
+  it('shows non-blocking switch-to-Project hint when Git history is missing', async () => {
     mockIsGit = false;
 
     await act(async () => {
@@ -204,76 +263,8 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
-    expect(screen.getByText(/Git Repository Required/i)).toBeDefined();
-    expect(screen.getByText(/Video generation visualizes commit history/i)).toBeDefined();
-  });
-
-  it('triggers recording flow when clicking Start Recording', async () => {
-    vi.useFakeTimers();
-
-    await act(async () => {
-      render(
-        <I18nProvider>
-          <VideoPage />
-        </I18nProvider>,
-      );
-    });
-
-    const startBtn = screen.getByText(/Render Video/i);
-    await act(async () => {
-      fireEvent.click(startBtn);
-    });
-
-    // Advance 3 seconds countdown
-    await act(async () => {
-      vi.advanceTimersByTime(3100);
-    });
-
-    expect(mockStartRecording).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fps: 60,
-        format: 'mp4',
-        adaptivePerformance: true,
-      }),
-    );
-
-    vi.useRealTimers();
-  });
-
-  it('allows toggling Adaptive 60 FPS performance mode', async () => {
-    vi.useFakeTimers();
-
-    await act(async () => {
-      render(
-        <I18nProvider>
-          <VideoPage />
-        </I18nProvider>,
-      );
-    });
-
-    expect(screen.getByText(/Adaptive 60 FPS Mode/i)).toBeDefined();
-
-    // Toggle off adaptive mode
-    const adaptiveCheckbox = screen.getByRole('checkbox', { name: /Adaptive 60 FPS Mode/i });
-    fireEvent.click(adaptiveCheckbox);
-
-    const startBtn = screen.getByText(/Render Video/i);
-    await act(async () => {
-      fireEvent.click(startBtn);
-    });
-
-    await act(async () => {
-      vi.advanceTimersByTime(3100);
-    });
-
-    expect(mockStartRecording).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fps: 60,
-        format: 'mp4',
-        adaptivePerformance: false,
-      }),
-    );
-
-    vi.useRealTimers();
+    expect(screen.getByTestId('video-nogit-banner')).toBeDefined();
+    fireEvent.click(screen.getByTestId('source-project-btn'));
+    expect(screen.queryByTestId('video-nogit-banner')).toBeNull();
   });
 });

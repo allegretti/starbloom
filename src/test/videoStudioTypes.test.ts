@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import {
+  clampStageRect,
+  computeHudTopCount,
+  computeTechStackStats,
+  createDefaultStageLayers,
+  STAGE_SAFE_MARGIN_PCT,
+} from '@/lib/videoStudioTypes';
+import type { TechConfig } from '@/config/techIcons';
+
+describe('videoStudioTypes helpers', () => {
+  it('clamps stage rects strictly inside visible bounds so HUDs never drift off-screen', () => {
+    const outTopLeft = clampStageRect({ x: -20, y: -15, width: 20, height: 15 });
+    expect(outTopLeft.x).toBeGreaterThanOrEqual(STAGE_SAFE_MARGIN_PCT);
+    expect(outTopLeft.y).toBeGreaterThanOrEqual(STAGE_SAFE_MARGIN_PCT);
+
+    const outBottomRight = clampStageRect({ x: 95, y: 95, width: 25, height: 20 });
+    expect(outBottomRight.x + outBottomRight.width).toBeLessThanOrEqual(100 - STAGE_SAFE_MARGIN_PCT + 0.01);
+    expect(outBottomRight.y + outBottomRight.height).toBeLessThanOrEqual(100 - STAGE_SAFE_MARGIN_PCT + 0.01);
+  });
+
+  it('keeps every default Stage HUD strictly within safe screen bounds', () => {
+    const layers = createDefaultStageLayers();
+    expect(layers).toHaveLength(3);
+    for (const layer of layers) {
+      expect(layer.x).toBeGreaterThanOrEqual(STAGE_SAFE_MARGIN_PCT);
+      expect(layer.y).toBeGreaterThanOrEqual(STAGE_SAFE_MARGIN_PCT);
+      expect(layer.x + layer.width).toBeLessThanOrEqual(100 - STAGE_SAFE_MARGIN_PCT + 0.01);
+      expect(layer.y + layer.height).toBeLessThanOrEqual(100 - STAGE_SAFE_MARGIN_PCT + 0.01);
+    }
+  });
+
+  it('maps HUD height dynamically to 1..7 visible ranked items', () => {
+    expect(computeHudTopCount(55)).toBe(1);
+    expect(computeHudTopCount(110)).toBe(3);
+    expect(computeHudTopCount(180)).toBe(6);
+    expect(computeHudTopCount(320)).toBe(7);
+  });
+
+  it('aggregates project scan into sorted Top Tech Stack percentages', () => {
+    const scan: Record<string, TechConfig> = {
+      root: { icon: null, color: '#fff', label: 'Root', kind: 'group' },
+      'dep-react': { icon: 'react', color: '#61dafb', label: 'react', kind: 'dep' },
+      'dep-react-dom': { icon: 'react', color: '#61dafb', label: 'react-dom', kind: 'dep' },
+      'devDep-vitest': { icon: 'vitest', color: '#84cc16', label: 'vitest', kind: 'devDep' },
+    };
+    const stats = computeTechStackStats(scan);
+    expect(stats[0]).toEqual({ name: 'React', count: 2, pct: 67, color: '#61dafb' });
+    expect(stats[1]).toEqual({ name: 'Vitest', count: 1, pct: 33, color: '#84cc16' });
+  });
+});
