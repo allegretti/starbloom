@@ -2,11 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 import type { TechConfig } from '@/config/techIcons';
-import { useTimeline, useTimelinePlayback } from '@/hooks/useTimeline';
+import { useTimeline } from '@/hooks/useTimeline';
 import { useVideoRecorder } from '@/hooks/useVideoRecorder';
 import { useSettings } from '@/context/SettingsContext';
 import { EMPTY_TIMELINE_RANGE, sliceCommitsByRange, type TimelineRangeState } from '@/lib/timelineRange';
-import { filterCommits, listAuthors, type TimelineFilter, type TimelineScanDetail } from '@/lib/timelineTypes';
+import { buildTimelineSchedule, computeDefaultTimelineDuration, formatTimecode } from '@/lib/timelineSchedule';
+import {
+  AVATAR_UPCOMING_LOOKAHEAD,
+  filterCommits,
+  listAuthors,
+  type TimelineFilter,
+  type TimelineScanDetail,
+} from '@/lib/timelineTypes';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { VideoCapabilitiesResponse } from '@/pages/api/video/capabilities.api';
 import type { ActiveCommitOverlayInfo, StageCompositeContext } from '@/lib/videoOverlays';
@@ -16,6 +23,7 @@ import {
   createDefaultStageLayers,
   type ProjectCameraPreset,
   type StageHudType,
+  type VideoResolution,
   type VideoSource,
   type VideoStageLayer,
 } from '@/lib/videoStudioTypes';
@@ -35,16 +43,31 @@ interface PageProps {
 const TIMELINE_STATE_KEY = 'starbloom:timeline-state';
 const PROJECT_DURATION_SEC = 15;
 
-function formatClock(sec: number): string {
-  const safe = Math.max(0, Math.round(sec));
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+function waitForScanReady(targetSha: string, isCancelled: () => boolean, timeoutMs = 10000): Promise<void> {
+  if (!targetSha || isCancelled()) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('starbloom:timelinescan', onScan);
+      clearTimeout(timer);
+      resolve();
+    };
+    const onScan = (event: Event) => {
+      const detail = (event as CustomEvent<TimelineScanDetail>).detail;
+      if (detail?.sha === targetSha && (detail.status === 'ready' || detail.status === 'error')) {
+        finish();
+      }
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    window.addEventListener('starbloom:timelinescan', onScan);
+  });
 }
 
 export default function VideoPage() {
   const router = useRouter();
-  const { surfaceMode } = useSettings();
+  const { settings, surfaceMode } = useSettings();
 
   // Git ref & Timeline slice inherited from /timeline session state
   const [ref, setRef] = useState<string>('HEAD');
@@ -73,7 +96,7 @@ export default function VideoPage() {
   const [projectPreset, setProjectPreset] = useState<ProjectCameraPreset>('orbit');
   const [format, setFormat] = useState<'mp4' | 'webm'>('mp4');
   const [fps, setFps] = useState<30 | 60>(60);
-  const [resolution, setResolution] = useState<'1080p' | '4k'>('1080p');
+  const [resolution, setResolution] = useState<VideoResolution>('1080p');
 
   // Capabilities check (FFmpeg availability for MP4 + frame-exact assembly)
   const [capabilities, setCapabilities] = useState<VideoCapabilitiesResponse>({
@@ -93,7 +116,7 @@ export default function VideoPage() {
       .catch(() => undefined);
   }, []);
 
-  // Timeline data (with inherited filter/range from Timeline tab)
+  // Timeline data & schedule parity with TimelinePage
   const { commits, loading: timelineLoading, isGit } = useTimeline(ref);
   const rangedCommits = useMemo(() => sliceCommitsByRange(commits, inheritedRange), [commits, inheritedRange]);
   const filteredCommits = useMemo(
@@ -101,6 +124,27 @@ export default function VideoPage() {
     [rangedCommits, inheritedFilter],
   );
   const contributors = useMemo(() => listAuthors(filteredCommits), [filteredCommits]);
+
+  const effectiveDurationSec = settings.timelineDurationAuto
+    ? computeDefaultTimelineDuration(filteredCommits.length)
+    : settings.timelineDurationSec;
+
+  const schedule = useMemo(
+    () =>
+      buildTimelineSchedule(filteredCommits, {
+        durationSec: effectiveDurationSec,
+        pacing: settings.timelineTimePacing,
+        idleSkip: settings.timelineIdleSkip,
+        idleSkipHours: settings.timelineIdleSkipHours,
+      }),
+    [
+      filteredCommits,
+      effectiveDurationSec,
+      settings.timelineTimePacing,
+      settings.timelineIdleSkip,
+      settings.timelineIdleSkipHours,
+    ],
+  );
 
   // Project scan data for Top Tech Stack HUD
   const [projectScan, setProjectScan] = useState<Record<string, TechConfig> | null>(null);
@@ -123,78 +167,68 @@ export default function VideoPage() {
 
   const techStack = useMemo(() => computeTechStackStats(projectScan), [projectScan]);
 
-  // Ready SHA tracking for Timeline playback
-  const [readySha, setReadySha] = useState<string | null>(null);
-  const readyIndex = useMemo(() => {
-    if (!readySha) return null;
-    const idx = filteredCommits.findIndex((c) => c.sha === readySha);
-    return idx >= 0 ? idx : null;
-  }, [readySha, filteredCommits]);
+  // Frame 0 / Render Timeline cursor state (strictly static until Render Video)
+  const [hasStartedRender, setHasStartedRender] = useState(false);
+  const [preparingBaseline, setPreparingBaseline] = useState(false);
+  const [renderSec, setRenderSec] = useState(0);
+  const [activeBucketIndex, setActiveBucketIndex] = useState<number | null>(null);
 
-  useStarBloomEvent<TimelineScanDetail>('starbloom:timelinescan', (detail) => {
-    if (detail?.status === 'ready') setReadySha(detail.sha);
+  useStarBloomEvent<{ preparing?: boolean }>('starbloom:timelinebaseline', (detail) => {
+    setPreparingBaseline(Boolean(detail?.preparing));
   });
-
-  const { index, setIndex, isPlaying, setIsPlaying, speed } = useTimelinePlayback(
-    filteredCommits.length,
-    readyIndex,
-    source === 'timeline',
-  );
-
-  // Project mode scrubber progress (0..PROJECT_DURATION_SEC)
-  const [projectSec, setProjectSec] = useState(0);
-  const [projectPlaying, setProjectPlaying] = useState(false);
 
   // Sync VideoCanvas with active source & preset
   useEffect(() => {
     emit('starbloom:videosource', { source, preset: projectPreset });
   }, [source, projectPreset]);
 
-  useEffect(() => {
-    if (source === 'timeline') {
-      emit('starbloom:timelineplay', { playing: isPlaying });
-    } else {
-      emit('starbloom:videoprojectplay', { playing: projectPlaying });
+  const windowBaselineSha = filteredCommits[0]?.parents[0] ?? null;
+
+  const preWindowBaselineCommit = useMemo(() => {
+    if (!windowBaselineSha) return null;
+    return (
+      commits.find((c) => c.sha === windowBaselineSha) ?? {
+        sha: windowBaselineSha,
+        shortSha: windowBaselineSha.slice(0, 7),
+        message: 'Initial baseline snapshot',
+        authorName: '',
+        authorEmail: '',
+        date: filteredCommits[0]?.date ?? '',
+        parents: [],
+      }
+    );
+  }, [windowBaselineSha, commits, filteredCommits]);
+
+  // Paint deterministic Frame 0 whenever idle (emptyScene at root commit, or staticSnapshot of baseline parent)
+  const emitInitialFrame = useCallback(() => {
+    if (source !== 'timeline' || timelineLoading || hasStartedRender) return;
+    if (filteredCommits.length === 0) {
+      emit('starbloom:timelinecommit', { sha: '', emptyScene: true, resetHistory: true });
+      return;
     }
-  }, [source, isPlaying, projectPlaying]);
-
-  const activeCommit = filteredCommits[index] ?? null;
-
-  useEffect(() => {
-    if (source === 'timeline' && activeCommit) {
+    if (windowBaselineSha) {
       emit('starbloom:timelinecommit', {
-        sha: activeCommit.sha,
-        nextSha: filteredCommits[index + 1]?.sha,
-        authorName: activeCommit.authorName,
-        authorEmail: activeCommit.authorEmail,
-        speed,
+        sha: windowBaselineSha,
+        staticSnapshot: true,
+        resetHistory: true,
+        speed: 1,
+      });
+    } else {
+      emit('starbloom:timelinecommit', {
+        sha: '',
+        emptyScene: true,
+        resetHistory: true,
       });
     }
-  }, [source, activeCommit, filteredCommits, index, speed]);
+  }, [source, timelineLoading, hasStartedRender, filteredCommits.length, windowBaselineSha]);
+
+  useEffect(() => {
+    emitInitialFrame();
+  }, [emitInitialFrame]);
 
   useStarBloomEvent('starbloom:timelinerequest', () => {
-    if (source === 'timeline' && activeCommit) {
-      emit('starbloom:timelinecommit', {
-        sha: activeCommit.sha,
-        nextSha: filteredCommits[index + 1]?.sha,
-        authorName: activeCommit.authorName,
-        authorEmail: activeCommit.authorEmail,
-        speed,
-      });
-    }
+    emitInitialFrame();
   });
-
-  // Project preview loop timer
-  useEffect(() => {
-    if (source !== 'project' || !projectPlaying) return;
-    const timer = setInterval(() => {
-      setProjectSec((prev) => {
-        const next = (prev + 0.1) % PROJECT_DURATION_SEC;
-        return Number(next.toFixed(1));
-      });
-    }, 100);
-    return () => clearInterval(timer);
-  }, [source, projectPlaying]);
 
   // Freeform WYSIWYG Stage Layers & Stage HUDs (clamped strictly inside bounds)
   const [layers, setLayers] = useState<VideoStageLayer[]>(() => createDefaultStageLayers());
@@ -202,6 +236,7 @@ export default function VideoPage() {
   const [toasts, setToasts] = useState<VideoToastItem[]>([]);
   const toastSeqRef = useRef(0);
   const layerSeqRef = useRef(1);
+  const renderCancelledRef = useRef(false);
 
   const pushToast = useCallback((message: string, variant: VideoToastItem['variant'] = 'info') => {
     const id = `toast-${++toastSeqRef.current}`;
@@ -359,17 +394,21 @@ export default function VideoPage() {
   const layersRef = useRef(layers);
   layersRef.current = layers;
 
+  const activeRenderingCommit =
+    activeBucketIndex !== null ? (schedule.buckets[activeBucketIndex]?.commit ?? null) : null;
+  const hudCommit = activeRenderingCommit ?? preWindowBaselineCommit ?? filteredCommits[0] ?? null;
+
   const activeCommitOverlay: ActiveCommitOverlayInfo | null = useMemo(
     () =>
-      activeCommit
+      hudCommit
         ? {
-            date: activeCommit.date,
-            shortSha: activeCommit.shortSha,
-            authorName: activeCommit.authorName,
-            message: activeCommit.message,
+            date: hudCommit.date,
+            shortSha: hudCommit.shortSha,
+            authorName: hudCommit.authorName,
+            message: hudCommit.message,
           }
         : null,
-    [activeCommit],
+    [hudCommit],
   );
 
   const stageContextRef = useRef<StageCompositeContext>({
@@ -396,80 +435,137 @@ export default function VideoPage() {
     cancelRender,
   } = useVideoRecorder();
 
-  const timelineTotalSec = Math.max(10, Math.round(filteredCommits.length * 0.4));
-  const timelineCurrentSec =
-    filteredCommits.length > 1 ? Math.round((index / (filteredCommits.length - 1)) * timelineTotalSec) : 0;
+  const totalDurationSec =
+    source === 'project' ? PROJECT_DURATION_SEC : Math.max(1, schedule.durationSec || effectiveDurationSec);
 
   const handleRenderClick = useCallback(async () => {
     if (isRecording || isProcessing) return;
+
+    renderCancelledRef.current = false;
+    setSelectedId(null);
+    setHasStartedRender(true);
+    setRenderSec(0);
 
     const dateStr = new Date().toISOString().slice(0, 10);
     const filename = `starbloom-${source}-${dateStr}.${capabilities.hasFfmpeg ? format : 'webm'}`;
 
     if (capabilities.hasFfmpeg) {
       pushToast(`Rendering ${resolution.toUpperCase()} @ ${fps}fps (${source})…`, 'success');
-      const durationSec = source === 'project' ? PROJECT_DURATION_SEC : timelineTotalSec;
-      let lastEmittedIdx = -1;
+      if (source === 'timeline') {
+        emit('starbloom:timelineplay', { playing: true });
+      }
 
-      const ok = await startFrameExactRender({
-        fps,
-        format,
-        resolution,
-        durationSec,
-        fileName: filename,
-        getStageLayers: () => layersRef.current,
-        getStageContext: () => stageContextRef.current,
-        onStepFrame: (frame, totalFrames) => {
-          const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 1;
-          if (source === 'project') {
-            setProjectSec(Number((progress * PROJECT_DURATION_SEC).toFixed(1)));
-            emit('starbloom:videoprojectcamera', { preset: projectPreset, progress });
-          } else if (filteredCommits.length > 0) {
-            const commitIdx = Math.min(filteredCommits.length - 1, Math.floor(progress * filteredCommits.length));
-            if (commitIdx !== lastEmittedIdx) {
-              lastEmittedIdx = commitIdx;
-              const c = filteredCommits[commitIdx];
-              if (c) {
-                setIndex(commitIdx);
-                stageContextRef.current = {
-                  ...stageContextRef.current,
-                  activeCommit: {
-                    date: c.date,
-                    shortSha: c.shortSha,
-                    authorName: c.authorName,
-                    message: c.message,
-                  },
-                };
-                emit('starbloom:timelinecommit', {
-                  sha: c.sha,
-                  nextSha: filteredCommits[commitIdx + 1]?.sha,
-                  authorName: c.authorName,
-                  authorEmail: c.authorEmail,
-                  speed,
-                });
-              }
+      let lastEmittedBucketIdx = -1;
+
+      try {
+        const ok = await startFrameExactRender({
+          fps,
+          format,
+          resolution,
+          durationSec: totalDurationSec,
+          fileName: filename,
+          getStageLayers: () => layersRef.current,
+          getStageContext: () => stageContextRef.current,
+          onStepFrame: async (frame, totalFrames, dtSec) => {
+            const currentSec = frame * dtSec;
+            setRenderSec(currentSec);
+
+            if (source === 'project') {
+              const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 1;
+              emit('starbloom:videoprojectcamera', { preset: projectPreset, progress });
+              return;
             }
-          }
-        },
-        onError: (msg) => {
-          pushToast(`Render failed: ${msg}`, 'warning');
-        },
-      });
 
-      if (ok) {
-        pushToast('Video exported cleanly!', 'success');
+            if (schedule.buckets.length === 0) return;
+
+            let bucketIdx = Math.max(0, lastEmittedBucketIdx);
+            while (bucketIdx + 1 < schedule.buckets.length && schedule.buckets[bucketIdx + 1]!.startSec <= currentSec) {
+              bucketIdx += 1;
+            }
+
+            if (bucketIdx !== lastEmittedBucketIdx) {
+              lastEmittedBucketIdx = bucketIdx;
+              const bucket = schedule.buckets[bucketIdx];
+              if (!bucket) return;
+
+              setActiveBucketIndex(bucketIdx);
+              const c = bucket.commit;
+              const nextBucket = schedule.buckets[bucketIdx + 1];
+
+              const upcomingAuthors: string[] = [];
+              const seenAuthors = new Set<string>();
+              const upcomingSlice = filteredCommits.slice(
+                bucket.commitIndex + 1,
+                bucket.commitIndex + 1 + AVATAR_UPCOMING_LOOKAHEAD,
+              );
+              for (const uc of upcomingSlice) {
+                const name = uc.authorName?.trim();
+                if (name && !seenAuthors.has(name)) {
+                  seenAuthors.add(name);
+                  upcomingAuthors.push(name);
+                }
+              }
+
+              const intervalSec = Math.max(0, bucket.endSec - bucket.startSec);
+              const minBeamDurationSec = Math.max(0, intervalSec - 1);
+
+              stageContextRef.current = {
+                ...stageContextRef.current,
+                activeCommit: {
+                  date: c.date,
+                  shortSha: c.shortSha,
+                  authorName: c.authorName,
+                  message: c.message,
+                },
+              };
+
+              const readyPromise = waitForScanReady(c.sha, () => renderCancelledRef.current);
+              emit('starbloom:timelinecommit', {
+                sha: c.sha,
+                nextSha: nextBucket?.commit.sha,
+                authorName: c.authorName,
+                authorEmail: c.authorEmail,
+                upcomingAuthors,
+                minBeamDurationSec,
+                baselineSha: bucketIdx === 0 ? windowBaselineSha : undefined,
+                resetHistory: bucketIdx === 0 ? true : undefined,
+                speed: 1,
+              });
+              await readyPromise;
+            }
+          },
+          onError: (msg) => {
+            pushToast(`Render failed: ${msg}`, 'warning');
+          },
+        });
+
+        if (ok && !renderCancelledRef.current) {
+          pushToast('Video exported cleanly!', 'success');
+        }
+      } finally {
+        emit('starbloom:timelineplay', { playing: false });
+        setActiveBucketIndex(null);
+        setHasStartedRender(false);
+        setRenderSec(0);
       }
       return;
     }
 
     // Fallback when FFmpeg is not installed: realtime MediaRecorder (non frame-exact) + warning toast
     pushToast('FFmpeg not found — recording in realtime WebM (not frame-exact)', 'warning');
-    if (source === 'timeline') {
-      setIndex(0);
-      setIsPlaying(true);
-    } else {
-      setProjectSec(0);
-      setProjectPlaying(true);
+    if (source === 'timeline' && schedule.buckets[0]) {
+      const first = schedule.buckets[0];
+      setActiveBucketIndex(0);
+      emit('starbloom:timelineplay', { playing: true });
+      emit('starbloom:timelinecommit', {
+        sha: first.commit.sha,
+        nextSha: schedule.buckets[1]?.commit.sha,
+        authorName: first.commit.authorName,
+        authorEmail: first.commit.authorEmail,
+        baselineSha: windowBaselineSha,
+        resetHistory: true,
+        speed: 1,
+      });
     }
     startRecording({
       fps,
@@ -488,52 +584,30 @@ export default function VideoPage() {
     format,
     resolution,
     fps,
-    timelineTotalSec,
+    totalDurationSec,
     startFrameExactRender,
     projectPreset,
+    schedule.buckets,
     filteredCommits,
-    setIndex,
-    speed,
+    windowBaselineSha,
     pushToast,
-    setIsPlaying,
     startRecording,
   ]);
 
-  const handleTogglePlay = useCallback(() => {
-    if (source === 'timeline') {
-      setIsPlaying((prev) => !prev);
-    } else {
-      setProjectPlaying((prev) => !prev);
-    }
-  }, [source, setIsPlaying]);
-
-  const handleScrub = useCallback(
-    (val: number) => {
-      if (source === 'timeline') {
-        setIsPlaying(false);
-        setIndex(Math.max(0, Math.min(filteredCommits.length - 1, Math.round(val))));
-      } else {
-        setProjectPlaying(false);
-        const clampedSec = Math.max(0, Math.min(PROJECT_DURATION_SEC, val));
-        setProjectSec(clampedSec);
-        emit('starbloom:videoprojectcamera', {
-          preset: projectPreset,
-          progress: clampedSec / PROJECT_DURATION_SEC,
-        });
-      }
-    },
-    [source, setIsPlaying, setIndex, filteredCommits.length, projectPreset],
-  );
-
   const handleCancelRender = useCallback(() => {
+    renderCancelledRef.current = true;
     cancelRender();
     stopRecording();
-    setIsPlaying(false);
-    setProjectPlaying(false);
+    emit('starbloom:timelineplay', { playing: false });
+    setActiveBucketIndex(null);
+    setHasStartedRender(false);
+    setRenderSec(0);
     pushToast('Render cancelled', 'info');
-  }, [cancelRender, stopRecording, setIsPlaying, pushToast]);
+  }, [cancelRender, stopRecording, pushToast]);
 
+  const isLocked = isRecording || isProcessing;
   const isTimelineDisabled = source === 'timeline' && !timelineLoading && (!isGit || filteredCommits.length === 0);
+  const isPreparingInitialFrame = source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline);
 
   return (
     <>
@@ -541,8 +615,9 @@ export default function VideoPage() {
         source={source}
         onSourceChange={(next) => {
           setSource(next);
-          setIsPlaying(false);
-          setProjectPlaying(false);
+          setActiveBucketIndex(null);
+          setHasStartedRender(false);
+          setRenderSec(0);
           pushToast(`Source: ${next === 'project' ? 'Project' : 'Timeline'}`, 'info');
         }}
         projectPreset={projectPreset}
@@ -561,6 +636,7 @@ export default function VideoPage() {
         format={format}
         onFormatChange={setFormat}
         hasFfmpeg={capabilities.hasFfmpeg}
+        locked={isLocked}
         surfaceMode={surfaceMode}
       />
 
@@ -573,8 +649,24 @@ export default function VideoPage() {
         activeCommit={activeCommitOverlay}
         contributors={contributors}
         techStack={techStack}
+        locked={isLocked}
         surfaceMode={surfaceMode}
       />
+
+      {isPreparingInitialFrame && (
+        <div
+          role='status'
+          data-testid='video-stage-loader'
+          className='pointer-events-none fixed inset-x-0 top-[92px] bottom-[92px] z-[84] flex items-center justify-center'>
+          <div className='inline-flex items-center gap-2.5 rounded-full border border-pink-400/35 bg-[rgba(13,14,18,0.9)] px-4 py-2 text-xs font-medium text-pink-100 shadow-2xl backdrop-blur-xl'>
+            <span
+              aria-hidden='true'
+              className='h-3.5 w-3.5 animate-spin rounded-full border-2 border-pink-400/30 border-t-pink-300'
+            />
+            <span>{preparingBaseline ? 'Preparing first frame…' : 'Loading Timeline…'}</span>
+          </div>
+        </div>
+      )}
 
       {isTimelineDisabled && (
         <div
@@ -585,13 +677,10 @@ export default function VideoPage() {
       )}
 
       <VideoScrubberBar
-        isPlaying={source === 'timeline' ? isPlaying : projectPlaying}
-        onTogglePlay={handleTogglePlay}
-        progressValue={source === 'timeline' ? index : projectSec}
-        maxValue={source === 'timeline' ? Math.max(1, filteredCommits.length - 1) : PROJECT_DURATION_SEC}
-        onScrub={handleScrub}
-        currentTimeLabel={source === 'timeline' ? formatClock(timelineCurrentSec) : formatClock(projectSec)}
-        totalTimeLabel={source === 'timeline' ? formatClock(timelineTotalSec) : formatClock(PROJECT_DURATION_SEC)}
+        progressValue={renderSec}
+        maxValue={totalDurationSec}
+        currentTimeLabel={formatTimecode(renderSec)}
+        totalTimeLabel={formatTimecode(totalDurationSec)}
         isRendering={isRecording}
         isProcessing={isProcessing}
         renderProgress={renderProgress}

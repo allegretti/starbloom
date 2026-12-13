@@ -45,7 +45,11 @@ function AppShell({
       {/* Zero WebGL in 2D mode: Scene is strictly unmounted when in 2D, saving 100% GPU */}
       {Comp.canvas && !is2D && (
         // @ts-ignore
-        <Scene className='pointer-events-none' eventSource={layoutRef} eventPrefix='client'>
+        <Scene
+          className='pointer-events-none'
+          eventSource={layoutRef}
+          eventPrefix='client'
+          controlsLocked={router?.pathname === '/video'}>
           {Comp.canvas(pageProps)}
         </Scene>
       )}
@@ -69,7 +73,7 @@ function AppOverlays() {
   if (settings.viewMode === '2d' && supports2D) return <Navigator />;
   return (
     <>
-      <ViewportControls />
+      {router?.pathname !== '/video' && <ViewportControls />}
       {router?.pathname === '/timeline' && <Minimap />}
     </>
   );
