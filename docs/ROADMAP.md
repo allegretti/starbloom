@@ -11,9 +11,17 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ## [ ] 🚀 MVP Launch
 
-### [ ] `v0.4.0` — Video Polish
+### [ ] `v0.4.0` — Video Engine, Studio & Stage HUD Widgets
 
-- [ ] //_TODO_: ...
+- [ ] **Content Source Selection**: Choose between **Project** (e.g., assembly bloom + orbit, 360° showcase, Auto-Tour) and **Timeline** as the video source.
+- [ ] **Offline Frame-by-Frame Renderer**: Deterministic non-realtime rendering (`dt = 1 / fps`) at maximum visual quality (no `Auto-Quality` degradation, zero dropped frames), consolidated via local `ffmpeg` into MP4/WebM regardless of render time.
+- [ ] **Remove Hardcoded Title Card & Add Freeform Overlays**: Remove the fixed Title Card overlay and add freeform, draggable/resizable layers (custom text, subtitles, images, logos) positioned directly over the video preview.
+- [ ] **WYSIWYG Stage HUD Widgets**: Move/expose toggleable edge HUD boxes (e.g., *Top Contributors*, *Languages / Tech Stack*, *Date & Commit Stamp*) directly in Timeline/Project so whatever is visible on stage is rendered cleanly into the exported video without duplicating configuration in Video Studio.
+
+### [ ] `v0.4.2` — Agent Automation (CLI, API, MCP & Skill)
+
+- [ ] **Programmatic Video Generation (CLI / API / MCP)**: Headless rendering (`starbloom render` with CLI flags and JSON spec), local HTTP API parameters, and an MCP server (`starbloom mcp`) allowing AI agents to generate and customize videos end-to-end.
+- [ ] **Agent Skill (`SKILL.md`)**: Publish an Agent Skill teaching AI coding agents how to inspect repositories, open targeted views/diffs, and render customized StarBloom videos.
 
 ### [ ] `v0.4.5` — Launch Assets & Showcase [Track C]
 
