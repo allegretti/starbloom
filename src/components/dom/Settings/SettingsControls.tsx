@@ -276,7 +276,7 @@ export function ThemePresetCards({
   onChange: (preset: ThemePreset) => void;
 }) {
   return (
-    <div className='grid w-full grid-cols-2 gap-2 sm:grid-cols-4'>
+    <div className='grid w-full grid-cols-2 gap-2 sm:grid-cols-5'>
       {options.map((opt) => {
         const active = opt.value === value;
         return (

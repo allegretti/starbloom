@@ -442,6 +442,7 @@ export const de: Messages = {
   'settings.theme.obsidian': 'Obsidian',
   'settings.theme.midnight': 'Mitternacht',
   'settings.theme.minimal': 'Graphit',
+  'settings.theme.lightStudio': 'Helles Studio',
   'settings.accentColor': 'Akzentfarbe',
   'settings.accentColorDesc': 'Primäre Markenhervorhebung für Halos, Auswahl und Steuerelemente',
   'settings.starSize': 'Sternengröße',
@@ -704,6 +705,9 @@ export const de: Messages = {
   'settings.preset.gource.name': 'Gource-Erbe',
   'settings.preset.gource.desc':
     'Kalibrierte Physik im Gource-Stil, flüssige Dämpfung, Federelastizität und kontinuierliche organische Blüte.',
+  'settings.preset.lightStudio.name': 'Helles Studio',
+  'settings.preset.lightStudio.desc':
+    'Heller Hintergrund, automatische helle UI, Bodenraster und keine Sterne für Präsentationen.',
   'settings.studio.searchPlaceholder': 'Einstellungen filtern (z. B. Glas, FOV, Feder, Diff)...',
   'settings.studio.searchClear': 'Suche löschen',
   'settings.studio.noResults': 'Keine passenden Einstellungen gefunden.',

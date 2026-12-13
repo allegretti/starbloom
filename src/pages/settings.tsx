@@ -33,7 +33,7 @@ import { AtomsTabSection } from '@/components/dom/Settings/AtomsTabSection';
 import { PhysicsTabSection } from '@/components/dom/Settings/PhysicsTabSection';
 import { WorkspaceTabsSection } from '@/components/dom/Settings/WorkspaceTabsSection';
 
-const PRESET_KEYS: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
+const PRESET_KEYS: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource', 'lightStudio'];
 
 interface PageProps {
   title: string;

@@ -7,6 +7,7 @@ export const THEME_PRESET_BG: Record<ThemePreset, string> = {
   obsidian: '#000000',
   'midnight-emerald': '#021a12',
   'minimal-slate': '#14161b',
+  'light-studio': '#e8ecf2',
 };
 
 export const BACKGROUND_SWATCHES: string[] = [

@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef, Re
 import { emit } from '@/lib/starbloomEvents';
 import { resolveEffectiveBackground, resolveSurfaceMode, type SurfaceMode } from '@/lib/themeSurface';
 
-export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate';
+export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate' | 'light-studio';
 export type GridMode = 'off' | 'floor' | 'room';
 import type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing } from '@/lib/timelineSchedule';
 
@@ -228,7 +228,7 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   timeFormat: 'auto',
 };
 
-export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gource';
+export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gource' | 'lightStudio';
 
 export const SETTINGS_PRESETS: Record<
   PresetKey,
@@ -295,6 +295,19 @@ export const SETTINGS_PRESETS: Record<
       showSparkles: true,
     },
   },
+  lightStudio: {
+    name: 'Light Studio',
+    description: 'Clean bright background, automatic light UI, floor reference grid and zero stars for presentations.',
+    settings: {
+      themePreset: 'light-studio',
+      backgroundColor: '',
+      accentColor: '#0284c7',
+      gridMode: 'floor',
+      starCount: 0,
+      showSparkles: false,
+      uiGlassBlur: 14,
+    },
+  },
 };
 
 const STORAGE_KEY = 'starbloom:settings:v1';
@@ -357,7 +370,7 @@ export function hexToRgbTriplet(hex: string): string {
   return '56 189 248';
 }
 
-const PRESET_ORDER: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource'];
+const PRESET_ORDER: PresetKey[] = ['default', 'performance', 'ultra', 'minimal', 'gource', 'lightStudio'];
 
 export function detectActivePreset(current: StarBloomSettings): PresetKey | 'custom' {
   const keys = Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[];

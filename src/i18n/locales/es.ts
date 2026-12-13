@@ -447,6 +447,7 @@ export const es: Messages = {
   'settings.theme.obsidian': 'Obsidiana',
   'settings.theme.midnight': 'Medianoche',
   'settings.theme.minimal': 'Grafito neutro',
+  'settings.theme.lightStudio': 'Estudio claro',
   'settings.accentColor': 'Color de acento',
   'settings.accentColorDesc': 'Resaltado principal de la marca para halos, selecciones y controles',
   'settings.starSize': 'Tamaño de las estrellas',
@@ -709,6 +710,9 @@ export const es: Messages = {
   'settings.preset.gource.name': 'Herencia de Gource',
   'settings.preset.gource.desc':
     'Física calibrada al estilo Gource, amortiguamiento fluido, elasticidad de muelles y floración orgánica continua.',
+  'settings.preset.lightStudio.name': 'Estudio claro',
+  'settings.preset.lightStudio.desc':
+    'Fondo claro limpio, UI clara automática, cuadrícula en el suelo y cero estrellas para presentaciones.',
   'settings.studio.searchPlaceholder': 'Filtrar ajustes (ej. cristal, fov, muelle, diff)...',
   'settings.studio.searchClear': 'Limpiar búsqueda',
   'settings.studio.noResults': 'Ningún ajuste coincide con el filtro.',

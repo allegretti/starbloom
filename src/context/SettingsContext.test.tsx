@@ -304,4 +304,23 @@ describe('SettingsContext', () => {
     expect(document.documentElement.dataset['surface']).toBe('dark');
     expect(document.documentElement.style.getPropertyValue('--starbloom-theme-bg')).toBe('#14161b');
   });
+
+  it('applies the lightStudio preset with floor grid, zero stars, and automatic light UI', () => {
+    const { result } = renderHook(() => useSettings(), {
+      wrapper: SettingsProvider,
+    });
+
+    act(() => {
+      result.current.applyPreset('lightStudio');
+    });
+
+    expect(result.current.settings.themePreset).toBe('light-studio');
+    expect(result.current.settings.gridMode).toBe('floor');
+    expect(result.current.settings.starCount).toBe(0);
+    expect(result.current.settings.showSparkles).toBe(false);
+    expect(result.current.surfaceMode).toBe('light');
+    expect(result.current.effectiveBackground).toBe('#e8ecf2');
+    expect(document.documentElement.dataset['surface']).toBe('light');
+    expect(detectActivePreset(result.current.settings)).toBe('lightStudio');
+  });
 });

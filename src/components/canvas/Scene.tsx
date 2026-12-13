@@ -82,6 +82,17 @@ export const THEME_CONFIGS: Record<ThemePreset, ThemeVisualConfig> = {
     point2: '#52525b',
     point2Intensity: 0.28,
   },
+  'light-studio': {
+    bg: '#e8ecf2',
+    ambient: '#ffffff',
+    ambientIntensity: 0.65,
+    dirLight: '#ffffff',
+    dirLightIntensity: 0.95,
+    point1: '#0284c7',
+    point1Intensity: 0.35,
+    point2: '#94a3b8',
+    point2Intensity: 0.25,
+  },
 };
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;

@@ -72,6 +72,13 @@ export function VisualTabsSection({
       glow: 'rgba(161, 161, 170, 0.35)',
       dot: '#a1a1aa',
     },
+    {
+      value: 'light-studio' as ThemePreset,
+      label: t('settings.theme.lightStudio'),
+      bg: '#e8ecf2',
+      glow: 'rgba(2, 132, 199, 0.35)',
+      dot: '#0284c7',
+    },
   ];
   return (
     <>

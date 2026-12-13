@@ -443,6 +443,7 @@ export const it: Messages = {
   'settings.theme.obsidian': 'Ossidiana',
   'settings.theme.midnight': 'Mezzanotte',
   'settings.theme.minimal': 'Grafite neutra',
+  'settings.theme.lightStudio': 'Studio chiaro',
   'settings.accentColor': 'Colore d’accento',
   'settings.accentColorDesc': 'Evidenziazione principale del brand per aloni, selezioni e controlli',
   'settings.starSize': 'Dimensione delle stelle',
@@ -704,6 +705,9 @@ export const it: Messages = {
   'settings.preset.gource.name': 'Eredità Gource',
   'settings.preset.gource.desc':
     'Fisica calibrata in stile Gource, smorzamento fluido, elasticità delle molle e fioritura organica continua.',
+  'settings.preset.lightStudio.name': 'Studio chiaro',
+  'settings.preset.lightStudio.desc':
+    'Sfondo chiaro pulito, UI chiara automatica, griglia sul pavimento e zero stelle per le presentazioni.',
   'settings.studio.searchPlaceholder': 'Filtra impostazioni (es. vetro, fov, molla, diff)...',
   'settings.studio.searchClear': 'Cancella ricerca',
   'settings.studio.noResults': 'Nessuna impostazione corrisponde al filtro.',

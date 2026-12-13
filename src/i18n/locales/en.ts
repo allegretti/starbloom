@@ -473,6 +473,7 @@ export const en = {
   'settings.theme.obsidian': 'Obsidian',
   'settings.theme.midnight': 'Midnight',
   'settings.theme.minimal': 'Graphite',
+  'settings.theme.lightStudio': 'Light Studio',
   'settings.accentColor': 'Accent Color',
   'settings.accentColorDesc': 'Primary brand highlight for halos, selections and controls',
   'settings.starSize': 'Cosmic Star Size',
@@ -724,6 +725,9 @@ export const en = {
   'settings.preset.gource.name': 'Gource Heritage',
   'settings.preset.gource.desc':
     'Calibrated Gource-style physics, fluid damping, spring elasticity, and continuous organic blossom.',
+  'settings.preset.lightStudio.name': 'Light Studio',
+  'settings.preset.lightStudio.desc':
+    'Clean bright background, automatic light UI, floor reference grid and zero stars for presentations.',
   'settings.studio.searchPlaceholder': 'Filter settings (e.g. blur, fov, spring, diff)...',
   'settings.studio.searchClear': 'Clear search',
   'settings.studio.noResults': 'No settings match your filter.',
