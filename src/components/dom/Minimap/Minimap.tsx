@@ -577,7 +577,9 @@ export function Minimap({ initialOpen = false }: { initialOpen?: boolean } = {})
           </div>
         </div>
 
-        <div className='relative h-[240px] w-[260px] cursor-crosshair overflow-hidden bg-[radial-gradient(circle_at_center,#070d19_0%,#030712_100%)]'>
+        <div
+          data-preserve-contrast='true'
+          className='relative h-[240px] w-[260px] cursor-crosshair overflow-hidden bg-[radial-gradient(circle_at_center,#070d19_0%,#030712_100%)]'>
           <canvas
             ref={canvasRef}
             width={CANVAS_WIDTH}

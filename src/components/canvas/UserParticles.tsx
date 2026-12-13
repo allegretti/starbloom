@@ -6,6 +6,7 @@ import { getAuthorColor, getAuthorInitials, getAuthorAvatarUrl } from '@/lib/aut
 import { prefersReducedMotion } from '@/lib/motion';
 import { getAdaptiveTier } from '@/lib/adaptivePerformance';
 import { computeActionCluster, computeAvatarGoalPosition, computeGraphCenter } from '@/lib/graphHull';
+import { useSettings } from '@/context/SettingsContext';
 
 export type ActionType = 'added' | 'modified' | 'removed';
 
@@ -640,6 +641,8 @@ function UserAuthorEntity({
   treeScale = 1,
   loadRemoteAvatars = true,
 }: UserAuthorEntityProps) {
+  const { surfaceMode } = useSettings();
+  const isLightSurface = surfaceMode === 'light';
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   type TextWithOpacity = THREE.Object3D & {
@@ -800,9 +803,9 @@ function UserAuthorEntity({
             ref={nameTextRef}
             position={[0, -0.92, 0.02]}
             fontSize={0.295}
-            color='#ffffff'
+            color={isLightSurface ? '#0f172a' : '#ffffff'}
             outlineWidth={0.045}
-            outlineColor='#020617'
+            outlineColor={isLightSurface ? '#f8fafc' : '#020617'}
             anchorX='center'
             anchorY='top'
             renderOrder={23}
