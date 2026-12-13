@@ -30,7 +30,7 @@ program
   .name('starbloom')
   .alias('sbloom')
   .description('Interactive 3D visualization of a Node.js project structure')
-  .version(pkg.version || '0.3.8')
+  .version(pkg.version || '0.3.86')
   .argument('[target]', 'project directory or git repository URL to visualize', '.')
   .option('-p, --port <port>', 'port to listen on (default: first free from 3042)')
   .option('-b, --branch <branch>', 'git branch to checkout when cloning a remote repository')

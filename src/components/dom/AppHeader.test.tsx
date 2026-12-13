@@ -14,7 +14,7 @@ describe('AppHeader', () => {
 
     render(<AppHeader />);
 
-    expect(screen.getByText('v0.3.8')).toBeDefined();
+    expect(screen.getByText('v0.3.86')).toBeDefined();
     expect(screen.getByText('Star')).toBeDefined();
     expect(screen.getByText('Bloom')).toBeDefined();
     expect(screen.getByTestId('header-search-button')).toBeDefined();

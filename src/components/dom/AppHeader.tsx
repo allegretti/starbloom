@@ -233,7 +233,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'text-starbloom-accent',
             'min-[681px]:inline-block',
           )}>
-          v0.3.8
+          v0.3.86
         </span>
       </div>
 
