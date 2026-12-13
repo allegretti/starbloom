@@ -1,0 +1,500 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  clampStageRect,
+  computeHudTopCount,
+  type StageRect,
+  type TechStackEntry,
+  type VideoStageLayer,
+  type VideoStudioContributor,
+} from '@/lib/videoStudioTypes';
+import type { ActiveCommitOverlayInfo } from '@/lib/videoOverlays';
+import { cn } from '@/lib/cn';
+
+export interface StageOverlayEditorProps {
+  layers: VideoStageLayer[];
+  selectedId: string | null;
+  onSelectLayer: (id: string | null) => void;
+  onUpdateLayer: (id: string, patch: Partial<VideoStageLayer>) => void;
+  onDeleteOrHideLayer: (layer: VideoStageLayer) => void;
+  activeCommit?: ActiveCommitOverlayInfo | null;
+  contributors: VideoStudioContributor[];
+  techStack: TechStackEntry[];
+  surfaceMode?: 'dark' | 'light';
+}
+
+type ResizeDir = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+interface InteractionState {
+  mode: 'drag' | 'resize';
+  dir: ResizeDir | null;
+  layer: VideoStageLayer;
+  startX: number;
+  startY: number;
+  origRect: StageRect;
+  origFont: number;
+  nextRect: StageRect;
+  nextFont: number;
+  stageW: number;
+  stageH: number;
+  moved: boolean;
+}
+
+const HANDLES: { dir: ResizeDir; cls: string }[] = [
+  { dir: 'nw', cls: '-left-[4px] -top-[4px] cursor-nwse-resize' },
+  { dir: 'n', cls: 'left-1/2 -top-[4px] -translate-x-1/2 cursor-ns-resize' },
+  { dir: 'ne', cls: '-right-[4px] -top-[4px] cursor-nesw-resize' },
+  { dir: 'e', cls: '-right-[4px] top-1/2 -translate-y-1/2 cursor-ew-resize' },
+  { dir: 'se', cls: '-right-[4px] -bottom-[4px] cursor-nwse-resize' },
+  { dir: 's', cls: 'left-1/2 -bottom-[4px] -translate-x-1/2 cursor-ns-resize' },
+  { dir: 'sw', cls: '-left-[4px] -bottom-[4px] cursor-nesw-resize' },
+  { dir: 'w', cls: '-left-[4px] top-1/2 -translate-y-1/2 cursor-ew-resize' },
+];
+
+/**
+ * Interactive WYSIWYG overlay editor bounded strictly between the Video toolbar and scrubber bar
+ * (`fixed top-[92px] bottom-[92px] left-0 right-0`) so Stage HUDs can never drift off-screen.
+ */
+export function StageOverlayEditor({
+  layers,
+  selectedId,
+  onSelectLayer,
+  onUpdateLayer,
+  onDeleteOrHideLayer,
+  activeCommit,
+  contributors,
+  techStack,
+  surfaceMode = 'dark',
+}: StageOverlayEditorProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const interactionRef = useRef<InteractionState | null>(null);
+
+  const [stageSize, setStageSize] = useState({ width: 1280, height: 720 });
+  const [ghostRect, setGhostRect] = useState<StageRect | null>(null);
+  const [ghostText, setGhostText] = useState('');
+  const [snapCenter, setSnapCenter] = useState({ v: false, h: false });
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const updateSize = () => {
+      if (!stageRef.current) return;
+      const rect = stageRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setStageSize({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
+
+  // Delete / Backspace removes selected overlay or hides selected Stage HUD
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName))) {
+        if (e.key === 'Escape') {
+          active.blur();
+          setEditingTextId(null);
+        }
+        return;
+      }
+      if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+      if (!selectedId) return;
+      const sel = layers.find((l) => l.id === selectedId && l.visible);
+      if (!sel) return;
+      e.preventDefault();
+      onDeleteOrHideLayer(sel);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [layers, selectedId, onDeleteOrHideLayer]);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      const op = interactionRef.current;
+      if (!op) return;
+      const dxPx = e.clientX - op.startX;
+      const dyPx = e.clientY - op.startY;
+      if (!op.moved && Math.hypot(dxPx, dyPx) < 3) return;
+      op.moved = true;
+
+      const dxPct = (dxPx / Math.max(1, op.stageW)) * 100;
+      const dyPct = (dyPx / Math.max(1, op.stageH)) * 100;
+
+      if (op.mode === 'drag') {
+        let nextX = op.origRect.x + dxPct;
+        let nextY = op.origRect.y + dyPct;
+        const centerX = nextX + op.origRect.width / 2;
+        const centerY = nextY + op.origRect.height / 2;
+        const snapV = Math.abs(centerX - 50) < 1.2;
+        const snapH = Math.abs(centerY - 50) < 1.2;
+        if (snapV) nextX = 50 - op.origRect.width / 2;
+        if (snapH) nextY = 50 - op.origRect.height / 2;
+        setSnapCenter({ v: snapV, h: snapH });
+
+        const clamped = clampStageRect({
+          x: nextX,
+          y: nextY,
+          width: op.origRect.width,
+          height: op.origRect.height,
+        });
+        op.nextRect = clamped;
+        setGhostRect(clamped);
+        setGhostText(`${Math.round(clamped.x)}%, ${Math.round(clamped.y)}%`);
+      } else if (op.dir) {
+        const minW = op.layer.kind === 'logo' ? 5 : 10;
+        const minH = op.layer.kind === 'logo' ? 4 : 8;
+        let { x, y, width, height } = op.origRect;
+
+        if (op.dir.includes('e')) {
+          width = op.origRect.width + dxPct;
+        }
+        if (op.dir.includes('w')) {
+          const nextW = Math.max(minW, op.origRect.width - dxPct);
+          x = op.origRect.x + (op.origRect.width - nextW);
+          width = nextW;
+        }
+        if (op.dir.includes('s')) {
+          height = op.origRect.height + dyPct;
+        }
+        if (op.dir.includes('n')) {
+          const nextH = Math.max(minH, op.origRect.height - dyPct);
+          y = op.origRect.y + (op.origRect.height - nextH);
+          height = nextH;
+        }
+
+        const clamped = clampStageRect({ x, y, width, height }, minW, minH);
+        op.nextRect = clamped;
+
+        if (op.layer.kind === 'text' && (op.dir.includes('n') || op.dir.includes('s'))) {
+          const ratio = clamped.height / Math.max(4, op.origRect.height);
+          op.nextFont = Math.max(10, Math.min(84, Math.round(op.origFont * ratio)));
+        }
+
+        setGhostRect(clamped);
+        const pxW = Math.round((clamped.width / 100) * op.stageW);
+        const pxH = Math.round((clamped.height / 100) * op.stageH);
+        if (op.layer.kind === 'hud' && op.layer.hudType !== 'date') {
+          setGhostText(`${pxW}×${pxH} · Top ${computeHudTopCount(pxH)}`);
+        } else if (op.layer.kind === 'text' && (op.dir.includes('n') || op.dir.includes('s'))) {
+          setGhostText(`${pxW}px · ${op.nextFont}pt`);
+        } else {
+          setGhostText(`${pxW}×${pxH}`);
+        }
+      }
+    };
+
+    const handleMouseUp = () => {
+      const op = interactionRef.current;
+      if (!op) return;
+      if (op.moved) {
+        const patch: Partial<VideoStageLayer> = { ...op.nextRect };
+        if (
+          op.mode === 'resize' &&
+          op.layer.kind === 'text' &&
+          op.dir &&
+          (op.dir.includes('n') || op.dir.includes('s'))
+        ) {
+          patch.fontSize = op.nextFont;
+        }
+        onUpdateLayer(op.layer.id, patch);
+      }
+      interactionRef.current = null;
+      setGhostRect(null);
+      setSnapCenter({ v: false, h: false });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [onUpdateLayer]);
+
+  const startLayerInteraction = (e: React.MouseEvent, layer: VideoStageLayer, dir: ResizeDir | null) => {
+    if (!dir && editingTextId === layer.id) {
+      return;
+    }
+    e.stopPropagation();
+    onSelectLayer(layer.id);
+    if (!dir) setEditingTextId(null);
+
+    const rect = stageRef.current?.getBoundingClientRect();
+    const stageW = rect?.width || stageSize.width || 1280;
+    const stageH = rect?.height || stageSize.height || 720;
+    const clampedOrig = clampStageRect(layer, 4, 4);
+
+    interactionRef.current = {
+      mode: dir ? 'resize' : 'drag',
+      dir,
+      layer,
+      startX: e.clientX,
+      startY: e.clientY,
+      origRect: clampedOrig,
+      origFont: layer.fontSize,
+      nextRect: clampedOrig,
+      nextFont: layer.fontSize,
+      stageW,
+      stageH,
+      moved: false,
+    };
+  };
+
+  const isLight = surfaceMode === 'light';
+  const hudCardCls = isLight
+    ? 'border-slate-900/15 bg-white/85 text-slate-900 shadow-sm'
+    : 'border-white/15 bg-slate-950/78 text-slate-100 shadow-lg';
+  const hudSubCls = isLight ? 'text-slate-600' : 'text-slate-400';
+
+  return (
+    <div
+      ref={stageRef}
+      data-testid='video-stage-editor'
+      onMouseDown={(e) => {
+        if (e.target === stageRef.current) {
+          onSelectLayer(null);
+          setEditingTextId(null);
+        }
+      }}
+      className='pointer-events-none fixed top-[92px] bottom-[92px] left-0 right-0 z-[30] overflow-hidden'>
+      {/* Center Snap Guides */}
+      {snapCenter.v && (
+        <div className='pointer-events-none absolute top-0 bottom-0 left-1/2 z-[45] w-px bg-pink-500/60' />
+      )}
+      {snapCenter.h && (
+        <div className='pointer-events-none absolute left-0 right-0 top-1/2 z-[45] h-px bg-pink-500/60' />
+      )}
+
+      {/* Classic Sharp Ghost Wireframe during drag/resize */}
+      {ghostRect && (
+        <div
+          data-testid='ghost-wireframe'
+          style={{
+            left: `${ghostRect.x}%`,
+            top: `${ghostRect.y}%`,
+            width: `${ghostRect.width}%`,
+            height: `${ghostRect.height}%`,
+          }}
+          className='pointer-events-none absolute z-[55] border border-dashed border-pink-500 bg-pink-500/[0.08]'>
+          <span className='absolute -top-[22px] -left-px border border-pink-500/50 bg-slate-950 px-1.5 py-0.5 font-mono text-[11px] whitespace-nowrap text-pink-200'>
+            {ghostText}
+          </span>
+        </div>
+      )}
+
+      {/* Stage Layers */}
+      {layers.map((layer) => {
+        if (!layer.visible) return null;
+        const clamped = clampStageRect(layer, 4, 4);
+        const isSelected = layer.id === selectedId;
+        const pixelHeight = (clamped.height / 100) * stageSize.height;
+        const topCount = computeHudTopCount(pixelHeight);
+
+        return (
+          <div
+            key={layer.id}
+            data-testid={`stage-layer-${layer.id}`}
+            onMouseDown={(e) => startLayerInteraction(e, layer, null)}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              left: `${clamped.x}%`,
+              top: `${clamped.y}%`,
+              width: `${clamped.width}%`,
+              height: layer.kind === 'text' ? undefined : `${clamped.height}%`,
+              minHeight: layer.kind === 'text' ? `${Math.max(28, layer.fontSize * 1.4)}px` : undefined,
+              opacity: Math.max(0.1, Math.min(1, layer.opacity / 100)),
+            }}
+            className={cn(
+              'pointer-events-auto absolute cursor-move select-none',
+              isSelected && 'outline outline-1 outline-pink-500',
+            )}>
+            {/* 1. Freeform Text Block */}
+            {layer.kind === 'text' && (
+              <div
+                contentEditable={editingTextId === layer.id}
+                suppressContentEditableWarning
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  onSelectLayer(layer.id);
+                  setEditingTextId(layer.id);
+                }}
+                onBlur={(e) => {
+                  setEditingTextId(null);
+                  onUpdateLayer(layer.id, { text: e.currentTarget.innerText || 'Text' });
+                }}
+                style={{
+                  fontSize: `${layer.fontSize}px`,
+                  fontFamily: layer.fontFamily,
+                  fontWeight: layer.bold ? 700 : 400,
+                  fontStyle: layer.italic ? 'italic' : 'normal',
+                  textDecoration: layer.underline ? 'underline' : 'none',
+                  textAlign: layer.textAlign,
+                  color: layer.color,
+                }}
+                className={cn(
+                  'w-full px-1.5 py-0.5 leading-snug break-words outline-none',
+                  editingTextId === layer.id && 'cursor-text bg-black/25',
+                )}>
+                {layer.text}
+              </div>
+            )}
+
+            {/* 2. Boxless Scalable Logo Image */}
+            {layer.kind === 'logo' &&
+              (layer.src ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={layer.src}
+                  alt={layer.label}
+                  draggable={false}
+                  className='pointer-events-none block h-full w-full object-contain'
+                />
+              ) : (
+                <svg
+                  className='pointer-events-none block h-full w-full'
+                  viewBox='0 0 180 48'
+                  preserveAspectRatio='xMidYMid meet'
+                  aria-label={layer.label}>
+                  <g transform='translate(24, 24)'>
+                    <ellipse
+                      rx='16'
+                      ry='6.5'
+                      fill='none'
+                      stroke={layer.color}
+                      strokeWidth='2.2'
+                      transform='rotate(28)'
+                    />
+                    <ellipse
+                      rx='16'
+                      ry='6.5'
+                      fill='none'
+                      stroke={layer.color}
+                      strokeWidth='2.2'
+                      transform='rotate(-28)'
+                    />
+                    <ellipse
+                      rx='16'
+                      ry='6.5'
+                      fill='none'
+                      stroke={layer.color}
+                      strokeWidth='2.2'
+                      transform='rotate(90)'
+                      opacity='0.8'
+                    />
+                    <circle r='3.4' fill={layer.color} />
+                  </g>
+                  <text
+                    x='52'
+                    y='31'
+                    fill={isLight ? '#0f172a' : '#f8fafc'}
+                    fontFamily='-apple-system, BlinkMacSystemFont, Inter, sans-serif'
+                    fontSize='22'
+                    fontWeight='700'
+                    letterSpacing='-0.4'>
+                    {layer.label}
+                  </text>
+                </svg>
+              ))}
+
+            {/* 3. WYSIWYG Stage HUD Widgets (bounded & zero scrollbars) */}
+            {layer.kind === 'hud' && layer.hudType === 'date' && (
+              <div
+                className={cn(
+                  'flex h-full w-full flex-col justify-center overflow-hidden rounded-lg border px-3 py-2 backdrop-blur-md',
+                  hudCardCls,
+                )}>
+                <div className='mb-0.5 flex items-center justify-between gap-2'>
+                  <span
+                    className='font-mono text-[10px] font-semibold uppercase tracking-wider'
+                    style={{ color: layer.color }}>
+                    Date &amp; Commit
+                  </span>
+                  <span className={cn('font-mono text-[11px]', hudSubCls)}>{activeCommit?.shortSha || 'HEAD'}</span>
+                </div>
+                <div className='truncate font-medium' style={{ fontSize: `${layer.fontSize}px` }}>
+                  {activeCommit?.message || activeCommit?.authorName || 'Timeline Replay'}
+                </div>
+                <div className={cn('truncate text-[11px]', hudSubCls)}>
+                  {[activeCommit?.date?.slice(0, 10), activeCommit?.authorName].filter(Boolean).join(' · ') ||
+                    'Live Stage'}
+                </div>
+              </div>
+            )}
+
+            {layer.kind === 'hud' && layer.hudType === 'contrib' && (
+              <div
+                className={cn(
+                  'flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2 backdrop-blur-md',
+                  hudCardCls,
+                )}>
+                <div className='mb-1 flex shrink-0 items-center justify-between'>
+                  <span
+                    className='font-mono text-[10px] font-semibold uppercase tracking-wider'
+                    style={{ color: layer.color }}>
+                    Top Contributors
+                  </span>
+                  <span className={cn('font-mono text-[10px]', hudSubCls)}>Top {topCount}</span>
+                </div>
+                <div className='flex-1 overflow-hidden'>
+                  {contributors.slice(0, topCount).map((c) => (
+                    <div key={c.name} className='flex items-center justify-between gap-2 text-[11px] leading-[22px]'>
+                      <span className='truncate'>{c.name}</span>
+                      <span className='shrink-0 font-mono font-semibold' style={{ color: layer.color }}>
+                        {c.count}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {layer.kind === 'hud' && layer.hudType === 'tech' && (
+              <div
+                className={cn(
+                  'flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2 backdrop-blur-md',
+                  hudCardCls,
+                )}>
+                <div className='mb-1 flex shrink-0 items-center justify-between'>
+                  <span
+                    className='font-mono text-[10px] font-semibold uppercase tracking-wider'
+                    style={{ color: layer.color }}>
+                    Top Tech Stack
+                  </span>
+                  <span className={cn('font-mono text-[10px]', hudSubCls)}>Top {topCount}</span>
+                </div>
+                <div className='flex-1 overflow-hidden'>
+                  {techStack.slice(0, topCount).map((tech) => (
+                    <div key={tech.name} className='flex items-center justify-between gap-2 text-[11px] leading-[22px]'>
+                      <span className='flex items-center gap-1.5 truncate'>
+                        <span className='h-2 w-2 shrink-0 rounded-full' style={{ background: tech.color }} />
+                        <span className='truncate'>{tech.name}</span>
+                      </span>
+                      <span className={cn('shrink-0 font-mono', hudSubCls)}>{tech.pct}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Classic Photoshop 8-Point Sharp Square Handles */}
+            {isSelected &&
+              HANDLES.map((h) => (
+                <div
+                  key={h.dir}
+                  data-testid={`resize-handle-${h.dir}`}
+                  onMouseDown={(e) => startLayerInteraction(e, layer, h.dir)}
+                  className={cn(
+                    'absolute z-20 h-[7px] w-[7px] rounded-none border-[1.5px] border-pink-500 bg-white',
+                    h.cls,
+                  )}
+                />
+              ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default StageOverlayEditor;
