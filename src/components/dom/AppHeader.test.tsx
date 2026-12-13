@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import AppHeader, { GlobalNav } from './AppHeader';
+import pkg from '../../../package.json';
 
 // Mock Next.js router
 const mockUseRouter = vi.fn();
@@ -14,7 +15,7 @@ describe('AppHeader', () => {
 
     render(<AppHeader />);
 
-    expect(screen.getByText('v0.3.86')).toBeDefined();
+    expect(screen.getByText(`v${pkg.version}`)).toBeDefined();
     expect(screen.getByText('Star')).toBeDefined();
     expect(screen.getByText('Bloom')).toBeDefined();
     expect(screen.getByTestId('header-search-button')).toBeDefined();

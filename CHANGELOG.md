@@ -7,6 +7,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.0]
+
+### Added
+
+- **3D Viewport Controls**: Compact vertical bottom-left toolbar (`ViewportControls`) for switching primary left-drag interaction between **Rotate (Orbit)**, **Pan**, and **Zoom**, complete with right-side navigation hotkey tooltips and automatic **Pan** fallback in `isometric` mode.
+- **Custom Background Color & Automatic Light/Dark Theme**: Added a Background Color picker and swatches to Settings → Appearance backed by WCAG 2.1 luminance detection (`data-surface='light' | 'dark'`) that automatically adapts all UI surfaces, layered transparencies, shadows, pastel text/badge contrast, accent colors, 3D lighting/connection lines/author tags, and 2D D3 canvas/labels.
+- **3D Reference Grid**: Added an optional screen-space-antialiased shader grid (`Off` / `Floor` / `Floor & Walls`) fading smoothly into the horizon and adapting automatically to light or dark surfaces.
+- **Light Studio Preset**: Built-in `light-studio` theme card and one-click **Light Studio** profile (`#e8ecf2` background, floor grid, zero stars, and automatic light UI) tailored for presentations and slide decks.
+
+### Changed
+
+- **Single Source of Truth for Version Badge**: `AppHeader` now reads the package version directly from `package.json`.
+
+### Removed
+
+- **Onboarding Info Box**: Removed the transient `Instructions` overlay (`Instructions.tsx`), superseded by the always-accessible `ViewportControls` toolbar and its navigation tooltips.
+
 ## [0.3.86]
 
 ### Added
@@ -85,7 +102,7 @@ _No unreleased changes yet._
 ### Added
 
 - **Video Studio Suite (`/video`)**:
-  - Burned-in overlays in exported `.mp4` and `.webm` videos: 2–3 second *Title Card Intro*, custom translucent logo upload (`FileReader` Data URL or remote URL), real-time date stamp and commit overlay, and floating Top Contributors leaderboard — 100% watermark-free.
+  - Burned-in overlays in exported `.mp4` and `.webm` videos: 2–3 second _Title Card Intro_, custom translucent logo upload (`FileReader` Data URL or remote URL), real-time date stamp and commit overlay, and floating Top Contributors leaderboard — 100% watermark-free.
   - FFmpeg assistant (`--setup-ffmpeg` CLI flag detecting `brew`, `winget`, `apt`/`dnf`/`pacman`, non-blocking WebM fallback notice, and one-click install command copy in the UI).
 - **Outdated Dependency Insights**:
   - SemVer classification (`major` amber `#f59e0b`, `minor` yellow `#eab308`, `patch` soft yellow `#fde047`) rendered as instanced pulsing rings (`OutdatedHalos.tsx`) deferring to critical security halos (`AuditHalos.tsx`).

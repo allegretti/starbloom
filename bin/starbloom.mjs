@@ -30,7 +30,7 @@ program
   .name('starbloom')
   .alias('sbloom')
   .description('Interactive 3D visualization of a Node.js project structure')
-  .version(pkg.version || '0.3.86')
+  .version(pkg.version || '0.4.0')
   .argument('[target]', 'project directory or git repository URL to visualize', '.')
   .option('-p, --port <port>', 'port to listen on (default: first free from 3042)')
   .option('-b, --branch <branch>', 'git branch to checkout when cloning a remote repository')
@@ -69,7 +69,9 @@ program
 
       const info = getFfmpegInstallInfo();
       console.log('\x1b[33m!\x1b[0m FFmpeg was not detected on your system.');
-      console.log('  FFmpeg enables native MP4 (H.264) rendering in Video Studio, ready for PowerPoint, Keynote & LinkedIn.');
+      console.log(
+        '  FFmpeg enables native MP4 (H.264) rendering in Video Studio, ready for PowerPoint, Keynote & LinkedIn.',
+      );
       console.log(`  Recommended command for your system: \x1b[36m${info.label}\x1b[0m\n`);
 
       if (process.stdin.isTTY) {
@@ -189,7 +191,9 @@ program
           console.log('    To enable MP4 export later, run: starbloom --setup-ffmpeg\n');
         }
       } else {
-        console.log(`  ℹ  Tip: run "${info.label}" or "starbloom --setup-ffmpeg" for native MP4 export in Video Studio\n`);
+        console.log(
+          `  ℹ  Tip: run "${info.label}" or "starbloom --setup-ffmpeg" for native MP4 export in Video Studio\n`,
+        );
       }
     }
 

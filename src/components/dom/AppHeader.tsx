@@ -10,6 +10,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 import type { MessageKey } from '@/i18n';
+import pkg from '../../../package.json';
 
 export interface NavLinkConfig {
   path: string;
@@ -234,7 +235,7 @@ export function AppHeader({ gitProps }: AppHeaderProps = {}) {
             'text-starbloom-accent',
             'min-[681px]:inline-block',
           )}>
-          v0.3.86
+          {`v${pkg.version}`}
         </span>
       </div>
 
