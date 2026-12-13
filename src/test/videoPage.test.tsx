@@ -40,20 +40,16 @@ const mockCommits: TimelineCommit[] = [
 
 let mockIsGit = true;
 let mockLoading = false;
+let mockCommitsList = mockCommits;
+let mockIsRecording = false;
+let mockIsProcessing = false;
+let mockRenderProgress: { frame: number; totalFrames: number } | null = null;
 
 vi.mock('@/hooks/useTimeline', () => ({
   useTimeline: () => ({
-    commits: mockCommits,
+    commits: mockCommitsList,
     loading: mockLoading,
     isGit: mockIsGit,
-  }),
-  useTimelinePlayback: () => ({
-    index: 0,
-    setIndex: vi.fn(),
-    isPlaying: false,
-    setIsPlaying: vi.fn(),
-    speed: 1,
-    setSpeed: vi.fn(),
   }),
 }));
 
@@ -64,10 +60,10 @@ const mockCancelRender = vi.fn();
 
 vi.mock('@/hooks/useVideoRecorder', () => ({
   useVideoRecorder: () => ({
-    isRecording: false,
-    isProcessing: false,
+    isRecording: mockIsRecording,
+    isProcessing: mockIsProcessing,
     isFrameExact: true,
-    renderProgress: null,
+    renderProgress: mockRenderProgress,
     durationSec: 0,
     startRecording: mockStartRecording,
     stopRecording: mockStopRecording,
@@ -81,6 +77,10 @@ describe('VideoPage Studio (/video)', () => {
     vi.clearAllMocks();
     mockIsGit = true;
     mockLoading = false;
+    mockCommitsList = mockCommits;
+    mockIsRecording = false;
+    mockIsProcessing = false;
+    mockRenderProgress = null;
     sessionStorage.clear();
 
     global.fetch = vi.fn().mockImplementation((url: string) => {
@@ -105,7 +105,7 @@ describe('VideoPage Studio (/video)', () => {
     }) as typeof fetch;
   });
 
-  it('renders the compact macOS Preview toolbar, WYSIWYG Stage HUDs, and Render Video button', async () => {
+  it('renders the compact macOS Preview toolbar, WYSIWYG Stage HUDs, read-only progress bar (no Play button), and pink Render Video button', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -122,10 +122,31 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getAllByText(/Alice Dev/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId('stage-layer-hud-tech').textContent).toContain('React');
 
+    // No Play button; uses read-only progress bar
+    expect(screen.queryByRole('button', { name: /play preview/i })).toBeNull();
+    expect(screen.getByRole('progressbar', { name: /video render timeline progress/i })).toBeDefined();
+
     const renderBtn = screen.getByTestId('video-render-btn');
     expect(renderBtn.textContent).toContain('Render Video');
     expect(renderBtn.className).toContain('from-pink-500');
     expect(renderBtn.className).toContain('text-white');
+  });
+
+  it('supports smaller resolutions (480p, 720p) alongside 1080p and 4K via resolution dropdown', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    const select = screen.getByTestId('resolution-select') as HTMLSelectElement;
+    expect(select.value).toBe('1080p');
+    fireEvent.change(select, { target: { value: '720p' } });
+    expect(select.value).toBe('720p');
+    fireEvent.change(select, { target: { value: '480p' } });
+    expect(select.value).toBe('480p');
   });
 
   it('allows switching between Timeline and Project sources (showing preset only for Project)', async () => {
@@ -142,7 +163,7 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByTestId('project-preset-select')).toBeDefined();
   });
 
-  it('adds text & boxless logo overlays and deletes them with Backspace + floating toast', async () => {
+  it('adds text overlays, deselects when clicking empty stage space, and deletes with Backspace', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -156,6 +177,13 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByTestId('resize-handle-nw')).toBeDefined();
     expect(screen.getByTestId('resize-handle-se')).toBeDefined();
 
+    // Clicking empty stage background deselects active layer and hides handles
+    fireEvent.mouseDown(screen.getByTestId('video-stage-editor'));
+    expect(screen.queryByTestId('resize-handle-nw')).toBeNull();
+
+    // Re-select and delete with Backspace
+    fireEvent.mouseDown(screen.getByTestId('stage-layer-text-1'));
+    expect(screen.getByTestId('resize-handle-nw')).toBeDefined();
     fireEvent.keyDown(window, { key: 'Backspace' });
     expect(screen.queryByTestId('stage-layer-text-1')).toBeNull();
     expect(screen.getByText(/Text removed/i)).toBeDefined();
@@ -163,6 +191,51 @@ describe('VideoPage Studio (/video)', () => {
     fireEvent.click(screen.getByTestId('toolbar-add-logo'));
     fireEvent.click(screen.getByTestId('insert-brand-logo-btn'));
     expect(screen.getByTestId('stage-layer-logo-2')).toBeDefined();
+  });
+
+  it('freezes toolbar and stage editing while rendering and unlocks when cancelled', async () => {
+    let rerenderPage!: (ui: JSX.Element) => void;
+    await act(async () => {
+      const rendered = render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+      rerenderPage = rendered.rerender;
+    });
+
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    expect(screen.getByTestId('resize-handle-nw')).toBeDefined();
+
+    // Simulate active render state
+    mockIsRecording = true;
+    mockRenderProgress = { frame: 10, totalFrames: 120 };
+    await act(async () => {
+      rerenderPage(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+    const toolbar = screen.getByRole('toolbar', { name: /video studio toolbar/i });
+    expect(toolbar.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByTestId('resize-handle-nw')).toBeNull();
+
+    const cancelBtn = screen.getByTestId('video-cancel-btn');
+    fireEvent.click(cancelBtn);
+    expect(mockCancelRender).toHaveBeenCalled();
+
+    // Simulate unlocked after cancel
+    mockIsRecording = false;
+    mockRenderProgress = null;
+    await act(async () => {
+      rerenderPage(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+    expect(toolbar.getAttribute('aria-disabled')).toBeNull();
   });
 
   it('toggles Stage HUD visibility from toolbar switches and opens Aa typography popover', async () => {
@@ -178,7 +251,6 @@ describe('VideoPage Studio (/video)', () => {
     fireEvent.click(techSwitch);
     expect(screen.queryByTestId('stage-layer-hud-tech')).toBeNull();
 
-    // Re-enable and verify Aa typography + opacity popovers open
     fireEvent.click(techSwitch);
     expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
 
@@ -266,5 +338,48 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByTestId('video-nogit-banner')).toBeDefined();
     fireEvent.click(screen.getByTestId('source-project-btn'));
     expect(screen.queryByTestId('video-nogit-banner')).toBeNull();
+  });
+
+  it('starts static, renders frosted HUDs, emptyScene on commit 0, and loader while loading', async () => {
+    const events: Array<{ sha?: string; emptyScene?: boolean; staticSnapshot?: boolean }> = [];
+    const listener = (e: Event) => {
+      events.push((e as CustomEvent).detail);
+    };
+    window.addEventListener('starbloom:timelinecommit', listener);
+
+    mockLoading = true;
+    const { rerender } = render(
+      <I18nProvider>
+        <VideoPage />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId('video-stage-loader')).toBeDefined();
+    expect(screen.getByTestId('stage-layer-hud-contrib').innerHTML).toContain('bg-slate-950/85');
+
+    mockLoading = false;
+    await act(async () => {
+      rerender(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    expect(events.some((ev) => ev.emptyScene === true)).toBe(true);
+
+    // Filtered mid-history start (parents[0] present) requests staticSnapshot of parent commit
+    events.length = 0;
+    mockCommitsList = [mockCommits[1]!];
+    await act(async () => {
+      rerender(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    expect(events.some((ev) => ev.staticSnapshot === true && ev.sha === mockCommits[0]!.sha)).toBe(true);
+    window.removeEventListener('starbloom:timelinecommit', listener);
   });
 });

@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getExportJob, saveFrame } from '../../../../server/videoExport.mjs';
 import { isSameOriginRequest } from '../../../../server/requestGuard.mjs';
 import { queryString, toApiError } from '@/lib/apiError';
-import { PayloadTooLargeError, readStreamToBuffer } from './export.api';
+import { PayloadTooLargeError, readStreamToBuffer } from '@/lib/rawBody';
 
 export const config = {
   api: {
