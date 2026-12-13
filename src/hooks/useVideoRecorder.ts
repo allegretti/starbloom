@@ -1,13 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import type { VideoOverlayRenderOptions } from '@/lib/videoOverlays';
 import { compositeVideoFrame, compositeStageLayers, type StageCompositeContext } from '@/lib/videoOverlays';
-import type { VideoStageLayer } from '@/lib/videoStudioTypes';
+import { VIDEO_RESOLUTION_DIMS, type VideoResolution, type VideoStageLayer } from '@/lib/videoStudioTypes';
 import { setAdaptiveActive, resetAdaptivePerformance } from '@/lib/adaptivePerformance';
+import { emit } from '@/lib/starbloomEvents';
 
 export interface VideoRecordOptions {
   fps?: 30 | 60;
   format?: 'mp4' | 'webm';
-  resolution?: '1080p' | '4k';
+  resolution?: VideoResolution;
   fileName?: string;
   overlays?: VideoOverlayRenderOptions;
   getOverlays?: () => VideoOverlayRenderOptions;
@@ -19,7 +20,7 @@ export interface VideoRecordOptions {
 export interface FrameExactRenderOptions {
   fps: 30 | 60;
   format: 'mp4' | 'webm';
-  resolution: '1080p' | '4k';
+  resolution: VideoResolution;
   durationSec: number;
   fileName?: string;
   getStageLayers: () => VideoStageLayer[];
@@ -52,7 +53,7 @@ function triggerDownloadUrl(url: string, filename: string): void {
   document.body.removeChild(link);
 }
 
-function waitAnimationFrames(count = 2): Promise<void> {
+function waitAnimationFrames(count = 1): Promise<void> {
   return new Promise((resolve) => {
     let remaining = count;
     const tick = () => {
@@ -89,7 +90,6 @@ export function useVideoRecorder() {
   const isLoopActiveRef = useRef(false);
   const frameCancelRef = useRef(false);
 
-  // Clean up timers, loops, and adaptive flags on unmount
   useEffect(() => {
     return () => {
       frameCancelRef.current = true;
@@ -98,6 +98,7 @@ export function useVideoRecorder() {
       isLoopActiveRef.current = false;
       setAdaptiveActive(false);
       resetAdaptivePerformance();
+      emit('starbloom:videorendermode', { active: false });
     };
   }, []);
 
@@ -135,8 +136,9 @@ export function useVideoRecorder() {
 
       if (hasStageLayers || hasLegacyOverlays) {
         try {
-          const targetW = options.resolution === '4k' ? 3840 : canvas.width || 1920;
-          const targetH = options.resolution === '4k' ? 2160 : canvas.height || 1080;
+          const dims = options.resolution ? VIDEO_RESOLUTION_DIMS[options.resolution] : null;
+          const targetW = dims ? dims.width : canvas.width || 1920;
+          const targetH = dims ? dims.height : canvas.height || 1080;
           const compositeCanvas = document.createElement('canvas');
           compositeCanvas.width = targetW;
           compositeCanvas.height = targetH;
@@ -161,11 +163,9 @@ export function useVideoRecorder() {
             isLoopActiveRef.current = true;
             const renderLoop = () => {
               if (!isLoopActiveRef.current) return;
-              const frameW = options.resolution === '4k' ? 3840 : canvas.width || 1920;
-              const frameH = options.resolution === '4k' ? 2160 : canvas.height || 1080;
-              if (compositeCanvas.width !== frameW || compositeCanvas.height !== frameH) {
-                compositeCanvas.width = frameW;
-                compositeCanvas.height = frameH;
+              if (compositeCanvas.width !== targetW || compositeCanvas.height !== targetH) {
+                compositeCanvas.width = targetW;
+                compositeCanvas.height = targetH;
               }
               if (hasStageLayers && options.getStageLayers) {
                 const layers = options.getStageLayers();
@@ -193,7 +193,7 @@ export function useVideoRecorder() {
             targetStream = compositeCanvas.captureStream(fps);
           }
         } catch {
-          // Fallback to direct WebGL stream if 2D context fails
+          // Fallback to direct WebGL stream
         }
       }
 
@@ -210,7 +210,8 @@ export function useVideoRecorder() {
       const mimeType = getSupportedMimeType();
       const recorder = new MediaRecorder(targetStream, {
         mimeType,
-        videoBitsPerSecond: options.resolution === '4k' ? 16_000_000 : 8_000_000,
+        videoBitsPerSecond:
+          options.resolution === '4k' ? 16_000_000 : options.resolution === '1080p' ? 8_000_000 : 4_500_000,
       });
 
       chunksRef.current = [];
@@ -300,8 +301,9 @@ export function useVideoRecorder() {
   }, []);
 
   /**
-   * Deterministic offline frame-by-frame renderer (`dt = 1 / fps`), disabling Auto-Quality
-   * so every frame is captured at full fidelity and assembled by FFmpeg on the local server.
+   * Deterministic offline frame-by-frame renderer (`dt = 1 / fps`), driving R3F via
+   * `advance(clock.elapsedTime + dt)` so icons, lasers, avatars, and camera move cleanly
+   * without wall-clock jitter.
    */
   const startFrameExactRender = useCallback(async (options: FrameExactRenderOptions): Promise<boolean> => {
     const canvas = document.querySelector('canvas') as HTMLCanvasElement | null;
@@ -317,20 +319,24 @@ export function useVideoRecorder() {
     setIsFrameExact(true);
     setIsRecording(true);
     setIsProcessing(false);
-    // Lock maximum fidelity: disable Auto-Quality degradation for frame-exact rendering
     setAdaptiveActive(false);
     resetAdaptivePerformance();
+    emit('starbloom:videorendermode', { active: true });
 
     const totalFrames = Math.max(1, Math.round(options.durationSec * options.fps));
     const dtSec = 1 / options.fps;
-    const targetW = options.resolution === '4k' ? 3840 : 1920;
-    const targetH = options.resolution === '4k' ? 2160 : 1080;
+    const { width: targetW, height: targetH } = VIDEO_RESOLUTION_DIMS[options.resolution];
 
     setRenderProgress({ frame: 0, totalFrames });
 
     try {
       const initRes = await fetch(`/api/video/export?mode=frames&format=${options.format}&fps=${options.fps}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }).catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Network error';
+        throw new Error(`Init export request failed (${msg})`);
       });
       if (!initRes.ok) {
         throw new Error(`Failed to initialize export job (${initRes.status})`);
@@ -351,6 +357,16 @@ export function useVideoRecorder() {
 
       const preloadedLogos = preloadLogoImages(options.getStageLayers());
 
+      const drawCompositeFrame = (sourceCanvas: HTMLCanvasElement) => {
+        const layers = options.getStageLayers();
+        const stageCtx = options.getStageContext();
+        ctx.clearRect(0, 0, targetW, targetH);
+        compositeStageLayers(ctx, sourceCanvas, layers, {
+          ...stageCtx,
+          logoImages: { ...preloadedLogos, ...stageCtx.logoImages },
+        });
+      };
+
       for (let frame = 0; frame < totalFrames; frame += 1) {
         if (frameCancelRef.current) {
           setIsRecording(false);
@@ -359,21 +375,34 @@ export function useVideoRecorder() {
         }
 
         await options.onStepFrame?.(frame, totalFrames, dtSec);
-        await waitAnimationFrames(2);
+        if (frameCancelRef.current) {
+          setIsRecording(false);
+          setRenderProgress(null);
+          return false;
+        }
 
-        const layers = options.getStageLayers();
-        const stageCtx = options.getStageContext();
-        ctx.clearRect(0, 0, targetW, targetH);
-        compositeStageLayers(ctx, canvas, layers, {
-          ...stageCtx,
-          logoImages: { ...preloadedLogos, ...stageCtx.logoImages },
+        await waitAnimationFrames(1);
+
+        let capturedViaClock = false;
+        emit<{ dtSec?: number; onRendered?: (webglCanvas: HTMLCanvasElement) => void }>('starbloom:videostepframe', {
+          dtSec,
+          onRendered: (webglCanvas) => {
+            capturedViaClock = true;
+            drawCompositeFrame(webglCanvas);
+          },
         });
+        if (!capturedViaClock) {
+          drawCompositeFrame(canvas);
+        }
 
         const pngBlob = await canvasToPngBlob(compositeCanvas);
         const frameRes = await fetch(`/api/video/frame?jobId=${encodeURIComponent(jobId)}&index=${frame}`, {
           method: 'POST',
           headers: { 'Content-Type': 'image/png' },
           body: pngBlob,
+        }).catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : 'Network error';
+          throw new Error(`Uploading frame ${frame} failed (${msg})`);
         });
         if (!frameRes.ok) {
           throw new Error(`Failed uploading frame ${frame} (${frameRes.status})`);
@@ -392,8 +421,15 @@ export function useVideoRecorder() {
 
       const finalRes = await fetch(
         `/api/video/finalize?jobId=${encodeURIComponent(jobId)}&totalFrames=${totalFrames}`,
-        { method: 'POST' },
-      );
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        },
+      ).catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Network error';
+        throw new Error(`Finalize request failed (${msg})`);
+      });
       if (!finalRes.ok) {
         throw new Error(`Finalization failed (${finalRes.status})`);
       }
@@ -410,6 +446,7 @@ export function useVideoRecorder() {
       options.onError?.(msg);
       return false;
     } finally {
+      emit('starbloom:videorendermode', { active: false });
       setIsRecording(false);
       setIsProcessing(false);
       setRenderProgress(null);
@@ -420,6 +457,7 @@ export function useVideoRecorder() {
   const cancelRender = useCallback(() => {
     frameCancelRef.current = true;
     stopRecording();
+    emit('starbloom:videorendermode', { active: false });
     setRenderProgress(null);
     setIsRecording(false);
     setIsProcessing(false);
