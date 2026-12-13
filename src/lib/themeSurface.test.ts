@@ -5,6 +5,7 @@ import {
   getRelativeLuminance,
   normalizeHexColor,
   resolveConnectionLineColor,
+  resolveEffectiveAccentColor,
   resolveEffectiveBackground,
   resolveSurfaceMode,
 } from './themeSurface';
@@ -42,5 +43,13 @@ describe('themeSurface', () => {
     expect(resolveConnectionLineColor('#ffffff', 'light')).toBe('#475569');
     expect(resolveConnectionLineColor('#e2e8f0', 'light')).toBe('#475569');
     expect(resolveConnectionLineColor('#0284c7', 'light')).toBe('#0284c7');
+  });
+
+  it('darkens bright accent colors for light surfaces while preserving darker accents', () => {
+    expect(resolveEffectiveAccentColor('#38bdf8', 'dark')).toBe('#38bdf8');
+    const darkened = resolveEffectiveAccentColor('#38bdf8', 'light');
+    expect(darkened).not.toBe('#38bdf8');
+    expect(getRelativeLuminance(darkened)).toBeLessThan(0.22);
+    expect(resolveEffectiveAccentColor('#0284c7', 'light')).toBe('#0284c7');
   });
 });

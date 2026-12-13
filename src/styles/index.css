@@ -128,45 +128,308 @@
   .text-white:not(
     [data-preserve-contrast],
     [data-preserve-contrast] *,
-    [class*='bg-sky-'],
-    [class*='bg-emerald-'],
-    [class*='bg-rose-'],
-    [class*='bg-red-'],
-    [class*='bg-amber-'],
-    [class*='bg-indigo-'],
-    [class*='bg-purple-'],
-    [class*='bg-green-']
+    .bg-sky-500,
+    .bg-sky-600,
+    .bg-emerald-500,
+    .bg-emerald-600,
+    .bg-rose-500,
+    .bg-rose-600,
+    .bg-red-500,
+    .bg-red-600,
+    .bg-amber-500,
+    .bg-amber-600,
+    .bg-indigo-500,
+    .bg-indigo-600,
+    .bg-purple-500,
+    .bg-purple-600,
+    .bg-green-500,
+    .bg-green-600
   ) {
   color: #0f172a;
 }
 
 :root[data-surface='light']
   :is(
-    [class*='text-white/'],
+    [class^='text-white/'],
+    [class*=' text-white/'],
     .text-neutral-50,
     .text-neutral-100,
     .text-slate-50,
     .text-slate-100,
-    .text-slate-200
+    .text-slate-200,
+    .text-zinc-200,
+    .text-gray-100
   ):not([data-preserve-contrast], [data-preserve-contrast] *) {
   color: #1e293b;
 }
 
 :root[data-surface='light']
-  :is(.text-slate-300, .text-zinc-300, .text-neutral-300):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  :is(
+    [class^='text-slate-30'],
+    [class*=' text-slate-30'],
+    [class^='text-zinc-30'],
+    [class*=' text-zinc-30'],
+    [class^='text-neutral-30'],
+    [class*=' text-neutral-30']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
   color: #334155;
 }
 
 :root[data-surface='light']
-  :is(.text-slate-400, .text-slate-500, .text-zinc-400):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  :is(
+    [class^='text-slate-40'],
+    [class*=' text-slate-40'],
+    [class^='text-slate-50'],
+    [class*=' text-slate-50'],
+    [class^='text-zinc-40'],
+    [class*=' text-zinc-40'],
+    [class^='text-gray-40'],
+    [class*=' text-gray-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
   color: #475569;
 }
 
-:root[data-surface='light'] .hover\:text-white:hover:not([data-preserve-contrast], [data-preserve-contrast] *) {
+:root[data-surface='light']
+  :is(
+    [class^='text-emerald-10'],
+    [class*=' text-emerald-10'],
+    [class^='text-emerald-20'],
+    [class*=' text-emerald-20'],
+    [class^='text-emerald-30'],
+    [class*=' text-emerald-30'],
+    [class^='text-emerald-40'],
+    [class*=' text-emerald-40'],
+    [class^='text-green-10'],
+    [class*=' text-green-10'],
+    [class^='text-green-20'],
+    [class*=' text-green-20'],
+    [class^='text-green-30'],
+    [class*=' text-green-30'],
+    [class^='text-green-40'],
+    [class*=' text-green-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #047857;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-teal-10'],
+    [class*=' text-teal-10'],
+    [class^='text-teal-20'],
+    [class*=' text-teal-20'],
+    [class^='text-teal-30'],
+    [class*=' text-teal-30'],
+    [class^='text-teal-40'],
+    [class*=' text-teal-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #0f766e;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-cyan-10'],
+    [class*=' text-cyan-10'],
+    [class^='text-cyan-20'],
+    [class*=' text-cyan-20'],
+    [class^='text-cyan-30'],
+    [class*=' text-cyan-30'],
+    [class^='text-cyan-40'],
+    [class*=' text-cyan-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #0e7490;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-sky-10'],
+    [class*=' text-sky-10'],
+    [class^='text-sky-20'],
+    [class*=' text-sky-20'],
+    [class^='text-sky-30'],
+    [class*=' text-sky-30'],
+    [class^='text-sky-40'],
+    [class*=' text-sky-40'],
+    [class^='text-blue-10'],
+    [class*=' text-blue-10'],
+    [class^='text-blue-20'],
+    [class*=' text-blue-20'],
+    [class^='text-blue-30'],
+    [class*=' text-blue-30'],
+    [class^='text-blue-40'],
+    [class*=' text-blue-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #0369a1;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-indigo-10'],
+    [class*=' text-indigo-10'],
+    [class^='text-indigo-20'],
+    [class*=' text-indigo-20'],
+    [class^='text-indigo-30'],
+    [class*=' text-indigo-30'],
+    [class^='text-indigo-40'],
+    [class*=' text-indigo-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #4338ca;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-purple-10'],
+    [class*=' text-purple-10'],
+    [class^='text-purple-20'],
+    [class*=' text-purple-20'],
+    [class^='text-purple-30'],
+    [class*=' text-purple-30'],
+    [class^='text-purple-40'],
+    [class*=' text-purple-40'],
+    [class^='text-violet-10'],
+    [class*=' text-violet-10'],
+    [class^='text-violet-20'],
+    [class*=' text-violet-20'],
+    [class^='text-violet-30'],
+    [class*=' text-violet-30'],
+    [class^='text-violet-40'],
+    [class*=' text-violet-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #6d28d9;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-fuchsia-10'],
+    [class*=' text-fuchsia-10'],
+    [class^='text-fuchsia-20'],
+    [class*=' text-fuchsia-20'],
+    [class^='text-fuchsia-30'],
+    [class*=' text-fuchsia-30'],
+    [class^='text-fuchsia-40'],
+    [class*=' text-fuchsia-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #a21caf;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-pink-10'],
+    [class*=' text-pink-10'],
+    [class^='text-pink-20'],
+    [class*=' text-pink-20'],
+    [class^='text-pink-30'],
+    [class*=' text-pink-30'],
+    [class^='text-pink-40'],
+    [class*=' text-pink-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #be185d;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-rose-10'],
+    [class*=' text-rose-10'],
+    [class^='text-rose-20'],
+    [class*=' text-rose-20'],
+    [class^='text-rose-30'],
+    [class*=' text-rose-30'],
+    [class^='text-rose-40'],
+    [class*=' text-rose-40'],
+    [class^='text-red-10'],
+    [class*=' text-red-10'],
+    [class^='text-red-20'],
+    [class*=' text-red-20'],
+    [class^='text-red-30'],
+    [class*=' text-red-30'],
+    [class^='text-red-40'],
+    [class*=' text-red-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #be123c;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-orange-10'],
+    [class*=' text-orange-10'],
+    [class^='text-orange-20'],
+    [class*=' text-orange-20'],
+    [class^='text-orange-30'],
+    [class*=' text-orange-30'],
+    [class^='text-orange-40'],
+    [class*=' text-orange-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #c2410c;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-amber-10'],
+    [class*=' text-amber-10'],
+    [class^='text-amber-20'],
+    [class*=' text-amber-20'],
+    [class^='text-amber-30'],
+    [class*=' text-amber-30'],
+    [class^='text-amber-40'],
+    [class*=' text-amber-40'],
+    [class^='text-yellow-10'],
+    [class*=' text-yellow-10'],
+    [class^='text-yellow-20'],
+    [class*=' text-yellow-20'],
+    [class^='text-yellow-30'],
+    [class*=' text-yellow-30'],
+    [class^='text-yellow-40'],
+    [class*=' text-yellow-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #b45309;
+}
+
+:root[data-surface='light']
+  :is(
+    [class^='text-lime-10'],
+    [class*=' text-lime-10'],
+    [class^='text-lime-20'],
+    [class*=' text-lime-20'],
+    [class^='text-lime-30'],
+    [class*=' text-lime-30'],
+    [class^='text-lime-40'],
+    [class*=' text-lime-40']
+  ):not([data-preserve-contrast], [data-preserve-contrast] *) {
+  color: #4d7c0f;
+}
+
+:root[data-surface='light'] [class*='>strong]:text-'] > strong {
   color: #0f172a;
 }
 
-:root[data-surface='light'] [class*='placeholder:text-slate-500']::placeholder {
+:root[data-surface='light']
+  :is(.hover\:text-white, .hover\:text-slate-100, .hover\:text-slate-200):hover:not(
+    [data-preserve-contrast],
+    [data-preserve-contrast] *
+  ) {
+  color: #0f172a;
+}
+
+:root[data-surface='light'] :is(.hover\:text-emerald-100, .hover\:text-emerald-300):hover {
+  color: #065f46;
+}
+
+:root[data-surface='light'] :is(.hover\:text-sky-300, .hover\:text-blue-200, .hover\:text-blue-300):hover {
+  color: #075985;
+}
+
+:root[data-surface='light'] .hover\:text-purple-200:hover {
+  color: #5b21b6;
+}
+
+:root[data-surface='light'] .hover\:text-pink-300:hover {
+  color: #9d174d;
+}
+
+:root[data-surface='light'] .hover\:text-amber-200:hover {
+  color: #92400e;
+}
+
+:root[data-surface='light'] :is(input, textarea)::placeholder {
   color: #64748b;
 }
 

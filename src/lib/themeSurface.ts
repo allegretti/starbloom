@@ -72,3 +72,16 @@ export function resolveConnectionLineColor(configuredColor: string, surfaceMode:
   }
   return configuredColor;
 }
+
+/** Darkens bright accent colors when displayed on a light UI surface for WCAG contrast. */
+export function resolveEffectiveAccentColor(accentHex: string, surfaceMode: SurfaceMode): string {
+  if (surfaceMode !== 'light') return accentHex;
+  const normalized = normalizeHexColor(accentHex);
+  if (!normalized) return accentHex;
+  if (getRelativeLuminance(normalized) < 0.28) return normalized;
+
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(normalized.slice(1, 3), 16) * 0.62)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(normalized.slice(3, 5), 16) * 0.62)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(normalized.slice(5, 7), 16) * 0.62)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}

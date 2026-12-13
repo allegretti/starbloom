@@ -1,6 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { emit } from '@/lib/starbloomEvents';
-import { resolveEffectiveBackground, resolveSurfaceMode, type SurfaceMode } from '@/lib/themeSurface';
+import {
+  resolveEffectiveAccentColor,
+  resolveEffectiveBackground,
+  resolveSurfaceMode,
+  type SurfaceMode,
+} from '@/lib/themeSurface';
 
 export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate' | 'light-studio';
 export type GridMode = 'off' | 'floor' | 'room';
@@ -519,6 +524,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const effectiveBackground = resolveEffectiveBackground(settings.themePreset, settings.backgroundColor);
   const surfaceMode = resolveSurfaceMode(effectiveBackground);
+  const effectiveAccent = resolveEffectiveAccentColor(settings.accentColor, surfaceMode);
 
   // Synchronize data-theme, data-surface, and custom properties to document element
   useEffect(() => {
@@ -526,11 +532,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       document.documentElement.dataset['theme'] = settings.themePreset;
       document.documentElement.dataset['surface'] = surfaceMode;
       document.documentElement.style.setProperty('--starbloom-theme-bg', effectiveBackground);
-      document.documentElement.style.setProperty('--starbloom-accent', settings.accentColor);
-      document.documentElement.style.setProperty('--starbloom-accent-rgb', hexToRgbTriplet(settings.accentColor));
+      document.documentElement.style.setProperty('--starbloom-accent', effectiveAccent);
+      document.documentElement.style.setProperty('--starbloom-accent-rgb', hexToRgbTriplet(effectiveAccent));
       document.documentElement.style.setProperty('--starbloom-glass-blur', `${settings.uiGlassBlur}px`);
     }
-  }, [settings.themePreset, effectiveBackground, surfaceMode, settings.accentColor, settings.uiGlassBlur]);
+  }, [settings.themePreset, effectiveBackground, surfaceMode, effectiveAccent, settings.uiGlassBlur]);
 
   // Save to localStorage and notify global listeners
   const persistAndNotify = useCallback((newSettings: StarBloomSettings) => {
