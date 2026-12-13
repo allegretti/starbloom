@@ -143,9 +143,12 @@ export const de: Messages = {
   'file.error': 'Fehler: {message}',
 
   'viewport.controlsLabel': '3D-Ansichtssteuerung',
-  'viewport.rotate': 'Drehen (ziehen zum Kreisen)',
-  'viewport.pan': 'Verschieben (ziehen zum Bewegen)',
-  'viewport.zoom': 'Zoomen (ziehen für Zoom)',
+  'viewport.rotate': 'Drehen',
+  'viewport.rotateHint': 'Mit der Maus ziehen zum Kreisen',
+  'viewport.pan': 'Verschieben',
+  'viewport.panHint': 'ziehen oder Rechtsklick zum Bewegen',
+  'viewport.zoom': 'Zoomen',
+  'viewport.zoomHint': 'Scrollrad oder ziehen für Zoom',
 
   'status.viewMode3dTitle': 'Zur 3D-Orbitperspektive wechseln (Tastenkürzel: 3)',
   'status.viewMode2dTitle': 'Zum 2D-Planarmodus wechseln (Gource-Stil, Tastenkürzel: 2)',

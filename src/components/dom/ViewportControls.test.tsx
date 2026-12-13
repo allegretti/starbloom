@@ -67,4 +67,15 @@ describe('ViewportControls', () => {
     expect(rotateBtn.getAttribute('aria-pressed')).toBe('false');
     expect(panBtn.getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('renders right-side navigation tooltips with hotkey hints for Rotate, Pan, and Zoom', () => {
+    render(<ViewportControls />);
+
+    const tooltips = screen.getAllByRole('tooltip');
+    expect(tooltips).toHaveLength(3);
+    expect(tooltips[0]?.textContent).toContain('Drag with mouse to orbit');
+    expect(tooltips[1]?.textContent).toContain('Shift');
+    expect(tooltips[1]?.textContent).toContain('drag or right-click to move');
+    expect(tooltips[2]?.textContent).toContain('Scroll wheel or drag to zoom');
+  });
 });

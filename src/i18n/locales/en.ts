@@ -166,9 +166,12 @@ export const en = {
   // 3D Viewport controls
   // ---------------------------------------------------------------------------
   'viewport.controlsLabel': '3D viewport controls',
-  'viewport.rotate': 'Rotate (drag to orbit)',
-  'viewport.pan': 'Pan (drag to move)',
-  'viewport.zoom': 'Zoom (drag to zoom)',
+  'viewport.rotate': 'Rotate',
+  'viewport.rotateHint': 'Drag with mouse to orbit',
+  'viewport.pan': 'Pan',
+  'viewport.panHint': 'drag or right-click to move',
+  'viewport.zoom': 'Zoom',
+  'viewport.zoomHint': 'Scroll wheel or drag to zoom',
 
   // ---------------------------------------------------------------------------
   // Status bar

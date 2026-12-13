@@ -75,10 +75,34 @@ export function ViewportControls() {
     emit<ViewportModeDetail>('starbloom:viewportmode', { mode: nextMode });
   };
 
-  const buttons: { id: ViewportControlMode; label: string; disabled?: boolean; icon: React.ReactNode }[] = [
-    { id: 'rotate', label: t('viewport.rotate'), disabled: !is3D, icon: <RotateIcon /> },
-    { id: 'pan', label: t('viewport.pan'), icon: <PanIcon /> },
-    { id: 'zoom', label: t('viewport.zoom'), icon: <ZoomIcon /> },
+  const buttons: {
+    id: ViewportControlMode;
+    label: string;
+    hint: React.ReactNode;
+    disabled?: boolean;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      id: 'rotate',
+      label: t('viewport.rotate'),
+      hint: t('viewport.rotateHint'),
+      disabled: !is3D,
+      icon: <RotateIcon />,
+    },
+    {
+      id: 'pan',
+      label: t('viewport.pan'),
+      hint: (
+        <>
+          <kbd className='mr-1 inline-flex items-center justify-center rounded-[3px] border border-white/[0.15] bg-white/[0.08] px-1 py-px font-mono text-[9.5px] font-semibold text-slate-200'>
+            Shift
+          </kbd>
+          {t('viewport.panHint')}
+        </>
+      ),
+      icon: <PanIcon />,
+    },
+    { id: 'zoom', label: t('viewport.zoom'), hint: t('viewport.zoomHint'), icon: <ZoomIcon /> },
   ];
 
   return (
@@ -94,26 +118,35 @@ export function ViewportControls() {
       )}>
       {buttons.map((btn) => {
         const isActive = effectiveMode === btn.id;
+        const tooltipId = `viewport-tooltip-${btn.id}`;
         return (
-          <button
-            key={btn.id}
-            type='button'
-            data-testid={`viewport-mode-${btn.id}`}
-            title={btn.label}
-            aria-label={btn.label}
-            aria-pressed={isActive}
-            disabled={btn.disabled}
-            onClick={() => handleSelect(btn.id)}
-            className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
-              btn.disabled
-                ? 'cursor-not-allowed text-slate-600 opacity-45'
-                : isActive
-                  ? 'bg-white/15 text-white shadow-inner'
-                  : 'text-slate-400 hover:bg-white/[0.08] hover:text-slate-100',
-            )}>
-            {btn.icon}
-          </button>
+          <div key={btn.id} className='group relative flex items-center'>
+            <button
+              type='button'
+              data-testid={`viewport-mode-${btn.id}`}
+              aria-label={btn.label}
+              aria-describedby={tooltipId}
+              aria-pressed={isActive}
+              disabled={btn.disabled}
+              onClick={() => handleSelect(btn.id)}
+              className={cn(
+                'flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
+                btn.disabled
+                  ? 'cursor-not-allowed text-slate-600 opacity-45'
+                  : isActive
+                    ? 'bg-white/15 text-white shadow-inner'
+                    : 'text-slate-400 hover:bg-white/[0.08] hover:text-slate-100',
+              )}>
+              {btn.icon}
+            </button>
+            <div
+              id={tooltipId}
+              role='tooltip'
+              className='pointer-events-none absolute left-full ml-2.5 flex flex-col gap-0.5 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--starbloom-bg,rgba(13,14,18,0.94))] px-2.5 py-1.5 text-left opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100'>
+              <span className='text-[11px] font-semibold text-white'>{btn.label}</span>
+              <span className='flex items-center text-[10.5px] text-slate-400'>{btn.hint}</span>
+            </div>
+          </div>
         );
       })}
     </div>

@@ -145,9 +145,12 @@ export const es: Messages = {
   'file.error': 'Error: {message}',
 
   'viewport.controlsLabel': 'Controles de la vista 3D',
-  'viewport.rotate': 'Rotar (arrastra para orbitar)',
-  'viewport.pan': 'Mover (arrastra para desplazar)',
-  'viewport.zoom': 'Zoom (arrastra para acercar)',
+  'viewport.rotate': 'Rotar',
+  'viewport.rotateHint': 'Arrastra con el ratón para orbitar',
+  'viewport.pan': 'Mover',
+  'viewport.panHint': 'arrastra o clic derecho para moverte',
+  'viewport.zoom': 'Zoom',
+  'viewport.zoomHint': 'Rueda del ratón o arrastra para acercar',
 
   'status.viewMode3dTitle': 'Cambiar a perspectiva orbital 3D (Atajo: 3)',
   'status.viewMode2dTitle': 'Cambiar al modo planar 2D (estilo Gource, Atajo: 2)',
