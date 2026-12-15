@@ -4,11 +4,12 @@ import VideoPage from '@/pages/video';
 import { I18nProvider } from '@/i18n/I18nContext';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 
+let mockQuery: Record<string, string> = {};
 const mockPush = vi.fn();
 vi.mock('next/router', () => ({
   useRouter: () => ({
     pathname: '/video',
-    query: {},
+    query: mockQuery,
     push: mockPush,
   }),
 }));
@@ -75,6 +76,7 @@ vi.mock('@/hooks/useVideoRecorder', () => ({
 describe('VideoPage Studio (/video)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockQuery = {};
     mockIsGit = true;
     mockLoading = false;
     mockCommitsList = mockCommits;
@@ -382,5 +384,92 @@ describe('VideoPage Studio (/video)', () => {
 
     expect(events.some((ev) => ev.staticSnapshot === true && ev.sha === mockCommits[0]!.sha)).toBe(true);
     window.removeEventListener('starbloom:timelinecommit', listener);
+  });
+
+  it('hydrates VideoRenderSpec from ?specId=... and exposes window.__starbloomVideoRender bridge', async () => {
+    mockQuery = { specId: 'spec_test_1', headless: '1' };
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/video/capabilities') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
+        });
+      }
+      if (url === '/api/video/spec?id=spec_test_1') {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              specId: 'spec_test_1',
+              spec: {
+                source: 'project',
+                preset: 'dolly',
+                resolution: '720p',
+                fps: 30,
+                format: 'mp4',
+                ref: 'HEAD',
+                durationSec: 12,
+                timeline: {
+                  preset: 'all',
+                  since: null,
+                  until: null,
+                  startSha: null,
+                  endSha: null,
+                  author: null,
+                  query: '',
+                },
+                huds: { date: true, contrib: false, tech: true },
+                overlays: [
+                  {
+                    id: 'cli-title',
+                    kind: 'text',
+                    text: 'Custom Headless Title',
+                    x: 4,
+                    y: 4,
+                    width: 40,
+                    height: 10,
+                    fontSize: 28,
+                    color: '#f8fafc',
+                    opacity: 100,
+                  },
+                ],
+              },
+            }),
+        });
+      }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ scan: {} }),
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    }) as typeof fetch;
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    expect((screen.getByTestId('resolution-select') as HTMLSelectElement).value).toBe('720p');
+    expect(screen.getByTestId('project-preset-select')).toBeDefined();
+    expect(screen.queryByTestId('stage-layer-hud-contrib')).toBeNull();
+    expect(screen.getByTestId('stage-layer-cli-title').textContent).toContain('Custom Headless Title');
+    expect(window.__starbloomVideoRender?.status).toBe('ready');
+
+    await act(async () => {
+      await window.__starbloomVideoRender?.start();
+    });
+    expect(mockStartFrameExactRender).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fps: 30,
+        resolution: '720p',
+        durationSec: 12,
+        suppressDownload: true,
+      }),
+    );
   });
 });

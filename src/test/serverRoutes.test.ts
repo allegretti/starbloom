@@ -317,6 +317,40 @@ describe.skipIf(!hasGit)('server routes (integration)', () => {
     expect(res.status).toBe(415);
   });
 
+  it('registers and fetches a VideoRenderSpec via /api/video/spec with same-origin & json guards', async () => {
+    const crossOrigin = await fetch(`${baseUrl}/api/video/spec`, {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
+      body: JSON.stringify({ source: 'project' }),
+    });
+    expect(crossOrigin.status).toBe(403);
+
+    const wrongType = await fetch(`${baseUrl}/api/video/spec`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'not-json',
+    });
+    expect(wrongType.status).toBe(415);
+
+    const created = await fetch(`${baseUrl}/api/video/spec`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ source: 'project', preset: 'dolly', resolution: '720p', huds: { tech: false } }),
+    });
+    expect(created.status).toBe(200);
+    const { specId, spec } = (await created.json()) as { specId: string; spec: { source: string; preset: string } };
+    expect(specId).toMatch(/^spec_/);
+    expect(spec.source).toBe('project');
+    expect(spec.preset).toBe('dolly');
+
+    const loaded = await fetch(`${baseUrl}/api/video/spec?id=${encodeURIComponent(specId)}`);
+    expect(loaded.status).toBe(200);
+    const body = (await loaded.json()) as { specId: string; spec: { resolution: string; huds: { tech: boolean } } };
+    expect(body.specId).toBe(specId);
+    expect(body.spec.resolution).toBe('720p');
+    expect(body.spec.huds.tech).toBe(false);
+  });
+
   it('startStarBloom({ port: 0 }) reports the port bound by the OS', async () => {
     const started = await startStarBloom({ projectPath: fixture.projectPath, port: 0, outDir: fixture.outDir });
     try {
