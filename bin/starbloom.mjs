@@ -3,6 +3,7 @@
 // Usage:
 //   starbloom [dir|repo-url] [--port 3042] [--no-open] [--json]
 //   starbloom render [dir|repo-url] [--source timeline|project] [--spec spec.json] [-o out.mp4]
+//   starbloom mcp [dir]
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -206,6 +207,29 @@ program
     } finally {
       cleanup();
     }
+  });
+
+program
+  .command('mcp [target]')
+  .description('start the StarBloom MCP server over stdio for AI agents')
+  .action(async (target) => {
+    const defaultTarget = target ? resolve(process.cwd(), target) : process.cwd();
+    const { startMcpStdioServer } = await import('../server/mcp.mjs');
+    const instance = startMcpStdioServer({
+      version: pkg.version || '0.4.2',
+      defaultTarget,
+    });
+
+    process.on('SIGINT', () => {
+      instance.close();
+      process.exit(0);
+    });
+    process.on('SIGTERM', () => {
+      instance.close();
+      process.exit(0);
+    });
+
+    await instance.closed;
   });
 
 program

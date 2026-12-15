@@ -1,0 +1,132 @@
+---
+name: starbloom
+description: Inspect Node.js project architecture, git timelines, dependency security diagnostics, and render customized 3D showcase/timeline MP4 or WebM videos using the StarBloom CLI and MCP server. Activate when the user asks to visualize a Node.js codebase, inspect commit history visually, run dependency security checks via StarBloom, or automate video generation.
+---
+
+# StarBloom Agent Skill
+
+StarBloom visualizes any Node.js project (dependencies, devDependencies, npm scripts, configs, folders, and files) as an interactive 3D atomic universe and generates frame-exact MP4/WebM videos headlessly.
+
+## 1. CLI Quick Reference
+
+### Inspect & Launch UI
+
+```bash
+# Scan project and print full JSON node map without starting the server
+starbloom . --json
+
+# Open interactive 3D UI on a local directory or remote git URL
+starbloom [dir|repo-url] [--port 3042] [--no-open]
+
+# Check FFmpeg availability for MP4 (H.264) encoding
+starbloom --check-ffmpeg
+```
+
+### Headless Video Rendering (`starbloom render`)
+
+Render frame-exact videos without opening a visible browser window:
+
+```bash
+starbloom render [dir|repo-url] \
+  --source timeline \
+  --resolution 1080p \
+  --fps 60 \
+  --format mp4 \
+  --range 30d \
+  --theme deep-space \
+  --title "Project Evolution" \
+  --output ./starbloom-timeline.mp4 \
+  --json
+```
+
+Key flags:
+- `--source <timeline|project>` (default: `timeline`)
+- `--preset <orbit|dolly|topdown>` (camera path for `project` source)
+- `--resolution <480p|720p|1080p|4k>`
+- `--fps <30|60>`
+- `--format <mp4|webm>`
+- `--ref <ref>` (git branch, tag, or SHA; default: `HEAD`)
+- `--range <all|24h|7d|30d>` | `--since <iso>` | `--until <iso>` | `--author <name>`
+- `--duration <sec>`
+- `--theme <deep-space|obsidian|midnight-emerald|minimal-slate|light-studio>`
+- `--bg <hex>` (e.g. `#e8ecf2`)
+- `--title <text>`
+- `--no-hud-date` / `--no-hud-contrib` / `--no-hud-tech`
+- `--spec <file>` (load a `VideoRenderSpec` JSON file before applying CLI flag overrides)
+- `--chrome <path>` / `--timeout <ms>` / `--json`
+
+## 2. `VideoRenderSpec` JSON Format
+
+Pass a JSON spec via `--spec render.spec.json` or `POST /api/video/spec` (on a running StarBloom server, then open `/video?specId=<id>`):
+
+```json
+{
+  "source": "timeline",
+  "preset": "orbit",
+  "resolution": "1080p",
+  "fps": 60,
+  "format": "mp4",
+  "ref": "HEAD",
+  "durationSec": 20,
+  "theme": "light-studio",
+  "backgroundColor": "#e8ecf2",
+  "timeline": {
+    "preset": "30d",
+    "since": null,
+    "until": null,
+    "author": null,
+    "query": ""
+  },
+  "huds": {
+    "date": true,
+    "contrib": true,
+    "tech": true
+  },
+  "overlays": [
+    {
+      "id": "title-1",
+      "kind": "text",
+      "x": 5,
+      "y": 5,
+      "width": 44,
+      "height": 14,
+      "fontSize": 32,
+      "color": "#0f172a",
+      "opacity": 1,
+      "text": "My Project Release",
+      "bold": true,
+      "textAlign": "left"
+    }
+  ],
+  "output": "./release-showcase.mp4"
+}
+```
+
+## 3. MCP Server Setup (`starbloom mcp`)
+
+StarBloom ships a zero-dependency stdio MCP server (`2024-11-05`). Configure it in any MCP client:
+
+```json
+{
+  "mcpServers": {
+    "starbloom": {
+      "command": "npx",
+      "args": ["-y", "starbloom", "mcp"]
+    }
+  }
+}
+```
+
+### Exposed MCP Tools
+
+1. `starbloom_scan_project` — Scan a Node.js project (`WORKTREE` or git `ref`) and return node counts by kind, top technology icons, npm scripts, branches, and optionally full `nodes`.
+2. `starbloom_get_timeline` — Read git commit history (`limit` up to 500, `since`, `until`, `ref`) with top author aggregation.
+3. `starbloom_check_capabilities` — Inspect local Chrome/Chromium binary, FFmpeg availability, built UI status, and supported render options.
+4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `timeline` filters, `huds`, and custom `overlays`.
+5. `starbloom_audit_security` — Run the multi-engine dependency vulnerability audit and return severity counts plus top advisories.
+
+## 4. Recommended Agent Workflow
+
+1. Call `starbloom_check_capabilities` to confirm `chromeAvailable`, `ffmpegAvailable`, and `uiBuilt` before rendering (`webm` works without FFmpeg; `mp4` requires FFmpeg).
+2. Inspect the project with `starbloom_scan_project` and `starbloom_get_timeline` (or `starbloom . --json`) to pick meaningful `ref`, `range`/`since`, `theme`, and `title`.
+3. Call `starbloom_render_video` (or run `starbloom render ... --json`) and verify the returned `outputPath`.
