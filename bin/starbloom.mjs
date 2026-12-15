@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // starbloom — visualize any Node.js project as a 3D atomic starbloom.
-// Usage: starbloom [dir|repo-url] [--port 3042] [--no-open] [--json]
+// Usage:
+//   starbloom [dir|repo-url] [--port 3042] [--no-open] [--json]
+//   starbloom render [dir|repo-url] [--source timeline|project] [--spec spec.json] [-o out.mp4]
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -15,12 +17,60 @@ function askQuestion(query) {
     input: process.stdin,
     output: process.stdout,
   });
-  return new Promise((resolve) => {
+  return new Promise((resolveAnswer) => {
     rl.question(query, (ans) => {
       rl.close();
-      resolve(ans.trim());
+      resolveAnswer(ans.trim());
     });
   });
+}
+
+async function resolveProjectTarget(target, { branch, depth, keepTemp, quiet = false } = {}) {
+  let projectPath = resolve(process.cwd(), target);
+  let cleanupRepo = null;
+  let isRemote = false;
+
+  if (isGitUrl(target)) {
+    isRemote = true;
+    if (!quiet) {
+      console.log(`\x1b[36m•\x1b[0m Cloning remote repository: \x1b[1m${target}\x1b[0m...`);
+    }
+    try {
+      const cloned = await cloneRemoteRepo(target, { branch, depth });
+      projectPath = cloned.projectPath;
+      cleanupRepo = cloned.cleanup;
+      if (!quiet) {
+        console.log(`\x1b[32m✓\x1b[0m Repository ready: \x1b[2m${projectPath}\x1b[0m\n`);
+      }
+    } catch (err) {
+      throw new Error(`failed to clone repository: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+
+  let isCleanedUp = false;
+  const cleanup = () => {
+    if (isCleanedUp) return;
+    isCleanedUp = true;
+    if (cleanupRepo) {
+      if (keepTemp && !quiet) {
+        console.log(`\x1b[36mℹ\x1b[0m Temporary repository preserved at: ${projectPath}`);
+      } else if (!keepTemp) {
+        cleanupRepo();
+      }
+    }
+  };
+
+  if (!existsSync(join(projectPath, 'package.json'))) {
+    cleanup();
+    if (isRemote) {
+      throw new Error(
+        `no package.json found in repository (${target}). StarBloom requires a Node.js project containing a root package.json.`,
+      );
+    }
+    throw new Error(`no package.json found in ${projectPath}`);
+  }
+
+  return { projectPath, cleanup };
 }
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -30,7 +80,135 @@ program
   .name('starbloom')
   .alias('sbloom')
   .description('Interactive 3D visualization of a Node.js project structure')
-  .version(pkg.version || '0.4.0')
+  .version(pkg.version || '0.4.2');
+
+program
+  .command('render [target]')
+  .description('render a headless MP4 or WebM video without opening a visible browser window')
+  .option('-o, --output <file>', 'output video path (default: starbloom-<source>-<date>.<format>)')
+  .option('--spec <file>', 'JSON VideoRenderSpec file to load before applying CLI flag overrides')
+  .option('--source <source>', 'video source ("timeline" or "project")')
+  .option('--preset <preset>', 'project camera preset ("orbit", "dolly", or "topdown")')
+  .option('-r, --resolution <res>', 'output resolution ("480p", "720p", "1080p", or "4k")')
+  .option('--fps <fps>', 'frame rate ("30" or "60")')
+  .option('-f, --format <fmt>', 'video container format ("mp4" or "webm")')
+  .option('--ref <ref>', 'git ref or branch to render (default: "HEAD")')
+  .option('--range <preset>', 'timeline date range preset ("all", "24h", "7d", or "30d")')
+  .option('--since <iso>', 'filter timeline commits since ISO date/time')
+  .option('--until <iso>', 'filter timeline commits until ISO date/time')
+  .option('--author <name>', 'filter timeline commits by author name')
+  .option('--duration <sec>', 'override video duration in seconds')
+  .option('--theme <preset>', 'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", or "light-studio")')
+  .option('--bg <hex>', 'custom stage background hex color (e.g. #e8ecf2)')
+  .option('--title <text>', 'add a crisp title text overlay in the top-left corner')
+  .option('--no-hud-date', 'hide the Date & Commit Stage HUD')
+  .option('--no-hud-contrib', 'hide the Top Contributors Stage HUD')
+  .option('--no-hud-tech', 'hide the Top Tech Stack Stage HUD')
+  .option('-b, --branch <branch>', 'git branch to checkout when cloning a remote repository')
+  .option('--depth <depth>', 'commit history depth for remote clone')
+  .option('--keep-temp', 'keep temporary cloned repository directory on exit')
+  .option('--chrome <path>', 'explicit Chrome/Chromium executable path (or set CHROME_PATH)')
+  .option('--timeout <ms>', 'render timeout in milliseconds (default: 300000)')
+  .option('--json', 'print structured JSON output after rendering')
+  .action(async (target = '.', opts, cmd) => {
+    const quiet = Boolean(opts.json);
+    let resolvedTarget;
+    try {
+      resolvedTarget = await resolveProjectTarget(target, {
+        branch: opts.branch,
+        depth: opts.depth,
+        keepTemp: opts.keepTemp,
+        quiet,
+      });
+    } catch (err) {
+      console.error(`error: ${err instanceof Error ? err.message : err}`);
+      process.exit(1);
+    }
+
+    const { projectPath, cleanup } = resolvedTarget;
+    process.on('SIGINT', () => {
+      cleanup();
+      process.exit(130);
+    });
+    process.on('SIGTERM', () => {
+      cleanup();
+      process.exit(143);
+    });
+
+    try {
+      const { normalizeVideoRenderSpec } = await import('../server/videoSpec.mjs');
+      const { renderVideoHeadless } = await import('../server/headlessRender.mjs');
+
+      let rawSpec = {};
+      if (opts.spec) {
+        const specPath = resolve(process.cwd(), opts.spec);
+        rawSpec = JSON.parse(readFileSync(specPath, 'utf8'));
+      }
+
+      const cliTimeline = {};
+      if (opts.range !== undefined) cliTimeline.preset = opts.range;
+      if (opts.since !== undefined) cliTimeline.since = opts.since;
+      if (opts.until !== undefined) cliTimeline.until = opts.until;
+      if (opts.author !== undefined) cliTimeline.author = opts.author;
+
+      const cliHuds = {};
+      if (cmd.getOptionValueSource('hudDate') === 'cli') cliHuds.date = opts.hudDate;
+      if (cmd.getOptionValueSource('hudContrib') === 'cli') cliHuds.contrib = opts.hudContrib;
+      if (cmd.getOptionValueSource('hudTech') === 'cli') cliHuds.tech = opts.hudTech;
+
+      const spec = normalizeVideoRenderSpec(rawSpec, {
+        source: opts.source,
+        preset: opts.preset,
+        resolution: opts.resolution,
+        fps: opts.fps,
+        format: opts.format,
+        ref: opts.ref,
+        durationSec: opts.duration,
+        theme: opts.theme,
+        backgroundColor: opts.bg,
+        title: opts.title,
+        output: opts.output,
+        ...(Object.keys(cliTimeline).length > 0 ? { timeline: cliTimeline } : {}),
+        ...(Object.keys(cliHuds).length > 0 ? { huds: cliHuds } : {}),
+      });
+
+      let lastPct = -1;
+      const result = await renderVideoHeadless({
+        projectPath,
+        spec,
+        outputPath: opts.output || spec.output,
+        chromePath: opts.chrome,
+        timeoutMs: opts.timeout ? Number(opts.timeout) : undefined,
+        onProgress: ({ status, frame, totalFrames }) => {
+          if (quiet || !totalFrames) return;
+          const pct = Math.floor((frame / totalFrames) * 100);
+          if (pct !== lastPct && (pct % 10 === 0 || frame === totalFrames)) {
+            lastPct = pct;
+            process.stdout.write(`\r\x1b[36m•\x1b[0m [${status}] Rendering frames ${frame}/${totalFrames} (${pct}%)   `);
+          }
+        },
+      });
+
+      if (!quiet && lastPct >= 0) process.stdout.write('\n');
+
+      if (opts.json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`\x1b[32m✓\x1b[0m Video saved: ${result.outputPath} (${(result.durationMs / 1000).toFixed(1)}s)`);
+      }
+    } catch (err) {
+      if (err && err.code === 'ERR_UI_MISSING') {
+        console.error(`error: ${err.message}`);
+      } else {
+        console.error(`error: ${err instanceof Error ? err.message : err}`);
+      }
+      process.exit(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+program
   .argument('[target]', 'project directory or git repository URL to visualize', '.')
   .option('-p, --port <port>', 'port to listen on (default: first free from 3042)')
   .option('-b, --branch <branch>', 'git branch to checkout when cloning a remote repository')
@@ -92,7 +270,7 @@ program
         } else {
           console.log('\nInstallation skipped.');
           console.log('  Video Studio will record in WebM format in-browser.');
-          console.log('  (Note: WebM files may not play natively in PowerPoint, Keynote or LinkedIn).');
+          console.log('  (Note: WebM may not play natively in PowerPoint, Keynote or LinkedIn).');
           console.log('  You can run "starbloom --setup-ffmpeg" anytime to install it.');
         }
       } else {
@@ -101,39 +279,20 @@ program
       return;
     }
 
-    let projectPath = resolve(process.cwd(), target);
-    let cleanupRepo = null;
-    let isRemote = false;
-
-    if (isGitUrl(target)) {
-      isRemote = true;
-      console.log(`\x1b[36m•\x1b[0m Cloning remote repository: \x1b[1m${target}\x1b[0m...`);
-      try {
-        const cloned = await cloneRemoteRepo(target, {
-          branch: opts.branch,
-          depth: opts.depth,
-        });
-        projectPath = cloned.projectPath;
-        cleanupRepo = cloned.cleanup;
-        console.log(`\x1b[32m✓\x1b[0m Repository ready: \x1b[2m${projectPath}\x1b[0m\n`);
-      } catch (err) {
-        console.error(`\x1b[31merror:\x1b[0m failed to clone repository: ${err instanceof Error ? err.message : err}`);
-        process.exit(1);
-      }
+    let resolvedTarget;
+    try {
+      resolvedTarget = await resolveProjectTarget(target, {
+        branch: opts.branch,
+        depth: opts.depth,
+        keepTemp: opts.keepTemp,
+        quiet: Boolean(opts.json),
+      });
+    } catch (err) {
+      console.error(`error: ${err instanceof Error ? err.message : err}`);
+      process.exit(1);
     }
 
-    let isCleanedUp = false;
-    const cleanup = () => {
-      if (isCleanedUp) return;
-      isCleanedUp = true;
-      if (cleanupRepo) {
-        if (opts.keepTemp) {
-          console.log(`\x1b[36mℹ\x1b[0m Temporary repository preserved at: ${projectPath}`);
-        } else {
-          cleanupRepo();
-        }
-      }
-    };
+    const { projectPath, cleanup } = resolvedTarget;
 
     process.on('SIGINT', () => {
       cleanup();
@@ -149,17 +308,6 @@ program
       cleanup();
     });
 
-    if (!existsSync(join(projectPath, 'package.json'))) {
-      if (isRemote) {
-        console.error(`\x1b[31merror:\x1b[0m no package.json found in repository (${target}).`);
-        console.error('       StarBloom requires a Node.js project containing a root package.json.');
-      } else {
-        console.error(`error: no package.json found in ${projectPath}`);
-      }
-      cleanup();
-      process.exit(1);
-    }
-
     if (opts.json) {
       const { scanProject } = await import('../scripts/scanProject.mjs');
       try {
@@ -170,10 +318,10 @@ program
       return;
     }
 
-    // FFmpeg detection check before launching server
+    const { getFfmpegInstallInfo: getInfo } = await import('../server/ffmpegWrapper.mjs');
     const currentFfmpeg = await getFfmpegPath();
     if (!currentFfmpeg) {
-      const info = getFfmpegInstallInfo();
+      const info = getInfo();
       if (process.stdin.isTTY) {
         console.log('\x1b[33m!\x1b[0m FFmpeg is not installed (needed for native MP4 video export in Video Studio).');
         const answer = await askQuestion(`  Would you like to install it now via '${info.label}'? [y/N] `);
