@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.4.2**.
+Current version: **v0.4.4**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
@@ -10,11 +10,6 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 ---
 
 ## [ ] 🚀 MVP Launch
-
-### [ ] `v0.4.4` — Agent Automation (CLI, API, MCP & Skill)
-
-- [ ] **Programmatic Video Generation (CLI / API / MCP)**: Headless rendering (`starbloom render` with CLI flags and JSON spec), local HTTP API parameters, and an MCP server (`starbloom mcp`) allowing AI agents to generate and customize videos end-to-end.
-- [ ] **Agent Skill (`SKILL.md`)**: Publish an Agent Skill teaching AI coding agents how to inspect repositories, open targeted views/diffs, and render customized StarBloom videos.
 
 ### [ ] `v0.4.5` — Launch Assets & Showcase [Track C]
 

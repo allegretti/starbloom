@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.4]
+
+### Added
+
+- **Headless Video CLI (`starbloom render`)**: Render frame-exact MP4 or WebM videos without opening a visible browser window using native Chrome DevTools Protocol (`server/headlessRender.mjs`) with full CLI flags (`--source`, `--preset`, `--resolution`, `--fps`, `--format`, `--ref`, `--range`/`--since`/`--until`/`--author`, `--duration`, `--theme`, `--bg`, `--title`, `--no-hud-*`, `--spec`, `--json`).
+- **Shared `VideoRenderSpec` & Local HTTP API**: Added `server/videoSpec.mjs` and `/api/video/spec` (`GET`/`POST` with Next.js/Express parity and Same-Origin/JSON guards) plus URL query & `window.__starbloomVideoRender` automation bridge in `/video`.
+- **Zero-Dependency MCP Server (`starbloom mcp`)**: Added stdio JSON-RPC 2.0 MCP server (`server/mcp.mjs`, protocol `2024-11-05`) exposing `starbloom_scan_project`, `starbloom_get_timeline`, `starbloom_check_capabilities`, `starbloom_render_video`, and `starbloom_audit_security`.
+- **Published Agent Skill (`skills/starbloom/SKILL.md`)**: Shipped an Agent Skill inside the npm package teaching AI coding agents how to inspect repositories, configure `VideoRenderSpec`, call MCP tools, and automate headless video renders.
+
 ## [0.4.2]
 
 ### Added
