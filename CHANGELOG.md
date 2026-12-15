@@ -7,6 +7,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.2]
+
+### Added
+
+- **Content Source Selection (`Project` | `Timeline`)**: Choose between **Project** (360° Orbital, Slow Dolly, and Top-Down camera presets) and **Timeline** (inheriting active range and filter state directly from `/timeline`) as the video source (`VideoCanvas.tsx`).
+- **Offline Deterministic Frame-by-Frame Renderer**: Locked virtual R3F clock (`frameloop="never"` + `advance(dt = 1 / fps)`) driving `/api/video/export?mode=frames`, `/api/video/frame`, and `/api/video/finalize` with Next.js/Express parity, `480p` / `720p` / `1080p` / `4K` resolution selector, realtime WebM fallback warning toast when FFmpeg is unavailable, and an automatic outro tail so final laser beams and avatars finish fading out cleanly.
+- **WYSIWYG Stage Overlays & HUD Widgets**: Draggable and resizable **Date & Commit**, **Top Contributors**, and **Top Tech Stack** stage HUD widgets (plus freeform text blocks and boxless scalable logos) with normalized bounds (`clampStageRect`), Photoshop-style 8-point transform handles and ghost wireframe, macOS Preview-inspired single-row toolbar (`Aa` typography popover, collapsible square color picker, editable Photoshop opacity pill), floating toasts, and canvas ellipsis truncation (`fitTextWithEllipsis`).
+
+### Changed
+
+- **Locked Non-Interactive Video Stage**: Disabled 3D camera controls during editing on `/video`, starting statically on Frame 0 (empty at root commit or pre-settled static parent baseline mid-history) with an initial stage loader, read-only render progress bar (without a Play button), and frozen toolbar/stage editing while rendering.
+
+### Removed
+
+- **Hardcoded Title Card & Video Sidebar**: Replaced the fixed Title Card and `StudioPanel` sidebar on `/video` with inline macOS Preview-style markup controls; hid `ViewportControls` on `/video`.
+
 ## [0.4.0]
 
 ### Added

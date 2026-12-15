@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.4.0**.
+Current version: **v0.4.2**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
@@ -10,13 +10,6 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 ---
 
 ## [ ] 🚀 MVP Launch
-
-### [ ] `v0.4.2` — Video Engine, Studio & Stage HUD Widgets
-
-- [ ] **Content Source Selection**: Choose between **Project** (e.g., assembly bloom + orbit, 360° showcase, Auto-Tour) and **Timeline** as the video source.
-- [ ] **Offline Frame-by-Frame Renderer**: Deterministic non-realtime rendering (`dt = 1 / fps`) at maximum visual quality (no `Auto-Quality` degradation, zero dropped frames), consolidated via local `ffmpeg` into MP4/WebM regardless of render time.
-- [ ] **Remove Hardcoded Title Card & Add Freeform Overlays**: Remove the fixed Title Card overlay and add freeform, draggable/resizable layers (custom text, subtitles, images, logos) positioned directly over the video preview.
-- [ ] **WYSIWYG Stage HUD Widgets**: Move/expose toggleable edge HUD boxes (e.g., _Top Contributors_, _Languages / Tech Stack_, _Date & Commit Stamp_) directly in Timeline/Project so whatever is visible on stage is rendered cleanly into the exported video without duplicating configuration in Video Studio.
 
 ### [ ] `v0.4.4` — Agent Automation (CLI, API, MCP & Skill)
 
