@@ -15,15 +15,15 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 #### README & Documentation Refresh
 
-- [ ] Rewrite `README.md` introduction (between `# StarBloom` and `## Quickstart`).
+- [ ] Rewrite `README.md` introduction (between `# StarBloom` and `## Quickstart`). (manual)
 - [ ] Update `README.md` `## Quickstart` to include agentic usage (`starbloom render`, `starbloom mcp`, and Agent Skill).
 - [ ] Update `README.md` `## Examples` (replace `openClaw` with StarBloom itself).
-- [ ] Revise `README.md` `## Key Features` to remove outdated or overstated claims and reflect current MVP capabilities accurately.
+- [ ] Revise `README.md` `## Key Features` to remove outdated or overstated claims and reflect current MVP capabilities accurately. (manual)
 - [ ] Full audit of all project documentation (`docs/*` and root markdown files) to fix outdated information and improve clarity.
 
 #### Showcase & Packaging
 
-- [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving).
+- [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving). (manual)
 - [ ] High-quality animated GIF for the top of `README.md`.
 - [ ] Packaging test with `yarn pack` and tarball execution validation in a clean directory.
 
