@@ -5,7 +5,13 @@ import type { TechConfig } from '@/config/techIcons';
 import { useTimeline } from '@/hooks/useTimeline';
 import { useVideoRecorder } from '@/hooks/useVideoRecorder';
 import { useSettings } from '@/context/SettingsContext';
-import { EMPTY_TIMELINE_RANGE, sliceCommitsByRange, type TimelineRangeState } from '@/lib/timelineRange';
+import {
+  createPresetRange,
+  EMPTY_TIMELINE_RANGE,
+  sliceCommitsByRange,
+  type TimelineRangePreset,
+  type TimelineRangeState,
+} from '@/lib/timelineRange';
 import { buildTimelineSchedule, computeDefaultTimelineDuration, formatTimecode } from '@/lib/timelineSchedule';
 import {
   AVATAR_UPCOMING_LOOKAHEAD,
@@ -17,6 +23,7 @@ import {
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { VideoCapabilitiesResponse } from '@/pages/api/video/capabilities.api';
 import type { ActiveCommitOverlayInfo, StageCompositeContext } from '@/lib/videoOverlays';
+import type { VideoRenderSpec } from '../../server/videoSpec.mjs';
 import {
   clampStageRect,
   computeTechStackStats,
@@ -27,6 +34,21 @@ import {
   type VideoSource,
   type VideoStageLayer,
 } from '@/lib/videoStudioTypes';
+
+export interface StarBloomVideoRenderBridge {
+  status: 'preparing' | 'ready' | 'rendering' | 'processing' | 'done' | 'error';
+  progress: { frame: number; totalFrames: number } | null;
+  jobId: string | null;
+  downloadUrl: string | null;
+  error: string | null;
+  start: () => Promise<void>;
+}
+
+declare global {
+  interface Window {
+    __starbloomVideoRender?: StarBloomVideoRenderBridge;
+  }
+}
 import VideoCanvas from '@/components/canvas/VideoCanvas';
 import { AVATAR_IDLE_FADE_TOTAL_SEC } from '@/components/canvas/UserParticles';
 import {
@@ -68,29 +90,23 @@ function waitForScanReady(targetSha: string, isCancelled: () => boolean, timeout
 
 export default function VideoPage() {
   const router = useRouter();
-  const { settings, surfaceMode } = useSettings();
+  const { settings, surfaceMode, updateMultiple } = useSettings();
 
-  // Git ref & Timeline slice inherited from /timeline session state
+  // Git ref & Timeline slice inherited from /timeline session state or spec
   const [ref, setRef] = useState<string>('HEAD');
   const [inheritedRange, setInheritedRange] = useState<TimelineRangeState>(() => ({ ...EMPTY_TIMELINE_RANGE }));
   const [inheritedFilter, setInheritedFilter] = useState<TimelineFilter>({ author: null, query: '' });
 
-  useEffect(() => {
-    const qRef = router.query['ref'] as string | undefined;
-    if (qRef) setRef(qRef === 'WORKTREE' ? 'HEAD' : qRef);
-  }, [router.query]);
-
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(TIMELINE_STATE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as { range?: TimelineRangeState; filter?: TimelineFilter };
-      if (parsed.range) setInheritedRange(parsed.range);
-      if (parsed.filter) setInheritedFilter(parsed.filter);
-    } catch {
-      // Ignore malformed session data
-    }
-  }, []);
+  // Headless automation & URL spec state
+  const [isHeadless, setIsHeadless] = useState(false);
+  const [specLoaded, setSpecLoaded] = useState(true);
+  const [durationOverrideSec, setDurationOverrideSec] = useState<number | null>(null);
+  const [renderResult, setRenderResult] = useState<{
+    done: boolean;
+    jobId: string | null;
+    downloadUrl: string | null;
+    error: string | null;
+  }>({ done: false, jobId: null, downloadUrl: null, error: null });
 
   // Video studio source & specs
   const [source, setSource] = useState<VideoSource>('timeline');
@@ -100,6 +116,7 @@ export default function VideoPage() {
   const [resolution, setResolution] = useState<VideoResolution>('1080p');
 
   // Capabilities check (FFmpeg availability for MP4 + frame-exact assembly)
+  const [capabilitiesLoaded, setCapabilitiesLoaded] = useState(false);
   const [capabilities, setCapabilities] = useState<VideoCapabilitiesResponse>({
     hasFfmpeg: false,
     formats: ['webm'],
@@ -114,8 +131,148 @@ export default function VideoPage() {
           if (!data.hasFfmpeg) setFormat('webm');
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setCapabilitiesLoaded(true));
   }, []);
+
+  useEffect(() => {
+    const qRef = router.query['ref'] as string | undefined;
+    if (qRef) setRef(qRef === 'WORKTREE' ? 'HEAD' : qRef);
+
+    const search = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const headlessParam = (router.query['headless'] as string | undefined) ?? search?.get('headless') ?? undefined;
+    if (headlessParam === '1' || headlessParam === 'true') {
+      setIsHeadless(true);
+    }
+
+    const qSource = (router.query['source'] as string | undefined) ?? search?.get('source') ?? undefined;
+    if (qSource === 'project' || qSource === 'timeline') setSource(qSource);
+
+    const qPreset = (router.query['preset'] as string | undefined) ?? search?.get('preset') ?? undefined;
+    if (qPreset === 'orbit' || qPreset === 'dolly' || qPreset === 'topdown') setProjectPreset(qPreset);
+
+    const qRes = (router.query['resolution'] as string | undefined) ?? search?.get('resolution') ?? undefined;
+    if (qRes === '480p' || qRes === '720p' || qRes === '1080p' || qRes === '4k') setResolution(qRes);
+
+    const qFps = Number((router.query['fps'] as string | undefined) ?? search?.get('fps') ?? '');
+    if (qFps === 30 || qFps === 60) setFps(qFps);
+
+    const qFmt = (router.query['format'] as string | undefined) ?? search?.get('format') ?? undefined;
+    if (qFmt === 'mp4' || qFmt === 'webm') setFormat(qFmt);
+  }, [router.query]);
+
+  useEffect(() => {
+    const search = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const specId = (router.query['specId'] as string | undefined) ?? search?.get('specId') ?? undefined;
+
+    if (!specId) {
+      setSpecLoaded(true);
+      try {
+        const raw = sessionStorage.getItem(TIMELINE_STATE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as { range?: TimelineRangeState; filter?: TimelineFilter };
+        if (parsed.range) setInheritedRange(parsed.range);
+        if (parsed.filter) setInheritedFilter(parsed.filter);
+      } catch {
+        // Ignore malformed session data
+      }
+      return;
+    }
+
+    let cancelled = false;
+    setSpecLoaded(false);
+    fetch(`/api/video/spec?id=${encodeURIComponent(specId)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { spec?: VideoRenderSpec } | null) => {
+        if (cancelled || !payload?.spec) return;
+        const spec = payload.spec;
+        setSource(spec.source);
+        setProjectPreset(spec.preset);
+        setResolution(spec.resolution);
+        setFps(spec.fps);
+        setFormat(spec.format);
+        setRef(spec.ref === 'WORKTREE' ? 'HEAD' : spec.ref || 'HEAD');
+        setDurationOverrideSec(typeof spec.durationSec === 'number' ? spec.durationSec : null);
+
+        if (spec.timeline) {
+          const baseRange = createPresetRange((spec.timeline.preset ?? 'all') as TimelineRangePreset);
+          setInheritedRange({
+            ...baseRange,
+            since: spec.timeline.since ?? baseRange.since,
+            until: spec.timeline.until ?? baseRange.until,
+            startSha: spec.timeline.startSha ?? null,
+            endSha: spec.timeline.endSha ?? null,
+          });
+          setInheritedFilter({
+            author: spec.timeline.author ?? null,
+            query: spec.timeline.query ?? '',
+          });
+        }
+
+        if (spec.theme || spec.backgroundColor) {
+          updateMultiple({
+            ...(spec.theme ? { themePreset: spec.theme } : {}),
+            ...(spec.backgroundColor ? { backgroundColor: spec.backgroundColor } : {}),
+          });
+        }
+
+        setLayers(() => {
+          const baseHuds = createDefaultStageLayers().map((layer) => {
+            if (layer.kind !== 'hud') return layer;
+            return { ...layer, visible: spec.huds?.[layer.hudType] !== false };
+          });
+          const customOverlays: VideoStageLayer[] = (spec.overlays ?? []).map((ov, idx) => {
+            const clamped = clampStageRect(ov, 4, 4);
+            if (ov.kind === 'logo') {
+              return {
+                id: ov.id || `spec-logo-${idx + 1}`,
+                kind: 'logo',
+                ...clamped,
+                src: ov.src,
+                label: ov.label || 'StarBloom',
+                fontSize: ov.fontSize || 14,
+                color: ov.color || '#ec4899',
+                opacity: ov.opacity ?? 96,
+                visible: true,
+              };
+            }
+            return {
+              id: ov.id || `spec-text-${idx + 1}`,
+              kind: 'text',
+              ...clamped,
+              text: ov.text || 'StarBloom',
+              fontSize: ov.fontSize || 24,
+              fontFamily: ov.fontFamily || 'Inter, -apple-system, sans-serif',
+              bold: ov.bold !== false,
+              italic: Boolean(ov.italic),
+              underline: Boolean(ov.underline),
+              textAlign: ov.textAlign || 'left',
+              color: ov.color || '#f8fafc',
+              opacity: ov.opacity ?? 100,
+              visible: true,
+            };
+          });
+          return [...baseHuds, ...customOverlays];
+        });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setRenderResult({
+            done: false,
+            jobId: null,
+            downloadUrl: null,
+            error: err instanceof Error ? err.message : 'Failed loading render spec',
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSpecLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router.query, updateMultiple]);
 
   // Timeline data & schedule parity with TimelinePage
   const { commits, loading: timelineLoading, isGit } = useTimeline(ref);
@@ -126,9 +283,11 @@ export default function VideoPage() {
   );
   const contributors = useMemo(() => listAuthors(filteredCommits), [filteredCommits]);
 
-  const effectiveDurationSec = settings.timelineDurationAuto
-    ? computeDefaultTimelineDuration(filteredCommits.length)
-    : settings.timelineDurationSec;
+  const effectiveDurationSec =
+    durationOverrideSec ??
+    (settings.timelineDurationAuto
+      ? computeDefaultTimelineDuration(filteredCommits.length)
+      : settings.timelineDurationSec);
 
   const schedule = useMemo(
     () =>
@@ -439,15 +598,17 @@ export default function VideoPage() {
   const outroTailSec =
     source === 'timeline' ? Math.max(AVATAR_IDLE_FADE_TOTAL_SEC, settings.timelineBeamDuration ?? 0) + 1 : 0;
 
+  const baseProjectDurationSec = durationOverrideSec ?? PROJECT_DURATION_SEC;
   const totalDurationSec =
     source === 'project'
-      ? PROJECT_DURATION_SEC
+      ? baseProjectDurationSec
       : Math.max(1, schedule.durationSec || effectiveDurationSec) + outroTailSec;
 
   const handleRenderClick = useCallback(async () => {
     if (isRecording || isProcessing) return;
 
     renderCancelledRef.current = false;
+    setRenderResult({ done: false, jobId: null, downloadUrl: null, error: null });
     setSelectedId(null);
     setHasStartedRender(true);
     setRenderSec(0);
@@ -470,6 +631,7 @@ export default function VideoPage() {
           resolution,
           durationSec: totalDurationSec,
           fileName: filename,
+          suppressDownload: isHeadless,
           getStageLayers: () => layersRef.current,
           getStageContext: () => stageContextRef.current,
           onStepFrame: async (frame, totalFrames, dtSec) => {
@@ -540,7 +702,11 @@ export default function VideoPage() {
               await readyPromise;
             }
           },
+          onComplete: ({ jobId, downloadUrl }) => {
+            setRenderResult({ done: true, jobId, downloadUrl, error: null });
+          },
           onError: (msg) => {
+            setRenderResult({ done: false, jobId: null, downloadUrl: null, error: msg });
             pushToast(`Render failed: ${msg}`, 'warning');
           },
         });
@@ -596,6 +762,7 @@ export default function VideoPage() {
     schedule.buckets,
     filteredCommits,
     windowBaselineSha,
+    isHeadless,
     pushToast,
     startRecording,
   ]);
@@ -613,7 +780,56 @@ export default function VideoPage() {
 
   const isLocked = isRecording || isProcessing;
   const isTimelineDisabled = source === 'timeline' && !timelineLoading && (!isGit || filteredCommits.length === 0);
-  const isPreparingInitialFrame = source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline);
+  const isPreparingInitialFrame =
+    !specLoaded || (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline));
+
+  // Expose live headless automation bridge on window
+  const renderClickRef = useRef(handleRenderClick);
+  renderClickRef.current = handleRenderClick;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let status: StarBloomVideoRenderBridge['status'] = 'ready';
+    if (
+      !specLoaded ||
+      !capabilitiesLoaded ||
+      (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline))
+    ) {
+      status = 'preparing';
+    } else if (isRecording) {
+      status = 'rendering';
+    } else if (isProcessing) {
+      status = 'processing';
+    } else if (renderResult.error) {
+      status = 'error';
+    } else if (renderResult.done) {
+      status = 'done';
+    }
+
+    window.__starbloomVideoRender = {
+      status,
+      progress: renderProgress,
+      jobId: renderResult.jobId,
+      downloadUrl: renderResult.downloadUrl,
+      error: renderResult.error,
+      start: () => renderClickRef.current(),
+    };
+
+    return () => {
+      delete window.__starbloomVideoRender;
+    };
+  }, [
+    specLoaded,
+    capabilitiesLoaded,
+    source,
+    hasStartedRender,
+    timelineLoading,
+    preparingBaseline,
+    isRecording,
+    isProcessing,
+    renderProgress,
+    renderResult,
+  ]);
 
   return (
     <>

@@ -8,9 +8,17 @@ import {
   processVideoUpload,
   saveFrame,
 } from '../videoExport.mjs';
+import { getRenderSpec, registerRenderSpec } from '../videoSpec.mjs';
 
 /** Registers `/api/video/*` export routes on the Express app. */
-export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadRequest }) {
+export function registerVideoRoutes(
+  app,
+  {
+    isSameOriginRequest,
+    isVideoUploadRequest,
+    isJsonRequest = (headers) => String(headers['content-type'] ?? '').toLowerCase().startsWith('application/json'),
+  },
+) {
   app.get('/api/video/capabilities', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const ffmpeg = await hasFfmpeg();
@@ -128,5 +136,29 @@ export function registerVideoRoutes(app, { isSameOriginRequest, isVideoUploadReq
     const isMp4 = outputPath.endsWith('.mp4');
     const filename = `starbloom-${jobId}.${isMp4 ? 'mp4' : 'webm'}`;
     res.download(outputPath, filename);
+  });
+
+  app.get('/api/video/spec', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const id = typeof req.query.id === 'string' ? req.query.id : '';
+    if (!id) return res.status(400).json({ error: 'Missing spec id' });
+    const spec = getRenderSpec(id);
+    if (!spec) return res.status(404).json({ error: 'Render spec not found' });
+    res.json({ specId: id, spec });
+  });
+
+  app.post('/api/video/spec', express.json({ limit: '5mb' }), (req, res) => {
+    if (!isSameOriginRequest(req.headers)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    if (!isJsonRequest(req.headers)) {
+      return res.status(415).json({ error: 'Unsupported media type' });
+    }
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      res.json(registerRenderSpec(body));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid render spec' });
+    }
   });
 }

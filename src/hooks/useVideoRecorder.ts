@@ -27,6 +27,8 @@ export interface FrameExactRenderOptions {
   getStageContext: () => StageCompositeContext;
   onStepFrame?: (frame: number, totalFrames: number, dtSec: number) => void | Promise<void>;
   onError?: (message: string) => void;
+  suppressDownload?: boolean;
+  onComplete?: (result: { jobId: string; downloadUrl: string | null }) => void;
 }
 
 export interface RenderProgressState {
@@ -433,11 +435,13 @@ export function useVideoRecorder() {
       if (!finalRes.ok) {
         throw new Error(`Finalization failed (${finalRes.status})`);
       }
-      const finalData = (await finalRes.json()) as { downloadUrl?: string | null };
-      if (finalData.downloadUrl) {
+      const finalData = (await finalRes.json()) as { jobId?: string; downloadUrl?: string | null };
+      const downloadUrl = finalData.downloadUrl ?? null;
+      if (downloadUrl && !options.suppressDownload) {
         const fallbackName = `starbloom-${new Date().toISOString().slice(0, 10)}.${options.format}`;
-        triggerDownloadUrl(finalData.downloadUrl, options.fileName || fallbackName);
+        triggerDownloadUrl(downloadUrl, options.fileName || fallbackName);
       }
+      options.onComplete?.({ jobId: finalData.jobId || jobId, downloadUrl });
 
       return true;
     } catch (err) {
