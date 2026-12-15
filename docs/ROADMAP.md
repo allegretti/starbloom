@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.4.4**.
+Current version: **v0.4.5**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
@@ -11,7 +11,17 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ## [ ] 🚀 MVP Launch
 
-### [ ] `v0.4.5` — Launch Assets & Showcase [Track C]
+### [ ] `v0.4.6` — Documentation & Launch Assets
+
+#### README & Documentation Refresh
+
+- [ ] Rewrite `README.md` introduction (between `# StarBloom` and `## Quickstart`).
+- [ ] Update `README.md` `## Quickstart` to include agentic usage (`starbloom render`, `starbloom mcp`, and Agent Skill).
+- [ ] Update `README.md` `## Examples` (replace `openClaw` with StarBloom itself).
+- [ ] Revise `README.md` `## Key Features` to remove outdated or overstated claims and reflect current MVP capabilities accurately.
+- [ ] Full audit of all project documentation (`docs/*` and root markdown files) to fix outdated information and improve clarity.
+
+#### Showcase & Packaging
 
 - [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving).
 - [ ] High-quality animated GIF for the top of `README.md`.
@@ -19,12 +29,10 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ---
 
-### [ ] `v0.4.7` — 🎯 MVP Launch Checklist (Blockers for v0.5.0)
+### [ ] `v0.4.7` — 🎯 Final MVP Launch Gate (Blockers for v0.5.0)
 
-#### Release Prep
-
-- [ ] Security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history)
-- [ ] `CODE_OF_CONDUCT.md` + `SECURITY.md` (Contributor Covenant v2.5 + security policy and local isolation model)
+- [ ] Re-run security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history after final docs and launch assets).
+- [ ] Final review of `SECURITY.md` (update supported version line for `0.5.x`) and `CODE_OF_CONDUCT.md`.
 
 ### 🏆 `v0.5.0` — Official MVP Launch
 

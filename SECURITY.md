@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-StarBloom is pre-1.0. Security fixes land on the latest `0.3.x` release; older
+StarBloom is pre-1.0. Security fixes land on the latest `0.4.x` release; older
 `0.x` versions are not patched.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.3.x   | :white_check_mark: |
-| < 0.3   | :x:                |
+| 0.4.x   | :white_check_mark: |
+| < 0.4   | :x:                |
 
 ---
 
@@ -26,8 +26,18 @@ It is not a hosted service, has no accounts, and sends no telemetry.
 - **WebSocket origin check**: the live-scan upgrade rejects handshakes whose
   `Origin` is not the served host, so a malicious tab cannot subscribe to the
   stream.
-- **Upload guard**: `/api/video/export` checks same-origin and the upload
-  content type before `express.raw` buffers up to 150 MB.
+- **Upload & spec guards**: `/api/video/export`, `/api/video/frame`, and
+  `/api/video/finalize` check same-origin and upload/JSON content types before
+  buffering bounded request bodies (`express.raw` limits). `/api/video/spec`
+  requires same-origin + `Content-Type: application/json` for `POST` and enforces
+  in-memory TTL cleanup on temporary render specs.
+- **Headless Video Renderer (`starbloom render`)**: launches an ephemeral
+  `127.0.0.1` server and an isolated temporary Chrome user-data profile
+  directory, cleaning up both Chrome, profile artifacts, and server sockets on
+  exit.
+- **Local MCP Server (`starbloom mcp`)**: communicates strictly over
+  `stdin`/`stdout` JSON-RPC 2.0 (no network socket) and validates git refs via
+  `assertSafeRef`.
 - **Bounded expensive routes**: audit, outdated, toolchain, complexity and scan
   runs are queued per route (two active jobs) instead of spawning unbounded
   child processes.

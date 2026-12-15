@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.5]
+
+### Security
+
+- **Full-History Secret Audit**: Verified `yarn verify:security` (1,110 tracked files) and full 951-commit git history scan with zero leaked secrets, tokens, or private keys.
+- **Security Policy & Governance Refresh (`SECURITY.md`, `CODE_OF_CONDUCT.md`)**: Updated `SECURITY.md` supported versions to `0.4.x` and documented local isolation guarantees for `/api/video/spec`, `/api/video/frame`, `/api/video/finalize`, `starbloom render` (ephemeral `127.0.0.1` server and isolated Chrome profile cleanup), and `starbloom mcp` (stdio-only JSON-RPC 2.0 + `assertSafeRef`); verified `CODE_OF_CONDUCT.md` (Contributor Covenant v2.1).
+
 ## [0.4.4]
 
 ### Added
