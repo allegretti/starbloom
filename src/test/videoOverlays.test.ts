@@ -6,6 +6,7 @@ import {
   drawDateStamp,
   drawAuthorLeaderboard,
   compositeVideoFrame,
+  fitTextWithEllipsis,
   type VideoOverlayRenderOptions,
 } from '../lib/videoOverlays';
 
@@ -212,6 +213,19 @@ describe('videoOverlays', () => {
         expect.any(Number),
       );
       expect(mockCtx.fillText).toHaveBeenCalledWith('TOP CONTRIBUTORS', expect.any(Number), expect.any(Number));
+    });
+  });
+
+  describe('fitTextWithEllipsis', () => {
+    it('keeps short text intact and truncates overflowing text with an ellipsis', () => {
+      const ctx = {
+        measureText: (text: string) => ({ width: text.length * 10 }),
+      } as unknown as CanvasRenderingContext2D;
+
+      expect(fitTextWithEllipsis(ctx, 'hello', 100)).toBe('hello');
+      const truncated = fitTextWithEllipsis(ctx, 'feat: add frame-exact video recorder', 100);
+      expect(truncated.endsWith('…')).toBe(true);
+      expect(truncated.length).toBeLessThanOrEqual(10);
     });
   });
 });

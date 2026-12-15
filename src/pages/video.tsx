@@ -28,6 +28,7 @@ import {
   type VideoStageLayer,
 } from '@/lib/videoStudioTypes';
 import VideoCanvas from '@/components/canvas/VideoCanvas';
+import { AVATAR_IDLE_FADE_TOTAL_SEC } from '@/components/canvas/UserParticles';
 import {
   StageOverlayEditor,
   VideoScrubberBar,
@@ -435,8 +436,13 @@ export default function VideoPage() {
     cancelRender,
   } = useVideoRecorder();
 
+  const outroTailSec =
+    source === 'timeline' ? Math.max(AVATAR_IDLE_FADE_TOTAL_SEC, settings.timelineBeamDuration ?? 0) + 1 : 0;
+
   const totalDurationSec =
-    source === 'project' ? PROJECT_DURATION_SEC : Math.max(1, schedule.durationSec || effectiveDurationSec);
+    source === 'project'
+      ? PROJECT_DURATION_SEC
+      : Math.max(1, schedule.durationSec || effectiveDurationSec) + outroTailSec;
 
   const handleRenderClick = useCallback(async () => {
     if (isRecording || isProcessing) return;

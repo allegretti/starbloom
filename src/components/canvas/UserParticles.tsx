@@ -76,6 +76,7 @@ const MIN_NODE_CLEARANCE = 3.2; // Keep avatar off active nodes so beams stay vi
 const MIN_CAM_LOCAL_DIST = 6.0; // Minimum local distance from camera lens
 const GOURCE_IDLE_FADE_START = 4.0; // Seconds of idle before non-current authors fade
 const GOURCE_IDLE_FADE_DURATION = 2.0; // Seconds to fade to 0 opacity
+export const AVATAR_IDLE_FADE_TOTAL_SEC = GOURCE_IDLE_FADE_START + GOURCE_IDLE_FADE_DURATION;
 const MAX_BEAMS_PER_AUTHOR = 48;
 
 // Pre-allocated trail points count (~0.7s trail at 60Hz sampling)

@@ -283,6 +283,7 @@ describe('VideoPage Studio (/video)', () => {
         resolution: '1080p',
       }),
     );
+    expect(mockStartFrameExactRender.mock.calls[0]?.[0]?.durationSec).toBeGreaterThanOrEqual(7);
   });
 
   it('shows warning toast and falls back to realtime WebM when FFmpeg is unavailable', async () => {

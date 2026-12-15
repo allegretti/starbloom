@@ -436,6 +436,22 @@ function drawBoxlessLogoLayer(
   ctx.restore();
 }
 
+/**
+ * Fits single-line canvas text within `maxWidth`, truncating with a trailing ellipsis (`…`).
+ */
+export function fitTextWithEllipsis(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (maxWidth <= 0) return '';
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  if (ctx.measureText('…').width > maxWidth) return '';
+
+  let trimmed = text;
+  while (trimmed.length > 0 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+    trimmed = trimmed.slice(0, -1);
+  }
+  const clean = trimmed.trimEnd();
+  return clean.length > 0 ? `${clean}…` : '…';
+}
+
 function drawStageHudLayer(
   ctx: CanvasRenderingContext2D,
   layer: HudStageLayer,
@@ -470,29 +486,35 @@ function drawStageHudLayer(
 
   if (layer.hudType === 'date') {
     const commit = context.activeCommit;
-    ctx.font = `700 ${Math.round(10 * scaleFactor)}px monospace`;
-    ctx.fillStyle = titleColor;
-    ctx.textBaseline = 'top';
-    ctx.textAlign = 'left';
-    ctx.fillText('DATE & COMMIT', x + padX, y + padY);
-
+    let shaWidth = 0;
     if (commit?.shortSha) {
       ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
+      shaWidth = ctx.measureText(commit.shortSha).width;
       ctx.fillStyle = secondaryText;
+      ctx.textBaseline = 'top';
       ctx.textAlign = 'right';
       ctx.fillText(commit.shortSha, x + w - padX, y + padY);
     }
 
+    ctx.font = `700 ${Math.round(10 * scaleFactor)}px monospace`;
+    ctx.fillStyle = titleColor;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    const titleMaxW = w - padX * 2 - shaWidth - 8 * scaleFactor;
+    ctx.fillText(fitTextWithEllipsis(ctx, 'DATE & COMMIT', titleMaxW), x + padX, y + padY);
+
     ctx.textAlign = 'left';
     ctx.font = `600 ${Math.round(Math.max(11, layer.fontSize) * scaleFactor)}px Inter, sans-serif`;
     ctx.fillStyle = primaryText;
-    ctx.fillText(commit?.message || commit?.authorName || 'Timeline Replay', x + padX, y + padY + 18 * scaleFactor);
+    const msgMaxW = w - padX * 2;
+    const rawMsg = commit?.message || commit?.authorName || 'Timeline Replay';
+    ctx.fillText(fitTextWithEllipsis(ctx, rawMsg, msgMaxW), x + padX, y + padY + 18 * scaleFactor);
 
     ctx.font = `${Math.round(10.5 * scaleFactor)}px monospace`;
     ctx.fillStyle = secondaryText;
     const dateStr = commit?.date ? commit.date.slice(0, 10) : '';
-    const sub = [dateStr, commit?.authorName].filter(Boolean).join(' • ');
-    ctx.fillText(sub || '—', x + padX, y + padY + 38 * scaleFactor);
+    const sub = [dateStr, commit?.authorName].filter(Boolean).join(' • ') || '—';
+    ctx.fillText(fitTextWithEllipsis(ctx, sub, msgMaxW), x + padX, y + padY + 38 * scaleFactor);
     ctx.restore();
     return;
   }
@@ -519,15 +541,18 @@ function drawStageHudLayer(
     const rows = (context.contributors ?? []).slice(0, topCount);
     rows.forEach((item, idx) => {
       const rowY = startY + idx * rowHeight;
+      const countText = String(item.count);
+      ctx.textAlign = 'right';
+      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
+      const countWidth = ctx.measureText(countText).width;
+      ctx.fillStyle = titleColor;
+      ctx.fillText(countText, x + w - padX, rowY);
+
       ctx.textAlign = 'left';
       ctx.font = `500 ${Math.round(Math.max(10.5, layer.fontSize * 0.92) * scaleFactor)}px Inter, sans-serif`;
       ctx.fillStyle = primaryText;
-      ctx.fillText(item.name, x + padX, rowY);
-
-      ctx.textAlign = 'right';
-      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
-      ctx.fillStyle = titleColor;
-      ctx.fillText(String(item.count), x + w - padX, rowY);
+      const nameMaxW = w - padX * 2 - countWidth - 8 * scaleFactor;
+      ctx.fillText(fitTextWithEllipsis(ctx, item.name, nameMaxW), x + padX, rowY);
     });
   } else {
     const rows = (context.techStack ?? []).slice(0, topCount);
@@ -538,15 +563,18 @@ function drawStageHudLayer(
       ctx.arc(x + padX + 4 * scaleFactor, rowY + 6 * scaleFactor, 3.5 * scaleFactor, 0, Math.PI * 2);
       ctx.fill();
 
+      const pctText = `${item.pct}%`;
+      ctx.textAlign = 'right';
+      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
+      const pctWidth = ctx.measureText(pctText).width;
+      ctx.fillStyle = secondaryText;
+      ctx.fillText(pctText, x + w - padX, rowY);
+
       ctx.textAlign = 'left';
       ctx.font = `500 ${Math.round(Math.max(10.5, layer.fontSize * 0.92) * scaleFactor)}px Inter, sans-serif`;
       ctx.fillStyle = primaryText;
-      ctx.fillText(item.name, x + padX + 14 * scaleFactor, rowY);
-
-      ctx.textAlign = 'right';
-      ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
-      ctx.fillStyle = secondaryText;
-      ctx.fillText(`${item.pct}%`, x + w - padX, rowY);
+      const nameMaxW = w - padX * 2 - 14 * scaleFactor - pctWidth - 8 * scaleFactor;
+      ctx.fillText(fitTextWithEllipsis(ctx, item.name, nameMaxW), x + padX + 14 * scaleFactor, rowY);
     });
   }
 
