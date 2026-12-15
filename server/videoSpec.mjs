@@ -1,0 +1,214 @@
+import { randomBytes } from 'node:crypto';
+
+export const VIDEO_SOURCES = ['timeline', 'project'];
+export const PROJECT_PRESETS = ['orbit', 'dolly', 'topdown'];
+export const VIDEO_RESOLUTIONS = ['480p', '720p', '1080p', '4k'];
+export const VIDEO_RESOLUTION_DIMENSIONS = {
+  '480p': { width: 854, height: 480 },
+  '720p': { width: 1280, height: 720 },
+  '1080p': { width: 1920, height: 1080 },
+  '4k': { width: 3840, height: 2160 },
+};
+export const VIDEO_FORMATS = ['mp4', 'webm'];
+export const VIDEO_FPS_OPTIONS = [30, 60];
+export const THEME_PRESETS = ['deep-space', 'obsidian', 'midnight-emerald', 'minimal-slate', 'light-studio'];
+export const TIMELINE_RANGE_PRESETS = ['all', '24h', '7d', '30d', 'custom'];
+
+const specs = globalThis.__starbloomRenderSpecs ?? (globalThis.__starbloomRenderSpecs = new Map());
+
+function pickEnum(val, allowed, fieldName, fallback) {
+  if (val === undefined || val === null || val === '') return fallback;
+  if (!allowed.includes(val)) {
+    throw new Error(`Invalid ${fieldName} "${val}". Expected one of: ${allowed.join(', ')}`);
+  }
+  return val;
+}
+
+function clampPct(n, min, max, fallback) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return fallback;
+  return Number(Math.max(min, Math.min(max, num)).toFixed(2));
+}
+
+function normalizeHex(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  const trimmed = raw.trim();
+  if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed)) {
+    throw new Error(`Invalid backgroundColor "${raw}". Expected a hex color like #070a18 or #ffffff.`);
+  }
+  return trimmed.toLowerCase();
+}
+
+function normalizeOverlay(item, idx) {
+  if (!item || typeof item !== 'object') {
+    throw new Error(`Overlay at index ${idx} must be an object`);
+  }
+  const kind = item.kind === 'logo' ? 'logo' : 'text';
+  if (kind === 'text') {
+    const text = typeof item.text === 'string' && item.text.trim() ? item.text : 'Text';
+    return {
+      id: typeof item.id === 'string' && item.id ? item.id : `spec-text-${idx + 1}`,
+      kind: 'text',
+      text,
+      x: clampPct(item.x, 1.5, 90, 4),
+      y: clampPct(item.y, 1.5, 90, 6 + idx * 8),
+      width: clampPct(item.width, 6, 97, 36),
+      height: clampPct(item.height, 4, 97, 10),
+      fontSize: Math.max(10, Math.min(96, Number(item.fontSize) || 24)),
+      fontFamily: typeof item.fontFamily === 'string' && item.fontFamily ? item.fontFamily : 'Inter, -apple-system, sans-serif',
+      bold: item.bold !== false,
+      italic: Boolean(item.italic),
+      underline: Boolean(item.underline),
+      textAlign: ['left', 'center', 'right', 'justify'].includes(item.textAlign) ? item.textAlign : 'left',
+      color: typeof item.color === 'string' && item.color ? item.color : '#f8fafc',
+      opacity: Math.max(10, Math.min(100, Number(item.opacity) || 100)),
+    };
+  }
+
+  return {
+    id: typeof item.id === 'string' && item.id ? item.id : `spec-logo-${idx + 1}`,
+    kind: 'logo',
+    src: typeof item.src === 'string' && item.src ? item.src : undefined,
+    label: typeof item.label === 'string' && item.label ? item.label : 'StarBloom',
+    x: clampPct(item.x, 1.5, 92, 4),
+    y: clampPct(item.y, 1.5, 92, 5),
+    width: clampPct(item.width, 4, 97, 14),
+    height: clampPct(item.height, 4, 97, 8),
+    fontSize: 14,
+    color: typeof item.color === 'string' && item.color ? item.color : '#ec4899',
+    opacity: Math.max(10, Math.min(100, Number(item.opacity) || 96)),
+  };
+}
+
+/**
+ * Normalizes and validates a VideoRenderSpec merged with optional CLI overrides.
+ * Throws a descriptive error if an invalid enum or option is supplied.
+ */
+export function normalizeVideoRenderSpec(raw = {}, cliOverrides = {}) {
+  const base = raw && typeof raw === 'object' ? raw : {};
+  const merged = { ...base };
+
+  for (const [k, v] of Object.entries(cliOverrides || {})) {
+    if (v !== undefined) {
+      merged[k] = v;
+    }
+  }
+
+  const source = pickEnum(merged.source, VIDEO_SOURCES, 'source', 'timeline');
+  const preset = pickEnum(merged.preset, PROJECT_PRESETS, 'preset', 'orbit');
+  const resolution = pickEnum(merged.resolution, VIDEO_RESOLUTIONS, 'resolution', '1080p');
+  const format = pickEnum(merged.format, VIDEO_FORMATS, 'format', 'mp4');
+
+  const rawFps = merged.fps === undefined || merged.fps === null ? 60 : Number(merged.fps);
+  if (!VIDEO_FPS_OPTIONS.includes(rawFps)) {
+    throw new Error(`Invalid fps "${merged.fps}". Expected 30 or 60.`);
+  }
+
+  let durationSec;
+  if (merged.durationSec !== undefined && merged.durationSec !== null && merged.durationSec !== '') {
+    const parsedDur = Number(merged.durationSec);
+    if (!Number.isFinite(parsedDur) || parsedDur <= 0) {
+      throw new Error(`Invalid durationSec "${merged.durationSec}". Expected a positive number of seconds.`);
+    }
+    durationSec = Math.max(1, Math.min(3600, Math.round(parsedDur)));
+  }
+
+  const theme = merged.theme !== undefined ? pickEnum(merged.theme, THEME_PRESETS, 'theme', undefined) : undefined;
+  const backgroundColor = normalizeHex(merged.backgroundColor);
+
+  const rawTimeline = {
+    ...(base.timeline && typeof base.timeline === 'object' ? base.timeline : {}),
+    ...(cliOverrides.timeline && typeof cliOverrides.timeline === 'object' ? cliOverrides.timeline : {}),
+  };
+
+  const timelinePreset = pickEnum(rawTimeline.preset, TIMELINE_RANGE_PRESETS, 'timeline.preset', 'all');
+  const timeline = {
+    preset: timelinePreset,
+    since: typeof rawTimeline.since === 'string' && rawTimeline.since ? rawTimeline.since : null,
+    until: typeof rawTimeline.until === 'string' && rawTimeline.until ? rawTimeline.until : null,
+    startSha: typeof rawTimeline.startSha === 'string' && rawTimeline.startSha ? rawTimeline.startSha : null,
+    endSha: typeof rawTimeline.endSha === 'string' && rawTimeline.endSha ? rawTimeline.endSha : null,
+    author: typeof rawTimeline.author === 'string' && rawTimeline.author ? rawTimeline.author : null,
+    query: typeof rawTimeline.query === 'string' ? rawTimeline.query : '',
+  };
+
+  const rawHuds = {
+    ...(base.huds && typeof base.huds === 'object' ? base.huds : {}),
+    ...(cliOverrides.huds && typeof cliOverrides.huds === 'object' ? cliOverrides.huds : {}),
+  };
+  const huds = {
+    date: rawHuds.date !== false,
+    contrib: rawHuds.contrib !== false,
+    tech: rawHuds.tech !== false,
+  };
+
+  const overlaysInput = Array.isArray(merged.overlays) ? merged.overlays : [];
+  const overlays = overlaysInput.map((item, idx) => normalizeOverlay(item, idx));
+
+  if (typeof cliOverrides.title === 'string' && cliOverrides.title.trim()) {
+    overlays.unshift(
+      normalizeOverlay(
+        {
+          id: 'spec-cli-title',
+          kind: 'text',
+          text: cliOverrides.title.trim(),
+          x: 3.5,
+          y: 4,
+          width: 45,
+          height: 10,
+          fontSize: 28,
+          bold: true,
+        },
+        0,
+      ),
+    );
+  }
+
+  return {
+    source,
+    preset,
+    resolution,
+    fps: rawFps,
+    format,
+    ref: typeof merged.ref === 'string' && merged.ref.trim() ? merged.ref.trim() : 'HEAD',
+    ...(durationSec !== undefined ? { durationSec } : {}),
+    ...(theme ? { theme } : {}),
+    ...(backgroundColor ? { backgroundColor } : {}),
+    timeline,
+    huds,
+    overlays,
+    ...(typeof merged.output === 'string' && merged.output.trim() ? { output: merged.output.trim() } : {}),
+  };
+}
+
+/**
+ * Cleans up render specs older than `maxAgeMs` (default 1 hour).
+ */
+export function cleanupOldSpecs(maxAgeMs = 3600000) {
+  const now = Date.now();
+  for (const [id, entry] of specs.entries()) {
+    if (now - entry.createdAt > maxAgeMs) {
+      specs.delete(id);
+    }
+  }
+}
+
+/**
+ * Normalizes and registers a render spec in memory for `/video?specId=...` hydration.
+ */
+export function registerRenderSpec(rawSpec = {}) {
+  cleanupOldSpecs();
+  const spec = normalizeVideoRenderSpec(rawSpec);
+  const specId = `spec_${Date.now()}_${randomBytes(4).toString('hex')}`;
+  specs.set(specId, { spec, createdAt: Date.now() });
+  return { specId, spec };
+}
+
+/**
+ * Retrieves a previously registered render spec by ID.
+ */
+export function getRenderSpec(specId) {
+  if (!specId || typeof specId !== 'string') return null;
+  const entry = specs.get(specId);
+  return entry ? entry.spec : null;
+}

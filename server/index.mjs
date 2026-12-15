@@ -176,6 +176,7 @@ export function createStarBloomServer({ projectPath, outDir = DEFAULT_OUT_DIR })
   registerVideoRoutes(app, {
     isSameOriginRequest,
     isVideoUploadRequest,
+    isJsonRequest,
   });
   registerDiagnosticsRoutes(app, {
     absProjectPath,

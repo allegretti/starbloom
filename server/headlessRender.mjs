@@ -1,0 +1,303 @@
+import { spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import WebSocket from 'ws';
+import { getFfmpegInstallInfo, hasFfmpeg } from './ffmpegWrapper.mjs';
+import { startStarBloom } from './index.mjs';
+import { getJobOutputPath } from './videoExport.mjs';
+import {
+  normalizeVideoRenderSpec,
+  registerRenderSpec,
+  VIDEO_RESOLUTION_DIMENSIONS,
+} from './videoSpec.mjs';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Discovers a local Chrome / Chromium binary for headless WebGL rendering.
+ */
+export function findChromeBinary(explicitPath) {
+  const candidates = [
+    explicitPath,
+    process.env.CHROME_PATH,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  ].filter(Boolean);
+
+  return candidates.find((candidate) => typeof candidate === 'string' && existsSync(candidate)) || null;
+}
+
+function findFreeDebugPort() {
+  return new Promise((resolvePort, reject) => {
+    const srv = createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close((err) => (err ? reject(err) : resolvePort(port)));
+    });
+  });
+}
+
+async function waitForDevTools(port, timeoutMs = 15000) {
+  const start = Date.now();
+  let lastErr = null;
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+      if (res.ok) return await res.json();
+    } catch (err) {
+      lastErr = err;
+    }
+    await sleep(250);
+  }
+  throw new Error(
+    `Headless Chrome DevTools did not respond on port ${port}${lastErr instanceof Error ? ` (${lastErr.message})` : ''}`,
+  );
+}
+
+class CdpClient {
+  constructor(socket) {
+    this.socket = socket;
+    this.nextId = 0;
+    this.pending = new Map();
+    this.crashed = false;
+
+    socket.on('message', (raw) => {
+      const msg = JSON.parse(raw.toString());
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve: res, reject: rej } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) rej(new Error(JSON.stringify(msg.error)));
+        else res(msg.result);
+        return;
+      }
+      if (msg.method === 'Inspector.targetCrashed') {
+        this.crashed = true;
+      }
+    });
+  }
+
+  static async connect(wsUrl) {
+    const socket = new WebSocket(wsUrl);
+    await new Promise((res, rej) => {
+      socket.once('open', res);
+      socket.once('error', rej);
+    });
+    return new CdpClient(socket);
+  }
+
+  send(method, params = {}) {
+    return new Promise((res, rej) => {
+      const id = (this.nextId += 1);
+      this.pending.set(id, { resolve: res, reject: rej });
+      this.socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async evaluate(expression) {
+    const result = await this.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (result?.exceptionDetails) return null;
+    return result?.result?.value ?? null;
+  }
+
+  close() {
+    try {
+      this.socket.close();
+    } catch {
+      // Ignore socket close failures
+    }
+  }
+}
+
+async function closeServerCleanly(starbloom) {
+  if (!starbloom) return;
+  try {
+    starbloom.fsWatch?.close();
+  } catch {
+    // Ignore watcher close failures
+  }
+  try {
+    starbloom.wss?.close();
+  } catch {
+    // Ignore ws close failures
+  }
+  await new Promise((res) => {
+    try {
+      starbloom.server.close(() => res());
+    } catch {
+      res();
+    }
+  });
+}
+
+/**
+ * Renders a StarBloom video headlessly through Chrome DevTools Protocol + local server.
+ */
+export async function renderVideoHeadless({
+  projectPath,
+  spec: rawSpec = {},
+  outputPath,
+  chromePath,
+  timeoutMs = 300000,
+  onProgress,
+  outDir,
+}) {
+  const startedAt = Date.now();
+  const spec = normalizeVideoRenderSpec(rawSpec);
+  const chrome = findChromeBinary(chromePath);
+  if (!chrome) {
+    throw new Error('Chrome/Chromium binary not found. Install Chrome or pass --chrome <path> (or CHROME_PATH).');
+  }
+
+  const ffmpegReady = await hasFfmpeg();
+  if (!ffmpegReady) {
+    const info = getFfmpegInstallInfo();
+    throw new Error(
+      `FFmpeg is required for deterministic headless video rendering. Install with "${info.label}" or run "starbloom --setup-ffmpeg".`,
+    );
+  }
+
+  const absProjectPath = resolve(projectPath);
+  const defaultName = `starbloom-${spec.source}-${new Date().toISOString().slice(0, 10)}.${spec.format}`;
+  const resolvedOutput = resolve(outputPath || spec.output || defaultName);
+  const { width, height } = VIDEO_RESOLUTION_DIMENSIONS[spec.resolution];
+
+  const starbloom = await startStarBloom({ projectPath: absProjectPath, port: 0, outDir });
+  const { specId } = registerRenderSpec(spec);
+
+  const debugPort = await findFreeDebugPort();
+  const profileDir = mkdtempSync(join(tmpdir(), 'starbloom-chrome-'));
+  let chromeProc = null;
+  let cdp = null;
+
+  try {
+    const chromeArgs = [
+      '--headless=new',
+      `--remote-debugging-port=${debugPort}`,
+      `--user-data-dir=${profileDir}`,
+      `--window-size=${width},${height}`,
+      '--use-gl=angle',
+      '--enable-webgl',
+      '--ignore-gpu-blocklist',
+      '--no-first-run',
+      '--no-default-browser-check',
+      'about:blank',
+    ];
+
+    chromeProc = spawn(chrome, chromeArgs, { stdio: 'ignore' });
+    await waitForDevTools(debugPort, Math.min(20000, timeoutMs));
+
+    const targetUrl = `${starbloom.url}/video?specId=${encodeURIComponent(specId)}&headless=1`;
+    const newTargetRes = await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(targetUrl)}`, {
+      method: 'PUT',
+    });
+    if (!newTargetRes.ok) {
+      throw new Error(`Failed to open headless Chrome target (${newTargetRes.status})`);
+    }
+    const targetInfo = await newTargetRes.json();
+    if (!targetInfo?.webSocketDebuggerUrl) {
+      throw new Error('Chrome DevTools did not return a page WebSocket URL');
+    }
+
+    cdp = await CdpClient.connect(targetInfo.webSocketDebuggerUrl);
+    await cdp.send('Runtime.enable');
+
+    // Wait until Video Studio finishes preparing Frame 0 & capabilities
+    const deadline = startedAt + timeoutMs;
+    while (Date.now() < deadline) {
+      if (cdp.crashed) throw new Error('Headless Chrome tab crashed during preparation');
+      const state = await cdp.evaluate(
+        'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, error: window.__starbloomVideoRender.error } : null',
+      );
+      if (state?.status === 'ready') break;
+      if (state?.status === 'error') {
+        throw new Error(state.error || 'Video Studio entered error state while preparing');
+      }
+      await sleep(250);
+    }
+
+    const readyCheck = await cdp.evaluate('window.__starbloomVideoRender?.status');
+    if (readyCheck !== 'ready') {
+      throw new Error(`Timed out waiting for Video Studio readiness (status=${readyCheck ?? 'unmounted'})`);
+    }
+
+    // Trigger deterministic frame-exact rendering (suppresses browser file download dialog)
+    await cdp.evaluate('window.__starbloomVideoRender.start()');
+
+    let finalState = null;
+    while (Date.now() < deadline) {
+      if (cdp.crashed) throw new Error('Headless Chrome tab crashed while rendering');
+      const state = await cdp.evaluate(
+        'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, progress: window.__starbloomVideoRender.progress, jobId: window.__starbloomVideoRender.jobId, error: window.__starbloomVideoRender.error } : null',
+      );
+      if (state) {
+        if (onProgress && state.progress) {
+          onProgress({
+            status: state.status,
+            frame: state.progress.frame,
+            totalFrames: state.progress.totalFrames,
+          });
+        }
+        if (state.status === 'done') {
+          finalState = state;
+          break;
+        }
+        if (state.status === 'error') {
+          throw new Error(state.error || 'Video render failed inside headless browser');
+        }
+      }
+      await sleep(250);
+    }
+
+    if (!finalState?.jobId) {
+      throw new Error('Timed out waiting for headless video render completion');
+    }
+
+    const jobOutput = getJobOutputPath(finalState.jobId);
+    if (!jobOutput) {
+      throw new Error(`Exported video file missing for job ${finalState.jobId}`);
+    }
+
+    mkdirSync(dirname(resolvedOutput), { recursive: true });
+    copyFileSync(jobOutput, resolvedOutput);
+
+    return {
+      ok: true,
+      outputPath: resolvedOutput,
+      durationMs: Date.now() - startedAt,
+      spec,
+      frames: finalState.progress?.totalFrames ?? null,
+    };
+  } finally {
+    cdp?.close();
+    if (chromeProc && !chromeProc.killed) {
+      try {
+        chromeProc.kill('SIGTERM');
+        await sleep(300);
+        if (!chromeProc.killed) chromeProc.kill('SIGKILL');
+      } catch {
+        // Ignore kill failures
+      }
+    }
+    try {
+      rmSync(profileDir, { recursive: true, force: true });
+    } catch {
+      // Ignore profile cleanup failures
+    }
+    await closeServerCleanly(starbloom);
+  }
+}
