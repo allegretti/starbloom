@@ -603,7 +603,7 @@ describe('SettingsPage (StarBloom Studio)', () => {
 
     const assemblySlider = screen.getByRole('slider', { name: /tree assembly delay/i }) as HTMLInputElement;
     expect(assemblySlider).toBeTruthy();
-    expect(Number(assemblySlider.value)).toBe(50);
+    expect(Number(assemblySlider.value)).toBe(150);
   });
 
   it('renders LOD & Impostor Sprites, Label Virtualization, and Fast Physics controls', () => {

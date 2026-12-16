@@ -236,10 +236,10 @@ export async function renderVideoHeadless({
     }
 
     // Trigger deterministic frame-exact rendering (suppresses browser file download dialog)
-    await cdp.evaluate('window.__starbloomVideoRender.start()');
+    await cdp.evaluate('(() => { void window.__starbloomVideoRender.start(); return true; })()');
 
     let finalState = null;
-    while (Date.now() < deadline) {
+    do {
       if (cdp.crashed) throw new Error('Headless Chrome tab crashed while rendering');
       const state = await cdp.evaluate(
         'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, progress: window.__starbloomVideoRender.progress, jobId: window.__starbloomVideoRender.jobId, error: window.__starbloomVideoRender.error } : null',
@@ -260,8 +260,9 @@ export async function renderVideoHeadless({
           throw new Error(state.error || 'Video render failed inside headless browser');
         }
       }
+      if (Date.now() >= deadline) break;
       await sleep(250);
-    }
+    } while (true);
 
     if (!finalState?.jobId) {
       throw new Error('Timed out waiting for headless video render completion');

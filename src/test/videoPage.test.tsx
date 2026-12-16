@@ -122,7 +122,6 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByTestId('stage-layer-hud-contrib')).toBeDefined();
     expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
     expect(screen.getAllByText(/Alice Dev/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByTestId('stage-layer-hud-tech').textContent).toContain('React');
 
     // No Play button; uses read-only progress bar
     expect(screen.queryByRole('button', { name: /play preview/i })).toBeNull();
@@ -132,6 +131,10 @@ describe('VideoPage Studio (/video)', () => {
     expect(renderBtn.textContent).toContain('Render Video');
     expect(renderBtn.className).toContain('from-pink-500');
     expect(renderBtn.className).toContain('text-white');
+
+    // In Project mode, Top Tech Stack reflects the repository projectScan
+    fireEvent.click(screen.getByTestId('source-project-btn'));
+    expect(screen.getByTestId('stage-layer-hud-tech').textContent).toContain('React');
   });
 
   it('supports smaller resolutions (480p, 720p) alongside 1080p and 4K via resolution dropdown', async () => {
@@ -471,5 +474,61 @@ describe('VideoPage Studio (/video)', () => {
         suppressDownload: true,
       }),
     );
+  });
+
+  it('updates Top Tech Stack dynamically from timelinescan events and starts Top Contributors empty in Timeline mode', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    const contribHud = screen.getByTestId('stage-layer-hud-contrib');
+    const techHud = screen.getByTestId('stage-layer-hud-tech');
+
+    // Before playback begins (Frame 0), neither full-repo author nor full-repo projectScan leaks into Timeline HUDs
+    expect(contribHud.textContent).not.toContain('Alice Dev');
+    expect(contribHud.textContent).not.toContain('Bob Builder');
+    expect(techHud.textContent).not.toContain('React');
+
+    // Emit initial commit scan with only TypeScript
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent('starbloom:timelinescan', {
+          detail: {
+            sha: mockCommits[0]!.sha,
+            status: 'ready',
+            scan: {
+              'index.ts': { icon: 'typescript', color: '#3178c6', label: 'index.ts', kind: 'file' },
+            },
+          },
+        }),
+      );
+    });
+
+    expect(techHud.textContent).toContain('Typescript');
+    expect(techHud.textContent).not.toContain('React');
+
+    // Subsequent commit introduces React
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent('starbloom:timelinescan', {
+          detail: {
+            sha: mockCommits[1]!.sha,
+            status: 'ready',
+            scan: {
+              'index.ts': { icon: 'typescript', color: '#3178c6', label: 'index.ts', kind: 'file' },
+              react: { icon: 'react', color: '#61dafb', label: 'react', kind: 'dep' },
+              'react-dom': { icon: 'react', color: '#61dafb', label: 'react-dom', kind: 'dep' },
+            },
+          },
+        }),
+      );
+    });
+
+    expect(techHud.textContent).toContain('React');
+    expect(techHud.textContent).toContain('Typescript');
   });
 });

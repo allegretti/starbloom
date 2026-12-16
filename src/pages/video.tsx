@@ -5,6 +5,7 @@ import type { TechConfig } from '@/config/techIcons';
 import { useTimeline } from '@/hooks/useTimeline';
 import { useVideoRecorder } from '@/hooks/useVideoRecorder';
 import { useSettings } from '@/context/SettingsContext';
+import { useDiagnostics } from '@/context/DiagnosticsContext';
 import {
   createPresetRange,
   EMPTY_TIMELINE_RANGE,
@@ -67,24 +68,28 @@ interface PageProps {
 const TIMELINE_STATE_KEY = 'starbloom:timeline-state';
 const PROJECT_DURATION_CAP_SEC = 90;
 
-function waitForScanReady(targetSha: string, isCancelled: () => boolean, timeoutMs = 10000): Promise<void> {
-  if (!targetSha || isCancelled()) return Promise.resolve();
+function waitForScanReady(
+  targetSha: string,
+  isCancelled: () => boolean,
+  timeoutMs = 10000,
+): Promise<Record<string, TechConfig> | null> {
+  if (!targetSha || isCancelled()) return Promise.resolve(null);
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => {
+    const finish = (scan: Record<string, TechConfig> | null = null) => {
       if (settled) return;
       settled = true;
       window.removeEventListener('starbloom:timelinescan', onScan);
       clearTimeout(timer);
-      resolve();
+      resolve(scan);
     };
     const onScan = (event: Event) => {
       const detail = (event as CustomEvent<TimelineScanDetail>).detail;
       if (detail?.sha === targetSha && (detail.status === 'ready' || detail.status === 'error')) {
-        finish();
+        finish(detail.status === 'ready' ? (detail.scan ?? null) : null);
       }
     };
-    const timer = setTimeout(finish, timeoutMs);
+    const timer = setTimeout(() => finish(null), timeoutMs);
     window.addEventListener('starbloom:timelinescan', onScan);
   });
 }
@@ -92,6 +97,7 @@ function waitForScanReady(targetSha: string, isCancelled: () => boolean, timeout
 export default function VideoPage() {
   const router = useRouter();
   const { settings, surfaceMode, updateMultiple } = useSettings();
+  const { isInitialComplete } = useDiagnostics();
 
   // Git ref & Timeline slice inherited from /timeline session state or spec
   const [ref, setRef] = useState<string>('HEAD');
@@ -282,7 +288,7 @@ export default function VideoPage() {
     () => filterCommits(rangedCommits, inheritedFilter),
     [rangedCommits, inheritedFilter],
   );
-  const contributors = useMemo(() => listAuthors(filteredCommits), [filteredCommits]);
+  const allContributors = useMemo(() => listAuthors(filteredCommits), [filteredCommits]);
 
   const effectiveDurationSec =
     durationOverrideSec ??
@@ -307,8 +313,9 @@ export default function VideoPage() {
     ],
   );
 
-  // Project scan data for Top Tech Stack HUD
+  // Project scan & live Timeline scan data for Top Tech Stack HUD
   const [projectScan, setProjectScan] = useState<Record<string, TechConfig> | null>(null);
+  const [timelineScan, setTimelineScan] = useState<Record<string, TechConfig> | null>(null);
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/git/scan?ref=${encodeURIComponent(ref)}`)
@@ -326,13 +333,30 @@ export default function VideoPage() {
     if (scan) setProjectScan(scan);
   });
 
-  const techStack = useMemo(() => computeTechStackStats(projectScan), [projectScan]);
+  useStarBloomEvent<TimelineScanDetail>('starbloom:timelinescan', (detail) => {
+    if (detail?.status === 'ready' && detail.scan) {
+      setTimelineScan(detail.scan);
+    }
+  });
+
+  const projectTechStack = useMemo(() => computeTechStackStats(projectScan), [projectScan]);
+  const timelineTechStack = useMemo(() => computeTechStackStats(timelineScan), [timelineScan]);
 
   // Frame 0 / Render Timeline cursor state (strictly static until Render Video)
   const [hasStartedRender, setHasStartedRender] = useState(false);
   const [preparingBaseline, setPreparingBaseline] = useState(false);
   const [renderSec, setRenderSec] = useState(0);
   const [activeBucketIndex, setActiveBucketIndex] = useState<number | null>(null);
+
+  const activeContributors = useMemo(() => {
+    if (source !== 'timeline') return allContributors;
+    if (activeBucketIndex === null) return [];
+    const commitIdx = schedule.buckets[activeBucketIndex]?.commitIndex ?? -1;
+    if (commitIdx < 0) return [];
+    return listAuthors(filteredCommits.slice(0, commitIdx + 1));
+  }, [source, allContributors, activeBucketIndex, schedule.buckets, filteredCommits]);
+
+  const activeTechStack = source === 'timeline' ? timelineTechStack : projectTechStack;
 
   useStarBloomEvent<{ preparing?: boolean }>('starbloom:timelinebaseline', (detail) => {
     setPreparingBaseline(Boolean(detail?.preparing));
@@ -572,18 +596,22 @@ export default function VideoPage() {
     [hudCommit],
   );
 
+  const isFrameExactRenderingRef = useRef(false);
   const stageContextRef = useRef<StageCompositeContext>({
     surfaceMode,
     activeCommit: activeCommitOverlay,
-    contributors,
-    techStack,
+    contributors: activeContributors,
+    techStack: activeTechStack,
   });
-  stageContextRef.current = {
-    surfaceMode,
-    activeCommit: activeCommitOverlay,
-    contributors,
-    techStack,
-  };
+  stageContextRef.current.surfaceMode = surfaceMode;
+  if (!isFrameExactRenderingRef.current) {
+    stageContextRef.current = {
+      surfaceMode,
+      activeCommit: activeCommitOverlay,
+      contributors: activeContributors,
+      techStack: activeTechStack,
+    };
+  }
 
   // Recorder & Frame-exact offline renderer
   const {
@@ -624,6 +652,7 @@ export default function VideoPage() {
       }
 
       let lastEmittedBucketIdx = -1;
+      isFrameExactRenderingRef.current = true;
 
       try {
         const ok = await startFrameExactRender({
@@ -682,6 +711,7 @@ export default function VideoPage() {
               const intervalSec = Math.max(0, bucket.endSec - bucket.startSec);
               const minBeamDurationSec = Math.max(0, intervalSec - 1);
 
+              const bucketContributors = listAuthors(filteredCommits.slice(0, bucket.commitIndex + 1));
               stageContextRef.current = {
                 ...stageContextRef.current,
                 activeCommit: {
@@ -690,6 +720,7 @@ export default function VideoPage() {
                   authorName: c.authorName,
                   message: c.message,
                 },
+                contributors: bucketContributors,
               };
 
               const readyPromise = waitForScanReady(c.sha, () => renderCancelledRef.current);
@@ -704,7 +735,15 @@ export default function VideoPage() {
                 resetHistory: bucketIdx === 0 ? true : undefined,
                 speed: 1,
               });
-              await readyPromise;
+              const commitScan = await readyPromise;
+              if (commitScan !== null) {
+                const bucketTechStack = computeTechStackStats(commitScan);
+                stageContextRef.current = {
+                  ...stageContextRef.current,
+                  techStack: bucketTechStack,
+                };
+                setTimelineScan(commitScan);
+              }
             }
           },
           onComplete: ({ jobId, downloadUrl }) => {
@@ -720,6 +759,7 @@ export default function VideoPage() {
           pushToast('Video exported cleanly!', 'success');
         }
       } finally {
+        isFrameExactRenderingRef.current = false;
         emit('starbloom:timelineplay', { playing: false });
         setActiveBucketIndex(null);
         setHasStartedRender(false);
@@ -787,7 +827,9 @@ export default function VideoPage() {
   const isLocked = isRecording || isProcessing;
   const isTimelineDisabled = source === 'timeline' && !timelineLoading && (!isGit || filteredCommits.length === 0);
   const isPreparingInitialFrame =
-    !specLoaded || (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline));
+    !specLoaded ||
+    (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline)) ||
+    (source === 'project' && !hasStartedRender && !isInitialComplete);
 
   // Expose live headless automation bridge on window
   const renderClickRef = useRef(handleRenderClick);
@@ -799,7 +841,8 @@ export default function VideoPage() {
     if (
       !specLoaded ||
       !capabilitiesLoaded ||
-      (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline))
+      (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline)) ||
+      (source === 'project' && !hasStartedRender && !isInitialComplete)
     ) {
       status = 'preparing';
     } else if (isRecording) {
@@ -831,6 +874,7 @@ export default function VideoPage() {
     hasStartedRender,
     timelineLoading,
     preparingBaseline,
+    isInitialComplete,
     isRecording,
     isProcessing,
     renderProgress,
@@ -875,8 +919,8 @@ export default function VideoPage() {
         onUpdateLayer={handleUpdateLayer}
         onDeleteOrHideLayer={handleDeleteOrHideLayer}
         activeCommit={activeCommitOverlay}
-        contributors={contributors}
-        techStack={techStack}
+        contributors={activeContributors}
+        techStack={activeTechStack}
         locked={isLocked}
         surfaceMode={surfaceMode}
       />

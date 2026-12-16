@@ -138,7 +138,7 @@ export function computeFrontierOrbitDirection(
     smoothedXZ.z = avgZ;
     smoothedXZ.initialized = true;
   } else {
-    const alpha = Math.min(1, delta * 1.1);
+    const alpha = Math.min(1, delta * 0.18);
     smoothedXZ.x = THREE.MathUtils.lerp(smoothedXZ.x, avgX, alpha);
     smoothedXZ.z = THREE.MathUtils.lerp(smoothedXZ.z, avgZ, alpha);
   }
@@ -161,10 +161,10 @@ export function computeFrontierOrbitDirection(
     while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
   }
 
-  const desiredVel = Math.abs(angleDelta) <= 0.01 ? 0 : THREE.MathUtils.clamp(angleDelta * 0.55, -0.42, 0.42);
+  const desiredVel = Math.abs(angleDelta) <= 0.02 ? 0 : THREE.MathUtils.clamp(angleDelta * 0.12, -0.08, 0.08);
   const isDecelerating =
     Math.abs(desiredVel) < Math.abs(smoothedXZ.angularVelocity) || desiredVel * smoothedXZ.angularVelocity < 0;
-  const velRate = isDecelerating ? 0.7 : 1.5;
+  const velRate = isDecelerating ? 0.45 : 0.4;
   smoothedXZ.angularVelocity = THREE.MathUtils.lerp(
     smoothedXZ.angularVelocity,
     desiredVel,
@@ -173,7 +173,7 @@ export function computeFrontierOrbitDirection(
 
   const targetElev = Math.max(curElev, DEFAULT_CAMERA_ELEVATION_RAD);
   const needsElevLift = targetElev - curElev > 0.002;
-  const nextElev = needsElevLift ? THREE.MathUtils.lerp(curElev, targetElev, Math.min(1, delta * 0.9)) : curElev;
+  const nextElev = needsElevLift ? THREE.MathUtils.lerp(curElev, targetElev, Math.min(1, delta * 0.6)) : curElev;
 
   if (desiredVel === 0 && Math.abs(smoothedXZ.angularVelocity) <= 0.0008 && !needsElevLift) {
     smoothedXZ.angularVelocity = 0;
@@ -266,7 +266,7 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
   const target = controls.target!;
 
   const fitSpeedMul = isFittingRef.current && isSlowFittingRef.current ? 0.5 : 1;
-  const lerpSpeed = Math.min(1, delta * 2.5 * fitSpeedMul);
+  const lerpSpeed = Math.min(1, delta * (isFittingRef.current || panelRecenterRef.current ? 2.5 * fitSpeedMul : 0.65));
   const preserveDepthForPanel = (panelRecenterRef.current || isPanelResizingRef.current) && !isFittingRef.current;
 
   const nextTargetX = THREE.MathUtils.lerp(target.x, centerWorldX, lerpSpeed);
@@ -296,7 +296,11 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
       const currentZoom = orthoCam.zoom;
       const newZoom =
         isFittingRef.current || desiredZoom < currentZoom - 0.1
-          ? THREE.MathUtils.lerp(currentZoom, desiredZoom, Math.min(1, delta * 3.5 * fitSpeedMul))
+          ? THREE.MathUtils.lerp(
+              currentZoom,
+              desiredZoom,
+              Math.min(1, delta * (isFittingRef.current ? 3.5 * fitSpeedMul : 0.9)),
+            )
           : currentZoom;
 
       if (Math.abs(newZoom - currentZoom) > 0.02) {
@@ -318,7 +322,11 @@ export function stepAutoFramingAndPanelRecenter(params: StepAutoFramingParams): 
       const currentDistance = camera.position.distanceTo(target);
       const newDistance =
         isFittingRef.current || desiredDistance > currentDistance + 0.05
-          ? THREE.MathUtils.lerp(currentDistance, desiredDistance, Math.min(1, delta * 3.0 * fitSpeedMul))
+          ? THREE.MathUtils.lerp(
+              currentDistance,
+              desiredDistance,
+              Math.min(1, delta * (isFittingRef.current ? 3.0 * fitSpeedMul : 0.8)),
+            )
           : currentDistance;
 
       if (isFittingRef.current && Math.abs(desiredDistance - currentDistance) < 0.2) {
