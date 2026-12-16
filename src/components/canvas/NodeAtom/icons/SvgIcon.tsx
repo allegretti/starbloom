@@ -339,8 +339,8 @@ export function SvgIcon({
     if (groupRef.current) {
       if (settings?.rotateOrbitals !== false && lodLevel === 0) {
         const isSpeedUp = diffState === 'modified' || hovered || selected;
-        const speedY = isSpeedUp ? 0.9 : 0.3;
-        const speedX = isSpeedUp ? 0.45 : 0.15;
+        const speedY = isSpeedUp ? 0.3 : 0.1;
+        const speedX = isSpeedUp ? 0.15 : 0.05;
         groupRef.current.rotation.y += delta * speedY;
         groupRef.current.rotation.x += delta * speedX;
         if (rotationKey) {

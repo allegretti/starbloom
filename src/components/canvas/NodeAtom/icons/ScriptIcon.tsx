@@ -124,7 +124,7 @@ export function ScriptIcon({
     }
 
     if (settings?.rotateOrbitals !== false && getAdaptiveTier() === 0 && !prefersReducedMotion()) {
-      innerGroupRef.current.rotation.y += delta * 0.4;
+      innerGroupRef.current.rotation.y += delta * 0.13;
     }
   });
 

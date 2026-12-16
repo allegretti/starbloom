@@ -75,8 +75,8 @@ export function MinimalNodeIcon({
       getAdaptiveTier() === 0 &&
       !prefersReducedMotion()
     ) {
-      meshRef.current.rotation.y += delta * (active ? 0.9 : 0.32);
-      meshRef.current.rotation.x += delta * (active ? 0.5 : 0.18);
+      meshRef.current.rotation.y += delta * (active ? 0.3 : 0.11);
+      meshRef.current.rotation.x += delta * (active ? 0.17 : 0.06);
     }
   });
 

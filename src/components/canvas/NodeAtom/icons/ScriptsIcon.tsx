@@ -159,7 +159,7 @@ export function ScriptsIcon({
     }
 
     if (settings?.rotateOrbitals !== false && getAdaptiveTier() === 0 && !prefersReducedMotion()) {
-      innerGroupRef.current.rotation.y += delta * 0.35;
+      innerGroupRef.current.rotation.y += delta * 0.12;
     }
   });
 

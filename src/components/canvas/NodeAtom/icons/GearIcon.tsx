@@ -65,8 +65,8 @@ export function GearIcon({ theme, position = [0, 0, 0], scale = 1, onClick }: Ic
     ) {
       return;
     }
-    group.rotation.y += delta * 0.3;
-    group.rotation.x += delta * 0.15;
+    group.rotation.y += delta * 0.1;
+    group.rotation.x += delta * 0.05;
   });
 
   return (

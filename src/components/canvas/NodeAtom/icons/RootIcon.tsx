@@ -22,8 +22,8 @@ export function RootIcon({ position = [0, 0, 0], scale = 1, onClick }: IconCompo
 
   useFrame((_, delta) => {
     if (groupRef.current && settings?.rotateOrbitals !== false && getAdaptiveTier() === 0 && !prefersReducedMotion()) {
-      groupRef.current.rotation.y += delta * 0.3;
-      groupRef.current.rotation.x += delta * 0.15;
+      groupRef.current.rotation.y += delta * 0.1;
+      groupRef.current.rotation.x += delta * 0.05;
     }
   });
 

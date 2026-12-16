@@ -46,7 +46,7 @@ export function DefaultIcon({
 
   useFrame((_, delta) => {
     if (meshRef.current && settings?.rotateOrbitals !== false) {
-      meshRef.current.rotation.y += delta * (isActive ? 0.7 : 0.22);
+      meshRef.current.rotation.y += delta * (isActive ? 0.24 : 0.08);
     }
   });
 

@@ -42,10 +42,10 @@ export interface InstancedIconMeshProps {
 }
 
 const HOVER_SCALE = 1.12;
-const IDLE_SPEED_Y = 0.3;
-const IDLE_SPEED_X = 0.15;
-const ACTIVE_SPEED_Y = 0.9;
-const ACTIVE_SPEED_X = 0.45;
+const IDLE_SPEED_Y = 0.1;
+const IDLE_SPEED_X = 0.05;
+const ACTIVE_SPEED_Y = 0.3;
+const ACTIVE_SPEED_X = 0.15;
 
 /** Shared constants (module level to avoid per-frame allocations). */
 const THREE_VEC_ZERO = new THREE.Vector3(0, 0, 0);
