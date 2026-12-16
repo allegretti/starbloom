@@ -13,8 +13,8 @@ import { cn } from '@/lib/cn';
 export interface VideoToolbarProps {
   source: VideoSource;
   onSourceChange: (source: VideoSource) => void;
-  projectPreset: ProjectCameraPreset;
-  onProjectPresetChange: (preset: ProjectCameraPreset) => void;
+  projectPreset?: ProjectCameraPreset;
+  onProjectPresetChange?: (preset: ProjectCameraPreset) => void;
   onAddText: () => void;
   onAddBrandLogo: () => void;
   onUploadLogoDataUrl: (dataUrl: string, label: string) => void;
@@ -60,8 +60,6 @@ const FONT_FAMILIES = [
 export function VideoToolbar({
   source,
   onSourceChange,
-  projectPreset,
-  onProjectPresetChange,
   onAddText,
   onAddBrandLogo,
   onUploadLogoDataUrl,
@@ -214,20 +212,6 @@ export function VideoToolbar({
           Timeline
         </button>
       </div>
-
-      {/* Project-only Camera Preset (Timeline inherits Timeline tab settings cleanly) */}
-      {source === 'project' && (
-        <select
-          aria-label='Project camera preset'
-          data-testid='project-preset-select'
-          value={projectPreset}
-          onChange={(e) => onProjectPresetChange(e.target.value as ProjectCameraPreset)}
-          className={cn('h-7 shrink-0 rounded-md border px-2 text-xs outline-none cursor-pointer', pillGroupCls)}>
-          <option value='orbit'>360° Orbital</option>
-          <option value='dolly'>Slow Dolly</option>
-          <option value='topdown'>Top-Down</option>
-        </select>
-      )}
 
       <div className={cn('h-4 w-px shrink-0', dividerCls)} />
 

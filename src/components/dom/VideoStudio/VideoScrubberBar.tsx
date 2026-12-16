@@ -58,7 +58,7 @@ export function VideoScrubberBar({
         'fixed bottom-[38px] left-0 right-0 z-[86] flex h-[54px] items-center gap-3 border-t px-3 sm:px-4 backdrop-blur-[16px] shadow-[0_-4px_20px_rgba(0,0,0,0.3)] select-none',
         barCls,
       )}>
-      <span data-testid='video-current-time' className='w-12 shrink-0 font-mono text-xs opacity-80'>
+      <span data-testid='video-current-time' className='w-14 shrink-0 font-mono text-xs tabular-nums opacity-80'>
         {currentTimeLabel}
       </span>
 
@@ -76,7 +76,9 @@ export function VideoScrubberBar({
         />
       </div>
 
-      <span data-testid='video-total-time' className='w-12 shrink-0 text-right font-mono text-xs opacity-65'>
+      <span
+        data-testid='video-total-time'
+        className='min-w-[52px] shrink-0 text-right font-mono text-xs tabular-nums whitespace-nowrap opacity-65'>
         {totalTimeLabel}
       </span>
 
@@ -103,7 +105,7 @@ export function VideoScrubberBar({
         data-testid='video-render-btn'
         disabled={disabled || isProcessing}
         onClick={isRendering && !renderProgress ? onCancelRender : onRenderClick}
-        className='flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_4px_16px_rgba(236,72,153,0.35)] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'>
+        className='flex w-[176px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums shadow-[0_4px_16px_rgba(236,72,153,0.35)] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'>
         <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
           <circle cx='12' cy='12' r='9' />
           <circle cx='12' cy='12' r='3' fill='currentColor' />
