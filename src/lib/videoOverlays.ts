@@ -305,7 +305,25 @@ export function compositeVideoFrame(
   const height = ctx.canvas.height;
 
   // 1. Draw the underlying 3D WebGL scene
-  ctx.drawImage(webglCanvas, 0, 0, width, height);
+  const srcW = webglCanvas.width;
+  const srcH = webglCanvas.height;
+  if (srcW > 0 && srcH > 0) {
+    const srcAspect = srcW / srcH;
+    const dstAspect = width / Math.max(1, height);
+    if (Math.abs(srcAspect - dstAspect) < 0.01) {
+      ctx.drawImage(webglCanvas, 0, 0, width, height);
+    } else if (srcAspect > dstAspect) {
+      const cropW = srcH * dstAspect;
+      const sx = (srcW - cropW) / 2;
+      ctx.drawImage(webglCanvas, sx, 0, cropW, srcH, 0, 0, width, height);
+    } else {
+      const cropH = srcW / dstAspect;
+      const sy = (srcH - cropH) / 2;
+      ctx.drawImage(webglCanvas, 0, sy, srcW, cropH, 0, 0, width, height);
+    }
+  } else {
+    ctx.drawImage(webglCanvas, 0, 0, width, height);
+  }
 
   // 2. Draw overlays
   if (options.isIntroActive && options.showTitleCard !== false) {
@@ -539,8 +557,11 @@ function drawStageHudLayer(
 
   if (layer.hudType === 'contrib') {
     const rows = (context.contributors ?? []).slice(0, topCount);
-    rows.forEach((item, idx) => {
+    for (let idx = 0; idx < rows.length; idx += 1) {
+      const item = rows[idx];
+      if (!item) continue;
       const rowY = startY + idx * rowHeight;
+      if (rowY + rowHeight * 0.75 > y + h - padY * 0.5) break;
       const countText = String(item.count);
       ctx.textAlign = 'right';
       ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
@@ -553,11 +574,14 @@ function drawStageHudLayer(
       ctx.fillStyle = primaryText;
       const nameMaxW = w - padX * 2 - countWidth - 8 * scaleFactor;
       ctx.fillText(fitTextWithEllipsis(ctx, item.name, nameMaxW), x + padX, rowY);
-    });
+    }
   } else {
     const rows = (context.techStack ?? []).slice(0, topCount);
-    rows.forEach((item, idx) => {
+    for (let idx = 0; idx < rows.length; idx += 1) {
+      const item = rows[idx];
+      if (!item) continue;
       const rowY = startY + idx * rowHeight;
+      if (rowY + rowHeight * 0.75 > y + h - padY * 0.5) break;
       ctx.fillStyle = item.color || titleColor;
       ctx.beginPath();
       ctx.arc(x + padX + 4 * scaleFactor, rowY + 6 * scaleFactor, 3.5 * scaleFactor, 0, Math.PI * 2);
@@ -575,7 +599,7 @@ function drawStageHudLayer(
       ctx.fillStyle = primaryText;
       const nameMaxW = w - padX * 2 - 14 * scaleFactor - pctWidth - 8 * scaleFactor;
       ctx.fillText(fitTextWithEllipsis(ctx, item.name, nameMaxW), x + padX + 14 * scaleFactor, rowY);
-    });
+    }
   }
 
   ctx.restore();
@@ -594,7 +618,25 @@ export function compositeStageLayers(
   const height = ctx.canvas.height;
   const scaleFactor = Math.max(0.65, height / 720);
 
-  ctx.drawImage(webglCanvas, 0, 0, width, height);
+  const srcW = webglCanvas.width;
+  const srcH = webglCanvas.height;
+  if (srcW > 0 && srcH > 0) {
+    const srcAspect = srcW / srcH;
+    const dstAspect = width / Math.max(1, height);
+    if (Math.abs(srcAspect - dstAspect) < 0.01) {
+      ctx.drawImage(webglCanvas, 0, 0, width, height);
+    } else if (srcAspect > dstAspect) {
+      const cropW = srcH * dstAspect;
+      const sx = (srcW - cropW) / 2;
+      ctx.drawImage(webglCanvas, sx, 0, cropW, srcH, 0, 0, width, height);
+    } else {
+      const cropH = srcW / dstAspect;
+      const sy = (srcH - cropH) / 2;
+      ctx.drawImage(webglCanvas, 0, sy, srcW, cropH, 0, 0, width, height);
+    }
+  } else {
+    ctx.drawImage(webglCanvas, 0, 0, width, height);
+  }
 
   for (const layer of layers) {
     if (!layer.visible) continue;

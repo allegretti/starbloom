@@ -151,7 +151,7 @@ describe('VideoPage Studio (/video)', () => {
     expect(select.value).toBe('480p');
   });
 
-  it('allows switching between Timeline and Project sources (showing preset only for Project)', async () => {
+  it('allows switching between Timeline and Project sources without showing camera preset selector', async () => {
     await act(async () => {
       render(
         <I18nProvider>
@@ -162,7 +162,7 @@ describe('VideoPage Studio (/video)', () => {
 
     expect(screen.queryByTestId('project-preset-select')).toBeNull();
     fireEvent.click(screen.getByTestId('source-project-btn'));
-    expect(screen.getByTestId('project-preset-select')).toBeDefined();
+    expect(screen.queryByTestId('project-preset-select')).toBeNull();
   });
 
   it('adds text overlays, deselects when clicking empty stage space, and deletes with Backspace', async () => {
@@ -455,7 +455,7 @@ describe('VideoPage Studio (/video)', () => {
     });
 
     expect((screen.getByTestId('resolution-select') as HTMLSelectElement).value).toBe('720p');
-    expect(screen.getByTestId('project-preset-select')).toBeDefined();
+    expect(screen.queryByTestId('project-preset-select')).toBeNull();
     expect(screen.queryByTestId('stage-layer-hud-contrib')).toBeNull();
     expect(screen.getByTestId('stage-layer-cli-title').textContent).toContain('Custom Headless Title');
     expect(window.__starbloomVideoRender?.status).toBe('ready');

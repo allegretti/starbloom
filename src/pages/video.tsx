@@ -21,6 +21,7 @@ import {
   type TimelineScanDetail,
 } from '@/lib/timelineTypes';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
+import { isProjectPhysicsSettled } from '@/components/canvas/physicsControl';
 import type { VideoCapabilitiesResponse } from '@/pages/api/video/capabilities.api';
 import type { ActiveCommitOverlayInfo, StageCompositeContext } from '@/lib/videoOverlays';
 import type { VideoRenderSpec } from '../../server/videoSpec.mjs';
@@ -64,7 +65,7 @@ interface PageProps {
 }
 
 const TIMELINE_STATE_KEY = 'starbloom:timeline-state';
-const PROJECT_DURATION_SEC = 15;
+const PROJECT_DURATION_CAP_SEC = 90;
 
 function waitForScanReady(targetSha: string, isCancelled: () => boolean, timeoutMs = 10000): Promise<void> {
   if (!targetSha || isCancelled()) return Promise.resolve();
@@ -598,10 +599,10 @@ export default function VideoPage() {
   const outroTailSec =
     source === 'timeline' ? Math.max(AVATAR_IDLE_FADE_TOTAL_SEC, settings.timelineBeamDuration ?? 0) + 1 : 0;
 
-  const baseProjectDurationSec = durationOverrideSec ?? PROJECT_DURATION_SEC;
+  const hasExplicitProjectDuration = durationOverrideSec !== null;
   const totalDurationSec =
     source === 'project'
-      ? baseProjectDurationSec
+      ? (durationOverrideSec ?? PROJECT_DURATION_CAP_SEC)
       : Math.max(1, schedule.durationSec || effectiveDurationSec) + outroTailSec;
 
   const handleRenderClick = useCallback(async () => {
@@ -630,6 +631,10 @@ export default function VideoPage() {
           format,
           resolution,
           durationSec: totalDurationSec,
+          explicitDuration: source === 'project' ? hasExplicitProjectDuration : undefined,
+          stopWhenSettled:
+            source === 'project' && !hasExplicitProjectDuration ? () => isProjectPhysicsSettled() : undefined,
+          settledTailSec: 2.5,
           fileName: filename,
           suppressDownload: isHeadless,
           getStageLayers: () => layersRef.current,
@@ -757,6 +762,7 @@ export default function VideoPage() {
     resolution,
     fps,
     totalDurationSec,
+    hasExplicitProjectDuration,
     startFrameExactRender,
     projectPreset,
     schedule.buckets,
@@ -902,7 +908,9 @@ export default function VideoPage() {
         progressValue={renderSec}
         maxValue={totalDurationSec}
         currentTimeLabel={formatTimecode(renderSec)}
-        totalTimeLabel={formatTimecode(totalDurationSec)}
+        totalTimeLabel={
+          source === 'project' && durationOverrideSec === null ? 'Auto (Settled)' : formatTimecode(totalDurationSec)
+        }
         isRendering={isRecording}
         isProcessing={isProcessing}
         renderProgress={renderProgress}

@@ -29,6 +29,9 @@ export interface FrameExactRenderOptions {
   onError?: (message: string) => void;
   suppressDownload?: boolean;
   onComplete?: (result: { jobId: string; downloadUrl: string | null }) => void;
+  stopWhenSettled?: () => boolean;
+  settledTailSec?: number;
+  explicitDuration?: boolean;
 }
 
 export interface RenderProgressState {
@@ -323,7 +326,11 @@ export function useVideoRecorder() {
     setIsProcessing(false);
     setAdaptiveActive(false);
     resetAdaptivePerformance();
-    emit('starbloom:videorendermode', { active: true });
+    emit('starbloom:videorendermode', {
+      active: true,
+      durationSec: options.durationSec,
+      explicitDuration: Boolean(options.explicitDuration),
+    });
 
     const totalFrames = Math.max(1, Math.round(options.durationSec * options.fps));
     const dtSec = 1 / options.fps;
@@ -369,6 +376,10 @@ export function useVideoRecorder() {
         });
       };
 
+      const minExploreFrames = Math.round(options.fps * 3);
+      let actualFrames = totalFrames;
+      let settledSinceFrame: number | null = null;
+
       for (let frame = 0; frame < totalFrames; frame += 1) {
         if (frameCancelRef.current) {
           setIsRecording(false);
@@ -410,6 +421,17 @@ export function useVideoRecorder() {
           throw new Error(`Failed uploading frame ${frame} (${frameRes.status})`);
         }
         setRenderProgress({ frame: frame + 1, totalFrames });
+
+        if (frame >= minExploreFrames && options.stopWhenSettled?.()) {
+          if (settledSinceFrame === null) settledSinceFrame = frame;
+          if ((frame - settledSinceFrame) * dtSec >= (options.settledTailSec ?? 2.5)) {
+            actualFrames = frame + 1;
+            setRenderProgress({ frame: actualFrames, totalFrames: actualFrames });
+            break;
+          }
+        } else {
+          settledSinceFrame = null;
+        }
       }
 
       if (frameCancelRef.current) {
@@ -422,7 +444,7 @@ export function useVideoRecorder() {
       setIsProcessing(true);
 
       const finalRes = await fetch(
-        `/api/video/finalize?jobId=${encodeURIComponent(jobId)}&totalFrames=${totalFrames}`,
+        `/api/video/finalize?jobId=${encodeURIComponent(jobId)}&totalFrames=${actualFrames}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
