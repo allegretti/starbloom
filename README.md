@@ -1,15 +1,25 @@
-# starbloom
+# StarBloom
 
 [![CI](https://github.com/allegretti/starbloom/actions/workflows/ci.yml/badge.svg)](https://github.com/allegretti/starbloom/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Your project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body, turning your software architecture and team development history into an interactive cosmos.
 
-**Then press render.** StarBloom exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo and title card, export in 1080p or 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
+**Then press render.** StarBloom exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo, text overlays, and live HUD stats, render frame-exact video up to 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
 
-Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine.
+Zero config, zero telemetry: one command, a local server on `127.0.0.1`, your code stays on your machine.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
+
+---
+
+## What you can do with it
+
+- **See what your AI agent did overnight**: Filter the Timeline to the last 24h (or diff your working tree against `main`) to watch which modules were created, modified, or deleted in seconds — or have the agent render a recap video automatically via `starbloom render` / `starbloom mcp`.
+- **Make PRs and release notes visual**: Drop a 15-second MP4 or 4K screenshot into pull requests, sprint reviews, and changelogs so teammates see the architectural impact at a glance.
+- **Build demos for non-technical audiences (even on light decks)**: Switch to **Light Studio** (or any brand hex color), add your logo and annotations, and export watermark-free 1080p/4K MP4s ready for Keynote, PowerPoint, or LinkedIn.
+- **Onboard into any codebase in one command**: Point `npx starbloom` at a local folder or remote Git URL to explore its dependency graph, import mesh, and npm scripts before reading a single file.
+- **Spot risk hotspots early**: Light up CVEs, outdated/deprecated packages, and high-churn complexity hotspots directly on the project map.
 
 ---
 
@@ -27,10 +37,10 @@ Or visualize any remote Git repository directly without having it on your machin
 
 ```bash
 # via HTTPS
-npx starbloom https://github.com/openclaw/openclaw.git
+npx starbloom https://github.com/allegretti/starbloom.git
 
 # or via SSH
-npx starbloom git@github.com:openclaw/openclaw.git
+npx starbloom git@github.com:allegretti/starbloom.git
 ```
 
 Or install globally:
@@ -55,14 +65,43 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
 - **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Radar Minimap), <kbd>P</kbd> (Presentation Tour), <kbd>I</kbd> (Diff Isolation), <kbd>S</kbd> (4K Screenshot).
 
+### Headless & AI Agent Usage
+
+Render a video headlessly from the terminal without opening a browser window (e.g., at the end of a CI run or AI agent session):
+
+```bash
+npx starbloom render \
+  --source timeline \
+  --range 24h \
+  --resolution 1080p \
+  --title "Overnight Recap" \
+  -o recap.mp4 \
+  --json
+```
+
+Or connect any MCP-compatible AI coding agent to StarBloom's zero-dependency stdio server:
+
+```json
+{
+  "mcpServers": {
+    "starbloom": {
+      "command": "npx",
+      "args": ["-y", "starbloom", "mcp"]
+    }
+  }
+}
+```
+
+The MCP server exposes `starbloom_scan_project`, `starbloom_get_timeline`, `starbloom_check_capabilities`, `starbloom_render_video`, and `starbloom_audit_security`. StarBloom also ships a ready-to-use Agent Skill in [skills/starbloom/SKILL.md](skills/starbloom/SKILL.md).
+
 ---
 
 ## Make a video of your project
 
-1. Run `starbloom` inside your project and open **Video** in the header.
-2. Pick a title, subtitle, and optional logo (upload a file or paste a URL), then choose resolution (1080p or 4K) and frame rate (30 or 60 fps).
-3. Toggle the date and commit overlay and the top contributors board on or off.
-4. Record. The adaptive engine keeps the recording smooth by lightening heavy effects when your machine falls behind.
+1. Run `starbloom` inside your project and open **Video** in the header (or run `starbloom render` headlessly).
+2. Choose between **Timeline** (inherits active range and filter state from `/timeline`) or **Project** (`orbit`, `dolly`, or `topdown` camera presets), then pick resolution (`480p`, `720p`, `1080p`, or `4K`) and frame rate (`30` or `60 fps`).
+3. Customize the stage: add freeform text blocks, place a scalable logo, and toggle or reposition the **Date & Commit**, **Top Contributors**, and **Top Tech Stack** Stage HUDs.
+4. Click **Render Video**. StarBloom steps a locked virtual clock offline frame by frame — zero dropped frames — and appends an outro tail so final laser beams and avatars fade cleanly.
 
 MP4 export needs [ffmpeg](https://ffmpeg.org). Run `starbloom --setup-ffmpeg` for a guided install; without it the export falls back to WebM, which some apps (LinkedIn, PowerPoint) may not accept.
 
@@ -71,22 +110,26 @@ MP4 export needs [ffmpeg](https://ffmpeg.org). Run `starbloom --setup-ffmpeg` fo
 ## CLI
 
 ```
-Usage: starbloom [target] [options]
+Usage: starbloom|sbloom [options] [command] [target]
 
 Arguments:
-  target                 project directory or git repository URL to visualize (default: current directory)
+  target                     project directory or git repository URL to visualize (default: ".")
 
 Options:
-  -p, --port <port>      port to listen on (default: first free from 3042)
-  -b, --branch <branch>  git branch to checkout when cloning a remote repository
-  --depth <depth>        commit history depth for remote clone (e.g. 50)
-  --keep-temp            keep the temporary cloned repository folder on exit
-  --no-open              do not open the browser automatically
-  --check-ffmpeg         check FFmpeg installation status for video export
-  --setup-ffmpeg         guide the ffmpeg installation (needed for MP4 video export)
-  --json                 print the raw scan as JSON and exit (no server)
-  -V, --version          output the version number
-  -h, --help             display help for command
+  -p, --port <port>          port to listen on (default: first free from 3042)
+  -b, --branch <branch>      git branch to checkout when cloning a remote repository
+  --depth <depth>            commit history depth for remote clone (e.g. 50)
+  --keep-temp                keep the temporary cloned repository folder on exit
+  --no-open                  do not open the browser automatically
+  --check-ffmpeg             check FFmpeg installation status for video export
+  --setup-ffmpeg             interactive helper to install or configure FFmpeg for native MP4 video export
+  --json                     print the scan result as JSON and exit (no server)
+  -V, --version              output the version number
+  -h, --help                 display help for command
+
+Commands:
+  render [options] [target]  render a headless MP4 or WebM video without opening a visible browser window
+  mcp [target]               start the StarBloom MCP server over stdio for AI agents
 
 Aliases: sbloom, starbloom (same binary).
 ```
@@ -94,13 +137,15 @@ Aliases: sbloom, starbloom (same binary).
 ### Examples
 
 ```bash
-starbloom ./                                             # visualize the current directory
-starbloom ./some-other-app                               # visualize another local project
-starbloom https://github.com/openclaw/openclaw.git       # visualize a remote git repository directly
-starbloom git@github.com:openclaw/openclaw.git           # clone via SSH credentials
-starbloom https://github.com/openclaw/openclaw.git -b dev --depth 50 # specific branch & shallow history
-starbloom --port 4000                                    # pin specific port
-starbloom --json > scan.json                             # dump raw graph data to JSON and exit
+starbloom ./                                                        # visualize the current directory
+starbloom ./some-other-app                                          # visualize another local project
+starbloom https://github.com/allegretti/starbloom.git               # visualize a remote git repository directly
+starbloom git@github.com:allegretti/starbloom.git                   # clone via SSH credentials
+starbloom https://github.com/allegretti/starbloom.git -b main --depth 50 # specific branch & shallow history
+starbloom --port 4000                                               # pin specific port
+starbloom --json > scan.json                                        # dump raw graph data to JSON and exit
+starbloom render --source timeline --range 24h --theme light-studio -o daily.mp4
+starbloom mcp                                                       # start the stdio MCP server
 ```
 
 ---
@@ -123,19 +168,18 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 
 - **3D Orbit & 2D Modes**: Toggle between the 3D universe and a native 2D force-directed tree (SVG, no WebGL needed) with its own architecture mesh (<kbd>2</kbd> / <kbd>3</kbd>).
 - **Atomic Project Hierarchy**: Dependencies, devDependencies, configs, scripts, and directory structures rendered as atomic nuclei with electron-like orbitals and billboard labels.
-- **Massive Technology Catalog (642 Technologies)**: 642 curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
+- **Massive Technology Catalog**: 600+ curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
 - **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
 - **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
 - **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams.
 - **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
 - **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
-- **Code Quality & Cognitive Complexity Engine**: Pure Rust-speed JavaScript/TypeScript AST parsing powered by `oxc-parser`. Implements the official SonarSource Cognitive Complexity specification (G. Ann Campbell whitepaper) alongside cyclomatic complexity, git commit churn analysis, and composite architectural hotspot detection (`cognitiveSum * log2(churn + 2)`). Visual 3D complexity halos and interactive code quality dashboard (via `/diagnostics`).
-- **Universal Multi-Engine Security Auditing**: Real-time vulnerability auditing adapting to whatever toolchain is installed on the user's machine (`npm`, `yarn` Classic/Berry, `pnpm`, `bun`, or local `osv-scanner`). When no native package manager or security scanner is installed, automatically falls back to built-in normalized lockfile parsers and bulk NPM advisory queries (`registry.npmjs.org/-/npm/v1/security/advisories/bulk`) with zero network leakage of private scoped packages. Visualized via color-coded 3D security rings (via `/diagnostics`).
-- **Registry Outdated & Deprecated Package Detection**: Fast, direct package registry packument analysis (Dependabot-style) for direct dependencies and devDependencies without invoking fragile package manager CLIs. Detects major, minor, patch updates, deprecated releases (with official deprecation reason), and stale/abandoned packages (>2 years without updates). SemVer-aware 3D halos with dedicated tabs in `/diagnostics`.
-- **Video Studio (`/video`)**: Export videos of your project being built over time, with a title card, your own logo, date and commit overlay, top contributors, 1080p or 4K, 30 or 60 fps, and no watermark. An adaptive engine keeps recording smooth at 60 fps. MP4 needs [ffmpeg](https://ffmpeg.org) (run `starbloom --setup-ffmpeg` for guided install); without it the export falls back to WebM, which some apps such as LinkedIn and PowerPoint may not accept.
-- **FPS-Driven Auto-quality (on by default)**: Compares the measured frame rate against your target and relaxes the heaviest visual features in a fixed cascade — including lazy label virtualization — with hysteresis, a cooldown and an observation window. Nothing is downgraded by node count alone, and every step is restored automatically when the frame rate recovers.
+- **Code Quality & Hotspot Engine**: Fast JS/TS AST parsing via `oxc-parser` combining Cognitive Complexity, cyclomatic complexity, and git commit churn to surface architectural hotspots with 3D complexity halos in `/diagnostics`.
+- **Multi-Engine Security Auditing**: Runs vulnerability audits through your installed toolchain (`npm`, `yarn`, `pnpm`, `bun`, or `osv-scanner`) with a built-in lockfile fallback — private scoped packages never leak over the network — highlighted as severity rings in `/diagnostics`.
+- **Outdated & Deprecated Package Detection**: Direct registry analysis for dependencies and devDependencies, highlighting major/minor/patch updates, deprecated releases, and stale packages with SemVer-aware 3D halos in `/diagnostics`.
+- **Video Studio (`/video`)**: Render offline frame-exact MP4 or WebM videos (`480p`–`4K` at `30` or `60 fps`) from **Timeline** or **Project** camera presets, with freeform text overlays, scalable logo, and draggable **Date & Commit**, **Top Contributors**, and **Top Tech Stack** HUDs — interactively or headlessly via `starbloom render` and `starbloom mcp`.
+- **Themes, Custom Backgrounds & 3D Reference Grid**: Built-in themes including **Light Studio** for presentation decks, custom hex backgrounds with automatic WCAG light/dark UI adaptation, and an optional Floor / Floor & Walls reference grid.
 - **Occlusion culling & auto-fit camera**: Optional distance culling hides atoms beyond a configurable radius, and the camera frames the whole starbloom without fighting manual navigation (`F` to re-fit, configurable max zoom).
-- **Screenshots**: Capture 4K Ultra HD screenshots directly to the clipboard (<kbd>S</kbd>).
 
 ---
 
@@ -191,7 +235,7 @@ yarn verify:security # scan git history for secrets/tokens
 ## Documentation Map
 
 - [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
-- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 642 supported technologies, filetypes, packages, and 3D icons
+- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 600+ supported technologies, filetypes, packages, and 3D icons
 - [docs/ONBOARDING.md](docs/ONBOARDING.md) — First-day tour: mental model, code map, and a safe first contribution
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — Measuring draw calls, A/B protocol, reference numbers & regression criteria
