@@ -3,6 +3,7 @@
 // backends call, so the client re-exports it instead of redeclaring it.
 export type { Timeline, TimelineCommit } from '../../server/git.mjs';
 import type { TimelineCommit } from '../../server/git.mjs';
+import type { TechConfig } from '@/config/techIcons';
 
 export const AVATAR_UPCOMING_LOOKAHEAD = 10;
 
@@ -38,6 +39,7 @@ export interface TimelineCommitDetail {
 export interface TimelineScanDetail {
   sha: string;
   status: 'loading' | 'ready' | 'error';
+  scan?: Record<string, TechConfig>;
 }
 
 export interface TimelineFilter {

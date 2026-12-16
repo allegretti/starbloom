@@ -48,3 +48,8 @@ opencode.jsonc
 
 # Lab / Research clones
 /lab/
+
+# local showcase videos / media (keep optimized GIFs trackable for README)
+/docs/assets/*.mp4
+/docs/assets/*.webm
+/docs/assets/*.mov

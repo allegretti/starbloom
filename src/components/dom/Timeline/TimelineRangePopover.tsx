@@ -14,16 +14,21 @@ interface TimelineRangePopoverProps {
   onChange: (next: TimelineRangeState) => void;
 }
 
-function toDateInputValue(iso: string | null): string {
+function toDateTimeLocalValue(iso: string | null, endOfDay: boolean): string {
   if (!iso) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return `${iso}T${endOfDay ? '23:59' : '00:00'}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso)) return iso;
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return '';
   const d = new Date(parsed);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 export function TimelineRangePopover({ range, onChange }: TimelineRangePopoverProps) {
@@ -103,7 +108,7 @@ export function TimelineRangePopover({ range, onChange }: TimelineRangePopoverPr
           role='dialog'
           data-testid='timeline-range-popover'
           aria-label={t('timeline.rangeTitle')}
-          className='absolute bottom-full right-0 mb-2 z-[95] flex w-[264px] flex-col gap-2.5 rounded-xl border border-white/15 bg-[rgba(15,17,24,0.96)] p-3 text-slate-200 shadow-[0_12px_36px_rgba(0,0,0,0.6)] backdrop-blur-xl'>
+          className='absolute bottom-full right-0 mb-2 z-[95] flex w-[272px] flex-col gap-2.5 rounded-xl border border-white/15 bg-[rgba(15,17,24,0.96)] p-3 text-slate-200 shadow-[0_12px_36px_rgba(0,0,0,0.6)] backdrop-blur-xl'>
           <div className='flex items-center justify-between'>
             <span className='text-[0.7rem] font-semibold text-slate-100'>{t('timeline.rangeTitle')}</span>
             {isFiltered && (
@@ -149,13 +154,13 @@ export function TimelineRangePopover({ range, onChange }: TimelineRangePopoverPr
             })}
           </div>
 
-          <div className='grid grid-cols-2 gap-2'>
+          <div className='flex flex-col gap-2'>
             <label className='flex flex-col gap-1 text-[0.64rem] text-slate-400'>
               <span>{t('timeline.rangeFrom')}</span>
               <input
-                type='date'
+                type='datetime-local'
                 data-testid='timeline-range-since'
-                value={toDateInputValue(range.since)}
+                value={toDateTimeLocalValue(range.since, false)}
                 onChange={(e) => {
                   const val = e.target.value || null;
                   onChange({
@@ -170,9 +175,9 @@ export function TimelineRangePopover({ range, onChange }: TimelineRangePopoverPr
             <label className='flex flex-col gap-1 text-[0.64rem] text-slate-400'>
               <span>{t('timeline.rangeTo')}</span>
               <input
-                type='date'
+                type='datetime-local'
                 data-testid='timeline-range-until'
-                value={toDateInputValue(range.until)}
+                value={toDateTimeLocalValue(range.until, true)}
                 onChange={(e) => {
                   const val = e.target.value || null;
                   onChange({

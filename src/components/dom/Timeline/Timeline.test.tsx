@@ -331,6 +331,19 @@ describe('TimelineSlider', () => {
     fireEvent.click(screen.getByTestId('timeline-range-trigger'));
     expect(screen.getByTestId('timeline-range-popover')).toBeDefined();
 
+    const sinceInput = screen.getByTestId('timeline-range-since') as HTMLInputElement;
+    const untilInput = screen.getByTestId('timeline-range-until') as HTMLInputElement;
+    expect(sinceInput.type).toBe('datetime-local');
+    expect(untilInput.type).toBe('datetime-local');
+
+    fireEvent.change(sinceInput, { target: { value: '2026-01-02T21:00' } });
+    expect(onRangeChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        preset: 'custom',
+        since: '2026-01-02T21:00',
+      }),
+    );
+
     fireEvent.click(screen.getByTestId('timeline-range-preset-7d'));
     expect(onRangeChange).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -346,6 +359,21 @@ describe('TimelineSlider', () => {
       endSha: null,
     });
     expect(sliced.map((c) => c.shortSha)).toEqual(['2222222']);
+
+    const timedCommits: TimelineCommit[] = [
+      { ...mockCommits[0]!, shortSha: 't1', date: '2026-01-02T20:45:00' },
+      { ...mockCommits[1]!, shortSha: 't2', date: '2026-01-02T21:15:00' },
+      { ...mockCommits[1]!, shortSha: 't3', date: '2026-01-02T21:30:45' },
+      { ...mockCommits[2]!, shortSha: 't4', date: '2026-01-02T22:00:00' },
+    ];
+    const timeSliced = sliceCommitsByRange(timedCommits, {
+      preset: 'custom',
+      since: '2026-01-02T21:00',
+      until: '2026-01-02T21:30',
+      startSha: null,
+      endSha: null,
+    });
+    expect(timeSliced.map((c) => c.shortSha)).toEqual(['t2', 't3']);
 
     const shaSliced = sliceCommitsByRange(mockCommits, {
       ...EMPTY_TIMELINE_RANGE,

@@ -174,7 +174,7 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   cinematicFlightDuration: 2.0,
   diffTransitionDuration: 0.45,
   diffStaggerMs: 300,
-  assemblyDelay: 50,
+  assemblyDelay: 150,
   assemblyBatchSize: 5,
   showSparkles: true,
   showDiffHalos: true,

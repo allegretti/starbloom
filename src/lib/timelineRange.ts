@@ -54,9 +54,12 @@ function parseBoundMs(raw: string | null, endOfDay: boolean): number | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  const candidate = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
-    ? `${trimmed}${endOfDay ? 'T23:59:59.999' : 'T00:00:00.000'}`
-    : trimmed;
+  let candidate = trimmed;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    candidate = `${trimmed}${endOfDay ? 'T23:59:59.999' : 'T00:00:00.000'}`;
+  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
+    candidate = `${trimmed}${endOfDay ? ':59.999' : ':00.000'}`;
+  }
   const parsed = Date.parse(candidate);
   return Number.isFinite(parsed) ? parsed : null;
 }
