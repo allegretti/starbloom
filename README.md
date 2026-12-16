@@ -3,11 +3,11 @@
 [![CI](https://github.com/allegretti/starbloom/actions/workflows/ci.yml/badge.svg)](https://github.com/allegretti/starbloom/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Your Node.js project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body with orbital rings and camera-facing billboard labels, turning your software architecture and team development history into an interactive cosmos.
+Your project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body, turning your software architecture and team development history into an interactive cosmos.
 
-**Then press record.** StarBloom exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo and title card, export in 1080p or 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
+**Then press render.** StarBloom exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo and title card, export in 1080p or 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
 
-Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine. The Auto-quality optimizer is **on by default**, so heavy projects adapt their visual detail (labels and beyond) to your machine's frame rate without any setup.
+Zero config, zero telemetry: one command, a server on `127.0.0.1`, nothing leaves your machine.
 
 Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
 
