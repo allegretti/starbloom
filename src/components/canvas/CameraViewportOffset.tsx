@@ -27,6 +27,8 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
   const animStartTimeRef = useRef(0);
   const isAnimatingRef = useRef(false);
   const isResizingRef = useRef(false);
+  const isVideoRenderRef = useRef(false);
+  const [isVideoRendering, setIsVideoRendering] = useState(false);
   const appliedOffsetRef = useRef(-1);
   const appliedYRef = useRef(-1);
   const appliedSizeRef = useRef({ width: 0, height: 0 });
@@ -87,24 +89,47 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
       isResizingRef.current = Boolean(detail?.resizing);
     };
 
+    const handleVideoRender = (e: Event) => {
+      const active = Boolean((e as CustomEvent<{ active?: boolean }>).detail?.active);
+      isVideoRenderRef.current = active;
+      setIsVideoRendering(active);
+    };
+
     window.addEventListener('starbloom:settingslayout', handleLayout);
     window.addEventListener('starbloom:panellayout', handleLayout);
     window.addEventListener('starbloom:timelinelayout', handleTimelineLayout);
     window.addEventListener('starbloom:panelresizing', handleResizing);
+    window.addEventListener('starbloom:videorendermode', handleVideoRender);
     return () => {
       window.removeEventListener('starbloom:settingslayout', handleLayout);
       window.removeEventListener('starbloom:panellayout', handleLayout);
       window.removeEventListener('starbloom:timelinelayout', handleTimelineLayout);
       window.removeEventListener('starbloom:panelresizing', handleResizing);
+      window.removeEventListener('starbloom:videorendermode', handleVideoRender);
     };
   }, []);
 
   useEffect(() => {
-    const targetX = offsetWidth > 0 && size.width > offsetWidth + 20 ? Math.round(offsetWidth / 2) : 0;
+    const targetX =
+      !isVideoRendering && offsetWidth > 0 && size.width > offsetWidth + 20 ? Math.round(offsetWidth / 2) : 0;
     const targetY =
-      timelineHeight > 0 && size.height > HEADER_BAR_HEIGHT + FOOTER_BAR_HEIGHT + timelineHeight + 40
+      !isVideoRendering &&
+      timelineHeight > 0 &&
+      size.height > HEADER_BAR_HEIGHT + FOOTER_BAR_HEIGHT + timelineHeight + 40
         ? Math.round((FOOTER_BAR_HEIGHT + timelineHeight - HEADER_BAR_HEIGHT) / 2)
         : 0;
+
+    if (isVideoRendering) {
+      currentOffsetRef.current = 0;
+      currentYRef.current = 0;
+      targetOffsetRef.current = 0;
+      targetYRef.current = 0;
+      isAnimatingRef.current = false;
+      if (camera) {
+        applyCameraOffset(camera as THREE.PerspectiveCamera | THREE.OrthographicCamera, size.width, size.height, 0, 0);
+      }
+      return;
+    }
 
     if (Math.abs(targetOffsetRef.current - targetX) > 0.5 || Math.abs(targetYRef.current - targetY) > 0.5) {
       startOffsetRef.current = currentOffsetRef.current;
@@ -130,11 +155,26 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
         isAnimatingRef.current = true;
       }
     }
-  }, [offsetWidth, timelineHeight, size.width, size.height, camera, applyCameraOffset]);
+  }, [offsetWidth, timelineHeight, isVideoRendering, size.width, size.height, camera, applyCameraOffset]);
 
   useFrame(() => {
     if (!camera) return;
     const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+
+    if (isVideoRenderRef.current) {
+      currentOffsetRef.current = 0;
+      currentYRef.current = 0;
+      isAnimatingRef.current = false;
+      if (
+        Math.abs(appliedOffsetRef.current) > 0.01 ||
+        Math.abs(appliedYRef.current) > 0.01 ||
+        appliedSizeRef.current.width !== size.width ||
+        appliedSizeRef.current.height !== size.height
+      ) {
+        applyCameraOffset(anyCam, size.width, size.height, 0, 0);
+      }
+      return;
+    }
 
     if (isResizingRef.current) {
       currentOffsetRef.current = targetOffsetRef.current;

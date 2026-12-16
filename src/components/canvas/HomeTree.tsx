@@ -10,9 +10,9 @@ import { useDiagnostics } from '@/context/DiagnosticsContext';
  */
 export function HomeTree() {
   const { activeData, activeDiff, handleNodeClick } = useTreeData();
-  const { auditReport, outdatedReport, complexityReport } = useDiagnostics();
+  const { auditReport, outdatedReport, complexityReport, isInitialComplete } = useDiagnostics();
 
-  if (!activeData) return null;
+  if (!activeData || !isInitialComplete) return null;
 
   return (
     <Tree

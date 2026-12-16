@@ -54,3 +54,88 @@ export function setProgrammaticCamera(val: boolean): void {
 export function isProgrammaticCameraActive(): boolean {
   return programmaticCamera;
 }
+
+export interface ProjectFramingSnapshot {
+  centerX: number;
+  centerY: number;
+  centerZ: number;
+  fitDistance: number;
+  ready: boolean;
+}
+
+const latestProjectFraming: ProjectFramingSnapshot = {
+  centerX: 0,
+  centerY: 0,
+  centerZ: 0,
+  fitDistance: 25,
+  ready: false,
+};
+
+/**
+ * Records the latest world-space framing center and auto-fit distance computed
+ * by `useTreeCamera` from active node positions (zero per-frame allocations).
+ */
+export function setLatestProjectFraming(centerX: number, centerY: number, centerZ: number, fitDistance: number): void {
+  if (
+    !Number.isFinite(centerX) ||
+    !Number.isFinite(centerY) ||
+    !Number.isFinite(centerZ) ||
+    !Number.isFinite(fitDistance)
+  ) {
+    return;
+  }
+  latestProjectFraming.centerX = centerX;
+  latestProjectFraming.centerY = centerY;
+  latestProjectFraming.centerZ = centerZ;
+  latestProjectFraming.fitDistance = Math.max(15, fitDistance);
+  latestProjectFraming.ready = true;
+}
+
+export function getLatestProjectFraming(): Readonly<ProjectFramingSnapshot> {
+  return latestProjectFraming;
+}
+
+export function resetLatestProjectFraming(): void {
+  latestProjectFraming.centerX = 0;
+  latestProjectFraming.centerY = 0;
+  latestProjectFraming.centerZ = 0;
+  latestProjectFraming.fitDistance = 25;
+  latestProjectFraming.ready = false;
+}
+
+export interface VideoAssemblyHandlers {
+  reset: (durationSec?: number) => void;
+  step: (dtSec: number) => void;
+  stop: () => void;
+}
+
+const assemblyHandlers = new Set<VideoAssemblyHandlers>();
+
+export function registerAssemblyControl(handlers: VideoAssemblyHandlers): () => void {
+  assemblyHandlers.add(handlers);
+  return () => {
+    assemblyHandlers.delete(handlers);
+  };
+}
+
+export function startVideoProjectAssembly(durationSec?: number): void {
+  assemblyHandlers.forEach((h) => h.reset(durationSec));
+}
+
+export function stepVideoProjectAssembly(dtSec: number): void {
+  assemblyHandlers.forEach((h) => h.step(dtSec));
+}
+
+export function stopVideoProjectAssembly(): void {
+  assemblyHandlers.forEach((h) => h.stop());
+}
+
+let projectPhysicsSettled = false;
+
+export function setProjectPhysicsSettled(settled: boolean): void {
+  projectPhysicsSettled = settled;
+}
+
+export function isProjectPhysicsSettled(): boolean {
+  return projectPhysicsSettled;
+}

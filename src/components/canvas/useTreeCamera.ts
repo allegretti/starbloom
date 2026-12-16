@@ -8,6 +8,7 @@ import type { DiffLayer, DiffSubgraphFocusDetail } from '@/components/dom/DiffSe
 import { emit, useStarBloomEvent, type FlyToNodeDetail } from '@/lib/starbloomEvents';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import { DEFAULT_CAMERA_ELEVATION_RAD } from './Camera';
+import { setLatestProjectFraming } from './physicsControl';
 import { calculateFocusDistance, computeOrthoDesiredZoom, computeProjectedVerticalCenterY } from './cameraMath';
 import type { ForceNodeData } from './NodeAtom';
 import type { TargetAction } from './UserParticles';
@@ -478,6 +479,10 @@ export function useTreeCamera({
         dirZ,
         effectiveDist,
       );
+    }
+
+    if (!timelineMode) {
+      setLatestProjectFraming(centerWorldX, framingCenterY, centerWorldZ, desiredDistance);
     }
 
     if (isPanelResizingRef.current && selectedId === null && flight.phase === 'idle') {

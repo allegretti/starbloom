@@ -122,4 +122,44 @@ describe('HomeTree', () => {
     window.removeEventListener('starbloom:diffresult', listener);
     await renderer.unmount();
   });
+
+  it('waits to mount the Tree until initial loader completes', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ scan })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const diagnosticsMod = await import('@/context/DiagnosticsContext');
+    let initialComplete = false;
+    const spy = vi.spyOn(diagnosticsMod, 'useDiagnostics').mockImplementation(() => ({
+      auditReport: null,
+      outdatedReport: null,
+      complexityReport: null,
+      scanData: null,
+      loading: { scan: false, audit: false, outdated: false, complexity: false },
+      isInitialComplete: initialComplete,
+      isLoaderDismissed: initialComplete,
+      dismissInitialLoader: () => {},
+      markLoaderDismissed: () => {},
+      fetchAuditReport: async () => null,
+      fetchOutdatedReport: async () => null,
+      fetchComplexityReport: async () => null,
+      refetchAll: async () => {},
+    }));
+
+    const renderer = await ReactThreeTestRenderer.create(<HomeTree />);
+    await ReactThreeTestRenderer.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+    expect(renderer.scene.instance.getObjectByName('mock-tree')).toBeUndefined();
+
+    initialComplete = true;
+    await ReactThreeTestRenderer.act(async () => {
+      await renderer.update(<HomeTree />);
+    });
+    await ReactThreeTestRenderer.waitFor(() => {
+      expect(renderer.scene.instance.getObjectByName('mock-tree')).toBeDefined();
+    });
+
+    spy.mockRestore();
+    await renderer.unmount();
+  });
 });

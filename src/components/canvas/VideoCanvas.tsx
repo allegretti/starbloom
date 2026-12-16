@@ -3,7 +3,19 @@ import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import TimelineTree from '@/components/canvas/TimelineTree';
 import HomeTree from '@/components/canvas/HomeTree';
-import { setProgrammaticCamera } from '@/components/canvas/physicsControl';
+import {
+  DEFAULT_CAMERA_DISTANCE,
+  DEFAULT_CAMERA_ELEVATION_RAD,
+  DEFAULT_CAMERA_POSITION,
+} from '@/components/canvas/Camera';
+import {
+  getLatestProjectFraming,
+  setProgrammaticCamera,
+  startVideoProjectAssembly,
+  stepVideoProjectAssembly,
+  stopVideoProjectAssembly,
+  type ProjectFramingSnapshot,
+} from '@/components/canvas/physicsControl';
 import { useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { ProjectCameraPreset, VideoSource } from '@/lib/videoStudioTypes';
 
@@ -14,37 +26,43 @@ interface ControlsLike {
 
 const ORIGIN = new THREE.Vector3(0, 0, 0);
 
-function applyProjectPresetPose(
+/**
+ * Applies `dolly` or `topdown` camera poses using the real node-based framing
+ * snapshot from `useTreeCamera`. When `preset === 'orbit'`, leaves the camera
+ * untouched so native `HomeTree` + `useTreeCamera` drives the interactive view.
+ */
+export function applyProjectPresetPose(
   camera: THREE.Camera,
   controls: ControlsLike | null,
   preset: ProjectCameraPreset,
   progress: number,
-) {
+  framing: Pick<ProjectFramingSnapshot, 'centerX' | 'centerY' | 'centerZ' | 'fitDistance'>,
+): void {
+  if (preset === 'orbit') {
+    return;
+  }
+
   const t = Math.max(0, Math.min(1, progress));
   const target = controls?.target ?? ORIGIN;
+  const fitDist = Math.max(DEFAULT_CAMERA_DISTANCE, framing.fitDistance);
 
   setProgrammaticCamera(true);
   try {
-    if (preset === 'orbit') {
-      const angle = t * Math.PI * 2;
-      const radius = 24;
-      camera.position.set(
-        target.x + Math.sin(angle) * radius,
-        target.y + 4.5 + Math.sin(t * Math.PI * 2) * 1.5,
-        target.z + Math.cos(angle) * radius,
-      );
-    } else if (preset === 'dolly') {
-      const radius = 34 - t * 18;
+    target.set(framing.centerX, framing.centerY, framing.centerZ);
+    if (preset === 'dolly') {
+      const radius = fitDist * (1.15 - t * 0.43);
       const angle = (t - 0.5) * 0.45;
+      const horiz = Math.cos(DEFAULT_CAMERA_ELEVATION_RAD) * radius;
       camera.position.set(
-        target.x + Math.sin(angle) * radius,
-        target.y + 5.5 - t * 2,
-        target.z + Math.cos(angle) * radius,
+        target.x + Math.sin(angle) * horiz,
+        target.y + Math.sin(DEFAULT_CAMERA_ELEVATION_RAD) * radius,
+        target.z + Math.cos(angle) * horiz,
       );
     } else {
       const angle = t * Math.PI * 1.2;
-      const radius = 28 - t * 4;
-      camera.position.set(target.x + Math.sin(angle) * 6, target.y + radius, target.z + Math.cos(angle) * 6);
+      const radius = fitDist * (1.05 - t * 0.14);
+      const offset = radius * 0.2;
+      camera.position.set(target.x + Math.sin(angle) * offset, target.y + radius, target.z + Math.cos(angle) * offset);
     }
     camera.lookAt(target);
     controls?.update();
@@ -57,16 +75,98 @@ function ProjectCameraDirector({ active, preset }: { active: boolean; preset: Pr
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls as unknown as ControlsLike | null);
   const progressRef = useRef(0);
+  const smoothedRef = useRef<{
+    initialized: boolean;
+    centerX: number;
+    centerY: number;
+    centerZ: number;
+    fitDistance: number;
+  }>({
+    initialized: false,
+    centerX: 0,
+    centerY: 0,
+    centerZ: 0,
+    fitDistance: DEFAULT_CAMERA_DISTANCE,
+  });
+
+  useStarBloomEvent('starbloom:scandata', () => {
+    smoothedRef.current.initialized = false;
+  });
+
+  useStarBloomEvent<{ active?: boolean; durationSec?: number; explicitDuration?: boolean }>(
+    'starbloom:videorendermode',
+    (detail) => {
+      if (!active) return;
+      smoothedRef.current.initialized = false;
+      if (!detail?.active) {
+        stopVideoProjectAssembly();
+        return;
+      }
+      if (preset === 'orbit') {
+        setProgrammaticCamera(true);
+        try {
+          controls?.target.copy(ORIGIN);
+          camera.position.set(DEFAULT_CAMERA_POSITION[0], DEFAULT_CAMERA_POSITION[1], DEFAULT_CAMERA_POSITION[2]);
+          camera.lookAt(controls?.target ?? ORIGIN);
+          controls?.update();
+        } finally {
+          setProgrammaticCamera(false);
+        }
+        startVideoProjectAssembly(detail.explicitDuration ? detail.durationSec : undefined);
+      }
+    },
+  );
 
   useStarBloomEvent<{ preset?: ProjectCameraPreset; progress?: number }>('starbloom:videoprojectcamera', (detail) => {
     if (!active || !detail || typeof detail.progress !== 'number') return;
     progressRef.current = detail.progress;
-    applyProjectPresetPose(camera, controls, detail.preset ?? preset, detail.progress);
+    const activePreset = detail.preset ?? preset;
+    if (activePreset === 'orbit') return;
+
+    const measured = getLatestProjectFraming();
+    const state = smoothedRef.current;
+    if (measured.ready) {
+      if (!state.initialized) {
+        state.centerX = measured.centerX;
+        state.centerY = measured.centerY;
+        state.centerZ = measured.centerZ;
+        state.fitDistance = measured.fitDistance;
+        state.initialized = true;
+      } else {
+        state.centerX += (measured.centerX - state.centerX) * 0.15;
+        state.centerY += (measured.centerY - state.centerY) * 0.15;
+        state.centerZ += (measured.centerZ - state.centerZ) * 0.15;
+        state.fitDistance += (measured.fitDistance - state.fitDistance) * 0.15;
+      }
+    }
+    applyProjectPresetPose(camera, controls, activePreset, detail.progress, state);
   });
 
   useEffect(() => {
     if (!active) return;
-    applyProjectPresetPose(camera, controls, preset, progressRef.current);
+    if (preset === 'orbit') {
+      setProgrammaticCamera(true);
+      try {
+        controls?.target.copy(ORIGIN);
+        camera.position.set(DEFAULT_CAMERA_POSITION[0], DEFAULT_CAMERA_POSITION[1], DEFAULT_CAMERA_POSITION[2]);
+        camera.lookAt(controls?.target ?? ORIGIN);
+        controls?.update();
+      } finally {
+        setProgrammaticCamera(false);
+      }
+      startVideoProjectAssembly(undefined);
+      return;
+    }
+    smoothedRef.current.initialized = false;
+    const measured = getLatestProjectFraming();
+    if (measured.ready) {
+      smoothedRef.current.centerX = measured.centerX;
+      smoothedRef.current.centerY = measured.centerY;
+      smoothedRef.current.centerZ = measured.centerZ;
+      smoothedRef.current.fitDistance = measured.fitDistance;
+      smoothedRef.current.initialized = true;
+    }
+    applyProjectPresetPose(camera, controls, preset, progressRef.current, smoothedRef.current);
   }, [active, preset, camera, controls]);
 
   return null;
@@ -80,6 +180,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
 
   const isRenderingRef = useRef(false);
   const isPreparingRef = useRef(false);
+  const virtualTimeSecRef = useRef(0);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearSettleTimer = () => {
@@ -113,6 +214,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
   useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
     const active = Boolean(detail?.active);
     isRenderingRef.current = active;
+    virtualTimeSecRef.current = 0;
     clearSettleTimer();
     setFrameloop('never');
     if (!active && !isPreparingRef.current) {
@@ -139,17 +241,13 @@ function VideoClockController({ source }: { source: VideoSource }) {
     }
   });
 
-  // Allow HomeTree initial layout burst when switching to Project while idle, then freeze statically
+  // Hold HomeTree statically at Frame 0 when switching to Project while idle
   useStarBloomEvent('starbloom:scandata', () => {
     if (isRenderingRef.current || source !== 'project') return;
     clearSettleTimer();
-    setFrameloop('always');
-    settleTimerRef.current = setTimeout(() => {
-      settleTimerRef.current = null;
-      if (!isRenderingRef.current) {
-        paintStaticOnce.current();
-      }
-    }, 900);
+    setFrameloop('never');
+    startVideoProjectAssembly(undefined);
+    paintStaticOnce.current();
   });
 
   useStarBloomEvent('starbloom:videoprojectcamera', () => {
@@ -161,9 +259,12 @@ function VideoClockController({ source }: { source: VideoSource }) {
   useStarBloomEvent<{ dtSec?: number; onRendered?: (canvas: HTMLCanvasElement) => void }>(
     'starbloom:videostepframe',
     (detail) => {
-      setFrameloop('never');
       const dtSec = Math.max(0.0001, detail?.dtSec ?? 1 / 60);
-      advance(clock.elapsedTime + dtSec);
+      if (isRenderingRef.current && source === 'project') {
+        stepVideoProjectAssembly(dtSec);
+      }
+      virtualTimeSecRef.current += dtSec;
+      advance(virtualTimeSecRef.current);
       detail?.onRendered?.(gl.domElement);
     },
   );
@@ -181,6 +282,11 @@ function VideoClockController({ source }: { source: VideoSource }) {
 export function VideoCanvas() {
   const [source, setSource] = useState<VideoSource>('timeline');
   const [preset, setPreset] = useState<ProjectCameraPreset>('orbit');
+  const [isRendering, setIsRendering] = useState(false);
+
+  useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
+    setIsRendering(Boolean(detail?.active));
+  });
 
   useStarBloomEvent<{ source?: VideoSource; preset?: ProjectCameraPreset }>('starbloom:videosource', (detail) => {
     if (detail?.source === 'project' || detail?.source === 'timeline') {
@@ -195,7 +301,13 @@ export function VideoCanvas() {
     <>
       <VideoClockController source={source} />
       <ProjectCameraDirector active={source === 'project'} preset={preset} />
-      {source === 'project' ? <HomeTree /> : <TimelineTree />}
+      {source === 'project' ? (
+        <group visible={isRendering}>
+          <HomeTree />
+        </group>
+      ) : (
+        <TimelineTree />
+      )}
     </>
   );
 }

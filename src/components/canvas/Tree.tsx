@@ -15,7 +15,13 @@ import {
   collectInstancedIds,
   getSvgIconMeta,
 } from './NodeAtom';
-import { registerUnfreeze, registerPulse, registerSprout } from './physicsControl';
+import {
+  registerUnfreeze,
+  registerPulse,
+  registerSprout,
+  registerAssemblyControl,
+  setProjectPhysicsSettled,
+} from './physicsControl';
 import { useSettings } from '@/context/SettingsContext';
 import { InstancedConnectionLines } from './InstancedConnectionLines';
 import { PresentationMode } from './PresentationMode';
@@ -601,10 +607,16 @@ export default function Tree({
     ? Math.min(settings.assemblyDelay ?? REVEAL_DELAY_MS, 16)
     : (settings.assemblyDelay ?? REVEAL_DELAY_MS);
   const revealedCount = useProgressiveCount(nodesArray.length, effectiveInitialCount, effectiveBatchSize, revealDelay);
+  const [videoAssemblyCount, setVideoAssemblyCount] = useState<number | null>(null);
+  const videoAssemblyElapsedRef = useRef(0);
+  const videoAssemblyDurationRef = useRef(18);
+  const videoAssemblyExplicitDurationRef = useRef(false);
+  const videoAssemblyActiveRef = useRef(false);
+  const effectiveRevealedCount = videoAssemblyCount !== null ? videoAssemblyCount : revealedCount;
   const revealedIds = useMemo(() => {
     if (revealAll) return null;
-    return new Set(nodesArray.slice(0, revealedCount).map((node) => node.id));
-  }, [revealAll, nodesArray, revealedCount]);
+    return new Set(nodesArray.slice(0, effectiveRevealedCount).map((node) => node.id));
+  }, [revealAll, nodesArray, effectiveRevealedCount]);
 
   const activeIds = useMemo(() => {
     if (revealedIds) return revealedIds;
@@ -617,6 +629,7 @@ export default function Tree({
     positions,
     velocities,
     update,
+    reset,
     freeze,
     unfreeze,
     isFrozen,
@@ -698,7 +711,7 @@ export default function Tree({
   useEffect(() => {
     if (stableDiffLayout) return;
     handleUnfreeze();
-  }, [revealedCount, handleUnfreeze, stableDiffLayout]);
+  }, [effectiveRevealedCount, handleUnfreeze, stableDiffLayout]);
 
   useEffect(() => {
     if (settings.autoFreeze === false) pulse(0.35);
@@ -718,6 +731,8 @@ export default function Tree({
       const childIds = nodesArray.filter((n) => n.id !== 'root' && n.parentId).map((n) => n.id);
       sproutedIdsRef.current = new Set(childIds);
       setSproutCount((c: number) => c + 1);
+      prevRevealedCountRef.current = 0;
+      creationFrontierIdsRef.current = [];
       if (sproutTimerRef.current) clearTimeout(sproutTimerRef.current);
       sproutTimerRef.current = setTimeout(
         () => {
@@ -728,6 +743,46 @@ export default function Tree({
       );
     });
   }, [triggerSprout, nodesArray]);
+
+  useEffect(() => {
+    return registerAssemblyControl({
+      reset: (durationSec) => {
+        videoAssemblyActiveRef.current = true;
+        videoAssemblyElapsedRef.current = 0;
+        const hasExplicit = typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0;
+        videoAssemblyExplicitDurationRef.current = hasExplicit;
+        videoAssemblyDurationRef.current = hasExplicit ? durationSec : 18;
+        const initial = Math.min(effectiveInitialCount, nodesArray.length);
+        prevRevealedCountRef.current = 0;
+        creationFrontierIdsRef.current = [];
+        setProjectPhysicsSettled(false);
+        setVideoAssemblyCount(initial);
+        reset();
+        unfreeze();
+      },
+      step: (dtSec) => {
+        if (!videoAssemblyActiveRef.current) return;
+        videoAssemblyElapsedRef.current += Math.max(0, dtSec);
+        const total = nodesArray.length;
+        const initial = Math.min(effectiveInitialCount, total);
+        const batchSize = Math.max(1, effectiveBatchSize);
+        const totalBatches = Math.max(1, Math.ceil(Math.max(0, total - initial) / batchSize));
+        const intervalSec = videoAssemblyExplicitDurationRef.current
+          ? Math.min(revealDelay / 1000, Math.max(0.016, (videoAssemblyDurationRef.current * 0.78) / totalBatches))
+          : Math.max(0.016, revealDelay / 1000);
+        const targetCount = Math.min(
+          total,
+          initial + Math.floor(videoAssemblyElapsedRef.current / Math.max(0.001, intervalSec)) * batchSize,
+        );
+        setVideoAssemblyCount((prev) => (prev === null || targetCount > prev ? targetCount : prev));
+      },
+      stop: () => {
+        videoAssemblyActiveRef.current = false;
+        setProjectPhysicsSettled(false);
+        setVideoAssemblyCount(null);
+      },
+    });
+  }, [nodesArray.length, effectiveInitialCount, effectiveBatchSize, revealDelay, reset, unfreeze]);
 
   if (playback.collapsed.length > 0) {
     lastCollapsedRef.current = playback.collapsed;
@@ -792,6 +847,9 @@ export default function Tree({
   useFrame((_, delta) => {
     const frozen = isFrozen();
     if (!frozen) update(delta);
+    if (!timelineMode) {
+      setProjectPhysicsSettled(frozen && (!revealedIds || revealedIds.size >= nodesArray.length));
+    }
 
     syncPhysicsRegistry(
       physicsRegistryRef.current,
@@ -877,23 +935,23 @@ export default function Tree({
   useEffect(() => {
     if (revealAll || timelineMode) {
       creationFrontierIdsRef.current = [];
-      prevRevealedCountRef.current = revealedCount;
+      prevRevealedCountRef.current = effectiveRevealedCount;
       return;
     }
-    if (revealedCount < prevRevealedCountRef.current) {
-      prevRevealedCountRef.current = revealedCount;
+    if (effectiveRevealedCount < prevRevealedCountRef.current) {
+      prevRevealedCountRef.current = effectiveRevealedCount;
     }
-    if (revealedCount > prevRevealedCountRef.current) {
-      if (prevRevealedCountRef.current > 0 || revealedCount < nodesArray.length) {
-        const deltaCount = Math.max(1, revealedCount - prevRevealedCountRef.current);
+    if (effectiveRevealedCount > prevRevealedCountRef.current) {
+      if (prevRevealedCountRef.current > 0 || effectiveRevealedCount < nodesArray.length) {
+        const deltaCount = Math.max(1, effectiveRevealedCount - prevRevealedCountRef.current);
         const frontierCount = Math.min(48, Math.max(deltaCount, effectiveBatchSize));
-        const startIdx = Math.max(0, revealedCount - frontierCount);
-        creationFrontierIdsRef.current = nodesArray.slice(startIdx, revealedCount).map((n) => n.id);
+        const startIdx = Math.max(0, effectiveRevealedCount - frontierCount);
+        creationFrontierIdsRef.current = nodesArray.slice(startIdx, effectiveRevealedCount).map((n) => n.id);
         creationFrontierVersionRef.current += 1;
       }
-      prevRevealedCountRef.current = revealedCount;
+      prevRevealedCountRef.current = effectiveRevealedCount;
     }
-  }, [revealedCount, nodesArray, revealAll, timelineMode, effectiveBatchSize]);
+  }, [effectiveRevealedCount, nodesArray, revealAll, timelineMode, effectiveBatchSize]);
 
   useTreeCamera({
     positions,
@@ -927,7 +985,7 @@ export default function Tree({
     setIsPresentationActive,
     creationFrontierIdsRef,
     creationFrontierVersionRef,
-    isAssembling: !revealAll && !timelineMode && revealedCount < nodesArray.length,
+    isAssembling: !revealAll && !timelineMode && effectiveRevealedCount < nodesArray.length,
     isSettling,
     settledVersion,
     layoutResetKey,
