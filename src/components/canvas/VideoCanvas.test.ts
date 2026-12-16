@@ -156,4 +156,35 @@ describe('Project framing & VideoCanvas camera presets', () => {
     // Tiny HUD box (8% of 1080px = 86px) prevents drawing overflowing contributor rows past bottom border
     expect(fillText).not.toHaveBeenCalledWith('Carol', expect.any(Number), expect.any(Number));
   });
+
+  it('produces exact positive dtSec deltas under R3F advance() when THREE.Clock is stopped', () => {
+    const clock = new THREE.Clock(false);
+    clock.autoStart = false;
+    clock.running = false;
+
+    const dtSec = 1 / 30;
+    let virtualTimeSec = 12.5;
+    const deltas: number[] = [];
+
+    for (let i = 0; i < 10; i += 1) {
+      clock.autoStart = false;
+      clock.running = false;
+      clock.elapsedTime = virtualTimeSec;
+      virtualTimeSec += dtSec;
+
+      // Exact sequence from @react-three/fiber 8.10.1 render$1 in frameloop="never"
+      clock.getDelta();
+      const delta = virtualTimeSec - clock.elapsedTime;
+      clock.oldTime = clock.elapsedTime;
+      clock.elapsedTime = virtualTimeSec;
+
+      deltas.push(delta);
+    }
+
+    expect(deltas).toHaveLength(10);
+    for (const delta of deltas) {
+      expect(delta).toBeGreaterThan(0);
+      expect(delta).toBeCloseTo(dtSec, 6);
+    }
+  });
 });

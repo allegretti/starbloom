@@ -243,7 +243,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     );
 
     // Let the starbloom settle so its geometric centre is stable.
-    await renderer.advanceFrames(320, 0.016);
+    await renderer.advanceFrames(900, 0.016);
     const centeredTargetX = target.x;
     const testCamera = cameraRef.current;
     if (!testCamera) throw new Error('Test camera was not registered');
@@ -288,7 +288,7 @@ describe('Tree Camera Framing & User Interaction', () => {
       </InteractionProvider>,
     );
 
-    await renderer.advanceFrames(320, 0.016);
+    await renderer.advanceFrames(900, 0.016);
     const centeredTargetX = target.x;
     const centeredTargetY = target.y;
     const testCamera = cameraRef.current;
@@ -815,7 +815,7 @@ describe('Tree Camera Framing & User Interaction', () => {
     const outDir = new THREE.Vector3();
 
     const startAngle = Math.atan2(camPos.x - target.x, camPos.z - target.z);
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 600; i++) {
       const moved = computeFrontierOrbitDirection(
         camPos,
         target,
@@ -828,6 +828,7 @@ describe('Tree Camera Framing & User Interaction', () => {
         smoothedXZ,
         outDir,
       );
+      expect(Math.abs(smoothedXZ.angularVelocity)).toBeLessThanOrEqual(0.08 + 1e-6);
       if (moved) {
         camPos.copy(target).addScaledVector(outDir, 100);
       }

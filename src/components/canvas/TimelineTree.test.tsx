@@ -103,7 +103,9 @@ describe('TimelineTree', () => {
     });
 
     expect(scanEvents).toContainEqual({ sha: 'sha-1', status: 'loading' });
-    expect(scanEvents).toContainEqual({ sha: 'sha-1', status: 'ready' });
+    expect(scanEvents).toContainEqual(
+      expect.objectContaining({ sha: 'sha-1', status: 'ready', scan: expect.any(Object) }),
+    );
     expect(document.querySelector('[data-testid="mock-tree"]')?.getAttribute('data-freeze')).toBe('false');
 
     // Commit 2 (should diff against Commit 1 and remain unfrozen for All-history replay)
@@ -115,7 +117,9 @@ describe('TimelineTree', () => {
     });
 
     expect(scanEvents).toContainEqual({ sha: 'sha-2', status: 'loading' });
-    expect(scanEvents).toContainEqual({ sha: 'sha-2', status: 'ready' });
+    expect(scanEvents).toContainEqual(
+      expect.objectContaining({ sha: 'sha-2', status: 'ready', scan: expect.any(Object) }),
+    );
     expect(document.querySelector('[data-testid="mock-tree"]')?.getAttribute('data-freeze')).toBe('false');
     await act(async () => {
       const folderButton = document.querySelector('[data-testid="select-folder"]');

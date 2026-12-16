@@ -56,7 +56,7 @@ export function TimelineTree() {
   const [isBaselineFrame, setIsBaselineFrame] = useState(false);
   const [treeSettling, setTreeSettling] = useState(false);
   const [settledResetKey, setSettledResetKey] = useState(0);
-  const pendingReadyRef = useRef<{ sha: string; targetResetKey: number | null } | null>(null);
+  const pendingReadyRef = useRef<{ sha: string; targetResetKey: number | null; scan: Scan } | null>(null);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
   const [upcomingAuthors, setUpcomingAuthors] = useState<string[] | undefined>(undefined);
   const [minBeamDurationSec, setMinBeamDurationSec] = useState(0);
@@ -92,7 +92,7 @@ export function TimelineTree() {
       setCurrent(null);
       setSha(null);
       emit('starbloom:timelinebaseline', { preparing: false });
-      emitScan({ sha: '__EMPTY__', status: 'ready' });
+      emitScan({ sha: '__EMPTY__', status: 'ready', scan: {} });
       return;
     }
 
@@ -158,7 +158,7 @@ export function TimelineTree() {
     if (treeSettling || !pending) return;
     if (pending.targetResetKey !== null && settledResetKey < pending.targetResetKey) return;
     pendingReadyRef.current = null;
-    emit('starbloom:timelinescan', { sha: pending.sha, status: 'ready' });
+    emit('starbloom:timelinescan', { sha: pending.sha, status: 'ready', scan: pending.scan });
     emit('starbloom:timelinebaseline', { preparing: false });
   }, [treeSettling, settledResetKey]);
 
@@ -227,12 +227,12 @@ export function TimelineTree() {
         }
       }
       if (explicitPrev || isStatic || (pendingReadyRef.current && pendingReadyRef.current.sha === sha)) {
-        pendingReadyRef.current = { sha, targetResetKey };
+        pendingReadyRef.current = { sha, targetResetKey, scan };
         emitScan({ sha, status: 'loading' });
         emit('starbloom:timelinebaseline', { preparing: true });
       } else {
         pendingReadyRef.current = null;
-        emitScan({ sha, status: 'ready' });
+        emitScan({ sha, status: 'ready', scan });
         emit('starbloom:timelinebaseline', { preparing: false });
       }
       prefetchNext(sha, scan);

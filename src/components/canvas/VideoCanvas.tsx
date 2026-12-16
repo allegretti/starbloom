@@ -190,11 +190,23 @@ function VideoClockController({ source }: { source: VideoSource }) {
     }
   };
 
+  const lockClockForManualStep = () => {
+    // Stop THREE.Clock so R3F's getDelta() in frameloop="never" cannot mix seconds into oldTime (ms).
+    clock.autoStart = false;
+    clock.stop();
+  };
+
+  const restoreLiveClock = () => {
+    clock.autoStart = true;
+    clock.start();
+  };
+
   const paintStaticOnce = useRef(() => {});
   paintStaticOnce.current = () => {
     requestAnimationFrame(() => {
       if (isRenderingRef.current) return;
       setFrameloop('never');
+      lockClockForManualStep();
       advance(clock.elapsedTime + 0.0001);
     });
   };
@@ -202,11 +214,18 @@ function VideoClockController({ source }: { source: VideoSource }) {
   // Start in static locked frameloop and always restore 'always' when leaving /video
   useEffect(() => {
     setFrameloop('never');
+    clock.autoStart = false;
+    clock.stop();
     requestAnimationFrame(() => {
+      if (isRenderingRef.current || isPreparingRef.current) return;
+      clock.autoStart = false;
+      clock.stop();
       advance(clock.elapsedTime + 0.0001);
     });
     return () => {
       clearSettleTimer();
+      clock.autoStart = true;
+      clock.start();
       setFrameloop('always');
     };
   }, [setFrameloop, advance, clock]);
@@ -214,7 +233,8 @@ function VideoClockController({ source }: { source: VideoSource }) {
   useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
     const active = Boolean(detail?.active);
     isRenderingRef.current = active;
-    virtualTimeSecRef.current = 0;
+    lockClockForManualStep();
+    virtualTimeSecRef.current = clock.elapsedTime;
     clearSettleTimer();
     setFrameloop('never');
     if (!active && !isPreparingRef.current) {
@@ -228,6 +248,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
     if (isRenderingRef.current) return;
     clearSettleTimer();
     if (preparing) {
+      restoreLiveClock();
       setFrameloop('always');
     } else {
       paintStaticOnce.current();
@@ -246,6 +267,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
     if (isRenderingRef.current || source !== 'project') return;
     clearSettleTimer();
     setFrameloop('never');
+    lockClockForManualStep();
     startVideoProjectAssembly(undefined);
     paintStaticOnce.current();
   });
@@ -263,6 +285,8 @@ function VideoClockController({ source }: { source: VideoSource }) {
       if (isRenderingRef.current && source === 'project') {
         stepVideoProjectAssembly(dtSec);
       }
+      lockClockForManualStep();
+      clock.elapsedTime = virtualTimeSecRef.current;
       virtualTimeSecRef.current += dtSec;
       advance(virtualTimeSecRef.current);
       detail?.onRendered?.(gl.domElement);
