@@ -16,6 +16,7 @@ export interface ComplexityHalosProps {
   isFrozen: () => boolean;
   enabled?: boolean;
   excludedIds?: Set<string>;
+  visibleIds?: Set<string> | null;
   /**
    * When false, high cognitive complexity is downgraded to a warning (orange)
    * instead of an error (red). Defaults to true.
@@ -40,6 +41,7 @@ export function ComplexityHalos({
   isFrozen,
   enabled = true,
   excludedIds,
+  visibleIds,
   treatHighComplexityAsError = true,
 }: ComplexityHalosProps) {
   const { highIds, mediumIds } = useMemo(() => {
@@ -58,6 +60,7 @@ export function ComplexityHalos({
     const hotspot = getHotspotThresholds(threshold);
 
     positions.forEach((_, nodeId) => {
+      if (visibleIds && !visibleIds.has(nodeId)) return;
       if (excludedIds?.has(nodeId)) return;
       // Find file by matching nodeId or filename
       const fileData = complexityReport.files[nodeId];
@@ -73,7 +76,7 @@ export function ComplexityHalos({
     });
 
     return { highIds: high, mediumIds: medium };
-  }, [enabled, complexityReport, positions, excludedIds, treatHighComplexityAsError]);
+  }, [enabled, complexityReport, positions, excludedIds, visibleIds, treatHighComplexityAsError]);
 
   if (!enabled || !complexityReport || !complexityReport.ok) return null;
 

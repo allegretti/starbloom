@@ -26,6 +26,7 @@ export interface TreeHalosLayerProps {
   accentColor: string;
   diagnosticSources: NodeDiagnosticSources;
   excludedHaloIds: Set<string>;
+  visibleIds?: Set<string> | null;
   auditReport: AuditReport | null;
   outdatedReport: OutdatedReport | null;
   complexityReport: ComplexityReport | null;
@@ -115,6 +116,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
   accentColor,
   diagnosticSources,
   excludedHaloIds,
+  visibleIds,
   auditReport,
   outdatedReport,
   complexityReport,
@@ -208,6 +210,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
         isFrozen={isFrozen}
         enabled={true}
         excludedIds={excludedHaloIds}
+        visibleIds={visibleIds}
       />
 
       <OutdatedHalos
@@ -218,6 +221,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
         isFrozen={isFrozen}
         enabled={true}
         excludedIds={excludedHaloIds}
+        visibleIds={visibleIds}
       />
 
       <ComplexityHalos
@@ -227,6 +231,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
         isFrozen={isFrozen}
         enabled={true}
         excludedIds={excludedHaloIds}
+        visibleIds={visibleIds}
         treatHighComplexityAsError={treatHighComplexityAsError}
       />
     </>

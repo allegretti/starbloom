@@ -205,6 +205,7 @@ export default function Scene({ children, controlsLocked = false, ...props }: Sc
   const { markInteraction } = useInteractions();
   const [isPanelResizing, setIsPanelResizing] = useState(false);
   const [controlMode, setControlMode] = useState<ViewportControlMode>('rotate');
+  const [baselinePreparing, setBaselinePreparing] = useState(false);
 
   useStarBloomEvent<{ resizing: boolean }>('starbloom:panelresizing', (detail) => {
     setIsPanelResizing(Boolean(detail?.resizing));
@@ -215,6 +216,20 @@ export default function Scene({ children, controlsLocked = false, ...props }: Sc
       setControlMode(detail.mode);
     }
   });
+
+  useStarBloomEvent<{ preparing?: boolean }>('starbloom:timelinebaseline', (detail) => {
+    setBaselinePreparing(Boolean(detail?.preparing));
+  });
+
+  useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
+    if (detail?.active) setBaselinePreparing(false);
+  });
+
+  useEffect(() => {
+    if (!controlsLocked) setBaselinePreparing(false);
+  }, [controlsLocked]);
+
+  const canvasFrameloop: 'always' | 'never' = controlsLocked && !baselinePreparing ? 'never' : 'always';
 
   // Snapshot initial camera state once controls mount (child effects run first)
   useEffect(() => {
@@ -481,6 +496,7 @@ export default function Scene({ children, controlsLocked = false, ...props }: Sc
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
     <Canvas
+      frameloop={canvasFrameloop}
       dpr={[1, 2]}
       gl={{ preserveDrawingBuffer: false, antialias: true, powerPreference: 'high-performance' }}
       onPointerMissed={handleCanvasPointerMissed}

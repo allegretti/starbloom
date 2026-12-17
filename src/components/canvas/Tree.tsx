@@ -1198,6 +1198,7 @@ export default function Tree({
         accentColor={settings.accentColor}
         diagnosticSources={diagnosticSources}
         excludedHaloIds={excludedHaloIds}
+        visibleIds={revealedIds}
         auditReport={auditReport}
         outdatedReport={outdatedReport}
         complexityReport={complexityReport}

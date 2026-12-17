@@ -12,6 +12,7 @@ export interface OutdatedHalosProps {
   isFrozen: () => boolean;
   enabled?: boolean;
   excludedIds?: Set<string>;
+  visibleIds?: Set<string> | null;
 }
 
 export const OUTDATED_COLORS: Record<UpdateType, string> = {
@@ -33,6 +34,7 @@ export function OutdatedHalos({
   isFrozen,
   enabled = true,
   excludedIds,
+  visibleIds,
 }: OutdatedHalosProps) {
   const { majorIds, minorIds, patchIds } = useMemo(() => {
     const major: string[] = [];
@@ -44,6 +46,7 @@ export function OutdatedHalos({
     }
 
     positions.forEach((_, nodeId) => {
+      if (visibleIds && !visibleIds.has(nodeId)) return;
       if (excludedIds?.has(nodeId)) return;
       // If a package has a critical or high security vulnerability, let the security halo take priority
       const auditSev =
@@ -67,7 +70,7 @@ export function OutdatedHalos({
     });
 
     return { majorIds: major, minorIds: minor, patchIds: patch };
-  }, [enabled, outdatedReport, auditReport, positions, excludedIds]);
+  }, [enabled, outdatedReport, auditReport, positions, excludedIds, visibleIds]);
 
   if (!enabled || !outdatedReport || !outdatedReport.ok) return null;
 
