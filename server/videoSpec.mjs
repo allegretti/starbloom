@@ -30,6 +30,15 @@ function clampPct(n, min, max, fallback) {
   return Number(Math.max(min, Math.min(max, num)).toFixed(2));
 }
 
+function parseOptionalClampedNumber(val, min, max, fieldName) {
+  if (val === undefined || val === null || val === '') return undefined;
+  const num = Number(val);
+  if (!Number.isFinite(num)) {
+    throw new Error(`Invalid ${fieldName} "${val}". Expected a number between ${min} and ${max}.`);
+  }
+  return Math.round(Math.max(min, Math.min(max, num)));
+}
+
 function normalizeHex(raw) {
   if (typeof raw !== 'string' || !raw.trim()) return undefined;
   const trimmed = raw.trim();
@@ -55,7 +64,8 @@ function normalizeOverlay(item, idx) {
       width: clampPct(item.width, 6, 97, 36),
       height: clampPct(item.height, 4, 97, 10),
       fontSize: Math.max(10, Math.min(96, Number(item.fontSize) || 24)),
-      fontFamily: typeof item.fontFamily === 'string' && item.fontFamily ? item.fontFamily : 'Inter, -apple-system, sans-serif',
+      fontFamily:
+        typeof item.fontFamily === 'string' && item.fontFamily ? item.fontFamily : 'Inter, -apple-system, sans-serif',
       bold: item.bold !== false,
       italic: Boolean(item.italic),
       underline: Boolean(item.underline),
@@ -136,10 +146,16 @@ export function normalizeVideoRenderSpec(raw = {}, cliOverrides = {}) {
     ...(base.huds && typeof base.huds === 'object' ? base.huds : {}),
     ...(cliOverrides.huds && typeof cliOverrides.huds === 'object' ? cliOverrides.huds : {}),
   };
+  const hudOpacity = parseOptionalClampedNumber(rawHuds.opacity, 10, 100, 'huds.opacity');
+  const hudBgOpacity = parseOptionalClampedNumber(rawHuds.bgOpacity, 0, 100, 'huds.bgOpacity');
+  const hudBgBlur = parseOptionalClampedNumber(rawHuds.bgBlur, 0, 24, 'huds.bgBlur');
   const huds = {
     date: rawHuds.date !== false,
     contrib: rawHuds.contrib !== false,
     tech: rawHuds.tech !== false,
+    ...(hudOpacity !== undefined ? { opacity: hudOpacity } : {}),
+    ...(hudBgOpacity !== undefined ? { bgOpacity: hudBgOpacity } : {}),
+    ...(hudBgBlur !== undefined ? { bgBlur: hudBgBlur } : {}),
   };
 
   const overlaysInput = Array.isArray(merged.overlays) ? merged.overlays : [];

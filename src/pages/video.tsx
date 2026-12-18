@@ -226,7 +226,13 @@ export default function VideoPage() {
         setLayers(() => {
           const baseHuds = createDefaultStageLayers().map((layer) => {
             if (layer.kind !== 'hud') return layer;
-            return { ...layer, visible: spec.huds?.[layer.hudType] !== false };
+            return {
+              ...layer,
+              visible: spec.huds?.[layer.hudType] !== false,
+              ...(typeof spec.huds?.opacity === 'number' ? { opacity: spec.huds.opacity } : {}),
+              ...(typeof spec.huds?.bgOpacity === 'number' ? { bgOpacity: spec.huds.bgOpacity } : {}),
+              ...(typeof spec.huds?.bgBlur === 'number' ? { bgBlur: spec.huds.bgBlur } : {}),
+            };
           });
           const customOverlays: VideoStageLayer[] = (spec.overlays ?? []).map((ov, idx) => {
             const clamped = clampStageRect(ov, 4, 4);

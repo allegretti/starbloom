@@ -7,7 +7,7 @@ import type {
   VideoSource,
   VideoStageLayer,
 } from '@/lib/videoStudioTypes';
-import { VIDEO_RESOLUTION_DIMS } from '@/lib/videoStudioTypes';
+import { DEFAULT_HUD_BG_BLUR, DEFAULT_HUD_BG_OPACITY, VIDEO_RESOLUTION_DIMS } from '@/lib/videoStudioTypes';
 import { cn } from '@/lib/cn';
 
 export interface VideoToolbarProps {
@@ -132,6 +132,7 @@ export function VideoToolbar({
   const dividerCls = isLight ? 'bg-slate-900/10' : 'bg-white/10';
 
   const isTextSelected = selectedLayer?.kind === 'text';
+  const isHudSelected = selectedLayer?.kind === 'hud';
 
   const commitFontSize = () => {
     if (!selectedLayer) return;
@@ -605,9 +606,11 @@ export function VideoToolbar({
           )}
         </div>
 
-        {/* Photoshop-style Opacity Pill: [droplet] [100%] [▾] + Collapsible Slider */}
+        {/* Photoshop-style Opacity Pill: [droplet] [100%] [▾] + Collapsible Slider (+ HUD Backdrop Controls) */}
         <div className='relative shrink-0'>
-          <div className={cn('flex h-7 items-center overflow-hidden rounded-md border', pillGroupCls)} title='Opacity'>
+          <div
+            className={cn('flex h-7 items-center overflow-hidden rounded-md border', pillGroupCls)}
+            title={isHudSelected ? 'Opacity, Background & Blur' : 'Opacity'}>
             <span className='flex items-center pl-2 pr-1 opacity-75'>
               <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
                 <path d='M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z' />
@@ -652,7 +655,8 @@ export function VideoToolbar({
           {openPopover === 'opacity' && selectedLayer && (
             <div
               className={cn(
-                'absolute left-0 top-[calc(100%+7px)] z-50 w-44 rounded-xl border p-2.5 shadow-2xl backdrop-blur-md',
+                'absolute left-0 top-[calc(100%+7px)] z-50 rounded-xl border p-2.5 shadow-2xl backdrop-blur-md',
+                isHudSelected ? 'w-56' : 'w-44',
                 popoverCls,
               )}>
               <div className='mb-1.5 flex items-center justify-between text-xs'>
@@ -672,6 +676,47 @@ export function VideoToolbar({
                 }}
                 className='w-full cursor-pointer accent-pink-500'
               />
+
+              {isHudSelected && (
+                <>
+                  <div className={cn('my-2 h-px w-full', dividerCls)} />
+                  <div className='mb-1.5 flex items-center justify-between text-xs'>
+                    <span>Background Opacity</span>
+                    <span className='font-mono text-pink-400'>
+                      {Math.round(selectedLayer.bgOpacity ?? DEFAULT_HUD_BG_OPACITY)}%
+                    </span>
+                  </div>
+                  <input
+                    type='range'
+                    aria-label='Background opacity slider'
+                    min={0}
+                    max={100}
+                    value={Math.round(selectedLayer.bgOpacity ?? DEFAULT_HUD_BG_OPACITY)}
+                    onChange={(e) => {
+                      onUpdateSelectedLayer({ bgOpacity: Number(e.target.value) });
+                    }}
+                    className='w-full cursor-pointer accent-pink-500'
+                  />
+
+                  <div className='mb-1.5 mt-2 flex items-center justify-between text-xs'>
+                    <span>Background Blur</span>
+                    <span className='font-mono text-pink-400'>
+                      {Math.round(selectedLayer.bgBlur ?? DEFAULT_HUD_BG_BLUR)}px
+                    </span>
+                  </div>
+                  <input
+                    type='range'
+                    aria-label='Background blur slider'
+                    min={0}
+                    max={24}
+                    value={Math.round(selectedLayer.bgBlur ?? DEFAULT_HUD_BG_BLUR)}
+                    onChange={(e) => {
+                      onUpdateSelectedLayer({ bgBlur: Number(e.target.value) });
+                    }}
+                    className='w-full cursor-pointer accent-pink-500'
+                  />
+                </>
+              )}
             </div>
           )}
         </div>

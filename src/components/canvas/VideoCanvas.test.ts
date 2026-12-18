@@ -139,6 +139,8 @@ describe('Project framing & VideoCanvas camera presets', () => {
           fontSize: 12,
           color: '#ec4899',
           opacity: 92,
+          bgOpacity: 82,
+          bgBlur: 16,
           visible: true,
         },
       ],

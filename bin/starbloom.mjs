@@ -99,12 +99,18 @@ program
   .option('--until <iso>', 'filter timeline commits until ISO date/time')
   .option('--author <name>', 'filter timeline commits by author name')
   .option('--duration <sec>', 'override video duration in seconds')
-  .option('--theme <preset>', 'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", or "light-studio")')
+  .option(
+    '--theme <preset>',
+    'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", or "light-studio")',
+  )
   .option('--bg <hex>', 'custom stage background hex color (e.g. #e8ecf2)')
   .option('--title <text>', 'add a crisp title text overlay in the top-left corner')
   .option('--no-hud-date', 'hide the Date & Commit Stage HUD')
   .option('--no-hud-contrib', 'hide the Top Contributors Stage HUD')
   .option('--no-hud-tech', 'hide the Top Tech Stack Stage HUD')
+  .option('--hud-opacity <pct>', 'overall Stage HUD opacity percentage (10-100)')
+  .option('--hud-bg-opacity <pct>', 'Stage HUD background opacity percentage (0-100, default: 82)')
+  .option('--hud-bg-blur <px>', 'Stage HUD backdrop blur radius in pixels (0-24, default: 16)')
   .option('-b, --branch <branch>', 'git branch to checkout when cloning a remote repository')
   .option('--depth <depth>', 'commit history depth for remote clone')
   .option('--keep-temp', 'keep temporary cloned repository directory on exit')
@@ -156,6 +162,9 @@ program
       if (cmd.getOptionValueSource('hudDate') === 'cli') cliHuds.date = opts.hudDate;
       if (cmd.getOptionValueSource('hudContrib') === 'cli') cliHuds.contrib = opts.hudContrib;
       if (cmd.getOptionValueSource('hudTech') === 'cli') cliHuds.tech = opts.hudTech;
+      if (opts.hudOpacity !== undefined) cliHuds.opacity = opts.hudOpacity;
+      if (opts.hudBgOpacity !== undefined) cliHuds.bgOpacity = opts.hudBgOpacity;
+      if (opts.hudBgBlur !== undefined) cliHuds.bgBlur = opts.hudBgBlur;
 
       const spec = normalizeVideoRenderSpec(rawSpec, {
         source: opts.source,
@@ -185,7 +194,9 @@ program
           const pct = Math.floor((frame / totalFrames) * 100);
           if (pct !== lastPct && (pct % 10 === 0 || frame === totalFrames)) {
             lastPct = pct;
-            process.stdout.write(`\r\x1b[36m•\x1b[0m [${status}] Rendering frames ${frame}/${totalFrames} (${pct}%)   `);
+            process.stdout.write(
+              `\r\x1b[36m•\x1b[0m [${status}] Rendering frames ${frame}/${totalFrames} (${pct}%)   `,
+            );
           }
         },
       });

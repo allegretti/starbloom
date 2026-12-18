@@ -44,9 +44,14 @@ export interface LogoStageLayer extends VideoStageLayerBase {
   label: string;
 }
 
+export const DEFAULT_HUD_BG_OPACITY = 82;
+export const DEFAULT_HUD_BG_BLUR = 16;
+
 export interface HudStageLayer extends VideoStageLayerBase {
   kind: 'hud';
   hudType: StageHudType;
+  bgOpacity: number;
+  bgBlur: number;
 }
 
 export type VideoStageLayer = TextStageLayer | LogoStageLayer | HudStageLayer;
@@ -164,6 +169,8 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
       fontSize: 12,
       color: '#ec4899',
       opacity: 94,
+      bgOpacity: DEFAULT_HUD_BG_OPACITY,
+      bgBlur: DEFAULT_HUD_BG_BLUR,
       visible: true,
     },
     {
@@ -177,6 +184,8 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
       fontSize: 12,
       color: '#ec4899',
       opacity: 92,
+      bgOpacity: DEFAULT_HUD_BG_OPACITY,
+      bgBlur: DEFAULT_HUD_BG_BLUR,
       visible: true,
     },
     {
@@ -190,6 +199,8 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
       fontSize: 12,
       color: '#ec4899',
       opacity: 92,
+      bgOpacity: DEFAULT_HUD_BG_OPACITY,
+      bgBlur: DEFAULT_HUD_BG_BLUR,
       visible: true,
     },
   ];

@@ -1,4 +1,6 @@
 import {
+  DEFAULT_HUD_BG_BLUR,
+  DEFAULT_HUD_BG_OPACITY,
   clampStageRect,
   computeHudTopCount,
   type HudStageLayer,
@@ -8,6 +10,8 @@ import {
   type VideoStageLayer,
   type VideoStudioContributor,
 } from '@/lib/videoStudioTypes';
+
+let blurScratchCanvas: HTMLCanvasElement | null = null;
 
 export interface ActiveCommitOverlayInfo {
   date?: string;
@@ -481,22 +485,69 @@ function drawStageHudLayer(
   context: StageCompositeContext,
 ) {
   const isLight = context.surfaceMode === 'light';
-  const bg = isLight ? 'rgba(255, 255, 255, 0.86)' : 'rgba(10, 14, 26, 0.82)';
-  const border = isLight ? 'rgba(15, 23, 42, 0.15)' : 'rgba(255, 255, 255, 0.14)';
+  const bgAlpha = Math.max(0, Math.min(100, layer.bgOpacity ?? DEFAULT_HUD_BG_OPACITY)) / 100;
+  const blurPx = Math.max(0, Math.min(24, layer.bgBlur ?? DEFAULT_HUD_BG_BLUR));
+  const borderAlpha =
+    bgAlpha > 0 || blurPx > 0 ? Math.max(0.06, Math.min(0.18, bgAlpha * 0.18 + (blurPx > 0 ? 0.08 : 0))) : 0;
+
+  const bg = isLight ? `rgba(255, 255, 255, ${bgAlpha})` : `rgba(10, 14, 26, ${bgAlpha})`;
+  const border = isLight ? `rgba(15, 23, 42, ${borderAlpha})` : `rgba(255, 255, 255, ${borderAlpha})`;
   const titleColor = layer.color || '#ec4899';
   const primaryText = isLight ? '#0f172a' : '#f1f5f9';
   const secondaryText = isLight ? '#475569' : '#94a3b8';
+  const radius = 10 * scaleFactor;
 
   ctx.save();
-  drawRoundedRect(ctx, x, y, w, h, 10 * scaleFactor);
-  ctx.fillStyle = bg;
-  ctx.fill();
-  ctx.strokeStyle = border;
-  ctx.lineWidth = Math.max(1, scaleFactor);
-  ctx.stroke();
+
+  if (blurPx > 0 && typeof document !== 'undefined' && ctx.canvas) {
+    try {
+      const scaledBlur = blurPx * scaleFactor;
+      const pad = Math.ceil(scaledBlur * 2);
+      const canvasW = ctx.canvas.width;
+      const canvasH = ctx.canvas.height;
+      const sx = Math.max(0, Math.floor(x - pad));
+      const sy = Math.max(0, Math.floor(y - pad));
+      const sw = Math.min(canvasW - sx, Math.ceil(x + w + pad) - sx);
+      const sh = Math.min(canvasH - sy, Math.ceil(y + h + pad) - sy);
+      if (sw > 0 && sh > 0) {
+        if (!blurScratchCanvas) {
+          blurScratchCanvas = document.createElement('canvas');
+        }
+        if (blurScratchCanvas.width < sw || blurScratchCanvas.height < sh) {
+          blurScratchCanvas.width = Math.max(blurScratchCanvas.width, sw);
+          blurScratchCanvas.height = Math.max(blurScratchCanvas.height, sh);
+        }
+        const scratchCtx = blurScratchCanvas.getContext('2d');
+        if (scratchCtx) {
+          scratchCtx.clearRect(0, 0, sw, sh);
+          scratchCtx.drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          ctx.save();
+          drawRoundedRect(ctx, x, y, w, h, radius);
+          ctx.clip();
+          ctx.filter = `blur(${scaledBlur.toFixed(1)}px)`;
+          ctx.drawImage(blurScratchCanvas, 0, 0, sw, sh, sx, sy, sw, sh);
+          ctx.restore();
+        }
+      }
+    } catch {
+      // Ignore backdrop blur failures in mocked or headless test contexts
+    }
+  }
+
+  if (bgAlpha > 0) {
+    drawRoundedRect(ctx, x, y, w, h, radius);
+    ctx.fillStyle = bg;
+    ctx.fill();
+  }
+  if (borderAlpha > 0) {
+    drawRoundedRect(ctx, x, y, w, h, radius);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = Math.max(1, scaleFactor);
+    ctx.stroke();
+  }
 
   ctx.beginPath();
-  drawRoundedRect(ctx, x, y, w, h, 10 * scaleFactor);
+  drawRoundedRect(ctx, x, y, w, h, radius);
   ctx.clip();
 
   const padX = 12 * scaleFactor;

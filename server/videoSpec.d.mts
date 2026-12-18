@@ -49,6 +49,9 @@ export interface VideoRenderSpec {
     date: boolean;
     contrib: boolean;
     tech: boolean;
+    opacity?: number;
+    bgOpacity?: number;
+    bgBlur?: number;
   };
   overlays: VideoSpecOverlay[];
   output?: string;
@@ -75,7 +78,8 @@ export declare function normalizeVideoRenderSpec(
 ): VideoRenderSpec;
 
 export declare function cleanupOldSpecs(maxAgeMs?: number): void;
-export declare function registerRenderSpec(
-  rawSpec?: Partial<VideoRenderSpec> | Record<string, unknown>,
-): { specId: string; spec: VideoRenderSpec };
+export declare function registerRenderSpec(rawSpec?: Partial<VideoRenderSpec> | Record<string, unknown>): {
+  specId: string;
+  spec: VideoRenderSpec;
+};
 export declare function getRenderSpec(specId: string): VideoRenderSpec | null;

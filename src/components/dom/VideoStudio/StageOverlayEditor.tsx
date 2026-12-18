@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  DEFAULT_HUD_BG_BLUR,
+  DEFAULT_HUD_BG_OPACITY,
   clampStageRect,
   computeHudTopCount,
+  type HudStageLayer,
   type StageRect,
   type TechStackEntry,
   type VideoStageLayer,
@@ -246,10 +249,22 @@ export function StageOverlayEditor({
   };
 
   const isLight = surfaceMode === 'light';
-  const hudCardCls = isLight
-    ? 'border-slate-900/15 bg-white/90 text-slate-900 shadow-lg [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)]'
-    : 'border-white/15 bg-slate-950/85 text-slate-100 shadow-xl [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)]';
+  const hudCardCls = isLight ? 'text-slate-900 shadow-lg' : 'text-slate-100 shadow-xl';
   const hudSubCls = isLight ? 'text-slate-600' : 'text-slate-400';
+
+  const getHudSurfaceStyle = (layer: HudStageLayer): React.CSSProperties => {
+    const bgAlpha = Math.max(0, Math.min(100, layer.bgOpacity ?? DEFAULT_HUD_BG_OPACITY)) / 100;
+    const blurPx = Math.max(0, Math.min(24, layer.bgBlur ?? DEFAULT_HUD_BG_BLUR));
+    const borderAlpha =
+      bgAlpha > 0 || blurPx > 0 ? Math.max(0.06, Math.min(0.18, bgAlpha * 0.18 + (blurPx > 0 ? 0.08 : 0))) : 0;
+    return {
+      backgroundColor: isLight ? `rgba(255, 255, 255, ${bgAlpha})` : `rgba(10, 14, 26, ${bgAlpha})`,
+      borderColor: isLight ? `rgba(15, 23, 42, ${borderAlpha})` : `rgba(255, 255, 255, ${borderAlpha})`,
+      backdropFilter: blurPx > 0 ? `blur(${blurPx}px)` : 'none',
+      WebkitBackdropFilter: blurPx > 0 ? `blur(${blurPx}px)` : 'none',
+      boxShadow: bgAlpha === 0 && blurPx === 0 ? 'none' : undefined,
+    };
+  };
 
   return (
     <div
@@ -408,8 +423,9 @@ export function StageOverlayEditor({
             {/* 3. WYSIWYG Stage HUD Widgets (bounded & zero scrollbars) */}
             {layer.kind === 'hud' && layer.hudType === 'date' && (
               <div
+                style={getHudSurfaceStyle(layer)}
                 className={cn(
-                  'flex h-full w-full flex-col justify-center overflow-hidden rounded-lg border px-3 py-2 backdrop-blur-md',
+                  'flex h-full w-full flex-col justify-center overflow-hidden rounded-lg border px-3 py-2',
                   hudCardCls,
                 )}>
                 <div className='mb-0.5 flex items-center justify-between gap-2'>
@@ -432,10 +448,8 @@ export function StageOverlayEditor({
 
             {layer.kind === 'hud' && layer.hudType === 'contrib' && (
               <div
-                className={cn(
-                  'flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2 backdrop-blur-md',
-                  hudCardCls,
-                )}>
+                style={getHudSurfaceStyle(layer)}
+                className={cn('flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2', hudCardCls)}>
                 <div className='mb-1 flex shrink-0 items-center justify-between'>
                   <span
                     className='font-mono text-[10px] font-semibold uppercase tracking-wider'
@@ -459,10 +473,8 @@ export function StageOverlayEditor({
 
             {layer.kind === 'hud' && layer.hudType === 'tech' && (
               <div
-                className={cn(
-                  'flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2 backdrop-blur-md',
-                  hudCardCls,
-                )}>
+                style={getHudSurfaceStyle(layer)}
+                className={cn('flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2', hudCardCls)}>
                 <div className='mb-1 flex shrink-0 items-center justify-between'>
                   <span
                     className='font-mono text-[10px] font-semibold uppercase tracking-wider'

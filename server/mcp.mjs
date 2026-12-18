@@ -49,8 +49,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'starbloom_get_timeline',
-    description:
-      'Read git commit history for a repository, with author breakdown and optional ref/date filters.',
+    description: 'Read git commit history for a repository, with author breakdown and optional ref/date filters.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -182,11 +181,30 @@ export const MCP_TOOLS = [
             date: { type: 'boolean' },
             contrib: { type: 'boolean' },
             tech: { type: 'boolean' },
+            opacity: {
+              type: 'number',
+              minimum: 10,
+              maximum: 100,
+              description: 'Overall Stage HUD layer opacity percentage (10-100).',
+            },
+            bgOpacity: {
+              type: 'number',
+              minimum: 0,
+              maximum: 100,
+              description: 'Stage HUD card background opacity percentage (0-100, default 82).',
+            },
+            bgBlur: {
+              type: 'number',
+              minimum: 0,
+              maximum: 24,
+              description: 'Stage HUD card backdrop blur radius in pixels (0-24, default 16).',
+            },
           },
         },
         overlays: {
           type: 'array',
-          description: 'Custom VideoSpecOverlay items (text or logo overlays positioned on a 0..100 normalized canvas).',
+          description:
+            'Custom VideoSpecOverlay items (text or logo overlays positioned on a 0..100 normalized canvas).',
           items: { type: 'object' },
         },
         chromePath: {
@@ -445,9 +463,10 @@ export function createMcpServer(options = {}) {
       });
 
       const advisories = Array.isArray(report?.advisories) ? report.advisories : [];
-      const directDeps = report?.directDependencies && typeof report.directDependencies === 'object'
-        ? Object.keys(report.directDependencies).length
-        : 0;
+      const directDeps =
+        report?.directDependencies && typeof report.directDependencies === 'object'
+          ? Object.keys(report.directDependencies).length
+          : 0;
 
       return {
         projectPath,
