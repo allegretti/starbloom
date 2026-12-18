@@ -61,7 +61,7 @@ choreographies the node count changes every frame and the number is meaningless.
 | `triangles`       | Triangles submitted in that frame.                                      |
 | `points`          | Point primitives (stars).                                               |
 | `lines`           | Line primitives (connection lines).                                     |
-| `meshes`          | Regular meshes in the scene (plates, icons, halos…).                    |
+| `meshes`          | Total meshes in the scene (regular meshes plus `InstancedMesh` objects). |
 | `instancedMeshes` | `InstancedMesh` objects in the scene.                                   |
 | `instances`       | Total instances across every `InstancedMesh`.                           |
 | `iconGroups`      | Instanced icon groups (`instanced-icon-group`), one per icon/colour/style. |
@@ -260,7 +260,7 @@ Copy this into a PR or issue when a rendering change touches draw calls:
 ```markdown
 - [ ] Both arms use the same build (no stale bundle).
 - [ ] Settings fixed: autoQuality:false, assemblyDelay:0,
-      assemblyBatchSize:80, labelMode:'proximity', starCount:1000.
+      assemblyBatchSize:80, fastPhysics:true, labelMode:'proximity', starCount:1000.
 - [ ] Same GPU/driver for both arms; WEBGL_debug_renderer_info recorded.
 - [ ] nodes stable for 3 consecutive samples before collecting.
 - [ ] 6–8 samples per arm; median calls reported.
@@ -295,7 +295,7 @@ checklist above — do not wire it to node count or FPS.
 | ------------------------------ | ---------------------------------------------------------- |
 | Probe (`?perf=1`)              | `src/components/canvas/PerfProbe.tsx`                      |
 | Probe tests                    | `src/components/canvas/PerfProbe.test.tsx`                 |
-| Instancing gate + A/B flag     | `src/components/canvas/Tree.tsx`, `NodeAtom/icons/instancing.ts` |
+| Instancing gate + A/B flag     | `src/components/canvas/Tree.tsx`, `src/components/canvas/NodeAtom/icons/instancing.ts` |
 | Instanced renderer             | `src/components/canvas/NodeAtom/icons/InstancedIconMesh.tsx` |
 | Grouping / icon parts          | `src/components/canvas/NodeAtom/icons/instancing.ts`       |
 | Shared icon rotation hand-off  | `src/components/canvas/NodeAtom/icons/iconRotation.ts`     |

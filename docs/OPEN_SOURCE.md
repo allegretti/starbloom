@@ -53,11 +53,13 @@ Before changing repository visibility from **Private** to **Public** on GitHub, 
 
 - [x] Setup GitHub Actions workflow (`.github/workflows/ci.yml`) triggered on `push` and `pull_request`:
   - Enforce Yarn usage (fail if `package-lock.json` is generated).
-  - Run linting: `yarn eslint`.
+  - Run linting & formatting: `yarn lint`.
   - Run strict TypeScript check: `yarn tsc --noEmit`.
   - Run unit test suite: `yarn test`.
   - Run production build: `yarn build`.
   - Run static export check: `yarn export`.
+  - Run Git plumbing & history secret checks: `yarn verify:git` and `yarn verify:security`.
+  - Run CLI smoke test against `/api/scan`.
 
 ---
 
@@ -68,13 +70,14 @@ StarBloom is published as a global CLI and library under the npm package name `s
 ### Pre-Publish Verification
 
 1. **Clean Working Tree**: Ensure all commits are pushed to `main` with passing CI checks.
-2. **Static Bundle Generation**: The CLI relies on the pre-built `out/` directory. `package.json` includes `"prepack": "yarn export"`, ensuring that running `npm publish` or `yarn pack` automatically bakes a fresh static UI bundle.
+2. **Static Bundle Generation**: The CLI relies on the pre-built `out/` directory. `package.json` includes `"prepack": "yarn export && node scripts/verifyLogos.mjs"`, ensuring that running `npm publish` or `yarn pack` automatically bakes a fresh static UI bundle and verifies every `public/logos/*.svg` is copied into `out/logos`.
 3. **Files Allow-List**: Verify `package.json` only ships required runtime folders:
    ```json
    "files": [
      "bin",
      "server",
      "scripts",
+     "skills",
      "out",
      "README.md",
      "LICENSE",
@@ -98,10 +101,9 @@ npm publish --provenance --access public
 When open-sourcing, encourage contributions by establishing clear development tracks:
 
 1. **Adding New Tech & Tool Icons**:
-   - Create a component in `src/components/canvas/NodeAtom/icons/MyIcon.tsx`.
-   - Register the icon key in `src/components/canvas/NodeAtom/icons/index.ts`.
-   - Map dependencies in `scripts/scanProject.mjs` and `src/pages/api/git/scan.api.ts`.
-   - Add unit tests in `src/components/canvas/NodeAtom/icons/SvgIcon.test.tsx` or dedicated icon tests.
+   - Add the technology definition (`colors`, `svgPath`, `variant`, matching rules) to the single source of truth `scripts/techCatalog.mjs` and place the SVG asset under `public/logos/<key>.svg` (auto-registered in `src/components/canvas/NodeAtom/icons/index.ts`).
+   - Only custom procedural 3D icons (`svgPath: null`) require a React Three Fiber component in `src/components/canvas/NodeAtom/icons/MyIcon.tsx` and a manual entry in `icons/index.ts`.
+   - Add or run tests in `src/test/techCatalog.test.ts` and `src/components/canvas/NodeAtom/icons/SvgIcon.test.tsx`.
 
 2. **3D Performance & Graphics**:
    - Zero-allocation render loop: no `setState`, no `.clone()`, and no `new THREE.Object()` inside `useFrame`.
@@ -123,5 +125,5 @@ When open-sourcing, encourage contributions by establishing clear development tr
 | Occlusion culling + Auto Fit / max-zoom controls            |  ✅ Done   | Project tab in Settings                               |
 | Update `LICENSE` copyright attribution                      |  ✅ Done   | Daniel Allegretti and contributors                    |
 | Add `.github/workflows/ci.yml` CI pipeline                  |  ✅ Done   | Automated lint, tsc, test, and build in CI            |
-| Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  |  ✅ Done   | Contributor Covenant v2.1 & vulnerability disclosure  |
-| Official v0.5.0 MVP Launch on npm                           | ⏳ Pending | Public registry release                               |
+| Add `CODE_OF_CONDUCT.md` and `SECURITY.md`                  |  ✅ Done   | Contributor Covenant v2.1 & vulnerability disclosure (`0.4.x`) |
+| Official `v0.5.0` MVP Launch on npm (`0.4.x` pre-launch)    | ⏳ Pending | Public registry release                               |

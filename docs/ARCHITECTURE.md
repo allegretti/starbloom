@@ -6,15 +6,17 @@ StarBloom has two runnable parts that share the same 3D UI:
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│  CLI  (bin/starbloom.mjs)                                        │
-│    └─ startStarBloom() ──► Express server (server/index.mjs)         │
-│                          ├─ /api/git/*   (scan, branches, log…)  │
-│                          └─ serves static UI from out/           │
+│  CLI  (bin/starbloom.mjs)                                      │
+│    ├─ startStarBloom() ─► Express (server/index.mjs + routes/) │
+│    │                      ├─ /api/* (git, workspace, video…)   │
+│    │                      └─ serves static UI from out/        │
+│    ├─ render           ─► server/headlessRender.mjs (Chrome)   │
+│    └─ mcp              ─► server/mcp.mjs (stdio MCP server)    │
 └────────────────────────────────────────────────────────────────┘
                                │  same UI bundle
 ┌────────────────────────────────────────────────────────────────┐
-│  Next.js app (dev: yarn dev; export: yarn export → out/)         │
-│    └─ /api/git/* Next API routes — used in dev/static hosting    │
+│  Next.js app (dev: yarn dev; export: yarn export → out/)       │
+│    └─ /api/* Next API routes — used during local dev           │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -29,7 +31,7 @@ StarBloom is a **developer tool running locally on the user's machine** (`127.0.
 2. **Anti-Hydration Mismatch:** Any component reading client state (`localStorage`, `sessionStorage`, `window`) must guard initial render with a mount check (`const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []); if (!mounted) return null;`) to prevent SSR HTML vs client Virtual DOM mismatch.
 3. **Offline-First & Zero Telemetry:** No analytics, no phone-home, no cookies. Local operations only.
 4. **Localhost Isolation:** Server binds to `127.0.0.1`. Mutating endpoints require same-origin headers via `requestGuard.mjs`; the WebSocket upgrade checks `Origin`, and video uploads are rejected before the body is buffered.
-5. **Lean Distribution:** Only `bin/`, `server/`, `scripts/`, `out/`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` are packaged for npm. Build tools stay in `devDependencies`.
+5. **Lean Distribution:** Only `bin/`, `server/`, `scripts/`, `skills/`, `out/`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` are packaged for npm. Build tools stay in `devDependencies`.
 
 ---
 
@@ -37,19 +39,21 @@ StarBloom is a **developer tool running locally on the user's machine** (`127.0.
 
 ```
 pages/_app.tsx (App)
-├── <Header>                     — tab title + icons (config.tsx)
 └── <I18nProvider>
-    └── <SettingsProvider>       — persistent preferences (localStorage)
+    ├── <Header>                     — tab title + icons (src/config.tsx)
+    └── <SettingsProvider>           — persistent preferences (localStorage)
         └── <InteractionProvider>
             └── <DiagnosticsProvider>   — security/outdated/complexity reports
                 ├── <AppShell>
                 │   ├── <Layout ref>        — forwardRef: Canvas eventSource
                 │   │   ├── <Comp {...pageProps}/>   — page DOM (default export)
                 │   │   └── {!is2D && <Scene>}       — persistent R3F <Canvas>
+                │   │       ├── <ScreenshotCapture /> <PerfProbe />
+                │   │       ├── <CameraViewportOffset />
                 │   │       ├── <Camera> / <Camera2D>
                 │   │       ├── lights (directional, ambient, 2× point)
                 │   │       ├── <OrbitControls> (onChange → interactions + unfreeze)
-                │   │       ├── <Stars>
+                │   │       ├── <ReferenceGrid /> <AdaptiveStars />
                 │   │       ├── <Preload all />
                 │   │       └── {Page.canvas(pageProps)}   — 3D content (swaps per route)
                 │   │           └── <Tree data diff onNodeClick>
@@ -65,7 +69,7 @@ pages/_app.tsx (App)
                 │   │               └── <PresentationMode>
                 ├── <AppHeader>              — brand, global nav, git combobox, search
                 ├── <StatusBar>              — metrics, auto-quality, camera zoom, capture
-                ├── <AppOverlays>            — <Minimap> on /timeline, <Navigator> in 2D
+                ├── <AppOverlays>            — <ViewportControls> (3D non-video), <Minimap> (/timeline), <Navigator> (2D)
                 ├── <SpotlightSearch>        — ⌘K command palette
                 └── <AppLoader>
 ```
@@ -151,6 +155,12 @@ interface TechConfig {
   scale?: number;
   yTarget?: number;
   badge?: string;
+  // Optional metadata for diffing, scripts, architecture mesh & sizing:
+  version?: string;
+  hash?: string;
+  command?: string;
+  imports?: string[];
+  size?: number;
 }
 ```
 
@@ -237,25 +247,18 @@ drops the scene from ~4.3k to ~1.3k meshes. It is never triggered by node count.
 
 ### Adding an icon
 
-1. `NodeAtom/icons/MyIcon.tsx` implementing `IconComponentProps`.
-2. Register in `icons/index.ts`.
-3. Assign the key in **both** scanners (see below).
+1. Add the technology definition (`colors`, `svgPath`, `variant`, matching rules) to the single source of truth `scripts/techCatalog.mjs` (re-exported with types by `src/config/techCatalog.ts`). `src/components/canvas/NodeAtom/icons/index.ts` auto-registers every catalog SVG icon.
+2. Only custom procedural 3D icons (`svgPath: null`, such as `ReactAtomIcon`) need a `NodeAtom/icons/MyIcon.tsx` component (`IconComponentProps`) plus a manual entry in `icons/index.ts`.
 
-### Two scanners (keep in sync)
+### Shared scanner
 
-| Scanner                          | Used by                    | File                            |
-| -------------------------------- | -------------------------- | ------------------------------- |
-| `scanProject.mjs` (`KNOWN_TECH`) | CLI / Express server       | `scripts/scanProject.mjs`       |
-| `scan.api.ts` (`KNOWN_TECH`)     | Next app (`/api/git/scan`) | `src/pages/api/git/scan.api.ts` |
-
-Both map package/config names → `{ icon, color, textBgColor, scale, label }`.
+Both the CLI Express server (`server/routes/git.mjs`) and the Next.js API route (`src/pages/api/git/scan.api.ts`) delegate directly to `scripts/scanProject.mjs` + `scripts/techCatalog.mjs`, so icon assignment and dependency rules always stay in sync.
 
 ### Scanning a git ref (timeline / branch replay)
 
 `scanProject(rootDir, ref)` reads `package.json`, lists the tree with
 `git ls-tree -r -l` and then reads **every code blob in one `git cat-file --batch`
-process** (`readBlobsBatch` in `server/git.mjs`, the same helper `scan.api.ts`
-uses). Do not go back to `git show <ref>:<path>` per file: on a large repository
+process** (`readBlobsBatch` in `server/git.mjs`, invoked by `scripts/scanImports.mjs`). Do not go back to `git show <ref>:<path>` per file: on a large repository
 that is one process per file — storybook (5.5k code files) took 60–106 s per scan
 and left the timeline stuck on the first commit, versus ~0.5 s batched. The batch
 read is what makes commit playback viable on big histories.
@@ -297,18 +300,22 @@ URL with credentials.
 | `POST /api/git/fetch`             | `{ ok: true, remote, durationMs }` or `{ ok: false, code, message }`                           |
 | `GET /api/git/log?ref=`           | commit list                                                                                    |
 | `GET /api/git/show?path=&ref=`    | `{ content }` (JSON)                                                                           |
-| `GET /api/git/timeline`           | `{ commits, hasMore, totalCount }`                                                             |
+| `GET /api/git/timeline`           | `{ isGit?, commits, hasMore }`                                                                 |
 | `GET /api/package/info?name=`     | installed/requested version, license, dependencies, size                                        |
 | `GET /api/package/outdated`       | `{ summary, packages }` — registry packument outdated & deprecation                            |
-| `POST /api/scripts/run`           | streams real-time stdout/stderr of an npm script                                               |
+| `POST /api/scripts/run`           | runs an npm script safely and returns buffered `{ exitCode, stdout, stderr }`                  |
 | `GET /api/audit/report`           | `{ summary, packages, engine }` — multi-engine vulnerability report                            |
 | `GET /api/analysis/complexity`    | `{ threshold, summary, files }` — cognitive complexity & hotspots                              |
 | `GET /api/env/toolchain`          | `{ binaries, project }` — detected package managers & audit engines                            |
 | `POST /api/file/open`             | opens a file in the host editor (guarded, local only)                                          |
-| `GET /api/video/capabilities`     | `{ formats, hasFfmpeg, ffmpegPath }`                                                           |
-| `POST /api/video/export`          | starts an encoding job (`{ jobId, status, progress, downloadUrl }`)                            |
+| `GET /api/video/capabilities`     | `{ hasFfmpeg, formats, platform, installCommand }`                                             |
+| `POST /api/video/export`          | starts an encoding or frame-capture job (`{ jobId, status, progress, downloadUrl }`)           |
+| `POST /api/video/frame`           | uploads one deterministic PNG frame (`?jobId=&index=`)                                         |
+| `POST /api/video/finalize`        | finalizes frame-by-frame capture into MP4/WebM via FFmpeg (`?jobId=&totalFrames=`)             |
+| `GET/POST /api/video/spec`        | reads or registers a `VideoRenderSpec` (`huds.opacity`/`bgOpacity`/`bgBlur`, overlays, timeline filters) for headless `starbloom render` |
 | `GET /api/video/status?jobId=`    | polls a transcode job                                                                          |
 | `GET /api/video/download?jobId=`  | video stream (`video/mp4` or `video/webm`)                                                     |
+| `GET /api/scan` / `POST /api/rescan` | Express-only cached scan read and manual project rescan                                     |
 
 `status` stays local (`git remote`, `git config branch.<b>.remote`,
 `rev-parse @{u}`, `rev-list --left-right --count`), so the header works
@@ -362,10 +369,11 @@ Cross-cutting UI events are `window` CustomEvents:
 
 ## Camera System & Navigation Modes
 
-StarBloom supports two primary visual projection modes:
+StarBloom supports three `ViewMode` presets (`'3d' | 'isometric' | '2d'`):
 
 - **3D Orbit Perspective** (`Camera.tsx`): 3D space with free orbit rotation, panning, and dynamic perspective framing.
-- **2D Planar Orthographic** (`Camera2D.tsx`): Top-down planar visualization inspired by [Gource](https://github.com/acaudwell/Gource), locking rotation to maintain an orthographic plane ideal for large monorepo hierarchy inspection.
+- **Isometric Orthographic** (`Camera2D.tsx` inside `<Scene>`): Fixed-elevation 3D isometric orthographic camera at `[55, 45, 55]` inside WebGL.
+- **2D Native SVG / Planar Orthographic**: Top-down planar visualization inspired by [Gource](https://github.com/acaudwell/Gource). On `/`, `/settings`, and `/diagnostics`, `<Scene>` unmounts completely and `HomeD3Tree` renders a zero-WebGL D3 SVG tree; on `/timeline`, `Camera2D` renders the planar orthographic view inside `<Scene>`.
 
 ### Auto-Framing & Zoom Preservation
 
@@ -414,9 +422,9 @@ Static code analysis (`server/complexity/`) evaluates maintainability risks on J
 ## Build pipeline
 
 `next.config.js` uses a plugin-composition pattern (bundle analyzer only).
-`EXPORT=true` disables i18n and excludes API routes (`pageExtensions`), and
+`EXPORT=true` excludes API routes (`pageExtensions`), and
 sets `output: 'export'`, so `next build` writes `out/`, which the CLI ships and
-serves.
+serves (`i18n` is always client-side via `src/i18n`).
 
 TypeScript: strict + `noUncheckedIndexedAccess`, `noImplicitOverride`,
 `noPropertyAccessFromIndexSignature`, `noUnusedLocals`.
@@ -430,7 +438,7 @@ Next 13.5.11 → React 18.2.0
 @react-three/fiber 8.10.1 → three 0.149.0
 @react-three/drei 9.56.5 → three 0.149.0
 Tailwind CSS v3 · clsx · tailwind-merge
-server: express · commander · open · simple-git
+server: express · commander · open · oxc-parser · semver · simple-git · ws · yaml
 ```
 
 | Pin                       | Reason                                     |

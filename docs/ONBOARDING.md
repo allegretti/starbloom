@@ -12,7 +12,9 @@ script, config file and top-level folder becomes an atom with an icon, orbitals
 and a billboard label. It ships as:
 
 - **CLI** — `starbloom` (`bin/starbloom.mjs` + `server/index.mjs`), a local
-  Express server bound to `127.0.0.1` that serves a pre-built UI.
+  Express server bound to `127.0.0.1` that serves a pre-built UI, plus
+  headless video rendering (`starbloom render` via `server/headlessRender.mjs`)
+  and a stdio MCP server (`starbloom mcp` via `server/mcp.mjs`).
 - **Next.js app** — the visualization UI, compiled to static files in `out/`.
 
 There is **no runtime Next.js server, no database, no telemetry and no cloud**.
@@ -37,7 +39,7 @@ yarn export
 Before your first commit, run the full gate:
 
 ```bash
-yarn tsc --noEmit && yarn lint && yarn test && yarn build
+yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git && yarn verify:security
 ```
 
 ---
@@ -52,7 +54,7 @@ Every page exports two things: the DOM shell (default export) and 3D content
 
 ```tsx
 export default function Page() {
-  return <Instructions />;
+  return <InspectorSidebar … />;
 }
 Page.canvas = () => <HomeTree />;
 ```
@@ -122,9 +124,10 @@ hydration mismatch.
 | Settings UI                | `src/pages/settings.tsx` + `src/context/SettingsContext.tsx` |
 | Copy (all languages)       | `src/i18n/locales/*.ts`                                     |
 | Icon registry              | `src/components/canvas/NodeAtom/icons/index.ts`             |
-| Scanners (two, keep synced)| `scripts/scanProject.mjs` + `src/pages/api/git/scan.api.ts` |
-| Express API + static UI    | `server/index.mjs`                                          |
-| CLI options                | `bin/starbloom.mjs`                                        |
+| Scanner & tech catalog     | `scripts/scanProject.mjs` + `scripts/techCatalog.mjs`       |
+| Express API & routes       | `server/index.mjs` + `server/routes/`                       |
+| Headless render & MCP      | `server/headlessRender.mjs` + `server/mcp.mjs` + `skills/starbloom/SKILL.md` |
+| CLI options                | `bin/starbloom.mjs`                                         |
 
 ---
 
@@ -133,8 +136,10 @@ hydration mismatch.
 Good first tasks that exercise the real architecture without touching the render
 loop:
 
-1. **Add a technology icon** — create the component, register it in
-   `icons/index.ts`, then map it in **both** scanners. Run `yarn test`.
+1. **Add a technology icon** — add the entry to the single source of truth
+   `scripts/techCatalog.mjs` and its SVG under `public/logos/` (only custom
+   procedural 3D icons with `svgPath: null` need a component + `icons/index.ts`
+   registration). Run `yarn test`.
 2. **Add an i18n string** — add the key to `en.ts`, then to `pt.ts`, `de.ts`,
    `it.ts`, `es.ts`. `yarn tsc --noEmit` enforces key parity.
 3. **Improve a Settings description** — copy lives in the locales; the toggle
@@ -151,8 +156,9 @@ Conventional Commits (`feat:`, `fix:`, `docs:`, `perf:`, `test:`, `chore:`).
 
 - **Hydration**: never read browser-only state during the first render.
 - **`Page.canvas` cannot render DOM** — use the default export for overlays.
-- **Two scanners**: the CLI (`scripts/scanProject.mjs`) and the Next API
-  (`src/pages/api/git/scan.api.ts`) both assign icons. Keep them in sync.
+- **Single tech catalog**: icon and dependency matching rules live in
+  `scripts/techCatalog.mjs` (shared by `scripts/scanProject.mjs`,
+  `src/pages/api/git/scan.api.ts`, and `icons/index.ts`). Do not duplicate rules elsewhere.
 - **Drei JSX intrinsics** (`<Text>`, `<Box>`, `<Sparkles>`, `<Billboard>`,
   `<Line>`) need `@ts-ignore` in this repo.
 - **Dependency pins**: `three@0.149.0`, `@react-three/fiber@8.10.1`,

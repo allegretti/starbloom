@@ -24,6 +24,9 @@ To run the CLI against a project from source:
 ```bash
 yarn export              # Builds the static UI into out/ and writes out/BUILD_VERSION
 ./bin/starbloom.mjs /path/to/some/project
+./bin/starbloom.mjs render --source project -o out.mp4  # Headless video render
+./bin/starbloom.mjs mcp                                 # Stdio MCP server
+./bin/starbloom.mjs --check-ffmpeg                      # Or --setup-ffmpeg
 ```
 
 `yarn prepack` runs the export, checks that every `public/logos/*.svg` reached
@@ -33,17 +36,19 @@ yarn export              # Builds the static UI into out/ and writes out/BUILD_V
 
 ## 3. Essential Commands
 
-| Command             | Description                                                                     |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `yarn dev`          | Start Next.js development server with hot reload                                |
-| `yarn build`        | Production build (compiles Next.js app & API routes; type-checks first)          |
-| `yarn export`       | Static export into `out/` (`EXPORT=true next build`) — required by the CLI      |
-| `yarn tsc --noEmit` | Strict TypeScript check without emitting files                                  |
-| `yarn lint`         | Run Prettier formatting check and ESLint with auto-fix                          |
-| `yarn test`         | Run Vitest unit & integration test suite (`yarn test:watch` for watch mode)     |
-| `yarn verify:git`   | Standalone assert-based test suite verifying Git plumbing and remote validation |
-| `yarn verify:security` | Scan the git history for secrets, tokens and private remote URLs             |
-| `yarn analyze`      | Run bundle analysis (`ANALYZE=true next build`)                                 |
+| Command                    | Description                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `yarn dev`                 | Start Next.js development server with hot reload                                |
+| `yarn build`               | Production build (compiles Next.js app & API routes; type-checks first)          |
+| `yarn export`              | Static export into `out/` (`EXPORT=true next build`) — required by the CLI      |
+| `yarn prepack`             | Run static export and verify all `public/logos/*.svg` are copied to `out/logos` |
+| `yarn tsc --noEmit`        | Strict TypeScript check without emitting files                                  |
+| `yarn lint`                | Run Prettier formatting check and ESLint with auto-fix                          |
+| `yarn test`                | Run Vitest unit & integration test suite (`yarn test:watch` for watch mode)     |
+| `yarn verify:git`          | Standalone assert-based test suite verifying Git plumbing and remote validation |
+| `yarn verify:security`     | Scan the git history for secrets, tokens and private remote URLs                |
+| `yarn measure:draw-calls`  | Run headless Chrome A/B WebGL draw-call benchmarks                              |
+| `yarn analyze`             | Run bundle analysis (`ANALYZE=true next build`)                                 |
 
 ---
 
@@ -55,17 +60,23 @@ src/
 │   ├── canvas/                  # 3D R3F components (render inside persistent Scene)
 │   │   ├── Scene.tsx            # Persistent Three.js Canvas: lights, controls, stars
 │   │   ├── Camera.tsx           # 3D perspective camera with auto-framing
-│   │   ├── Camera2D.tsx         # 2D orthographic camera for planar mode
+│   │   ├── Camera2D.tsx         # 2D / isometric orthographic camera
+│   │   ├── CameraViewportOffset.tsx # Shifts projection for side panels
 │   │   ├── Tree.tsx             # Generic consumer of Record<nodeId, TechConfig>
 │   │   ├── TimelineTree.tsx     # 3D canvas for commit replay with continuous diff
+│   │   ├── VideoCanvas.tsx      # Video Studio canvas switcher & deterministic clock
 │   │   ├── ArchitectureMesh.tsx # 3D additive parabolic arcs for import/export links
 │   │   ├── InstancedConnectionLines.tsx
 │   │   ├── DiffHalos.tsx        # Instanced rings for added, removed & modified nodes
 │   │   ├── AuditHalos.tsx       # Instanced vulnerability severity rings
 │   │   ├── OutdatedHalos.tsx    # Instanced SemVer outdated rings
 │   │   ├── ComplexityHalos.tsx  # Instanced complexity hotspot rings
+│   │   ├── TreeHalosLayer.tsx   # Coordinates visible diff, selection, and diagnostic halos
 │   │   ├── UserParticles.tsx    # Gource-style author particles and lasers
+│   │   ├── ReferenceGrid.tsx    # Optional 3D floor/walls reference grid
 │   │   ├── PresentationMode.tsx # Cinematic orbital tour (P)
+│   │   ├── ScreenshotCapture.tsx # High-res screenshot export controller
+│   │   ├── PerfProbe.tsx        # Local `?perf=1` WebGL draw-call telemetry
 │   │   └── NodeAtom/            # Atomic node: nucleus, orbitals, billboard plates, icon
 │   ├── d3/                      # Native 2D SVG tree (no WebGL)
 │   │   ├── D3Tree.tsx           # Zoom, pan, diff halos
@@ -76,14 +87,19 @@ src/
 │       ├── Layout.tsx           # EventSource bridge to R3F Canvas
 │       ├── AppHeader.tsx        # Persistent top chrome with brand and navigation
 │       ├── StatusBar/           # Footer + autoQuality.ts (FPS monitor & cascade)
+│       ├── ViewportControls.tsx # 3D rotate / pan / zoom HUD controls
 │       ├── GitMenu.tsx          # Branch selector, diff selector & remote menu
-│       ├── SpotlightSearch/     # ⌘K Command Palette with 3D camera flight
+│       ├── SpotlightSearch.tsx  # ⌘K Command Palette with 3D camera flight
 │       ├── InspectorSidebar.tsx # Package metadata, script runner, and file preview
+│       ├── Diagnostics/         # Security, Outdated, and Code Quality tab views
+│       ├── Settings/            # Studio settings sections & controls
 │       ├── PresentationHud/     # Orbital tour controls HUD (P / Space)
 │       ├── StudioPanel/         # Resizable studio side panel shell
 │       ├── Timeline/            # Commit list, slider and playback controls
+│       ├── VideoStudio/         # StageOverlayEditor, VideoToolbar, VideoScrubberBar, VideoToasts
+│       ├── VideoExport/         # Realtime WebM recording HUD
 │       ├── Minimap/             # 2D radar HUD (timeline)
-│       └── Navigator.tsx        # 2D navigator (2D mode)
+│       └── Navigator/           # 2D navigator HUD (2D mode)
 ├── config/                      # techIcons.ts (TechConfig type), techCatalog.ts
 ├── context/                     # InteractionContext, SettingsContext, DiagnosticsContext
 ├── hooks/                       # useTreeData, useLiveScan, useTimeline, useVideoRecorder
@@ -95,12 +111,16 @@ src/
 │   ├── index.tsx                # Project route (DOM shell + HomeTree canvas)
 │   ├── timeline.tsx             # Timeline route (replay controls + TimelineTree canvas)
 │   ├── diagnostics.tsx          # Security, outdated and code-quality dashboard
-│   ├── video.tsx                # Video Studio hero feature
+│   ├── video.tsx                # Video Studio offline frame-exact & WYSIWYG composer
 │   ├── settings.tsx             # Settings route (11 Studio tabs)
 │   └── api/                     # Next API route parity (git, package, audit, video, …)
-server/                          # Express server, git.mjs, audit engines, videoExport, ffmpeg
-scripts/                         # scanProject.mjs, scanConfigFiles.mjs, verifyGitRemote.mjs
-bin/                             # starbloom.mjs CLI executable
+server/                          # Express server, routes/, git.mjs, audit engines, outdated.mjs,
+                                 #   complexity/, toolchain.mjs, videoExport.mjs, videoSpec.mjs,
+                                 #   headlessRender.mjs, mcp.mjs, ffmpegWrapper.mjs
+scripts/                         # techCatalog.mjs, scanProject.mjs, scanConfigFiles.mjs,
+                                 #   auditSecrets.mjs, measure-draw-calls.mjs, verifyGitRemote.mjs
+skills/                          # starbloom/SKILL.md (Agent Skill for headless render & MCP)
+bin/                             # starbloom.mjs CLI executable (UI, render, mcp)
 ```
 
 ---
@@ -131,14 +151,8 @@ For comprehensive rules, consult [AGENTS.md](../AGENTS.md) and [docs/ARCHITECTUR
 
 ### Adding a Technology Icon
 
-1. Create `src/components/canvas/NodeAtom/icons/MyIcon.tsx` accepting `IconComponentProps`.
-2. Register in `src/components/canvas/NodeAtom/icons/index.ts`:
-   ```ts
-   iconRegistry.myicon = MyIcon;
-   ```
-3. Map the package or config name to `myicon` in **both** scanner registries:
-   - CLI scanner: `scripts/scanProject.mjs` (`KNOWN_TECH`)
-   - Next API scanner: `src/pages/api/git/scan.api.ts` (`KNOWN_TECH`)
+1. Add the technology definition (`colors`, `svgPath`, `variant`, matching rules) to the single source of truth `scripts/techCatalog.mjs` and place the SVG asset under `public/logos/<key>.svg`. `src/components/canvas/NodeAtom/icons/index.ts` automatically registers every SVG icon from the catalog, and both the CLI Express server and Next.js `/api/git/scan` share `scripts/scanProject.mjs`.
+2. Only custom procedural 3D icons (`svgPath: null`, e.g. `ReactAtomIcon`) require creating `src/components/canvas/NodeAtom/icons/MyIcon.tsx` (`IconComponentProps`) and adding `iconRegistry.myicon = MyIcon` in `src/components/canvas/NodeAtom/icons/index.ts`.
 
 ### Adding an Internationalized String
 
@@ -172,7 +186,7 @@ All keyboard and mouse controls are cataloged in [`docs/KEYBOARD.md`](KEYBOARD.m
 - <kbd>M</kbd> — Toggle radar minimap HUD
 - <kbd>A</kbd> — Toggle Architecture Mesh
 - <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> — Open Spotlight Search
-- <kbd>S</kbd> — Capture 4K screenshot to clipboard
+- <kbd>S</kbd> — Capture screenshot (uses resolution & download/clipboard action from Settings → General)
 - <kbd>Esc</kbd> — Deselect node / close active modal
 
 ---

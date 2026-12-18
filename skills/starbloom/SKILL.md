@@ -1,6 +1,6 @@
 ---
 name: starbloom
-description: Inspect Node.js project architecture, git timelines, dependency security diagnostics, and render customized 3D showcase/timeline MP4 or WebM videos using the StarBloom CLI and MCP server. Activate when the user asks to visualize a Node.js codebase, inspect commit history visually, run dependency security checks via StarBloom, or automate video generation.
+description: Inspect project architecture, git timelines, dependency security diagnostics, and render customized 3D showcase/timeline MP4 or WebM videos using the StarBloom CLI and MCP server. Activate when the user asks to visualize a project's codebase, inspect commit history visually, run dependency security checks via StarBloom, or automate video generation.
 ---
 
 # StarBloom Agent Skill
@@ -40,6 +40,7 @@ starbloom render [dir|repo-url] \
 ```
 
 Key flags:
+
 - `--source <timeline|project>` (default: `timeline`)
 - `--preset <orbit|dolly|topdown>` (camera path for `project` source)
 - `--resolution <480p|720p|1080p|4k>`
@@ -52,6 +53,7 @@ Key flags:
 - `--bg <hex>` (e.g. `#e8ecf2`)
 - `--title <text>`
 - `--no-hud-date` / `--no-hud-contrib` / `--no-hud-tech`
+- `--hud-opacity <10-100>` / `--hud-bg-opacity <0-100>` / `--hud-bg-blur <0-24>`
 - `--spec <file>` (load a `VideoRenderSpec` JSON file before applying CLI flag overrides)
 - `--chrome <path>` / `--timeout <ms>` / `--json`
 
@@ -80,7 +82,10 @@ Pass a JSON spec via `--spec render.spec.json` or `POST /api/video/spec` (on a r
   "huds": {
     "date": true,
     "contrib": true,
-    "tech": true
+    "tech": true,
+    "opacity": 92,
+    "bgOpacity": 82,
+    "bgBlur": 16
   },
   "overlays": [
     {
@@ -92,7 +97,7 @@ Pass a JSON spec via `--spec render.spec.json` or `POST /api/video/spec` (on a r
       "height": 14,
       "fontSize": 32,
       "color": "#0f172a",
-      "opacity": 1,
+      "opacity": 100,
       "text": "My Project Release",
       "bold": true,
       "textAlign": "left"
@@ -122,7 +127,7 @@ StarBloom ships a zero-dependency stdio MCP server (`2024-11-05`). Configure it 
 1. `starbloom_scan_project` — Scan a Node.js project (`WORKTREE` or git `ref`) and return node counts by kind, top technology icons, npm scripts, branches, and optionally full `nodes`.
 2. `starbloom_get_timeline` — Read git commit history (`limit` up to 500, `since`, `until`, `ref`) with top author aggregation.
 3. `starbloom_check_capabilities` — Inspect local Chrome/Chromium binary, FFmpeg availability, built UI status, and supported render options.
-4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `timeline` filters, `huds`, and custom `overlays`.
+4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `timeline` filters, `huds` (including visibility plus optional `opacity`, `bgOpacity`, and `bgBlur`), and custom `overlays`.
 5. `starbloom_audit_security` — Run the multi-engine dependency vulnerability audit and return severity counts plus top advisories.
 
 ## 4. Recommended Agent Workflow

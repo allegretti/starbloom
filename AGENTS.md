@@ -15,7 +15,7 @@ node with an icon, orbital rings and billboard labels. It ships as:
 | ---------- | ------------------------------------------------------------------ |
 | App        | Next.js 13 (Pages Router), React 18, TypeScript 4.9                |
 | 3D         | @react-three/fiber 8.10.1, @react-three/drei 9.56.5, three 0.149.0 |
-| Styling    | Tailwind CSS v3, Radix/shadcn primitives, clsx, tailwind-merge     |
+| Styling    | Tailwind CSS v3, class-variance-authority, clsx, tailwind-merge |
 | Server/CLI | Express, Commander, open, simple-git                               |
 
 Path alias: `@/*` → `src/*`. TypeScript is strict **plus** `noUncheckedIndexedAccess`,
@@ -47,12 +47,12 @@ Keep these principles front and center when designing or reviewing changes:
 
 4. **Localhost Isolation & Security:**
    - The Express server strictly binds to `127.0.0.1` (never `0.0.0.0`).
-   - Mutations (`/api/scripts/run`, `/api/git/fetch`, `/api/video/export`, `/api/rescan`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser. The WebSocket upgrade applies the same check before `handleUpgrade`, and `/api/video/export` validates the upload content type before buffering the body.
+   - Mutations (`/api/scripts/run`, `/api/git/fetch`, `/api/video/export`, `/api/video/frame`, `/api/video/finalize`, `/api/video/spec`, `/api/file/open`, `/api/rescan`) enforce Same-Origin and `Sec-Fetch-Site` checks via `server/requestGuard.mjs` to block CSRF from malicious tabs in the user's browser. The WebSocket upgrade applies the same check before `handleUpgrade`, and `/api/video/export` + `/api/video/frame` validate the upload content type before buffering the body.
    - Expensive routes (audit, outdated, toolchain, complexity, scan) share a small per-route queue (`server/concurrency.mjs`) so extra tabs wait instead of spawning unbounded child processes.
    - Git operations are read-only and local; git stderr is sanitized to prevent credential/token leaks.
 
 5. **Lean Package Distribution:**
-   - `package.json` publishes only `bin/`, `server/`, `scripts/`, `out/`, `README.md`, and `LICENSE`. Next.js, React build tools, Vitest, and TypeScript live in `devDependencies`. The end-user downloads a tiny, instant-install artifact.
+   - `package.json` publishes only `bin/`, `server/`, `scripts/`, `skills/`, `out/`, `README.md`, `LICENSE`, and `THIRD_PARTY_NOTICES.md`. Next.js, React build tools, Vitest, and TypeScript live in `devDependencies`. The end-user downloads a tiny, instant-install artifact.
    - `yarn prepack` exports `out/`, stamps `out/BUILD_VERSION` with the package version, and fails if any `public/logos/*.svg` is missing from `out/logos`. The CLI compares `BUILD_VERSION` with its own `package.json` on boot and warns when a global install is serving a stale bundle.
 
 ---
@@ -65,15 +65,24 @@ src/
 │   ├── canvas/
 │   │   ├── Scene.tsx            # Persistent <Canvas>: lights, controls, stars
 │   │   ├── Camera.tsx           # Perspective camera with auto-framing
-│   │   ├── Camera2D.tsx         # Orthographic camera for 2D mode
+│   │   ├── Camera2D.tsx         # Orthographic camera for 2D/isometric modes
+│   │   ├── CameraViewportOffset.tsx # Shifts projection when side panels open
+│   │   ├── HomeTree.tsx         # Live project adapter for 3D mode (useTreeData)
+│   │   ├── VideoCanvas.tsx      # Video Studio 3D switcher & deterministic clock
 │   │   ├── Tree.tsx             # Generic consumer of Record<nodeId, TechConfig>
 │   │   ├── useTreeCamera.ts     # Camera framing, cinematic flights & timeline director
 │   │   ├── TimelineTree.tsx     # 3D canvas for commit replay with continuous diff
 │   │   ├── UserParticles.tsx    # Gource-style 3D author particles & additive lasers
+│   │   ├── ArchitectureMesh.tsx # 3D architectural import dependency links
 │   │   ├── AuditHalos.tsx       # Instanced 3D vulnerability rings (critical/high/moderate)
+│   │   ├── OutdatedHalos.tsx    # Instanced 3D outdated/deprecated dependency rings
+│   │   ├── ComplexityHalos.tsx  # Instanced 3D cognitive complexity & hotspot rings
 │   │   ├── DiffHalos.tsx        # Instanced ring/glow for added, removed & modified nodes
+│   │   ├── ReferenceGrid.tsx    # Optional 3D floor/walls reference grid
+│   │   ├── PresentationMode.tsx # Guided orbital presentation fly-through controller
+│   │   ├── ScreenshotCapture.tsx # High-res 4K WebGL screenshot exporter
 │   │   ├── useDiffPlayback.ts   # Staggers the diff enter/exit sequence
-│   │   ├── physicsControl.ts    # registerUnfreeze / unfreezePhysics bridge
+│   │   ├── physicsControl.ts    # registerUnfreeze / unfreezePhysics / assembly bridge
 │   │   └── NodeAtom/
 │   │       ├── NodeAtom.tsx     # One atom: hitbox + plates + icon + badge
 │   │       ├── types.ts         # ColorTheme, IconComponentProps, NodeAtomProps
@@ -94,17 +103,18 @@ src/
 │       ├── GitMenu.tsx          # branch selector, diff selector & remote menu
 │       ├── StatusBar.tsx        # bottom fixed bar shell: state, keyboard, overlays
 │       ├── StatusBar/           # bar sections: metrics, project tools, capture, camera zoom
+│       ├── ViewportControls.tsx # 3D rotate/pan/zoom HUD buttons
 │       ├── RemoteChip.tsx       # remote label + ahead/behind + fetch button
 │       ├── BranchSelector.tsx   # git branch dropdown (with Working Tree support)
 │       ├── DiffSelector.tsx     # base-ref dropdown + +/-/~ counts
-│       ├── SpotlightSearch/     # ⌘K Command Palette: real-time search & 3D cinematic focus
+│       ├── SpotlightSearch.tsx  # ⌘K Command Palette: real-time search & 3D cinematic focus
 │       ├── Minimap/             # 2D radar minimap HUD (timeline)
-│       ├── Navigator.tsx        # 2D navigator HUD (2D mode)
+│       ├── Navigator/           # 2D navigator HUD (2D mode)
 │       ├── PresentationHud/     # Orbital tour controls HUD (P / Space)
 │       ├── StudioPanel/         # Resizable studio side panel shell
 │       ├── Timeline/            # CommitList, TimelineSlider & playback controls
+│       ├── VideoStudio/         # StageOverlayEditor, VideoToolbar, VideoScrubberBar, VideoToasts
 │       ├── InspectorSidebar.tsx # Package metadata, CVEs, file preview & script runner
-│       ├── Instructions.tsx     # Transient control hints (dismisses)
 │       └── StarBloomLogo.tsx    # Brand mark (inline SVG)
 ├── lib/
 │   ├── treeGraph.ts             # buildLinks / buildParentMap / resolveEffectiveIcons (pure)
@@ -119,16 +129,21 @@ src/
 │   ├── index.tsx                # Home: DOM shell + HomeTree canvas
 │   ├── timeline.tsx             # Timeline: DOM replay dock + TimelineTree canvas
 │   ├── diagnostics.tsx          # Diagnostics: security, outdated & code quality tabs
-│   ├── video.tsx                # Video Studio: 1080p/4K recording & title card composer
+│   ├── video.tsx                # Video Studio: 480p–4K offline renderer & WYSIWYG stage overlays
 │   ├── settings.tsx             # Settings: preferences, theme, 2D/3D toggle
 │   └── api/
+│       ├── analysis/            # complexity
+│       ├── env/                 # toolchain
+│       ├── file/                # open
 │       ├── git/                 # branches | fetch | log | scan | scan-diff | show | status | timeline
-│       ├── video/               # capabilities | export | status | download
+│       ├── package/             # info | outdated
+│       ├── video/               # capabilities | export | frame | finalize | spec | status | download
 │       ├── audit/               # report (multi-engine vulnerability report)
-│       └── scripts/             # run (interactive npm script executor)
+│       └── scripts/             # run (safe npm script executor)
+├── config.tsx                   # <Header> title/icons/viewport
 ├── config/
 │   ├── techIcons.ts             # TechConfig type
-│   └── config.tsx               # <Header> title/icons/viewport
+│   └── techCatalog.ts           # Typed re-export of scripts/techCatalog.mjs
 ├── context/
 │   ├── InteractionContext.tsx
 │   ├── DiagnosticsContext.tsx
@@ -137,25 +152,36 @@ src/
 │   ├── useTreeData.ts           # Shared scan, diff, and time machine controller
 │   ├── useLiveScan.ts           # Live project watcher WebSocket receiver
 │   ├── useTimeline.ts           # Git history log stream and replay
-│   └── useVideoRecorder.ts      # WebM frame stream capture & HUD
+│   └── useVideoRecorder.ts      # Frame-exact PNG stream & realtime WebM capture
 └── i18n/                        # client-side i18n (no route-based locales)
     ├── index.ts                 # LOCALES, translate, detectLocale, storage
     ├── I18nContext.tsx          # <I18nProvider> + useTranslation (English fallback)
     └── locales/                 # en.ts (source of truth) + pt, de, it, es
 
-scripts/   scanProject.mjs, scanConfigFiles.mjs, scanRootTree.mjs,
+scripts/   scanProject.mjs, techCatalog.mjs, scanDelta.mjs, scanImports.mjs,
+           scanConfigFiles.mjs, scanRootTree.mjs, auditSecrets.mjs (yarn verify:security),
            verifyGitRemote.mjs (yarn verify:git), verifyLogos.mjs,
-           writeBuildVersion.mjs
-server/    git.mjs (+ .d.mts)    shared git runner, branch/status/fetch/timeline helpers
-           audit.mjs (+ .d.mts)  yarn audit parser, CVE grouping, memory TTL cache
-           videoExport.mjs       job queue, WebM buffer processor, disk cleanup
-           ffmpegWrapper.mjs     ffmpeg discovery, MP4 H.264/yuv420p transcode
-           scriptRunner.mjs      safe package.json script executor
-           concurrency.mjs       per-route queue for expensive work
-           requestGuard.mjs      same-origin, JSON and video-upload checks
-           index.mjs             Express server + /api/* parity routes
-bin/       starbloom.mjs (CLI entry)
-docs/      ARCHITECTURE, DEVELOPMENT, ONBOARDING, CONTRIBUTING, ROADMAP, OPEN_SOURCE
+           writeBuildVersion.mjs, measure-draw-calls.mjs (yarn measure:draw-calls)
+server/    git.mjs (+ .d.mts)       shared git runner, branch/status/fetch/timeline helpers
+           audit.mjs (+ .d.mts)     yarn/npm/pnpm/bun/osv/bulk CVE audit + TTL cache
+           outdated.mjs             direct registry packument & deprecation check
+           toolchain.mjs            package manager & binary probe
+           complexity/              oxc-parser cognitive complexity + git churn hotspots
+           videoExport.mjs          job queue, frame assembly & WebM buffer processor
+           videoSpec.mjs (+ .d.mts) headless video spec normalizer & registry
+           headlessRender.mjs       headless Chromium + CDP frame-exact renderer
+           mcp.mjs (+ .d.mts)       zero-dependency stdio MCP server
+           ffmpegWrapper.mjs        ffmpeg discovery, MP4 H.264/yuv420p transcode
+           scriptRunner.mjs         safe package.json script executor
+           remoteRepo.mjs (+ .d.mts) safe temporary clone manager
+           concurrency.mjs          per-route queue for expensive work
+           requestGuard.mjs         same-origin, JSON and upload checks
+           routes/                  git.mjs, workspace.mjs, video.mjs, diagnostics.mjs
+           index.mjs                Express server mounting routes + out/ static UI
+skills/    starbloom/SKILL.md       Agent Skill for headless render & MCP
+bin/       starbloom.mjs            CLI entry (UI server, `render`, `mcp`)
+docs/      ARCHITECTURE, CONTRIBUTING, DEVELOPMENT, KEYBOARD, ONBOARDING,
+           OPEN_SOURCE, PERFORMANCE, ROADMAP, SUPPORTED_TECHS
 ```
 
 ---
@@ -169,7 +195,7 @@ the DOM into `<Layout>` and `Page.canvas(pageProps)` into the **persistent** `<S
 
 ```tsx
 export default function Page() {
-  return <Instructions>…</Instructions>;
+  return <InspectorSidebar … />;
 } // DOM
 Page.canvas = () => <HomeTree />; // 3D
 ```
@@ -378,16 +404,22 @@ refs, so a ref starting with `-` cannot become an option.
 | `/api/git/fetch` (POST)      | `{ ok: true, remote, durationMs }` / `{ ok: false, code, message }`     |
 | `/api/git/log?ref=`          | commit list                                                             |
 | `/api/git/show?path=&ref=`   | `{ content }` — raw file at a ref (**JSON**, not text)                  |
-| `/api/git/timeline`          | `{ commits: TimelineCommit[], hasMore, totalCount }` — commit stream    |
-| `/api/video/capabilities`    | `{ formats: ['mp4', 'webm'], hasFfmpeg, ffmpegPath }`                   |
-| `/api/video/export` (POST)   | `{ jobId, status, progress, downloadUrl }` — starts encoding            |
+| `/api/git/timeline`          | `{ isGit?, commits: TimelineCommit[], hasMore }` — commit stream        |
+| `/api/video/capabilities`    | `{ hasFfmpeg, formats, platform, installCommand }`                      |
+| `/api/video/export` (POST)   | `{ jobId, status, progress, downloadUrl }` — init/upload export         |
+| `/api/video/frame` (POST)    | `{ ok, index }` — uploads one deterministic PNG frame (`?jobId=&index=`) |
+| `/api/video/finalize` (POST) | `{ jobId, status, downloadUrl }` — encodes uploaded PNG frames via FFmpeg |
+| `/api/video/spec` (GET/POST) | registers or reads a `VideoRenderSpec` for headless `starbloom render`  |
 | `/api/video/status?jobId=`   | `{ jobId, status, progress, downloadUrl }` — poll transcode job         |
 | `/api/video/download?jobId=` | video stream (`video/mp4` or `video/webm`) as file download             |
 | `/api/audit/report?fresh=`   | `{ summary, packages, engine }` — multi-engine vulnerability report      |
+| `/api/package/info?name=`    | installed/requested version, license, dependencies, size                |
 | `/api/package/outdated`      | `{ summary, packages }` — registry packument outdated & deprecation     |
 | `/api/analysis/complexity`   | `{ threshold, summary, files }` — cognitive complexity & hotspots       |
 | `/api/env/toolchain`         | `{ binaries, project }` — detected package managers & audit engines     |
-| `/api/scripts/run` (POST)    | streams real-time stdout/stderr of npm script execution                 |
+| `/api/file/open` (POST)      | opens a project file in the local editor (`requestGuard` protected)     |
+| `/api/scripts/run` (POST)    | executes an npm script safely and returns `{ exitCode, stdout, stderr }` |
+| `/api/scan` / `/api/rescan`  | Express-only cached scan read (`GET`) and manual rescan (`POST`)        |
 
 Errors are `{ error, code }` from `toApiError()`; git's stderr never reaches the
 client because it can contain a remote URL with a token.
@@ -464,8 +496,10 @@ yarn build          # production build (type-checks first)
 yarn tsc --noEmit   # type check only
 yarn lint           # prettier + eslint
 yarn test           # vitest run (src/**/*.test.{ts,tsx}; jsdom + RTL + @react-three/test-renderer@8.2.4; Express route integration in src/test/serverRoutes.test.ts)
-yarn verify:git     # assert-based check of the git plumbing (~1s)
-yarn export         # static export into out/ (EXPORT=true)
+yarn verify:git          # assert-based check of the git plumbing (~1s)
+yarn verify:security     # scans git history for credentials/tokens
+yarn measure:draw-calls  # A/B WebGL draw-call measurement against Chrome
+yarn export              # static export into out/ (EXPORT=true)
 
 ./bin/starbloom.mjs .           # run the CLI against a project
 ```

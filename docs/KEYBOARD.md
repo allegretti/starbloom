@@ -10,7 +10,7 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `F`       | Fit screen (re-frame the whole starbloom) |
 | `+` / `=` | Zoom in (one step)                    |
 | `-` / `_` | Zoom out (one step)                   |
-| `2`       | Switch to 2D orthographic view        |
+| `2`       | Switch to 2D view (D3 SVG on Home, 2D orthographic on Timeline) |
 | `3`       | Switch to 3D perspective view        |
 | `M`       | Toggle the radar minimap (timeline) or the 2D navigator |
 | `A`       | Toggle the architecture mesh overlay  |
@@ -21,12 +21,12 @@ select. `Esc` closes the active overlay or deselects the current node.
 | Key             | Action                                                          |
 | --------------- | --------------------------------------------------------------- |
 | `⌘K` / `Ctrl+K` | Open the Spotlight search (command palette)                     |
-| `⌘,` / `Ctrl+,` | Open Settings                                                   |
-| `P`             | Toggle the presentation tour (orbital fly-through)              |
+| `⌘,` / `Ctrl+,` | Toggle Settings (open or return to previous page)               |
+| `P`             | Toggle the presentation tour (orbital fly-through, 3D mode only) |
 | `Space`         | Pause / resume presentation tour (or play / pause on `/timeline`) |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
 | `H`             | Toggle the commit history list (Timeline route only)            |
-| `Esc`           | Close the active modal / overlay / dropdown                     |
+| `Esc`           | Close the active modal / overlay / inspector / dropdown, or return from `/settings` and `/diagnostics` |
 
 ## Capture
 
@@ -55,13 +55,37 @@ Video export lives on the `/video` page; it has no shortcut in the status bar.
 | `Tab` / `Shift+Tab` | Cycle result categories         |
 | `Esc`               | Close the palette               |
 
-> Shortcuts are defined in `src/components/dom/StatusBar.tsx`,
-> `src/components/dom/SpotlightSearch.tsx` and `src/components/dom/DiffSelector.tsx`.
+> Shortcuts are defined in `src/components/dom/StatusBar/useStatusBarShortcuts.ts`,
+> `src/components/dom/AppHeader.tsx`, `src/components/dom/SpotlightSearch.tsx`,
+> `src/components/dom/DiffSelector.tsx`, `src/components/dom/PresentationHud/PresentationHud.tsx`,
+> `src/components/dom/Timeline/TimelineSlider.tsx`, `src/components/dom/VideoStudio/StageOverlayEditor.tsx`,
+> `src/components/canvas/useTreeSelection.ts`, and page handlers (`settings.tsx`, `diagnostics.tsx`, `timeline.tsx`).
 > If you add one, update this file.
 
-## Inside the timeline slider
+## During Presentation Tour (`P`)
 
-| Key           | Action                    |
-| ------------- | ------------------------- |
-| `←` / `→`     | Step one commit           |
-| `Home` / `End`| Jump to the first / last  |
+| Key     | Action                    |
+| ------- | ------------------------- |
+| `Space` | Pause / resume tour       |
+| `←` / `→` | Previous / next waypoint |
+| `Esc`   | Stop presentation tour    |
+
+## Timeline (`/timeline`)
+
+These shortcuts work anywhere on `/timeline` when focus is outside inputs/controls:
+
+| Key           | Action                                                              |
+| ------------- | ------------------------------------------------------------------- |
+| `Space`       | Play / pause timeline replay                                        |
+| `H`           | Toggle commit history drawer                                        |
+| `←` / `→`     | Step one commit                                                     |
+| `Home` / `End`| Jump to the first / last commit (or `0:00` / end in Time mode)      |
+| `Enter` / `Esc` | Commit / cancel elapsed or remaining timecode inputs (Time mode)  |
+
+## Video Studio (`/video`)
+
+| Key                  | Action                                                                   |
+| -------------------- | ------------------------------------------------------------------------ |
+| `Backspace` / `Delete` | Delete selected overlay or hide selected Stage HUD (when stage unlocked) |
+| `Esc`                | Exit inline text editing on an overlay, or close open toolbar popovers   |
+| `Enter`              | Commit font size / opacity numeric inputs                                |

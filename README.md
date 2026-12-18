@@ -3,6 +3,8 @@
 [![CI](https://github.com/allegretti/starbloom/actions/workflows/ci.yml/badge.svg)](https://github.com/allegretti/starbloom/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+![StarBloom 3D Project Visualization](docs/assets/starbloom-demo.gif)
+
 Your project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body, turning your software architecture and team development history into an interactive cosmos.
 
 **Then press render.** StarBloom exports a video of your project being born and growing, commit by commit, with your team's contributions appearing along the way. Add your own logo, text overlays, and live HUD stats, render frame-exact video up to 4K, and share it with no watermark. It works for demos to people who don't code, and for the developers who get to see their own work become part of the whole.
@@ -63,7 +65,7 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Scroll**: Smooth zoom in/out.
 - **Shift + Drag**: Pan camera in 3D.
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
-- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Radar Minimap), <kbd>P</kbd> (Presentation Tour), <kbd>I</kbd> (Diff Isolation), <kbd>S</kbd> (4K Screenshot).
+- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Minimap / 2D Navigator), <kbd>P</kbd> (Presentation Tour), <kbd>I</kbd> (Diff Isolation), <kbd>S</kbd> (4K Screenshot).
 
 ### Headless & AI Agent Usage
 
@@ -99,8 +101,8 @@ The MCP server exposes `starbloom_scan_project`, `starbloom_get_timeline`, `star
 ## Make a video of your project
 
 1. Run `starbloom` inside your project and open **Video** in the header (or run `starbloom render` headlessly).
-2. Choose between **Timeline** (inherits active range and filter state from `/timeline`) or **Project** (`orbit`, `dolly`, or `topdown` camera presets), then pick resolution (`480p`, `720p`, `1080p`, or `4K`) and frame rate (`30` or `60 fps`).
-3. Customize the stage: add freeform text blocks, place a scalable logo, and toggle or reposition the **Date & Commit**, **Top Contributors**, and **Top Tech Stack** Stage HUDs.
+2. Choose between **Timeline** (inherits active range and filter state from `/timeline`) or **Project**, then pick resolution (`480p`, `720p`, `1080p`, or `4K`) and frame rate (`30` or `60 fps`).
+3. Customize the stage: add freeform text blocks, place a scalable logo, and toggle, resize, or restyle the **Date & Commit**, **Top Contributors**, and **Top Tech Stack** Stage HUDs (including overall opacity, background opacity `0–100%`, and backdrop blur `0–24px`).
 4. Click **Render Video**. StarBloom steps a locked virtual clock offline frame by frame — zero dropped frames — and appends an outro tail so final laser beams and avatars fade cleanly.
 
 MP4 export needs [ffmpeg](https://ffmpeg.org). Run `starbloom --setup-ffmpeg` for a guided install; without it the export falls back to WebM, which some apps (LinkedIn, PowerPoint) may not accept.
@@ -177,7 +179,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 - **Code Quality & Hotspot Engine**: Fast JS/TS AST parsing via `oxc-parser` combining Cognitive Complexity, cyclomatic complexity, and git commit churn to surface architectural hotspots with 3D complexity halos in `/diagnostics`.
 - **Multi-Engine Security Auditing**: Runs vulnerability audits through your installed toolchain (`npm`, `yarn`, `pnpm`, `bun`, or `osv-scanner`) with a built-in lockfile fallback — private scoped packages never leak over the network — highlighted as severity rings in `/diagnostics`.
 - **Outdated & Deprecated Package Detection**: Direct registry analysis for dependencies and devDependencies, highlighting major/minor/patch updates, deprecated releases, and stale packages with SemVer-aware 3D halos in `/diagnostics`.
-- **Video Studio (`/video`)**: Render offline frame-exact MP4 or WebM videos (`480p`–`4K` at `30` or `60 fps`) from **Timeline** or **Project** camera presets, with freeform text overlays, scalable logo, and draggable **Date & Commit**, **Top Contributors**, and **Top Tech Stack** HUDs — interactively or headlessly via `starbloom render` and `starbloom mcp`.
+- **Video Studio (`/video`)**: Render offline frame-exact MP4 or WebM videos (`480p`–`4K` at `30` or `60 fps`) from **Timeline** or **Project** views, with freeform text overlays, scalable logo, and customizable **Date & Commit**, **Top Contributors**, and **Top Tech Stack** HUDs (layer opacity, background opacity, and backdrop blur) — interactively or headlessly via `starbloom render` and `starbloom mcp`.
 - **Themes, Custom Backgrounds & 3D Reference Grid**: Built-in themes including **Light Studio** for presentation decks, custom hex backgrounds with automatic WCAG light/dark UI adaptation, and an optional Floor / Floor & Walls reference grid.
 - **Occlusion culling & auto-fit camera**: Optional distance culling hides atoms beyond a configurable radius, and the camera frames the whole starbloom without fighting manual navigation (`F` to re-fit, configurable max zoom).
 
@@ -200,7 +202,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 - **UI**: Next.js 13 (Pages Router) + React 18 + TypeScript (strict)
 - **2D Graphics**: D3.js (force-directed SVG tree)
 - **3D Graphics**: Three.js (`three@0.149.0`), React Three Fiber (`@react-three/fiber@8.10.1`), Drei (`@react-three/drei@9.56.5`)
-- **Styling**: Tailwind CSS v3, Radix UI primitives, clsx, tailwind-merge (zero CSS-in-JS runtime overhead)
+- **Styling**: Tailwind CSS v3, class-variance-authority, clsx, tailwind-merge (zero CSS-in-JS runtime overhead)
 - **Server & CLI**: Express 5, Commander, open, simple-git, ws
 - **Testing**: Vitest, React Testing Library, `@react-three/test-renderer`
 

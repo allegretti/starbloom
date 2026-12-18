@@ -65,7 +65,7 @@ yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git && 
 
 ### Code Style
 - Formatting and linting are enforced via `yarn lint` (Prettier + ESLint).
-- Single quotes, 2 spaces, semicolons, trailing commas (ES5 multiline).
+- Single quotes, 2 spaces, semicolons, trailing commas (all), 120-char line width.
 
 ### 3D Performance Principles
 - Never call `setState` inside `useFrame`.
