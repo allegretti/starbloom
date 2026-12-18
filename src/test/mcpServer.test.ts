@@ -124,6 +124,10 @@ describe('StarBloom MCP server', () => {
       'starbloom_render_video',
       'starbloom_audit_security',
     ]);
+    const renderTool = (listRes?.result as any).tools.find((t: any) => t.name === 'starbloom_render_video');
+    expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('opacity');
+    expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('bgOpacity');
+    expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('bgBlur');
   });
 
   it('executes starbloom_scan_project and validates package.json and ref', async () => {
@@ -242,6 +246,7 @@ describe('StarBloom MCP server', () => {
           author: 'Alice',
           theme: 'light-studio',
           title: 'MCP Video',
+          huds: { date: true, contrib: false, tech: true, opacity: 90, bgOpacity: 45, bgBlur: 12 },
           outputPath: './demo.webm',
         },
       },
@@ -256,6 +261,14 @@ describe('StarBloom MCP server', () => {
     expect(callArg.spec.theme).toBe('light-studio');
     expect(callArg.spec.timeline.preset).toBe('7d');
     expect(callArg.spec.timeline.author).toBe('Alice');
+    expect(callArg.spec.huds).toEqual({
+      date: true,
+      contrib: false,
+      tech: true,
+      opacity: 90,
+      bgOpacity: 45,
+      bgBlur: 12,
+    });
     expect(callArg.spec.overlays[0]).toEqual(expect.objectContaining({ kind: 'text', text: 'MCP Video' }));
     expect((renderRes?.result as any).structuredContent.ok).toBe(true);
 

@@ -63,4 +63,22 @@ describe('VideoRenderSpec schema & registry', () => {
     expect(existsSync(existing)).toBe(true);
     expect(findChromeBinary(existing)).toBe(existing);
   });
+
+  it('normalizes optional HUD opacity, bgOpacity, and bgBlur with clamping and validation', () => {
+    const spec = normalizeVideoRenderSpec(
+      { huds: { date: true, contrib: false, bgOpacity: 40, bgBlur: 10 } },
+      { huds: { opacity: 150, bgOpacity: -5, bgBlur: 48 } },
+    );
+    expect(spec.huds).toEqual({
+      date: true,
+      contrib: false,
+      tech: true,
+      opacity: 100,
+      bgOpacity: 0,
+      bgBlur: 24,
+    });
+
+    expect(() => normalizeVideoRenderSpec({ huds: { bgOpacity: 'abc' as any } })).toThrow(/Invalid huds\.bgOpacity/);
+    expect(() => normalizeVideoRenderSpec({ huds: { bgBlur: 'xyz' as any } })).toThrow(/Invalid huds\.bgBlur/);
+  });
 });

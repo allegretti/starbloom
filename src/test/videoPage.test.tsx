@@ -361,7 +361,9 @@ describe('VideoPage Studio (/video)', () => {
     );
 
     expect(screen.getByTestId('video-stage-loader')).toBeDefined();
-    expect(screen.getByTestId('stage-layer-hud-contrib').innerHTML).toContain('bg-slate-950/85');
+    const contribCard = screen.getByTestId('stage-layer-hud-contrib').firstElementChild as HTMLElement;
+    expect(contribCard.style.backgroundColor).toBe('rgba(10, 14, 26, 0.82)');
+    expect(contribCard.style.backdropFilter).toBe('blur(16px)');
 
     mockLoading = false;
     await act(async () => {
@@ -530,5 +532,78 @@ describe('VideoPage Studio (/video)', () => {
 
     expect(techHud.textContent).toContain('React');
     expect(techHud.textContent).toContain('Typescript');
+  });
+
+  it('exposes Background Opacity and Background Blur sliders when a Stage HUD is selected and applies spec.huds styles', async () => {
+    mockQuery = { specId: 'spec_hud_style' };
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/video/capabilities') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
+        });
+      }
+      if (url.startsWith('/api/video/spec?id=spec_hud_style')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              spec: {
+                source: 'timeline',
+                preset: 'orbit',
+                resolution: '1080p',
+                fps: 60,
+                format: 'mp4',
+                ref: 'HEAD',
+                timeline: {
+                  preset: 'all',
+                  since: null,
+                  until: null,
+                  startSha: null,
+                  endSha: null,
+                  author: null,
+                  query: '',
+                },
+                huds: { date: true, contrib: true, tech: true, opacity: 85, bgOpacity: 35, bgBlur: 6 },
+                overlays: [],
+              },
+            }),
+        });
+      }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ scan: {} }),
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    }) as typeof fetch;
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    const dateLayer = screen.getByTestId('stage-layer-hud-date');
+    expect(dateLayer.style.opacity).toBe('0.85');
+    const cardEl = dateLayer.firstElementChild as HTMLElement;
+    expect(cardEl.style.backgroundColor).toBe('rgba(10, 14, 26, 0.35)');
+    expect(cardEl.style.backdropFilter).toBe('blur(6px)');
+
+    fireEvent.mouseDown(dateLayer);
+    fireEvent.click(screen.getByTestId('toolbar-opacity-trigger'));
+
+    const bgOpacitySlider = screen.getByLabelText('Background opacity slider') as HTMLInputElement;
+    const bgBlurSlider = screen.getByLabelText('Background blur slider') as HTMLInputElement;
+    expect(bgOpacitySlider.value).toBe('35');
+    expect(bgBlurSlider.value).toBe('6');
+
+    fireEvent.change(bgOpacitySlider, { target: { value: '50' } });
+    fireEvent.change(bgBlurSlider, { target: { value: '18' } });
+    expect(cardEl.style.backgroundColor).toBe('rgba(10, 14, 26, 0.5)');
+    expect(cardEl.style.backdropFilter).toBe('blur(18px)');
   });
 });

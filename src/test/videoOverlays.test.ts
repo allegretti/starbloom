@@ -6,6 +6,7 @@ import {
   drawDateStamp,
   drawAuthorLeaderboard,
   compositeVideoFrame,
+  compositeStageLayers,
   fitTextWithEllipsis,
   type VideoOverlayRenderOptions,
 } from '../lib/videoOverlays';
@@ -20,6 +21,7 @@ function createMockContext(width = 1920, height = 1080) {
     arc: vi.fn(),
     quadraticCurveTo: vi.fn(),
     closePath: vi.fn(),
+    clip: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
     save: vi.fn(),
@@ -31,6 +33,10 @@ function createMockContext(width = 1920, height = 1080) {
     strokeStyle: '',
     lineWidth: 1,
     font: '',
+    textAlign: 'left',
+    textBaseline: 'top',
+    globalAlpha: 1,
+    filter: 'none',
   } as unknown as CanvasRenderingContext2D;
   return { ctx, canvas };
 }
@@ -226,6 +232,82 @@ describe('videoOverlays', () => {
       const truncated = fitTextWithEllipsis(ctx, 'feat: add frame-exact video recorder', 100);
       expect(truncated.endsWith('…')).toBe(true);
       expect(truncated.length).toBeLessThanOrEqual(10);
+    });
+  });
+
+  describe('compositeStageLayers Stage HUD bgOpacity & bgBlur', () => {
+    it('uses custom bgOpacity for HUD fill and skips card fill/stroke when bgOpacity=0 and bgBlur=0', () => {
+      const mockWebglCanvas = { width: 1920, height: 1080 } as HTMLCanvasElement;
+      const fillStyles: string[] = [];
+      const customCtx = {
+        ...mockCtx,
+        set fillStyle(val: string) {
+          fillStyles.push(val);
+        },
+        get fillStyle() {
+          return fillStyles[fillStyles.length - 1] ?? '';
+        },
+      } as unknown as CanvasRenderingContext2D;
+
+      compositeStageLayers(
+        customCtx,
+        mockWebglCanvas,
+        [
+          {
+            id: 'hud-date',
+            kind: 'hud',
+            hudType: 'date',
+            x: 2.5,
+            y: 84,
+            width: 26,
+            height: 13,
+            fontSize: 12,
+            color: '#ec4899',
+            opacity: 94,
+            bgOpacity: 40,
+            bgBlur: 0,
+            visible: true,
+          },
+        ],
+        {
+          surfaceMode: 'dark',
+          activeCommit: { date: '2026-12-17', shortSha: 'abc1234', authorName: 'Alice', message: 'feat: hud' },
+        },
+      );
+
+      expect(fillStyles).toContain('rgba(10, 14, 26, 0.4)');
+
+      // Fully transparent card with no blur skips background fill and border stroke
+      const transparentCtx = createMockContext().ctx;
+      compositeStageLayers(
+        transparentCtx,
+        mockWebglCanvas,
+        [
+          {
+            id: 'hud-date',
+            kind: 'hud',
+            hudType: 'date',
+            x: 2.5,
+            y: 84,
+            width: 26,
+            height: 13,
+            fontSize: 12,
+            color: '#ec4899',
+            opacity: 94,
+            bgOpacity: 0,
+            bgBlur: 0,
+            visible: true,
+          },
+        ],
+        {
+          surfaceMode: 'light',
+          activeCommit: { date: '2026-12-17', shortSha: 'abc1234', authorName: 'Alice', message: 'feat: hud' },
+        },
+      );
+
+      expect(transparentCtx.fill).not.toHaveBeenCalled();
+      expect(transparentCtx.stroke).not.toHaveBeenCalled();
+      expect(transparentCtx.fillText).toHaveBeenCalled();
     });
   });
 });
