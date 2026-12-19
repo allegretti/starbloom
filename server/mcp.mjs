@@ -156,6 +156,18 @@ export const MCP_TOOLS = [
           type: 'string',
           description: 'Optional timeline author name filter.',
         },
+        startSha: {
+          type: 'string',
+          description: 'Optional starting commit SHA for timeline replay.',
+        },
+        endSha: {
+          type: 'string',
+          description: 'Optional ending commit SHA for timeline replay.',
+        },
+        query: {
+          type: 'string',
+          description: 'Optional search query to filter timeline commits by message or author.',
+        },
         durationSec: {
           type: 'number',
           minimum: 1,
@@ -186,9 +198,69 @@ export const MCP_TOOLS = [
           type: 'object',
           additionalProperties: false,
           properties: {
-            date: { type: 'boolean' },
-            contrib: { type: 'boolean' },
-            tech: { type: 'boolean' },
+            date: {
+              oneOf: [
+                { type: 'boolean' },
+                {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    visible: { type: 'boolean' },
+                    x: { type: 'number', minimum: 1.5, maximum: 95 },
+                    y: { type: 'number', minimum: 1.5, maximum: 95 },
+                    width: { type: 'number', minimum: 5, maximum: 97 },
+                    height: { type: 'number', minimum: 4, maximum: 97 },
+                    color: { type: 'string' },
+                    fontSize: { type: 'number', minimum: 8, maximum: 96 },
+                    opacity: { type: 'number', minimum: 10, maximum: 100 },
+                    bgOpacity: { type: 'number', minimum: 0, maximum: 100 },
+                    bgBlur: { type: 'number', minimum: 0, maximum: 24 },
+                  },
+                },
+              ],
+            },
+            contrib: {
+              oneOf: [
+                { type: 'boolean' },
+                {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    visible: { type: 'boolean' },
+                    x: { type: 'number', minimum: 1.5, maximum: 95 },
+                    y: { type: 'number', minimum: 1.5, maximum: 95 },
+                    width: { type: 'number', minimum: 5, maximum: 97 },
+                    height: { type: 'number', minimum: 4, maximum: 97 },
+                    color: { type: 'string' },
+                    fontSize: { type: 'number', minimum: 8, maximum: 96 },
+                    opacity: { type: 'number', minimum: 10, maximum: 100 },
+                    bgOpacity: { type: 'number', minimum: 0, maximum: 100 },
+                    bgBlur: { type: 'number', minimum: 0, maximum: 24 },
+                  },
+                },
+              ],
+            },
+            tech: {
+              oneOf: [
+                { type: 'boolean' },
+                {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    visible: { type: 'boolean' },
+                    x: { type: 'number', minimum: 1.5, maximum: 95 },
+                    y: { type: 'number', minimum: 1.5, maximum: 95 },
+                    width: { type: 'number', minimum: 5, maximum: 97 },
+                    height: { type: 'number', minimum: 4, maximum: 97 },
+                    color: { type: 'string' },
+                    fontSize: { type: 'number', minimum: 8, maximum: 96 },
+                    opacity: { type: 'number', minimum: 10, maximum: 100 },
+                    bgOpacity: { type: 'number', minimum: 0, maximum: 100 },
+                    bgBlur: { type: 'number', minimum: 0, maximum: 24 },
+                  },
+                },
+              ],
+            },
             opacity: {
               type: 'number',
               minimum: 10,
@@ -426,12 +498,21 @@ export function createMcpServer(options = {}) {
       if (typeof args.ref === 'string' && args.ref.trim() && args.ref.trim() !== 'WORKTREE') {
         assertSafeRef(args.ref.trim());
       }
+      if (typeof args.startSha === 'string' && args.startSha.trim()) {
+        assertSafeRef(args.startSha.trim());
+      }
+      if (typeof args.endSha === 'string' && args.endSha.trim()) {
+        assertSafeRef(args.endSha.trim());
+      }
 
       const timelineOverrides = {};
       if (args.range !== undefined) timelineOverrides.preset = args.range;
       if (args.since !== undefined) timelineOverrides.since = args.since;
       if (args.until !== undefined) timelineOverrides.until = args.until;
+      if (args.startSha !== undefined) timelineOverrides.startSha = args.startSha;
+      if (args.endSha !== undefined) timelineOverrides.endSha = args.endSha;
       if (args.author !== undefined) timelineOverrides.author = args.author;
+      if (args.query !== undefined) timelineOverrides.query = args.query;
 
       const spec = normalizeVideoRenderSpec(
         {

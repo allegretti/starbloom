@@ -25,4 +25,8 @@ export interface HeadlessRenderResult {
 }
 
 export declare function findChromeBinary(explicitPath?: string | null): string | null;
+export declare function resolveLocalOverlayImages<T extends { overlays?: Array<{ kind?: string; src?: string }> }>(
+  spec: T,
+  baseDir: string,
+): T;
 export declare function renderVideoHeadless(options: HeadlessRenderOptions): Promise<HeadlessRenderResult>;

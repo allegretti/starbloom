@@ -39,6 +39,55 @@ function parseOptionalClampedNumber(val, min, max, fieldName) {
   return Math.round(Math.max(min, Math.min(max, num)));
 }
 
+function parseOptionalClampedFloat(val, min, max, fieldName) {
+  if (val === undefined || val === null || val === '') return undefined;
+  const num = Number(val);
+  if (!Number.isFinite(num)) {
+    throw new Error(`Invalid ${fieldName} "${val}". Expected a number between ${min} and ${max}.`);
+  }
+  return Number(Math.max(min, Math.min(max, num)).toFixed(2));
+}
+
+function normalizeHudEntry(baseVal, overrideVal, hudName) {
+  if (typeof overrideVal === 'boolean') return overrideVal;
+
+  const baseIsObj = baseVal && typeof baseVal === 'object' && !Array.isArray(baseVal);
+  const overrideIsObj = overrideVal && typeof overrideVal === 'object' && !Array.isArray(overrideVal);
+
+  if (!baseIsObj && !overrideIsObj) {
+    return (overrideVal ?? baseVal) !== false;
+  }
+
+  const merged = {
+    ...(baseIsObj ? baseVal : typeof baseVal === 'boolean' ? { visible: baseVal } : {}),
+    ...(overrideIsObj ? overrideVal : {}),
+  };
+
+  const prefix = `huds.${hudName}`;
+  const x = parseOptionalClampedFloat(merged.x, 1.5, 95, `${prefix}.x`);
+  const y = parseOptionalClampedFloat(merged.y, 1.5, 95, `${prefix}.y`);
+  const width = parseOptionalClampedFloat(merged.width, 5, 97, `${prefix}.width`);
+  const height = parseOptionalClampedFloat(merged.height, 4, 97, `${prefix}.height`);
+  const fontSize = parseOptionalClampedNumber(merged.fontSize, 8, 96, `${prefix}.fontSize`);
+  const opacity = parseOptionalClampedNumber(merged.opacity, 10, 100, `${prefix}.opacity`);
+  const bgOpacity = parseOptionalClampedNumber(merged.bgOpacity, 0, 100, `${prefix}.bgOpacity`);
+  const bgBlur = parseOptionalClampedNumber(merged.bgBlur, 0, 24, `${prefix}.bgBlur`);
+  const color = typeof merged.color === 'string' && merged.color.trim() ? merged.color.trim() : undefined;
+
+  return {
+    visible: merged.visible !== false,
+    ...(x !== undefined ? { x } : {}),
+    ...(y !== undefined ? { y } : {}),
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : {}),
+    ...(color !== undefined ? { color } : {}),
+    ...(fontSize !== undefined ? { fontSize } : {}),
+    ...(opacity !== undefined ? { opacity } : {}),
+    ...(bgOpacity !== undefined ? { bgOpacity } : {}),
+    ...(bgBlur !== undefined ? { bgBlur } : {}),
+  };
+}
+
 const FORBIDDEN_SETTINGS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function normalizeSettingsPatch(raw) {
@@ -168,17 +217,16 @@ export function normalizeVideoRenderSpec(raw = {}, cliOverrides = {}) {
     query: typeof rawTimeline.query === 'string' ? rawTimeline.query : '',
   };
 
-  const rawHuds = {
-    ...(base.huds && typeof base.huds === 'object' ? base.huds : {}),
-    ...(cliOverrides.huds && typeof cliOverrides.huds === 'object' ? cliOverrides.huds : {}),
-  };
+  const baseHuds = base.huds && typeof base.huds === 'object' ? base.huds : {};
+  const overrideHuds = cliOverrides.huds && typeof cliOverrides.huds === 'object' ? cliOverrides.huds : {};
+  const rawHuds = { ...baseHuds, ...overrideHuds };
   const hudOpacity = parseOptionalClampedNumber(rawHuds.opacity, 10, 100, 'huds.opacity');
   const hudBgOpacity = parseOptionalClampedNumber(rawHuds.bgOpacity, 0, 100, 'huds.bgOpacity');
   const hudBgBlur = parseOptionalClampedNumber(rawHuds.bgBlur, 0, 24, 'huds.bgBlur');
   const huds = {
-    date: rawHuds.date !== false,
-    contrib: rawHuds.contrib !== false,
-    tech: rawHuds.tech !== false,
+    date: normalizeHudEntry(baseHuds.date, overrideHuds.date, 'date'),
+    contrib: normalizeHudEntry(baseHuds.contrib, overrideHuds.contrib, 'contrib'),
+    tech: normalizeHudEntry(baseHuds.tech, overrideHuds.tech, 'tech'),
     ...(hudOpacity !== undefined ? { opacity: hudOpacity } : {}),
     ...(hudBgOpacity !== undefined ? { bgOpacity: hudBgOpacity } : {}),
     ...(hudBgBlur !== undefined ? { bgBlur: hudBgBlur } : {}),

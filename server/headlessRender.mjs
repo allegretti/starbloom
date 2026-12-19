@@ -1,19 +1,63 @@
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import WebSocket from 'ws';
 import { getFfmpegInstallInfo, hasFfmpeg } from './ffmpegWrapper.mjs';
 import { startStarBloom } from './index.mjs';
 import { getJobOutputPath } from './videoExport.mjs';
-import {
-  normalizeVideoRenderSpec,
-  registerRenderSpec,
-  VIDEO_RESOLUTION_DIMENSIONS,
-} from './videoSpec.mjs';
+import { normalizeVideoRenderSpec, registerRenderSpec, VIDEO_RESOLUTION_DIMENSIONS } from './videoSpec.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const OVERLAY_IMAGE_MIME_TYPES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+};
+const MAX_OVERLAY_IMAGE_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Resolves local file paths inside logo overlays (`overlays[].src`) into inline data URLs
+ * so headless Chromium renders them identically without needing network or file:// access.
+ */
+export function resolveLocalOverlayImages(spec, baseDir) {
+  if (!spec || !Array.isArray(spec.overlays) || spec.overlays.length === 0) return spec;
+  const overlays = spec.overlays.map((overlay) => {
+    if (!overlay || overlay.kind !== 'logo' || typeof overlay.src !== 'string' || !overlay.src.trim()) {
+      return overlay;
+    }
+    const rawSrc = overlay.src.trim();
+    if (/^(data:|https?:\/\/|\/img\/)/i.test(rawSrc)) {
+      return overlay;
+    }
+    const resolvedPath = isAbsolute(rawSrc) ? rawSrc : resolve(baseDir, rawSrc);
+    const ext = extname(resolvedPath).toLowerCase();
+    const mime = OVERLAY_IMAGE_MIME_TYPES[ext];
+    if (!mime) {
+      throw new Error(
+        `Unsupported overlay image extension "${ext || '(none)'}" for "${rawSrc}". Expected one of: ${Object.keys(OVERLAY_IMAGE_MIME_TYPES).join(', ')}.`,
+      );
+    }
+    if (!existsSync(resolvedPath)) {
+      throw new Error(`Overlay image file not found: "${resolvedPath}".`);
+    }
+    const stats = statSync(resolvedPath);
+    if (!stats.isFile() || stats.size > MAX_OVERLAY_IMAGE_BYTES) {
+      throw new Error(`Overlay image "${resolvedPath}" must be a file <= 10 MB.`);
+    }
+    const data = readFileSync(resolvedPath);
+    return {
+      ...overlay,
+      src: `data:${mime};base64,${data.toString('base64')}`,
+    };
+  });
+  return { ...spec, overlays };
+}
 
 /**
  * Discovers a local Chrome / Chromium binary for headless WebGL rendering.
@@ -172,12 +216,13 @@ export async function renderVideoHeadless({
   }
 
   const absProjectPath = resolve(projectPath);
-  const defaultName = `starbloom-${spec.source}-${new Date().toISOString().slice(0, 10)}.${spec.format}`;
-  const resolvedOutput = resolve(outputPath || spec.output || defaultName);
-  const { width, height } = VIDEO_RESOLUTION_DIMENSIONS[spec.resolution];
+  const resolvedSpec = resolveLocalOverlayImages(spec, absProjectPath);
+  const defaultName = `starbloom-${resolvedSpec.source}-${new Date().toISOString().slice(0, 10)}.${resolvedSpec.format}`;
+  const resolvedOutput = resolve(outputPath || resolvedSpec.output || defaultName);
+  const { width, height } = VIDEO_RESOLUTION_DIMENSIONS[resolvedSpec.resolution];
 
   const starbloom = await startStarBloom({ projectPath: absProjectPath, port: 0, outDir });
-  const { specId } = registerRenderSpec(spec);
+  const { specId } = registerRenderSpec(resolvedSpec);
 
   const debugPort = await findFreeDebugPort();
   const profileDir = mkdtempSync(join(tmpdir(), 'starbloom-chrome-'));

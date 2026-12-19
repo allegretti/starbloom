@@ -26,6 +26,19 @@ export interface VideoSpecOverlay {
   label?: string;
 }
 
+export interface VideoSpecHudOverride {
+  visible?: boolean;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  color?: string;
+  fontSize?: number;
+  opacity?: number;
+  bgOpacity?: number;
+  bgBlur?: number;
+}
+
 export interface VideoRenderSpec {
   source: VideoSpecSource;
   preset: VideoSpecPreset;
@@ -47,9 +60,9 @@ export interface VideoRenderSpec {
     query: string;
   };
   huds: {
-    date: boolean;
-    contrib: boolean;
-    tech: boolean;
+    date: boolean | VideoSpecHudOverride;
+    contrib: boolean | VideoSpecHudOverride;
+    tech: boolean | VideoSpecHudOverride;
     opacity?: number;
     bgOpacity?: number;
     bgBlur?: number;

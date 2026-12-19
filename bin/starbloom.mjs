@@ -98,6 +98,9 @@ program
   .option('--since <iso>', 'filter timeline commits since ISO date/time')
   .option('--until <iso>', 'filter timeline commits until ISO date/time')
   .option('--author <name>', 'filter timeline commits by author name')
+  .option('--start-sha <sha>', 'start timeline replay at a specific commit SHA')
+  .option('--end-sha <sha>', 'end timeline replay at a specific commit SHA')
+  .option('--query <text>', 'filter timeline commits by message/author query')
   .option('--duration <sec>', 'override video duration in seconds')
   .option(
     '--theme <preset>',
@@ -170,6 +173,9 @@ program
       if (opts.since !== undefined) cliTimeline.since = opts.since;
       if (opts.until !== undefined) cliTimeline.until = opts.until;
       if (opts.author !== undefined) cliTimeline.author = opts.author;
+      if (opts.startSha !== undefined) cliTimeline.startSha = opts.startSha;
+      if (opts.endSha !== undefined) cliTimeline.endSha = opts.endSha;
+      if (opts.query !== undefined) cliTimeline.query = opts.query;
 
       const cliHuds = {};
       if (cmd.getOptionValueSource('hudDate') === 'cli') cliHuds.date = opts.hudDate;
