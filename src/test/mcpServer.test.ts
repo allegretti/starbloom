@@ -128,6 +128,7 @@ describe('StarBloom MCP server', () => {
     expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('opacity');
     expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('bgOpacity');
     expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('bgBlur');
+    expect(renderTool.inputSchema.properties).toHaveProperty('settings');
   });
 
   it('executes starbloom_scan_project and validates package.json and ref', async () => {
@@ -245,6 +246,7 @@ describe('StarBloom MCP server', () => {
           range: '7d',
           author: 'Alice',
           theme: 'light-studio',
+          settings: { gridMode: 'floor', starCount: 0, showArchitectureMesh: true },
           title: 'MCP Video',
           huds: { date: true, contrib: false, tech: true, opacity: 90, bgOpacity: 45, bgBlur: 12 },
           outputPath: './demo.webm',
@@ -259,6 +261,7 @@ describe('StarBloom MCP server', () => {
     expect(callArg.spec.source).toBe('project');
     expect(callArg.spec.preset).toBe('topdown');
     expect(callArg.spec.theme).toBe('light-studio');
+    expect(callArg.spec.settings).toEqual({ gridMode: 'floor', starCount: 0, showArchitectureMesh: true });
     expect(callArg.spec.timeline.preset).toBe('7d');
     expect(callArg.spec.timeline.author).toBe('Alice');
     expect(callArg.spec.huds).toEqual({

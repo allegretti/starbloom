@@ -51,6 +51,7 @@ Key flags:
 - `--duration <sec>`
 - `--theme <deep-space|obsidian|midnight-emerald|minimal-slate|light-studio>`
 - `--bg <hex>` (e.g. `#e8ecf2`)
+- `--settings <json>` (JSON object of any `StarBloomSettings` overrides, matching Settings → Profiles export, e.g. `'{"gridMode":"floor","starCount":0,"showArchitectureMesh":true}'`)
 - `--title <text>`
 - `--no-hud-date` / `--no-hud-contrib` / `--no-hud-tech`
 - `--hud-opacity <10-100>` / `--hud-bg-opacity <0-100>` / `--hud-bg-blur <0-24>`
@@ -72,6 +73,11 @@ Pass a JSON spec via `--spec render.spec.json` or `POST /api/video/spec` (on a r
   "durationSec": 20,
   "theme": "light-studio",
   "backgroundColor": "#e8ecf2",
+  "settings": {
+    "gridMode": "floor",
+    "starCount": 0,
+    "showArchitectureMesh": true
+  },
   "timeline": {
     "preset": "30d",
     "since": null,
@@ -127,7 +133,7 @@ StarBloom ships a zero-dependency stdio MCP server (`2024-11-05`). Configure it 
 1. `starbloom_scan_project` — Scan a Node.js project (`WORKTREE` or git `ref`) and return node counts by kind, top technology icons, npm scripts, branches, and optionally full `nodes`.
 2. `starbloom_get_timeline` — Read git commit history (`limit` up to 500, `since`, `until`, `ref`) with top author aggregation.
 3. `starbloom_check_capabilities` — Inspect local Chrome/Chromium binary, FFmpeg availability, built UI status, and supported render options.
-4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `timeline` filters, `huds` (including visibility plus optional `opacity`, `bgOpacity`, and `bgBlur`), and custom `overlays`.
+4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `settings` (any `StarBloomSettings` override), `timeline` filters, `huds` (including visibility plus optional `opacity`, `bgOpacity`, and `bgBlur`), and custom `overlays`.
 5. `starbloom_audit_security` — Run the multi-engine dependency vulnerability audit and return severity counts plus top advisories.
 
 ## 4. Recommended Agent Workflow

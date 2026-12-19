@@ -36,6 +36,7 @@ export interface VideoRenderSpec {
   durationSec?: number;
   theme?: VideoSpecThemePreset;
   backgroundColor?: string;
+  settings?: Record<string, boolean | number | string>;
   timeline: {
     preset: VideoSpecTimelinePreset;
     since: string | null;

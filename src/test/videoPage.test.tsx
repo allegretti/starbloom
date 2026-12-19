@@ -2,6 +2,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import VideoPage from '@/pages/video';
 import { I18nProvider } from '@/i18n/I18nContext';
+import { SettingsProvider } from '@/context/SettingsContext';
 import type { TimelineCommit } from '@/lib/timelineTypes';
 
 let mockQuery: Record<string, string> = {};
@@ -605,5 +606,79 @@ describe('VideoPage Studio (/video)', () => {
     fireEvent.change(bgBlurSlider, { target: { value: '18' } });
     expect(cardEl.style.backgroundColor).toBe('rgba(10, 14, 26, 0.5)');
     expect(cardEl.style.backdropFilter).toBe('blur(18px)');
+  });
+
+  it('hydrates valid spec.settings keys, ignores unknown/mistyped keys, and lets top-level theme/bg take precedence', async () => {
+    localStorage.clear();
+    mockQuery = { specId: 'spec_settings_override' };
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/video/capabilities') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
+        });
+      }
+      if (url.startsWith('/api/video/spec?id=spec_settings_override')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              spec: {
+                source: 'project',
+                preset: 'orbit',
+                resolution: '1080p',
+                fps: 60,
+                format: 'mp4',
+                ref: 'HEAD',
+                theme: 'light-studio',
+                backgroundColor: '#e8ecf2',
+                settings: {
+                  themePreset: 'obsidian',
+                  gridMode: 'floor',
+                  starCount: 0,
+                  showArchitectureMesh: 'not-a-boolean',
+                  unknownSettingKey: 'ignored',
+                },
+                timeline: {
+                  preset: 'all',
+                  since: null,
+                  until: null,
+                  startSha: null,
+                  endSha: null,
+                  author: null,
+                  query: '',
+                },
+                huds: { date: true, contrib: true, tech: true },
+                overlays: [],
+              },
+            }),
+        });
+      }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ scan: {} }),
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    }) as typeof fetch;
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <SettingsProvider>
+            <VideoPage />
+          </SettingsProvider>
+        </I18nProvider>,
+      );
+    });
+
+    const persisted = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}') as Record<string, unknown>;
+    expect(persisted['gridMode']).toBe('floor');
+    expect(persisted['starCount']).toBe(0);
+    expect(persisted['themePreset']).toBe('light-studio');
+    expect(persisted['backgroundColor']).toBe('#e8ecf2');
+    expect(persisted['showArchitectureMesh']).not.toBe('not-a-boolean');
+    expect(persisted).not.toHaveProperty('unknownSettingKey');
   });
 });

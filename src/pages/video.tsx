@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import type { TechConfig } from '@/config/techIcons';
 import { useTimeline } from '@/hooks/useTimeline';
 import { useVideoRecorder } from '@/hooks/useVideoRecorder';
-import { useSettings } from '@/context/SettingsContext';
+import { DEFAULT_SETTINGS, type StarBloomSettings, useSettings } from '@/context/SettingsContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 import {
   createPresetRange,
@@ -216,11 +216,20 @@ export default function VideoPage() {
           });
         }
 
-        if (spec.theme || spec.backgroundColor) {
-          updateMultiple({
-            ...(spec.theme ? { themePreset: spec.theme } : {}),
-            ...(spec.backgroundColor ? { backgroundColor: spec.backgroundColor } : {}),
-          });
+        const settingsPatch: Partial<StarBloomSettings> = {};
+        if (spec.settings && typeof spec.settings === 'object' && !Array.isArray(spec.settings)) {
+          for (const [rawKey, value] of Object.entries(spec.settings)) {
+            if (!Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, rawKey)) continue;
+            const key = rawKey as keyof StarBloomSettings;
+            if (typeof value === typeof DEFAULT_SETTINGS[key]) {
+              Object.assign(settingsPatch, { [key]: value });
+            }
+          }
+        }
+        if (spec.theme) settingsPatch.themePreset = spec.theme;
+        if (spec.backgroundColor) settingsPatch.backgroundColor = spec.backgroundColor;
+        if (Object.keys(settingsPatch).length > 0) {
+          updateMultiple(settingsPatch);
         }
 
         setLayers(() => {

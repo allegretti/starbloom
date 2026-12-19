@@ -104,6 +104,10 @@ program
     'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", or "light-studio")',
   )
   .option('--bg <hex>', 'custom stage background hex color (e.g. #e8ecf2)')
+  .option(
+    '--settings <json>',
+    'JSON object of StarBloomSettings overrides (e.g. \'{"gridMode":"floor","starCount":0}\')',
+  )
   .option('--title <text>', 'add a crisp title text overlay in the top-left corner')
   .option('--no-hud-date', 'hide the Date & Commit Stage HUD')
   .option('--no-hud-contrib', 'hide the Top Contributors Stage HUD')
@@ -152,6 +156,15 @@ program
         rawSpec = JSON.parse(readFileSync(specPath, 'utf8'));
       }
 
+      let cliSettings;
+      if (opts.settings !== undefined) {
+        try {
+          cliSettings = JSON.parse(opts.settings);
+        } catch (parseErr) {
+          throw new Error(`Invalid --settings JSON: ${parseErr instanceof Error ? parseErr.message : parseErr}`);
+        }
+      }
+
       const cliTimeline = {};
       if (opts.range !== undefined) cliTimeline.preset = opts.range;
       if (opts.since !== undefined) cliTimeline.since = opts.since;
@@ -176,6 +189,7 @@ program
         durationSec: opts.duration,
         theme: opts.theme,
         backgroundColor: opts.bg,
+        settings: cliSettings,
         title: opts.title,
         output: opts.output,
         ...(Object.keys(cliTimeline).length > 0 ? { timeline: cliTimeline } : {}),

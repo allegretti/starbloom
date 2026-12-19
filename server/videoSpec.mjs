@@ -39,6 +39,27 @@ function parseOptionalClampedNumber(val, min, max, fieldName) {
   return Math.round(Math.max(min, Math.min(max, num)));
 }
 
+const FORBIDDEN_SETTINGS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function normalizeSettingsPatch(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid settings. Expected a JSON object of StarBloomSettings overrides.');
+  }
+  const clean = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (FORBIDDEN_SETTINGS_KEYS.has(key)) continue;
+    if (typeof value === 'boolean' || typeof value === 'string') {
+      clean[key] = value;
+    } else if (typeof value === 'number' && Number.isFinite(value)) {
+      clean[key] = value;
+    } else {
+      throw new Error(`Invalid settings.${key}. Expected a boolean, string, or finite number.`);
+    }
+  }
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
+
 function normalizeHex(raw) {
   if (typeof raw !== 'string' || !raw.trim()) return undefined;
   const trimmed = raw.trim();
@@ -126,6 +147,11 @@ export function normalizeVideoRenderSpec(raw = {}, cliOverrides = {}) {
   const theme = merged.theme !== undefined ? pickEnum(merged.theme, THEME_PRESETS, 'theme', undefined) : undefined;
   const backgroundColor = normalizeHex(merged.backgroundColor);
 
+  const baseSettings = normalizeSettingsPatch(base.settings);
+  const overrideSettings = normalizeSettingsPatch(cliOverrides.settings);
+  const mergedSettings =
+    baseSettings || overrideSettings ? { ...(baseSettings ?? {}), ...(overrideSettings ?? {}) } : undefined;
+
   const rawTimeline = {
     ...(base.timeline && typeof base.timeline === 'object' ? base.timeline : {}),
     ...(cliOverrides.timeline && typeof cliOverrides.timeline === 'object' ? cliOverrides.timeline : {}),
@@ -190,6 +216,7 @@ export function normalizeVideoRenderSpec(raw = {}, cliOverrides = {}) {
     ...(durationSec !== undefined ? { durationSec } : {}),
     ...(theme ? { theme } : {}),
     ...(backgroundColor ? { backgroundColor } : {}),
+    ...(mergedSettings ? { settings: mergedSettings } : {}),
     timeline,
     huds,
     overlays,

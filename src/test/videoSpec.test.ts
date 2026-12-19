@@ -81,4 +81,25 @@ describe('VideoRenderSpec schema & registry', () => {
     expect(() => normalizeVideoRenderSpec({ huds: { bgOpacity: 'abc' as any } })).toThrow(/Invalid huds\.bgOpacity/);
     expect(() => normalizeVideoRenderSpec({ huds: { bgBlur: 'xyz' as any } })).toThrow(/Invalid huds\.bgBlur/);
   });
+
+  it('merges and validates optional settings overrides while ignoring prototype keys', () => {
+    const emptySpec = normalizeVideoRenderSpec({ settings: {} });
+    expect(emptySpec.settings).toBeUndefined();
+
+    const spec = normalizeVideoRenderSpec(
+      { settings: JSON.parse('{"gridMode":"floor","starCount":500,"__proto__":{"polluted":true}}') },
+      { settings: { starCount: 0, showArchitectureMesh: true } },
+    );
+    expect(spec.settings).toEqual({
+      gridMode: 'floor',
+      starCount: 0,
+      showArchitectureMesh: true,
+    });
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+
+    expect(() => normalizeVideoRenderSpec({ settings: [] as any })).toThrow(/Invalid settings/);
+    expect(() => normalizeVideoRenderSpec({ settings: { starCount: { nested: true } } as any })).toThrow(
+      /Invalid settings\.starCount/,
+    );
+  });
 });

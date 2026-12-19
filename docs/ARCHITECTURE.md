@@ -312,7 +312,7 @@ URL with credentials.
 | `POST /api/video/export`          | starts an encoding or frame-capture job (`{ jobId, status, progress, downloadUrl }`)           |
 | `POST /api/video/frame`           | uploads one deterministic PNG frame (`?jobId=&index=`)                                         |
 | `POST /api/video/finalize`        | finalizes frame-by-frame capture into MP4/WebM via FFmpeg (`?jobId=&totalFrames=`)             |
-| `GET/POST /api/video/spec`        | reads or registers a `VideoRenderSpec` (`huds.opacity`/`bgOpacity`/`bgBlur`, overlays, timeline filters) for headless `starbloom render` |
+| `GET/POST /api/video/spec`        | reads or registers a `VideoRenderSpec` (`settings`, `huds.opacity`/`bgOpacity`/`bgBlur`, overlays, timeline filters) for headless `starbloom render` |
 | `GET /api/video/status?jobId=`    | polls a transcode job                                                                          |
 | `GET /api/video/download?jobId=`  | video stream (`video/mp4` or `video/webm`)                                                     |
 | `GET /api/scan` / `POST /api/rescan` | Express-only cached scan read and manual project rescan                                     |

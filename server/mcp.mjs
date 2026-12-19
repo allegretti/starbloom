@@ -170,6 +170,14 @@ export const MCP_TOOLS = [
           type: 'string',
           description: 'Custom hex background color (e.g. "#e8ecf2").',
         },
+        settings: {
+          type: 'object',
+          description:
+            'Optional StarBloomSettings overrides (same keys as Settings → Profiles JSON export, e.g. gridMode, starCount, iconStyle, labelMode, showArchitectureMesh, assemblyDelay, timelineIdleSkip).',
+          additionalProperties: {
+            oneOf: [{ type: 'boolean' }, { type: 'number' }, { type: 'string' }],
+          },
+        },
         title: {
           type: 'string',
           description: 'Convenience top-left title overlay text.',
@@ -436,6 +444,7 @@ export function createMcpServer(options = {}) {
           durationSec: args.durationSec,
           theme: args.theme,
           backgroundColor: args.backgroundColor,
+          settings: args.settings,
           huds: args.huds,
           overlays: args.overlays,
           output: args.outputPath,
