@@ -47,7 +47,7 @@ Key flags:
 - `--fps <30|60>`
 - `--format <mp4|webm>`
 - `--ref <ref>` (git branch, tag, or SHA; default: `HEAD`)
-- `--range <all|24h|7d|30d>` | `--since <iso>` | `--until <iso>` | `--author <name>`
+- `--range <all|24h|7d|30d>` | `--since <iso>` | `--until <iso>` | `--author <name>` | `--start-sha <sha>` | `--end-sha <sha>` | `--query <text>`
 - `--duration <sec>`
 - `--theme <deep-space|obsidian|midnight-emerald|minimal-slate|light-studio>`
 - `--bg <hex>` (e.g. `#e8ecf2`)
@@ -76,19 +76,33 @@ Pass a JSON spec via `--spec render.spec.json` or `POST /api/video/spec` (on a r
   "settings": {
     "gridMode": "floor",
     "starCount": 0,
-    "showArchitectureMesh": true
+    "showArchitectureMesh": true,
+    "showDiffHalos": true,
+    "showAuditHalos": false,
+    "showOutdatedHalos": false,
+    "showComplexityHalos": false
   },
   "timeline": {
     "preset": "30d",
     "since": null,
     "until": null,
+    "startSha": null,
+    "endSha": null,
     "author": null,
     "query": ""
   },
   "huds": {
-    "date": true,
+    "date": {
+      "visible": true,
+      "x": 2.5,
+      "y": 84,
+      "width": 26,
+      "height": 13,
+      "color": "#ec4899",
+      "fontSize": 12
+    },
     "contrib": true,
-    "tech": true,
+    "tech": false,
     "opacity": 92,
     "bgOpacity": 82,
     "bgBlur": 16
@@ -107,6 +121,16 @@ Pass a JSON spec via `--spec render.spec.json` or `POST /api/video/spec` (on a r
       "text": "My Project Release",
       "bold": true,
       "textAlign": "left"
+    },
+    {
+      "id": "logo-1",
+      "kind": "logo",
+      "src": "./assets/logo.svg",
+      "x": 82,
+      "y": 4,
+      "width": 14,
+      "height": 8,
+      "opacity": 95
     }
   ],
   "output": "./release-showcase.mp4"
@@ -133,7 +157,7 @@ StarBloom ships a zero-dependency stdio MCP server (`2024-11-05`). Configure it 
 1. `starbloom_scan_project` — Scan a Node.js project (`WORKTREE` or git `ref`) and return node counts by kind, top technology icons, npm scripts, branches, and optionally full `nodes`.
 2. `starbloom_get_timeline` — Read git commit history (`limit` up to 500, `since`, `until`, `ref`) with top author aggregation.
 3. `starbloom_check_capabilities` — Inspect local Chrome/Chromium binary, FFmpeg availability, built UI status, and supported render options.
-4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `settings` (any `StarBloomSettings` override), `timeline` filters, `huds` (including visibility plus optional `opacity`, `bgOpacity`, and `bgBlur`), and custom `overlays`.
+4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `settings` (including `showDiffHalos`, `showAuditHalos`, `showOutdatedHalos`, `showComplexityHalos`), `timeline` filters (`range`, `since`, `until`, `startSha`, `endSha`, `author`, `query`), `huds` (booleans or per-HUD `{ visible, x, y, width, height, color, fontSize, opacity, bgOpacity, bgBlur }` plus shared `opacity`, `bgOpacity`, `bgBlur`), and custom `overlays` (text blocks and logos — local file paths in `overlays[].src` are automatically inlined as data URLs).
 5. `starbloom_audit_security` — Run the multi-engine dependency vulnerability audit and return severity counts plus top advisories.
 
 ## 4. Recommended Agent Workflow
