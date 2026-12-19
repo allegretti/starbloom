@@ -7,6 +7,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.6]
+
+### Added
+
+- **Stage HUD Background Opacity & Backdrop Blur**: Added independent `bgOpacity` (`0–100%`) and `bgBlur` (`0–24px`) controls for **Date & Commit**, **Top Contributors**, and **Top Tech Stack** HUDs in Video Studio (`VideoToolbar.tsx`, `StageOverlayEditor.tsx`), with true Canvas2D backdrop blur parity in exported frames (`videoOverlays.ts`), `VideoRenderSpec` fields (`huds.opacity`, `huds.bgOpacity`, `huds.bgBlur`), CLI flags (`--hud-opacity`, `--hud-bg-opacity`, `--hud-bg-blur`), and MCP tool schema (`starbloom_render_video`).
+- **Timeline Date+Time Range Filter**: Upgraded `From` / `To` range inputs (`TimelineRangePopover.tsx`, `timelineRange.ts`) to `datetime-local` precision for hour/minute filtering.
+- **Launch Media & `.gitignore` Rules**: Added animated hero GIF (`docs/assets/starbloom-demo.gif`) at the top of `README.md` and ignored rendered showcase video files (`/docs/assets/*.mp4`, `*.webm`, `*.mov`).
+
+### Changed
+
+- **Live Cumulative Timeline HUDs**: In Timeline video mode, `Top Contributors` starts empty at Frame 0 and accumulates authors commit by commit, while `Top Tech Stack` updates dynamically from each commit's scan payload.
+- **Calmer 3D Motion & Assembly Defaults**: Smoothed passive 3D auto-framing and frontier orbit (`stepAutoFraming.ts`), slowed node/icon spin speeds to ~1/3, and increased default `assemblyDelay` from `50 ms` to `150 ms`.
+- **README & Full Documentation Audit**: Rewrote `README.md` with clear use cases, agentic Quickstart (`starbloom render`, `starbloom mcp`, Agent Skill), updated examples and features, and audited all 16 project documentation/markdown files (`docs/*`, `AGENTS.md`, `skills/starbloom/SKILL.md`) to remove outdated information.
+
+### Fixed
+
+- **Deterministic Video Capture Clock & Frameloop**: Controlled `<Canvas frameloop>` in `Scene.tsx` and stopped/synced `THREE.Clock` in `VideoCanvas.tsx` so headless and offline frame renders advance exact positive `dtSec` deltas with zero background drift.
+- **Diagnostic Halo Visibility**: Filtered `AuditHalos`, `OutdatedHalos`, and `ComplexityHalos` by `visibleIds={revealedIds}` so unrevealed nodes do not render stray rings at `0:00`.
+- **Headless CDP Render Polling**: Switched `server/headlessRender.mjs` to fire-and-forget `start()` plus polling loop so long renders report live progress and do not discard completed MP4s on deadline edges.
+
 ## [0.4.5]
 
 ### Security

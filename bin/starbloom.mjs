@@ -81,7 +81,7 @@ program
   .name('starbloom')
   .alias('sbloom')
   .description('Interactive 3D visualization of a Node.js project structure')
-  .version(pkg.version || '0.4.5');
+  .version(pkg.version || '0.4.6');
 
 program
   .command('render [target]')
@@ -227,7 +227,7 @@ program
     const defaultTarget = target ? resolve(process.cwd(), target) : process.cwd();
     const { startMcpStdioServer } = await import('../server/mcp.mjs');
     const instance = startMcpStdioServer({
-      version: pkg.version || '0.4.5',
+      version: pkg.version || '0.4.6',
       defaultTarget,
     });
 

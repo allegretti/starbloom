@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.4.5**.
+Current version: **v0.4.6**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
@@ -11,26 +11,10 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ## [ ] 🚀 MVP Launch
 
-### [ ] `v0.4.6` — Documentation & Launch Assets
-
-#### README & Documentation Refresh
-
-- [x] Rewrite `README.md` introduction (between `# StarBloom` and `## Quickstart`). (manual)
-- [x] Update `README.md` `## Quickstart` to include agentic usage (`starbloom render`, `starbloom mcp`, and Agent Skill).
-- [x] Update `README.md` `## Examples` (replace `openClaw` with StarBloom itself).
-- [x] Revise `README.md` `## Key Features` to remove outdated or overstated claims and reflect current MVP capabilities accurately. (manual)
-- [x] Full audit of all project documentation (`docs/*` and root markdown files) to fix outdated information and improve clarity.
-
-#### Showcase & Packaging
-
-- [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving).
-- [x] High-quality animated GIF for the top of `README.md`.
-- [ ] Packaging test with `yarn pack` and tarball execution validation in a clean directory.
-
----
-
 ### [ ] `v0.4.7` — 🎯 Final MVP Launch Gate (Blockers for v0.5.0)
 
+- [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving).
+- [ ] Packaging test with `yarn pack` and tarball execution validation in a clean directory.
 - [ ] Re-run security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history after final docs and launch assets).
 - [ ] Final review of `SECURITY.md` (update supported version line for `0.5.x`) and `CODE_OF_CONDUCT.md`.
 
