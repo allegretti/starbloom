@@ -129,6 +129,9 @@ describe('StarBloom MCP server', () => {
     expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('bgOpacity');
     expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('bgBlur');
     expect(renderTool.inputSchema.properties).toHaveProperty('settings');
+    expect(renderTool.inputSchema.properties).toHaveProperty('startSha');
+    expect(renderTool.inputSchema.properties).toHaveProperty('endSha');
+    expect(renderTool.inputSchema.properties).toHaveProperty('query');
   });
 
   it('executes starbloom_scan_project and validates package.json and ref', async () => {
@@ -245,10 +248,20 @@ describe('StarBloom MCP server', () => {
           format: 'webm',
           range: '7d',
           author: 'Alice',
+          startSha: 'aaa111',
+          endSha: 'ccc333',
+          query: 'feat',
           theme: 'light-studio',
           settings: { gridMode: 'floor', starCount: 0, showArchitectureMesh: true },
           title: 'MCP Video',
-          huds: { date: true, contrib: false, tech: true, opacity: 90, bgOpacity: 45, bgBlur: 12 },
+          huds: {
+            date: { visible: true, x: 4, y: 80, width: 32, height: 14, color: '#38bdf8', fontSize: 15 },
+            contrib: false,
+            tech: true,
+            opacity: 90,
+            bgOpacity: 45,
+            bgBlur: 12,
+          },
           outputPath: './demo.webm',
         },
       },
@@ -264,8 +277,11 @@ describe('StarBloom MCP server', () => {
     expect(callArg.spec.settings).toEqual({ gridMode: 'floor', starCount: 0, showArchitectureMesh: true });
     expect(callArg.spec.timeline.preset).toBe('7d');
     expect(callArg.spec.timeline.author).toBe('Alice');
+    expect(callArg.spec.timeline.startSha).toBe('aaa111');
+    expect(callArg.spec.timeline.endSha).toBe('ccc333');
+    expect(callArg.spec.timeline.query).toBe('feat');
     expect(callArg.spec.huds).toEqual({
-      date: true,
+      date: { visible: true, x: 4, y: 80, width: 32, height: 14, color: '#38bdf8', fontSize: 15 },
       contrib: false,
       tech: true,
       opacity: 90,
@@ -274,6 +290,18 @@ describe('StarBloom MCP server', () => {
     });
     expect(callArg.spec.overlays[0]).toEqual(expect.objectContaining({ kind: 'text', text: 'MCP Video' }));
     expect((renderRes?.result as any).structuredContent.ok).toBe(true);
+
+    // Unsafe startSha rejected with isError: true
+    const badShaRes = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 310,
+      method: 'tools/call',
+      params: {
+        name: 'starbloom_render_video',
+        arguments: { startSha: '--exec=evil' },
+      },
+    });
+    expect((badShaRes?.result as any).isError).toBe(true);
 
     const auditRes = await server.handleMessage({
       jsonrpc: '2.0',

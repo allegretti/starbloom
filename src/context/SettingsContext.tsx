@@ -104,6 +104,9 @@ export interface StarBloomSettings {
   timelineIdleSkipHours: TimelineIdleSkipHours;
 
   // Diagnostics & Halos
+  showAuditHalos: boolean;
+  showOutdatedHalos: boolean;
+  showComplexityHalos: boolean;
   treatHighComplexityAsError: boolean;
   complexityStrictness: number;
   devMode: boolean;
@@ -207,6 +210,9 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   timelineTimePacing: 'even',
   timelineIdleSkip: true,
   timelineIdleSkipHours: 1,
+  showAuditHalos: true,
+  showOutdatedHalos: true,
+  showComplexityHalos: true,
   treatHighComplexityAsError: true,
   complexityStrictness: 100,
   devMode: false,

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getRenderSpec, normalizeVideoRenderSpec, registerRenderSpec } from '../../server/videoSpec.mjs';
-import { findChromeBinary } from '../../server/headlessRender.mjs';
+import { findChromeBinary, resolveLocalOverlayImages } from '../../server/headlessRender.mjs';
 
 describe('VideoRenderSpec schema & registry', () => {
   it('provides clean defaults and applies CLI overrides over file spec', () => {
@@ -101,5 +102,66 @@ describe('VideoRenderSpec schema & registry', () => {
     expect(() => normalizeVideoRenderSpec({ settings: { starCount: { nested: true } } as any })).toThrow(
       /Invalid settings\.starCount/,
     );
+  });
+
+  it('normalizes per-HUD layout/style overrides while preserving boolean backwards compatibility', () => {
+    const spec = normalizeVideoRenderSpec(
+      {
+        huds: {
+          date: { visible: true, x: 5, y: 80, width: 30, height: 15, color: '#38bdf8', fontSize: 16, bgBlur: 8 },
+          contrib: true,
+          tech: { visible: false, bgOpacity: 0 },
+        },
+      },
+      {
+        huds: {
+          date: { x: 1, bgBlur: 99 },
+          contrib: false,
+        },
+      },
+    );
+
+    expect(spec.huds.date).toEqual({
+      visible: true,
+      x: 1.5,
+      y: 80,
+      width: 30,
+      height: 15,
+      color: '#38bdf8',
+      fontSize: 16,
+      bgBlur: 24,
+    });
+    expect(spec.huds.contrib).toBe(false);
+    expect(spec.huds.tech).toEqual({ visible: false, bgOpacity: 0 });
+  });
+
+  it('inlines local overlay image paths into data URLs and validates extension/existence', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'starbloom-overlay-'));
+    try {
+      const svgPath = join(dir, 'logo.svg');
+      writeFileSync(svgPath, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+      const resolved = resolveLocalOverlayImages(
+        {
+          overlays: [
+            { kind: 'logo', src: 'logo.svg', label: 'Local' },
+            { kind: 'logo', src: 'data:image/png;base64,AAA', label: 'Inline' },
+            { kind: 'logo', src: '/img/logo.svg', label: 'AppAsset' },
+          ],
+        },
+        dir,
+      );
+      expect(resolved.overlays[0]?.src).toMatch(/^data:image\/svg\+xml;base64,/);
+      expect(resolved.overlays[1]?.src).toBe('data:image/png;base64,AAA');
+      expect(resolved.overlays[2]?.src).toBe('/img/logo.svg');
+
+      expect(() => resolveLocalOverlayImages({ overlays: [{ kind: 'logo', src: 'missing.png' }] }, dir)).toThrow(
+        /not found/,
+      );
+      expect(() => resolveLocalOverlayImages({ overlays: [{ kind: 'logo', src: 'notes.txt' }] }, dir)).toThrow(
+        /Unsupported overlay image extension/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

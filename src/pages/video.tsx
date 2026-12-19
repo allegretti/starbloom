@@ -235,9 +235,44 @@ export default function VideoPage() {
         setLayers(() => {
           const baseHuds = createDefaultStageLayers().map((layer) => {
             if (layer.kind !== 'hud') return layer;
+            const hudEntry = spec.huds?.[layer.hudType];
+            if (hudEntry && typeof hudEntry === 'object') {
+              const clamped = clampStageRect(
+                {
+                  x: hudEntry.x ?? layer.x,
+                  y: hudEntry.y ?? layer.y,
+                  width: hudEntry.width ?? layer.width,
+                  height: hudEntry.height ?? layer.height,
+                },
+                4,
+                4,
+              );
+              return {
+                ...layer,
+                ...clamped,
+                visible: hudEntry.visible !== false,
+                ...(typeof hudEntry.color === 'string' && hudEntry.color ? { color: hudEntry.color } : {}),
+                ...(typeof hudEntry.fontSize === 'number' ? { fontSize: hudEntry.fontSize } : {}),
+                ...(typeof hudEntry.opacity === 'number'
+                  ? { opacity: hudEntry.opacity }
+                  : typeof spec.huds?.opacity === 'number'
+                    ? { opacity: spec.huds.opacity }
+                    : {}),
+                ...(typeof hudEntry.bgOpacity === 'number'
+                  ? { bgOpacity: hudEntry.bgOpacity }
+                  : typeof spec.huds?.bgOpacity === 'number'
+                    ? { bgOpacity: spec.huds.bgOpacity }
+                    : {}),
+                ...(typeof hudEntry.bgBlur === 'number'
+                  ? { bgBlur: hudEntry.bgBlur }
+                  : typeof spec.huds?.bgBlur === 'number'
+                    ? { bgBlur: spec.huds.bgBlur }
+                    : {}),
+              };
+            }
             return {
               ...layer,
-              visible: spec.huds?.[layer.hudType] !== false,
+              visible: hudEntry !== false,
               ...(typeof spec.huds?.opacity === 'number' ? { opacity: spec.huds.opacity } : {}),
               ...(typeof spec.huds?.bgOpacity === 'number' ? { bgOpacity: spec.huds.bgOpacity } : {}),
               ...(typeof spec.huds?.bgBlur === 'number' ? { bgBlur: spec.huds.bgBlur } : {}),

@@ -681,4 +681,87 @@ describe('VideoPage Studio (/video)', () => {
     expect(persisted['showArchitectureMesh']).not.toBe('not-a-boolean');
     expect(persisted).not.toHaveProperty('unknownSettingKey');
   });
+
+  it('hydrates per-HUD position, size, color, fontSize, bgOpacity, and bgBlur from spec.huds', async () => {
+    mockQuery = { specId: 'spec_per_hud' };
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/video/capabilities') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
+        });
+      }
+      if (url.startsWith('/api/video/spec?id=spec_per_hud')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              spec: {
+                source: 'timeline',
+                preset: 'orbit',
+                resolution: '1080p',
+                fps: 60,
+                format: 'mp4',
+                ref: 'HEAD',
+                timeline: {
+                  preset: 'all',
+                  since: null,
+                  until: null,
+                  startSha: null,
+                  endSha: null,
+                  author: null,
+                  query: '',
+                },
+                huds: {
+                  date: {
+                    visible: true,
+                    x: 10,
+                    y: 20,
+                    width: 30,
+                    height: 15,
+                    color: '#38bdf8',
+                    fontSize: 16,
+                    opacity: 80,
+                    bgOpacity: 25,
+                    bgBlur: 4,
+                  },
+                  contrib: { visible: false },
+                  tech: true,
+                },
+                overlays: [],
+              },
+            }),
+        });
+      }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ scan: {} }),
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    }) as typeof fetch;
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    const dateLayer = screen.getByTestId('stage-layer-hud-date');
+    expect(dateLayer.style.left).toBe('10%');
+    expect(dateLayer.style.top).toBe('20%');
+    expect(dateLayer.style.width).toBe('30%');
+    expect(dateLayer.style.height).toBe('15%');
+    expect(dateLayer.style.opacity).toBe('0.8');
+    const cardEl = dateLayer.firstElementChild as HTMLElement;
+    expect(cardEl.style.backgroundColor).toBe('rgba(10, 14, 26, 0.25)');
+    expect(cardEl.style.backdropFilter).toBe('blur(4px)');
+    expect(dateLayer.innerHTML).toContain('rgb(56, 189, 248)');
+    expect(dateLayer.innerHTML).toContain('font-size: 16px');
+    expect(screen.queryByTestId('stage-layer-hud-contrib')).toBeNull();
+    expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
+  });
 });

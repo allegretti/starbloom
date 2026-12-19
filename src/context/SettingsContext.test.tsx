@@ -42,6 +42,9 @@ describe('SettingsContext', () => {
     expect(result.current.settings.addedLabelHold).toBe(1000);
     expect(result.current.settings.addedLabelFadeOut).toBe(1000);
     expect(result.current.settings.assemblyDelay).toBe(150);
+    expect(result.current.settings.showAuditHalos).toBe(true);
+    expect(result.current.settings.showOutdatedHalos).toBe(true);
+    expect(result.current.settings.showComplexityHalos).toBe(true);
     expect(result.current.settings.treatHighComplexityAsError).toBe(true);
     expect(result.current.settings.lodMode).toBe('off');
     expect(result.current.settings.virtualizeLabels).toBe(false);
