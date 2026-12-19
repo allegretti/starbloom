@@ -11,7 +11,7 @@ Your project as a living 3D universe. Every dependency, script, config file, and
 
 Zero config, zero telemetry: one command, a local server on `127.0.0.1`, your code stays on your machine.
 
-Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by Juan Bernabó. Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
+Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by [Juan Bernabó](https://github.com/jebinfinito). Inspired by the amazing [Gource](https://github.com/acaudwell/Gource) and its extraordinary creator [Andrew Caudwell](https://github.com/acaudwell).
 
 ---
 
