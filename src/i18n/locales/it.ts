@@ -618,6 +618,15 @@ export const it: Messages = {
   'settings.studio.diagnostics.desc':
     'Scegli come le diagnostiche di sicurezza, complessità e aggiornamento illuminano il starbloom.',
   'settings.studio.group.halos': 'Aloni di diagnostica',
+  'settings.showAuditHalos': 'Mostra aloni di sicurezza',
+  'settings.showAuditHalosDesc': 'Mostra anelli 3D/2D di vulnerabilità attorno ai pacchetti segnalati dall’audit.',
+  'settings.aria.showAuditHalos': 'Mostra aloni di sicurezza',
+  'settings.showOutdatedHalos': 'Mostra aloni dipendenze obsolete',
+  'settings.showOutdatedHalosDesc': 'Mostra anelli attorno a dipendenze obsolete, ferme o deprecate.',
+  'settings.aria.showOutdatedHalos': 'Mostra aloni dipendenze obsolete',
+  'settings.showComplexityHalos': 'Mostra aloni di qualità e complessità',
+  'settings.showComplexityHalosDesc': 'Mostra anelli attorno ai file con elevata complessità cognitiva o churn.',
+  'settings.aria.showComplexityHalos': 'Mostra aloni di complessità',
   'settings.treatHighComplexityAsError': 'Considera la complessità cognitiva elevata come errore',
   'settings.treatHighComplexityAsErrorDesc':
     'Se attivo, i file oltre la soglia di complessità mostrano un alone di errore rosso pulsante; altrimenti mostrano un alone di avviso arancione statico.',

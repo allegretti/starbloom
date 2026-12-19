@@ -639,6 +639,15 @@ export const en = {
   'settings.studio.diagnostics.desc':
     'Choose how security, complexity and freshness diagnostics light up the starbloom.',
   'settings.studio.group.halos': 'Diagnostic Halos',
+  'settings.showAuditHalos': 'Show Security Audit Halos',
+  'settings.showAuditHalosDesc': 'Display 3D/2D vulnerability rings around packages flagged by the security audit.',
+  'settings.aria.showAuditHalos': 'Show security audit halos',
+  'settings.showOutdatedHalos': 'Show Outdated Dependency Halos',
+  'settings.showOutdatedHalosDesc': 'Display rings around outdated, stale, or deprecated dependencies.',
+  'settings.aria.showOutdatedHalos': 'Show outdated dependency halos',
+  'settings.showComplexityHalos': 'Show Code Quality & Complexity Halos',
+  'settings.showComplexityHalosDesc': 'Display rings around files with elevated cognitive complexity or commit churn.',
+  'settings.aria.showComplexityHalos': 'Show complexity halos',
   'settings.treatHighComplexityAsError': 'Treat high cognitive complexity as error',
   'settings.treatHighComplexityAsErrorDesc':
     'When enabled, files above the complexity threshold show a pulsing red error halo; otherwise they show a static orange warning halo.',

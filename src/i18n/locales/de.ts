@@ -617,6 +617,18 @@ export const de: Messages = {
   'settings.studio.diagnostics.desc':
     'Lege fest, wie Sicherheits-, Komplexitäts- und Aktualisierungsdiagnosen den StarBloom beleuchten.',
   'settings.studio.group.halos': 'Diagnose-Halos',
+  'settings.showAuditHalos': 'Sicherheits-Audit-Halos anzeigen',
+  'settings.showAuditHalosDesc':
+    '3D/2D-Schwachstellenringe um Pakete anzeigen, die vom Sicherheits-Audit markiert wurden.',
+  'settings.aria.showAuditHalos': 'Sicherheits-Audit-Halos anzeigen',
+  'settings.showOutdatedHalos': 'Halos für veraltete Abhängigkeiten anzeigen',
+  'settings.showOutdatedHalosDesc':
+    'Ringe um veraltete, inaktive oder als deprecated markierte Abhängigkeiten anzeigen.',
+  'settings.aria.showOutdatedHalos': 'Halos für veraltete Abhängigkeiten anzeigen',
+  'settings.showComplexityHalos': 'Code-Qualitäts- und Komplexitäts-Halos anzeigen',
+  'settings.showComplexityHalosDesc':
+    'Ringe um Dateien mit erhöhter kognitiver Komplexität oder Commit-Churn anzeigen.',
+  'settings.aria.showComplexityHalos': 'Komplexitäts-Halos anzeigen',
   'settings.treatHighComplexityAsError': 'Hohe kognitive Komplexität als Fehler behandeln',
   'settings.treatHighComplexityAsErrorDesc':
     'Wenn aktiviert, zeigen Dateien über dem Komplexitätsschwellenwert einen pulsierenden roten Fehler-Halo; andernfalls einen statischen orangefarbenen Warn-Halo.',

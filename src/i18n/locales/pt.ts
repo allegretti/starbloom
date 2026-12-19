@@ -620,6 +620,15 @@ export const pt: Messages = {
   'settings.studio.diagnostics.desc':
     'Escolha como os diagnósticos de segurança, complexidade e atualização acendem os halos do starbloom.',
   'settings.studio.group.halos': 'Halos de diagnóstico',
+  'settings.showAuditHalos': 'Mostrar halos de auditoria de segurança',
+  'settings.showAuditHalosDesc': 'Exibir anéis 3D/2D de vulnerabilidade em pacotes sinalizados pela auditoria.',
+  'settings.aria.showAuditHalos': 'Mostrar halos de auditoria de segurança',
+  'settings.showOutdatedHalos': 'Mostrar halos de dependências desatualizadas',
+  'settings.showOutdatedHalosDesc': 'Exibir anéis em dependências desatualizadas, antigas ou depreciadas.',
+  'settings.aria.showOutdatedHalos': 'Mostrar halos de dependências desatualizadas',
+  'settings.showComplexityHalos': 'Mostrar halos de qualidade e complexidade',
+  'settings.showComplexityHalosDesc': 'Exibir anéis em arquivos com alta complexidade cognitiva ou churn de commits.',
+  'settings.aria.showComplexityHalos': 'Mostrar halos de complexidade',
   'settings.treatHighComplexityAsError': 'Considerar alta complexidade cognitiva um erro',
   'settings.treatHighComplexityAsErrorDesc':
     'Quando ativado, arquivos acima do limiar de complexidade mostram um halo de erro vermelho pulsante; caso contrário, mostram um halo de aviso laranja estático.',
