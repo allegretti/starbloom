@@ -1,9 +1,9 @@
+![StarBloom 3D Project Visualization](docs/assets/starbloom-demo.gif)
+
 # StarBloom
 
 [![CI](https://github.com/allegretti/starbloom/actions/workflows/ci.yml/badge.svg)](https://github.com/allegretti/starbloom/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-![StarBloom 3D Project Visualization](docs/assets/starbloom-demo.gif)
 
 Your project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body, turning your software architecture and team development history into an interactive cosmos.
 

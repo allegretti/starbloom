@@ -16,7 +16,7 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 - [ ] Record official high-definition showcase (15–30 second video of a project being born and evolving).
 - [ ] Packaging test with `yarn pack` and tarball execution validation in a clean directory.
 - [ ] Re-run security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history after final docs and launch assets).
-- [ ] Final review of `SECURITY.md` (update supported version line for `0.5.x`) and `CODE_OF_CONDUCT.md`.
+- [x] Final review of `SECURITY.md` (update supported version line for `0.5.x`) and `CODE_OF_CONDUCT.md`.
 
 ### 🏆 `v0.5.0` — Official MVP Launch
 

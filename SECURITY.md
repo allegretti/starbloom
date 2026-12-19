@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-StarBloom is pre-1.0. Security fixes land on the latest `0.4.x` release; older
+StarBloom is pre-1.0. Security fixes land on the latest `0.5.x` release; older
 `0.x` versions are not patched.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.4.x   | :white_check_mark: |
-| < 0.4   | :x:                |
+| 0.5.x   | :white_check_mark: |
+| < 0.5   | :x:                |
 
 ---
 
@@ -29,8 +29,10 @@ It is not a hosted service, has no accounts, and sends no telemetry.
 - **Upload & spec guards**: `/api/video/export`, `/api/video/frame`, and
   `/api/video/finalize` check same-origin and upload/JSON content types before
   buffering bounded request bodies (`express.raw` limits). `/api/video/spec`
-  requires same-origin + `Content-Type: application/json` for `POST` and enforces
-  in-memory TTL cleanup on temporary render specs.
+  requires same-origin + `Content-Type: application/json` for `POST`, validates
+  and sanitizes `VideoRenderSpec` payloads (stripping prototype-pollution keys
+  and filtering `settings` overrides against a strict `DEFAULT_SETTINGS`
+  allowlist), and enforces in-memory TTL cleanup on temporary render specs.
 - **Headless Video Renderer (`starbloom render`)**: launches an ephemeral
   `127.0.0.1` server and an isolated temporary Chrome user-data profile
   directory, cleaning up both Chrome, profile artifacts, and server sockets on
