@@ -239,12 +239,20 @@ export function WorkspaceTabsSection({
              ================================================================= */}
       {showSection('diagnostics', [
         t('settings.studio.tab.diagnostics'),
+        t('settings.showAuditHalos'),
+        t('settings.showAuditHalosDesc'),
+        t('settings.showOutdatedHalos'),
+        t('settings.showOutdatedHalosDesc'),
+        t('settings.showComplexityHalos'),
+        t('settings.showComplexityHalosDesc'),
         t('settings.treatHighComplexityAsError'),
         t('settings.treatHighComplexityAsErrorDesc'),
         t('settings.complexityStrictness'),
         t('settings.complexityStrictnessDesc'),
         'diagnostic',
         'halo',
+        'outdated',
+        'deprecated',
         'complexity',
         'strictness',
         'threshold',
@@ -259,6 +267,78 @@ export function WorkspaceTabsSection({
           />
 
           <CollapsibleGroup title={t('settings.studio.group.halos')} defaultOpen forceOpen={isSearching}>
+            {matchesSearch(
+              t('settings.showAuditHalos'),
+              t('settings.showAuditHalosDesc'),
+              'audit',
+              'security',
+              'cve',
+              'halo',
+            ) && (
+              <SettingRow
+                label={t('settings.showAuditHalos')}
+                description={t('settings.showAuditHalosDesc')}
+                isModified={isSettingModified(settings, 'showAuditHalos')}
+                onReset={() => resetSingle('showAuditHalos')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.showAuditHalos}
+                    ariaLabel={t('settings.aria.showAuditHalos')}
+                    onChange={(checked) => updateSetting('showAuditHalos', checked)}
+                  />
+                }
+              />
+            )}
+
+            {matchesSearch(
+              t('settings.showOutdatedHalos'),
+              t('settings.showOutdatedHalosDesc'),
+              'outdated',
+              'deprecated',
+              'stale',
+              'halo',
+            ) && (
+              <SettingRow
+                label={t('settings.showOutdatedHalos')}
+                description={t('settings.showOutdatedHalosDesc')}
+                isModified={isSettingModified(settings, 'showOutdatedHalos')}
+                onReset={() => resetSingle('showOutdatedHalos')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.showOutdatedHalos}
+                    ariaLabel={t('settings.aria.showOutdatedHalos')}
+                    onChange={(checked) => updateSetting('showOutdatedHalos', checked)}
+                  />
+                }
+              />
+            )}
+
+            {matchesSearch(
+              t('settings.showComplexityHalos'),
+              t('settings.showComplexityHalosDesc'),
+              'complexity',
+              'quality',
+              'hotspot',
+              'halo',
+            ) && (
+              <SettingRow
+                label={t('settings.showComplexityHalos')}
+                description={t('settings.showComplexityHalosDesc')}
+                isModified={isSettingModified(settings, 'showComplexityHalos')}
+                onReset={() => resetSingle('showComplexityHalos')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.showComplexityHalos}
+                    ariaLabel={t('settings.aria.showComplexityHalos')}
+                    onChange={(checked) => updateSetting('showComplexityHalos', checked)}
+                  />
+                }
+              />
+            )}
+
             {matchesSearch(
               t('settings.treatHighComplexityAsError'),
               t('settings.treatHighComplexityAsErrorDesc'),

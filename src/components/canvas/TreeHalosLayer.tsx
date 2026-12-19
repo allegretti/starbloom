@@ -30,6 +30,9 @@ export interface TreeHalosLayerProps {
   auditReport: AuditReport | null;
   outdatedReport: OutdatedReport | null;
   complexityReport: ComplexityReport | null;
+  showAuditHalos?: boolean;
+  showOutdatedHalos?: boolean;
+  showComplexityHalos?: boolean;
   treatHighComplexityAsError: boolean | undefined;
 }
 
@@ -120,6 +123,9 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
   auditReport,
   outdatedReport,
   complexityReport,
+  showAuditHalos = true,
+  showOutdatedHalos = true,
+  showComplexityHalos = true,
   treatHighComplexityAsError,
 }: TreeHalosLayerProps) {
   const filteredAdded = useMemo(
@@ -208,7 +214,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
         positions={positions}
         scales={nodeScales}
         isFrozen={isFrozen}
-        enabled={true}
+        enabled={showAuditHalos}
         excludedIds={excludedHaloIds}
         visibleIds={visibleIds}
       />
@@ -219,7 +225,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
         positions={positions}
         scales={nodeScales}
         isFrozen={isFrozen}
-        enabled={true}
+        enabled={showOutdatedHalos}
         excludedIds={excludedHaloIds}
         visibleIds={visibleIds}
       />
@@ -229,7 +235,7 @@ export const TreeHalosLayer = memo(function TreeHalosLayer({
         positions={positions}
         scales={nodeScales}
         isFrozen={isFrozen}
-        enabled={true}
+        enabled={showComplexityHalos}
         excludedIds={excludedHaloIds}
         visibleIds={visibleIds}
         treatHighComplexityAsError={treatHighComplexityAsError}

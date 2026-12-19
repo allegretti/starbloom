@@ -543,16 +543,30 @@ export default function Tree({
     unfreezeRef,
   });
 
+  const showAuditHalos = settings.showAuditHalos !== false;
+  const showOutdatedHalos = settings.showOutdatedHalos !== false;
+  const showComplexityHalos = settings.showComplexityHalos !== false;
+
   const diagnosticSources = useMemo<NodeDiagnosticSources>(
     () => ({
-      auditReport,
-      outdatedReport,
-      complexityReport,
+      auditReport: showAuditHalos ? auditReport : null,
+      outdatedReport: showOutdatedHalos ? outdatedReport : null,
+      complexityReport: showComplexityHalos ? complexityReport : null,
       removedIds: removedSet,
       modifiedIds: modifiedSet,
       treatHighComplexityAsError: settings.treatHighComplexityAsError,
     }),
-    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet, settings.treatHighComplexityAsError],
+    [
+      auditReport,
+      outdatedReport,
+      complexityReport,
+      showAuditHalos,
+      showOutdatedHalos,
+      showComplexityHalos,
+      removedSet,
+      modifiedSet,
+      settings.treatHighComplexityAsError,
+    ],
   );
 
   const excludedHaloIds = useMemo(() => {
@@ -1202,6 +1216,9 @@ export default function Tree({
         auditReport={auditReport}
         outdatedReport={outdatedReport}
         complexityReport={complexityReport}
+        showAuditHalos={showAuditHalos}
+        showOutdatedHalos={showOutdatedHalos}
+        showComplexityHalos={showComplexityHalos}
         treatHighComplexityAsError={settings.treatHighComplexityAsError}
       />
 

@@ -110,14 +110,24 @@ export function D3Tree({
 
   const diagnosticSources = useMemo<NodeDiagnosticSources>(
     () => ({
-      auditReport,
-      outdatedReport,
-      complexityReport,
+      auditReport: settings.showAuditHalos !== false ? auditReport : null,
+      outdatedReport: settings.showOutdatedHalos !== false ? outdatedReport : null,
+      complexityReport: settings.showComplexityHalos !== false ? complexityReport : null,
       removedIds: removedSet,
       modifiedIds: modifiedSet,
       treatHighComplexityAsError: settings.treatHighComplexityAsError,
     }),
-    [auditReport, outdatedReport, complexityReport, removedSet, modifiedSet, settings.treatHighComplexityAsError],
+    [
+      auditReport,
+      outdatedReport,
+      complexityReport,
+      settings.showAuditHalos,
+      settings.showOutdatedHalos,
+      settings.showComplexityHalos,
+      removedSet,
+      modifiedSet,
+      settings.treatHighComplexityAsError,
+    ],
   );
 
   useEffect(() => {
