@@ -403,7 +403,7 @@ export default function VideoPage() {
             }
             return {
               ...layer,
-              visible: hudEntry !== false,
+              visible: Boolean(hudEntry),
               ...(typeof spec.huds?.opacity === 'number' ? { opacity: spec.huds.opacity } : {}),
               ...(typeof spec.huds?.bgOpacity === 'number' ? { bgOpacity: spec.huds.bgOpacity } : {}),
               ...(typeof spec.huds?.bgBlur === 'number' ? { bgBlur: spec.huds.bgBlur } : {}),

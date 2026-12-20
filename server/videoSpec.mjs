@@ -55,7 +55,7 @@ function normalizeHudEntry(baseVal, overrideVal, hudName) {
   const overrideIsObj = overrideVal && typeof overrideVal === 'object' && !Array.isArray(overrideVal);
 
   if (!baseIsObj && !overrideIsObj) {
-    return (overrideVal ?? baseVal) !== false;
+    return Boolean(overrideVal ?? baseVal);
   }
 
   const merged = {

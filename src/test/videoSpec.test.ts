@@ -65,6 +65,14 @@ describe('VideoRenderSpec schema & registry', () => {
     expect(findChromeBinary(existing)).toBe(existing);
   });
 
+  it('defaults all HUDs to false when omitted', () => {
+    expect(normalizeVideoRenderSpec({}).huds).toEqual({
+      date: false,
+      contrib: false,
+      tech: false,
+    });
+  });
+
   it('normalizes optional HUD opacity, bgOpacity, and bgBlur with clamping and validation', () => {
     const spec = normalizeVideoRenderSpec(
       { huds: { date: true, contrib: false, bgOpacity: 40, bgBlur: 10 } },
@@ -73,7 +81,7 @@ describe('VideoRenderSpec schema & registry', () => {
     expect(spec.huds).toEqual({
       date: true,
       contrib: false,
-      tech: true,
+      tech: false,
       opacity: 100,
       bgOpacity: 0,
       bgBlur: 24,

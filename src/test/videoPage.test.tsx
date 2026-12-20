@@ -84,6 +84,7 @@ describe('VideoPage Studio (/video)', () => {
     mockIsRecording = false;
     mockIsProcessing = false;
     mockRenderProgress = null;
+    localStorage.clear();
     sessionStorage.clear();
 
     global.fetch = vi.fn().mockImplementation((url: string) => {
@@ -119,6 +120,16 @@ describe('VideoPage Studio (/video)', () => {
 
     expect(screen.getByRole('toolbar', { name: /video studio toolbar/i })).toBeDefined();
     expect(screen.getByTestId('video-stage-editor')).toBeDefined();
+
+    // All Stage HUDs start disabled by default
+    expect(screen.queryByTestId('stage-layer-hud-date')).toBeNull();
+    expect(screen.queryByTestId('stage-layer-hud-contrib')).toBeNull();
+    expect(screen.queryByTestId('stage-layer-hud-tech')).toBeNull();
+
+    // Toggling HUD switches on mounts them cleanly
+    fireEvent.click(screen.getByTestId('hud-switch-date'));
+    fireEvent.click(screen.getByTestId('hud-switch-contrib'));
+    fireEvent.click(screen.getByTestId('hud-switch-tech'));
     expect(screen.getByTestId('stage-layer-hud-date')).toBeDefined();
     expect(screen.getByTestId('stage-layer-hud-contrib')).toBeDefined();
     expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
@@ -254,12 +265,15 @@ describe('VideoPage Studio (/video)', () => {
     });
 
     const techSwitch = screen.getByTestId('hud-switch-tech');
-    fireEvent.click(techSwitch);
     expect(screen.queryByTestId('stage-layer-hud-tech')).toBeNull();
 
     fireEvent.click(techSwitch);
     expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
 
+    fireEvent.click(techSwitch);
+    expect(screen.queryByTestId('stage-layer-hud-tech')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
     fireEvent.click(screen.getByTestId('toolbar-font-trigger'));
     expect(screen.getByLabelText('Font Family')).toBeDefined();
     expect(screen.getByLabelText('Bold')).toBeDefined();
@@ -362,6 +376,7 @@ describe('VideoPage Studio (/video)', () => {
     );
 
     expect(screen.getByTestId('video-stage-loader')).toBeDefined();
+    fireEvent.click(screen.getByTestId('hud-switch-contrib'));
     const contribCard = screen.getByTestId('stage-layer-hud-contrib').firstElementChild as HTMLElement;
     expect(contribCard.style.backgroundColor).toBe('rgba(10, 14, 26, 0.82)');
     expect(contribCard.style.backdropFilter).toBe('blur(16px)');
@@ -488,6 +503,8 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
+    fireEvent.click(screen.getByTestId('hud-switch-contrib'));
+    fireEvent.click(screen.getByTestId('hud-switch-tech'));
     const contribHud = screen.getByTestId('stage-layer-hud-contrib');
     const techHud = screen.getByTestId('stage-layer-hud-tech');
 
@@ -801,7 +818,7 @@ describe('VideoPage Studio (/video)', () => {
     expect(writeText).toHaveBeenCalledTimes(1);
     const copied = JSON.parse(writeText.mock.calls[0]?.[0] as string) as Record<string, any>;
     expect(copied['source']).toBe('timeline');
-    expect(copied['huds']['date']).toEqual(expect.objectContaining({ visible: true, bgOpacity: 82, bgBlur: 16 }));
+    expect(copied['huds']['date']).toEqual(expect.objectContaining({ visible: false, bgOpacity: 82, bgBlur: 16 }));
     expect(copied['overlays']).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'text-1', kind: 'text' })]),
     );
@@ -858,6 +875,7 @@ describe('VideoPage Studio (/video)', () => {
     expect(diffBaseEvents.some((e) => e.base === 'HEAD~1')).toBe(true);
 
     await act(async () => {
+      fireEvent.click(screen.getByTestId('hud-switch-date'));
       window.dispatchEvent(
         new CustomEvent('starbloom:diffresult', {
           detail: { baseRef: 'HEAD~1', added: 3, modified: 2, removed: 1 },

@@ -113,8 +113,11 @@ program
     'JSON object of StarBloomSettings overrides (e.g. \'{"gridMode":"floor","starCount":0}\')',
   )
   .option('--title <text>', 'add a crisp title text overlay in the top-left corner')
+  .option('--hud-date', 'show the Date & Commit Stage HUD (off by default)')
   .option('--no-hud-date', 'hide the Date & Commit Stage HUD')
+  .option('--hud-contrib', 'show the Top Contributors Stage HUD (off by default)')
   .option('--no-hud-contrib', 'hide the Top Contributors Stage HUD')
+  .option('--hud-tech', 'show the Top Tech Stack Stage HUD (off by default)')
   .option('--no-hud-tech', 'hide the Top Tech Stack Stage HUD')
   .option('--hud-opacity <pct>', 'overall Stage HUD opacity percentage (10-100)')
   .option('--hud-bg-opacity <pct>', 'Stage HUD background opacity percentage (0-100, default: 82)')

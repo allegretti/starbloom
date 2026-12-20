@@ -19,10 +19,11 @@ describe('videoStudioTypes helpers', () => {
     expect(outBottomRight.y + outBottomRight.height).toBeLessThanOrEqual(100 - STAGE_SAFE_MARGIN_PCT + 0.01);
   });
 
-  it('keeps every default Stage HUD strictly within safe screen bounds', () => {
+  it('keeps every default Stage HUD strictly within safe screen bounds and hidden by default', () => {
     const layers = createDefaultStageLayers();
     expect(layers).toHaveLength(3);
     for (const layer of layers) {
+      expect(layer.visible).toBe(false);
       expect(layer.x).toBeGreaterThanOrEqual(STAGE_SAFE_MARGIN_PCT);
       expect(layer.y).toBeGreaterThanOrEqual(STAGE_SAFE_MARGIN_PCT);
       expect(layer.x + layer.width).toBeLessThanOrEqual(100 - STAGE_SAFE_MARGIN_PCT + 0.01);

@@ -153,8 +153,8 @@ export function computeTechStackStats(scan: Record<string, TechConfig> | null | 
 }
 
 /**
- * Default Video Studio layers: all 3 Stage HUDs positioned cleanly inside safe stage bounds.
- * Zero hardcoded title card.
+ * Default Video Studio layers: all 3 Stage HUDs positioned cleanly inside safe stage bounds,
+ * disabled by default (users and agents opt in explicitly). Zero hardcoded title card.
  */
 export function createDefaultStageLayers(): VideoStageLayer[] {
   return [
@@ -171,7 +171,7 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
       opacity: 94,
       bgOpacity: DEFAULT_HUD_BG_OPACITY,
       bgBlur: DEFAULT_HUD_BG_BLUR,
-      visible: true,
+      visible: false,
     },
     {
       id: 'hud-contrib',
@@ -186,7 +186,7 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
       opacity: 92,
       bgOpacity: DEFAULT_HUD_BG_OPACITY,
       bgBlur: DEFAULT_HUD_BG_BLUR,
-      visible: true,
+      visible: false,
     },
     {
       id: 'hud-tech',
@@ -201,7 +201,7 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
       opacity: 92,
       bgOpacity: DEFAULT_HUD_BG_OPACITY,
       bgBlur: DEFAULT_HUD_BG_BLUR,
-      visible: true,
+      visible: false,
     },
   ];
 }

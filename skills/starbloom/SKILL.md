@@ -54,7 +54,7 @@ Key flags:
 - `--bg <hex>` (e.g. `#e8ecf2`)
 - `--settings <json>` (JSON object of any `StarBloomSettings` overrides, matching Settings → Profiles export, e.g. `'{"gridMode":"floor","starCount":0,"showArchitectureMesh":true}'`)
 - `--title <text>`
-- `--no-hud-date` / `--no-hud-contrib` / `--no-hud-tech`
+- `--hud-date` / `--hud-contrib` / `--hud-tech` (HUDs are **off by default**; use `--no-hud-*` to override a spec file)
 - `--hud-opacity <10-100>` / `--hud-bg-opacity <0-100>` / `--hud-bg-blur <0-24>`
 - `--spec <file>` (load a `VideoRenderSpec` JSON file before applying CLI flag overrides)
 - `--chrome <path>` / `--timeout <ms>` / `--json`
