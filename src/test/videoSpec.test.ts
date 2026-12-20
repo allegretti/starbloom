@@ -164,4 +164,18 @@ describe('VideoRenderSpec schema & registry', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('accepts diff source mode with optional diffBase', () => {
+    const spec = normalizeVideoRenderSpec({
+      source: 'diff',
+      ref: 'WORKTREE',
+      diffBase: 'main',
+    });
+    expect(spec.source).toBe('diff');
+    expect(spec.ref).toBe('WORKTREE');
+    expect(spec.diffBase).toBe('main');
+
+    const noBase = normalizeVideoRenderSpec({ source: 'diff' });
+    expect(noBase.diffBase).toBeUndefined();
+  });
 });

@@ -77,6 +77,30 @@ function createMockDeps(overrides: Record<string, any> = {}) {
         title: `Issue ${idx}`,
       })),
     })),
+    runOutdated: vi.fn(async () => ({
+      ok: true,
+      summary: { major: 1, minor: 1, patch: 0, deprecated: 1, stale: 0, total: 3 },
+      packages: {
+        'pkg-patch': { packageName: 'pkg-patch', updateType: 'patch', current: '1.0.0', latest: '1.0.1' },
+        'pkg-dep': { packageName: 'pkg-dep', updateType: 'deprecated', current: '1.0.0', latest: '2.0.0' },
+        'pkg-major': { packageName: 'pkg-major', updateType: 'major', current: '1.0.0', latest: '2.0.0' },
+      },
+    })),
+    runComplexityAnalysis: vi.fn(async () => ({
+      ok: true,
+      threshold: 15,
+      summary: { filesCount: 2, functionsCount: 5, overThresholdCount: 1, avgCognitive: 8, p90Cognitive: 20 },
+      files: {
+        'src/small.ts': { hotspot: 5, churn: 1, cognitiveSum: 3, cognitiveMax: 2, functions: [{ name: 'a' }] },
+        'src/hot.ts': {
+          hotspot: 80,
+          churn: 10,
+          cognitiveSum: 25,
+          cognitiveMax: 18,
+          functions: [{ name: 'b' }, { name: 'c' }],
+        },
+      },
+    })),
     outIndexPath: '/repo/out/index.html',
     ...overrides,
   };
@@ -123,6 +147,8 @@ describe('StarBloom MCP server', () => {
       'starbloom_check_capabilities',
       'starbloom_render_video',
       'starbloom_audit_security',
+      'starbloom_check_outdated',
+      'starbloom_analyze_complexity',
     ]);
     const renderTool = (listRes?.result as any).tools.find((t: any) => t.name === 'starbloom_render_video');
     expect(renderTool.inputSchema.properties.huds.properties).toHaveProperty('opacity');
@@ -132,6 +158,7 @@ describe('StarBloom MCP server', () => {
     expect(renderTool.inputSchema.properties).toHaveProperty('startSha');
     expect(renderTool.inputSchema.properties).toHaveProperty('endSha');
     expect(renderTool.inputSchema.properties).toHaveProperty('query');
+    expect(renderTool.inputSchema.properties).toHaveProperty('diffBase');
   });
 
   it('executes starbloom_scan_project and validates package.json and ref', async () => {
@@ -316,6 +343,46 @@ describe('StarBloom MCP server', () => {
     const auditData = (auditRes?.result as any).structuredContent;
     expect(auditData.directDependenciesCount).toBe(2);
     expect(auditData.advisories).toHaveLength(25);
+
+    const outdatedRes = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 33,
+      method: 'tools/call',
+      params: { name: 'starbloom_check_outdated', arguments: { fresh: true } },
+    });
+    expect(deps.runOutdated).toHaveBeenCalledWith({ projectPath: '/repo', fresh: true });
+    const outdatedData = (outdatedRes?.result as any).structuredContent;
+    expect(outdatedData.totalPackages).toBe(3);
+    expect(outdatedData.packages.map((p: any) => p.packageName)).toEqual(['pkg-dep', 'pkg-major', 'pkg-patch']);
+
+    const complexityRes = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 34,
+      method: 'tools/call',
+      params: { name: 'starbloom_analyze_complexity', arguments: { threshold: 12, limit: 1, fresh: true } },
+    });
+    expect(deps.runComplexityAnalysis).toHaveBeenCalledWith({ projectPath: '/repo', threshold: 12, fresh: true });
+    const complexityData = (complexityRes?.result as any).structuredContent;
+    expect(complexityData.topHotspots).toHaveLength(1);
+    expect(complexityData.topHotspots[0].file).toBe('src/hot.ts');
+
+    // diff source with diffBase works, unsafe diffBase is rejected
+    await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 35,
+      method: 'tools/call',
+      params: { name: 'starbloom_render_video', arguments: { source: 'diff', diffBase: 'main' } },
+    });
+    expect(deps.renderVideoHeadless.mock.calls[1]?.[0].spec.source).toBe('diff');
+    expect(deps.renderVideoHeadless.mock.calls[1]?.[0].spec.diffBase).toBe('main');
+
+    const badDiffBaseRes = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 36,
+      method: 'tools/call',
+      params: { name: 'starbloom_render_video', arguments: { source: 'diff', diffBase: '--upload-pack=evil' } },
+    });
+    expect((badDiffBaseRes?.result as any).isError).toBe(true);
   });
 
   it('returns standard JSON-RPC errors for unknown tool, unknown method, and malformed JSON', async () => {

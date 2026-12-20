@@ -764,4 +764,108 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.queryByTestId('stage-layer-hud-contrib')).toBeNull();
     expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
   });
+
+  it('persists stage draft in localStorage, restores it on reload, and copies render spec JSON', async () => {
+    localStorage.clear();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const firstRender = await act(async () =>
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      ),
+    );
+
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
+
+    // Persisted draft survives unmount/remount
+    firstRender.unmount();
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+    expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('toolbar-copy-spec'));
+    });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copied = JSON.parse(writeText.mock.calls[0]?.[0] as string) as Record<string, any>;
+    expect(copied['source']).toBe('timeline');
+    expect(copied['huds']['date']).toEqual(expect.objectContaining({ visible: true, bgOpacity: 82, bgBlur: 16 }));
+    expect(copied['overlays']).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'text-1', kind: 'text' })]),
+    );
+    expect(screen.getByText(/Render spec copied to clipboard/i)).toBeDefined();
+  });
+
+  it('supports Visual Git Diff source mode with diff-base selector and diff HUD summary', async () => {
+    localStorage.clear();
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/video/capabilities') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
+        });
+      }
+      if (url === '/api/git/branches') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ local: ['main', 'feat/diff'], remote: ['origin/main'] }),
+        });
+      }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ scan: {} }),
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    }) as typeof fetch;
+
+    const diffBaseEvents: Array<{ base?: string | null }> = [];
+    const listener = (e: Event) => diffBaseEvents.push((e as CustomEvent).detail);
+    window.addEventListener('starbloom:diffbasechange', listener);
+
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('source-diff-btn'));
+    });
+
+    const select = screen.getByTestId('diff-base-select') as HTMLSelectElement;
+    expect(select.value).toBe('main');
+    expect(diffBaseEvents.some((e) => e.base === 'main')).toBe(true);
+
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'HEAD~1' } });
+    });
+    expect(diffBaseEvents.some((e) => e.base === 'HEAD~1')).toBe(true);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent('starbloom:diffresult', {
+          detail: { baseRef: 'HEAD~1', added: 3, modified: 2, removed: 1 },
+        }),
+      );
+    });
+    expect(screen.getByTestId('stage-layer-hud-date').textContent).toContain('Diff: HEAD~1 → HEAD');
+    expect(screen.getByTestId('stage-layer-hud-date').textContent).toContain('+3 · ~2 · −1');
+    window.removeEventListener('starbloom:diffbasechange', listener);
+  });
 });
