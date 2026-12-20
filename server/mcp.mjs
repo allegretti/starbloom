@@ -4,9 +4,11 @@ import * as readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { scanProject } from '../scripts/scanProject.mjs';
 import { runAudit } from './audit.mjs';
+import { runComplexityAnalysis } from './complexity/index.mjs';
 import { getFfmpegInstallInfo, getFfmpegPath } from './ffmpegWrapper.mjs';
 import { assertSafeRef, listBranches, readTimeline } from './git.mjs';
 import { findChromeBinary, renderVideoHeadless } from './headlessRender.mjs';
+import { runOutdated } from './outdated.mjs';
 import {
   PROJECT_PRESETS,
   THEME_PRESETS,
@@ -97,7 +99,7 @@ export const MCP_TOOLS = [
   {
     name: 'starbloom_render_video',
     description:
-      'Render a frame-exact headless MP4 or WebM StarBloom video (timeline replay or project 3D camera showcase) with customizable resolution, theme, Stage HUDs, and text/logo overlays.',
+      'Render a frame-exact headless MP4 or WebM StarBloom video (timeline replay, project 3D camera showcase, or visual git diff) with customizable resolution, theme, settings, Stage HUDs, and text/logo overlays.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -113,7 +115,11 @@ export const MCP_TOOLS = [
         source: {
           type: 'string',
           enum: VIDEO_SOURCES,
-          description: 'Video source mode ("timeline" or "project").',
+          description: 'Video source mode ("timeline", "project", or "diff").',
+        },
+        diffBase: {
+          type: 'string',
+          description: 'Base git ref to compare against when source is "diff" (e.g. "main" or "HEAD~1").',
         },
         preset: {
           type: 'string',
@@ -318,6 +324,55 @@ export const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: 'starbloom_check_outdated',
+    description:
+      'Inspect direct dependencies and devDependencies for outdated major/minor/patch updates, stale releases, and deprecations.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        projectPath: {
+          type: 'string',
+          description: 'Path to the Node.js project root containing package.json.',
+        },
+        fresh: {
+          type: 'boolean',
+          description: 'Bypass the short in-memory outdated cache.',
+        },
+      },
+    },
+  },
+  {
+    name: 'starbloom_analyze_complexity',
+    description: 'Analyze JS/TS cognitive complexity and git-churn hotspots across a Node.js project using oxc-parser.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        projectPath: {
+          type: 'string',
+          description: 'Path to the Node.js project root containing package.json.',
+        },
+        threshold: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 200,
+          description: 'Cognitive complexity threshold per function (default: 15).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Maximum number of hotspot files to return (default: 25).',
+        },
+        fresh: {
+          type: 'boolean',
+          description: 'Bypass the SHA-keyed analysis cache.',
+        },
+      },
+    },
+  },
 ];
 
 function jsonRpcResult(id, result) {
@@ -409,6 +464,8 @@ export function createMcpServer(options = {}) {
     getFfmpegInstallInfo,
     renderVideoHeadless,
     runAudit,
+    runOutdated,
+    runComplexityAnalysis,
     outIndexPath: options.outDir ? join(resolve(options.outDir), 'index.html') : DEFAULT_OUT_INDEX_PATH,
     ...options.deps,
   };
@@ -504,6 +561,9 @@ export function createMcpServer(options = {}) {
       if (typeof args.endSha === 'string' && args.endSha.trim()) {
         assertSafeRef(args.endSha.trim());
       }
+      if (typeof args.diffBase === 'string' && args.diffBase.trim()) {
+        assertSafeRef(args.diffBase.trim());
+      }
 
       const timelineOverrides = {};
       if (args.range !== undefined) timelineOverrides.preset = args.range;
@@ -522,6 +582,7 @@ export function createMcpServer(options = {}) {
           fps: args.fps,
           format: args.format,
           ref: args.ref,
+          diffBase: args.diffBase,
           durationSec: args.durationSec,
           theme: args.theme,
           backgroundColor: args.backgroundColor,
@@ -571,6 +632,75 @@ export function createMcpServer(options = {}) {
         },
         directDependenciesCount: directDeps,
         advisories: advisories.slice(0, 25),
+      };
+    },
+
+    async starbloom_check_outdated(args = {}) {
+      const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
+      assertPackageJson(projectPath, deps.existsSync);
+
+      const report = await deps.runOutdated({
+        projectPath,
+        fresh: Boolean(args.fresh),
+      });
+
+      const severityRank = { deprecated: 0, major: 1, minor: 2, patch: 3 };
+      const allPackages = report?.packages && typeof report.packages === 'object' ? Object.values(report.packages) : [];
+      const sortedPackages = [...allPackages].sort(
+        (a, b) =>
+          (severityRank[a?.updateType] ?? 9) - (severityRank[b?.updateType] ?? 9) ||
+          String(a?.packageName || '').localeCompare(String(b?.packageName || '')),
+      );
+
+      return {
+        projectPath,
+        ok: report?.ok !== false,
+        summary: report?.summary ?? { major: 0, minor: 0, patch: 0, deprecated: 0, stale: 0, total: 0 },
+        totalPackages: sortedPackages.length,
+        packages: sortedPackages.slice(0, 50),
+      };
+    },
+
+    async starbloom_analyze_complexity(args = {}) {
+      const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
+      assertPackageJson(projectPath, deps.existsSync);
+
+      const rawThreshold = args.threshold === undefined ? 15 : Number(args.threshold);
+      const threshold = Number.isFinite(rawThreshold) ? Math.max(1, Math.min(200, Math.round(rawThreshold))) : 15;
+      const rawLimit = args.limit === undefined ? 25 : Number(args.limit);
+      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.round(rawLimit))) : 25;
+
+      const report = await deps.runComplexityAnalysis({
+        projectPath,
+        threshold,
+        fresh: Boolean(args.fresh),
+      });
+
+      const entries = report?.files && typeof report.files === 'object' ? Object.entries(report.files) : [];
+      const topHotspots = entries
+        .map(([file, data]) => ({
+          file,
+          hotspot: Number(data?.hotspot) || 0,
+          churn: Number(data?.churn) || 0,
+          cognitiveSum: Number(data?.cognitiveSum) || 0,
+          cognitiveMax: Number(data?.cognitiveMax) || 0,
+          functionsCount: Array.isArray(data?.functions) ? data.functions.length : 0,
+        }))
+        .sort((a, b) => b.hotspot - a.hotspot || b.cognitiveSum - a.cognitiveSum || a.file.localeCompare(b.file))
+        .slice(0, limit);
+
+      return {
+        projectPath,
+        ok: report?.ok !== false,
+        threshold: report?.threshold ?? threshold,
+        summary: report?.summary ?? {
+          filesCount: 0,
+          functionsCount: 0,
+          overThresholdCount: 0,
+          avgCognitive: 0,
+          p90Cognitive: 0,
+        },
+        topHotspots,
       };
     },
   };

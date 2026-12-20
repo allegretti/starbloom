@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-export const VIDEO_SOURCES = ['timeline', 'project'];
+export const VIDEO_SOURCES = ['timeline', 'project', 'diff'];
 export const PROJECT_PRESETS = ['orbit', 'dolly', 'topdown'];
 export const VIDEO_RESOLUTIONS = ['480p', '720p', '1080p', '4k'];
 export const VIDEO_RESOLUTION_DIMENSIONS = {
@@ -254,13 +254,17 @@ export function normalizeVideoRenderSpec(raw = {}, cliOverrides = {}) {
     );
   }
 
+  const ref = typeof merged.ref === 'string' && merged.ref.trim() ? merged.ref.trim() : 'HEAD';
+  const diffBase = typeof merged.diffBase === 'string' && merged.diffBase.trim() ? merged.diffBase.trim() : undefined;
+
   return {
     source,
     preset,
     resolution,
     fps: rawFps,
     format,
-    ref: typeof merged.ref === 'string' && merged.ref.trim() ? merged.ref.trim() : 'HEAD',
+    ref,
+    ...(diffBase ? { diffBase } : {}),
     ...(durationSec !== undefined ? { durationSec } : {}),
     ...(theme ? { theme } : {}),
     ...(backgroundColor ? { backgroundColor } : {}),

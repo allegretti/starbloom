@@ -1,4 +1,4 @@
-export type VideoSpecSource = 'timeline' | 'project';
+export type VideoSpecSource = 'timeline' | 'project' | 'diff';
 export type VideoSpecPreset = 'orbit' | 'dolly' | 'topdown';
 export type VideoSpecResolution = '480p' | '720p' | '1080p' | '4k';
 export type VideoSpecFormat = 'mp4' | 'webm';
@@ -46,6 +46,7 @@ export interface VideoRenderSpec {
   fps: VideoSpecFps;
   format: VideoSpecFormat;
   ref: string;
+  diffBase?: string;
   durationSec?: number;
   theme?: VideoSpecThemePreset;
   backgroundColor?: string;

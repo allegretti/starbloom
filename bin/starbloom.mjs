@@ -88,7 +88,8 @@ program
   .description('render a headless MP4 or WebM video without opening a visible browser window')
   .option('-o, --output <file>', 'output video path (default: starbloom-<source>-<date>.<format>)')
   .option('--spec <file>', 'JSON VideoRenderSpec file to load before applying CLI flag overrides')
-  .option('--source <source>', 'video source ("timeline" or "project")')
+  .option('--source <source>', 'video source ("timeline", "project", or "diff")')
+  .option('--diff-base <ref>', 'base git ref to compare against when --source diff is used (e.g. main, HEAD~1)')
   .option('--preset <preset>', 'project camera preset ("orbit", "dolly", or "topdown")')
   .option('-r, --resolution <res>', 'output resolution ("480p", "720p", "1080p", or "4k")')
   .option('--fps <fps>', 'frame rate ("30" or "60")')
@@ -192,6 +193,7 @@ program
         fps: opts.fps,
         format: opts.format,
         ref: opts.ref,
+        diffBase: opts.diffBase,
         durationSec: opts.duration,
         theme: opts.theme,
         backgroundColor: opts.bg,
