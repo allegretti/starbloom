@@ -94,7 +94,7 @@ Or connect any MCP-compatible AI coding agent to StarBloom's zero-dependency std
 }
 ```
 
-The MCP server exposes `starbloom_scan_project`, `starbloom_get_timeline`, `starbloom_check_capabilities`, `starbloom_render_video`, and `starbloom_audit_security`. StarBloom also ships a ready-to-use Agent Skill in [skills/starbloom/SKILL.md](skills/starbloom/SKILL.md).
+The MCP server exposes `starbloom_scan_project`, `starbloom_get_timeline`, `starbloom_check_capabilities`, `starbloom_render_video`, `starbloom_audit_security`, `starbloom_check_outdated`, and `starbloom_analyze_complexity`. StarBloom also ships a ready-to-use Agent Skill in [skills/starbloom/SKILL.md](skills/starbloom/SKILL.md).
 
 ---
 
@@ -179,7 +179,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 - **Code Quality & Hotspot Engine**: Fast JS/TS AST parsing via `oxc-parser` combining Cognitive Complexity, cyclomatic complexity, and git commit churn to surface architectural hotspots with 3D complexity halos in `/diagnostics`.
 - **Multi-Engine Security Auditing**: Runs vulnerability audits through your installed toolchain (`npm`, `yarn`, `pnpm`, `bun`, or `osv-scanner`) with a built-in lockfile fallback — private scoped packages never leak over the network — highlighted as severity rings in `/diagnostics`.
 - **Outdated & Deprecated Package Detection**: Direct registry analysis for dependencies and devDependencies, highlighting major/minor/patch updates, deprecated releases, and stale packages with SemVer-aware 3D halos in `/diagnostics`.
-- **Video Studio (`/video`)**: Render offline frame-exact MP4 or WebM videos (`480p`–`4K` at `30` or `60 fps`) from **Timeline** or **Project** views, with freeform text overlays, scalable logo (supporting local image paths in headless renders), and customizable **Date & Commit**, **Top Contributors**, and **Top Tech Stack** HUDs (per-HUD layout, color, opacity, background opacity, and backdrop blur) — interactively or headlessly via `starbloom render` (`--start-sha`, `--end-sha`, `--query`, `--settings <json>`) and `starbloom mcp`.
+- **Video Studio (`/video`)**: Render offline frame-exact MP4 or WebM videos (`480p`–`4K` at `30` or `60 fps`) from **Timeline**, **Project**, or **Diff** views, with persistent stage drafts, one-click **Copy Render Spec (JSON)**, freeform text overlays, scalable logo (supporting local image paths in headless renders), and customizable **Date & Commit**, **Top Contributors**, and **Top Tech Stack** HUDs (per-HUD layout, color, opacity, background opacity, and backdrop blur) — interactively or headlessly via `starbloom render` (`--diff-base`, `--start-sha`, `--end-sha`, `--query`, `--settings <json>`) and `starbloom mcp`.
 - **Themes, Custom Backgrounds & 3D Reference Grid**: Built-in themes including **Light Studio** for presentation decks, custom hex backgrounds with automatic WCAG light/dark UI adaptation, and an optional Floor / Floor & Walls reference grid.
 - **Occlusion culling & auto-fit camera**: Optional distance culling hides atoms beyond a configurable radius, and the camera frames the whole starbloom without fighting manual navigation (`F` to re-fit, configurable max zoom).
 
