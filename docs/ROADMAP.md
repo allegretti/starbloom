@@ -11,13 +11,8 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ## [ ] 🚀 MVP Launch
 
-### [ ] `v0.4.7` — Video Studio Bridge, Diff Video & MCP Diagnostics Parity
-
 ### [x] `v0.4.7` — Video Studio Bridge, Diff Video & MCP Diagnostics Parity
 
-- [ ] Video Studio stage persistence (`localStorage` draft restore) and **Copy Render Spec (JSON)** button to bridge `/video` directly to `starbloom render --spec` and `starbloom mcp`.
-- [ ] MCP Diagnostics parity: expose `starbloom_check_outdated` (`server/outdated.mjs`) and `starbloom_analyze_complexity` (`server/complexity/`) alongside `starbloom_audit_security`.
-- [ ] Visual Git Diff video source (`diff` mode in `/video`, `VideoRenderSpec`, CLI, and MCP) to record branch-to-branch or `WORKTREE` architectural diffs for PR reviews.
 - [x] Video Studio stage persistence (`localStorage` draft restore) and **Copy Render Spec (JSON)** button to bridge `/video` directly to `starbloom render --spec` and `starbloom mcp`.
 - [x] MCP Diagnostics parity: expose `starbloom_check_outdated` (`server/outdated.mjs`) and `starbloom_analyze_complexity` (`server/complexity/`) alongside `starbloom_audit_security`.
 - [x] Visual Git Diff video source (`diff` mode in `/video`, `VideoRenderSpec`, CLI, and MCP) to record branch-to-branch or `WORKTREE` architectural diffs for PR reviews.

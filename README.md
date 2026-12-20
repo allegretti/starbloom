@@ -101,7 +101,7 @@ The MCP server exposes `starbloom_scan_project`, `starbloom_get_timeline`, `star
 ## Make a video of your project
 
 1. Run `starbloom` inside your project and open **Video** in the header (or run `starbloom render` headlessly).
-2. Choose between **Timeline** (inherits active range and filter state from `/timeline`) or **Project**, then pick resolution (`480p`, `720p`, `1080p`, or `4K`) and frame rate (`30` or `60 fps`).
+2. Choose between **Timeline** (inherits active range and filter state from `/timeline`), **Project**, or **Diff** (branch-to-branch / working tree comparison), then pick resolution (`480p`, `720p`, `1080p`, or `4K`) and frame rate (`30` or `60 fps`).
 3. Customize the stage: add freeform text blocks, place a scalable logo, and toggle, resize, or restyle the **Date & Commit**, **Top Contributors**, and **Top Tech Stack** Stage HUDs (including overall opacity, background opacity `0–100%`, and backdrop blur `0–24px`).
 4. Click **Render Video**. StarBloom steps a locked virtual clock offline frame by frame — zero dropped frames — and appends an outro tail so final laser beams and avatars fade cleanly.
 

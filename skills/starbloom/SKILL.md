@@ -41,7 +41,6 @@ starbloom render [dir|repo-url] \
 
 Key flags:
 
-- `--source <timeline|project>` (default: `timeline`)
 - `--source <timeline|project|diff>` (default: `timeline`)
 - `--diff-base <ref>` (base git ref to compare against when `--source diff` is used, e.g. `main` or `HEAD~1`)
 - `--preset <orbit|dolly|topdown>` (camera path for `project` source)
@@ -159,11 +158,10 @@ StarBloom ships a zero-dependency stdio MCP server (`2024-11-05`). Configure it 
 1. `starbloom_scan_project` — Scan a Node.js project (`WORKTREE` or git `ref`) and return node counts by kind, top technology icons, npm scripts, branches, and optionally full `nodes`.
 2. `starbloom_get_timeline` — Read git commit history (`limit` up to 500, `since`, `until`, `ref`) with top author aggregation.
 3. `starbloom_check_capabilities` — Inspect local Chrome/Chromium binary, FFmpeg availability, built UI status, and supported render options.
-4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source`, `preset`, `resolution`, `fps`, `format`, `theme`, `settings` (including `showDiffHalos`, `showAuditHalos`, `showOutdatedHalos`, `showComplexityHalos`), `timeline` filters (`range`, `since`, `until`, `startSha`, `endSha`, `author`, `query`), `huds` (booleans or per-HUD `{ visible, x, y, width, height, color, fontSize, opacity, bgOpacity, bgBlur }` plus shared `opacity`, `bgOpacity`, `bgBlur`), and custom `overlays` (text blocks and logos — local file paths in `overlays[].src` are automatically inlined as data URLs).
-5. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source` (`timeline`, `project`, or `diff` with `diffBase`), `preset`, `resolution`, `fps`, `format`, `theme`, `settings` (including `showDiffHalos`, `showAuditHalos`, `showOutdatedHalos`, `showComplexityHalos`), `timeline` filters (`range`, `since`, `until`, `startSha`, `endSha`, `author`, `query`), `huds` (booleans or per-HUD `{ visible, x, y, width, height, color, fontSize, opacity, bgOpacity, bgBlur }` plus shared `opacity`, `bgOpacity`, `bgBlur`), and custom `overlays` (text blocks and logos — local file paths in `overlays[].src` are automatically inlined as data URLs).
-6. `starbloom_audit_security` — Run the multi-engine dependency vulnerability audit and return severity counts plus top advisories.
-7. `starbloom_check_outdated` — Inspect direct dependencies and devDependencies for outdated major/minor/patch updates, stale releases, and deprecations.
-8. `starbloom_analyze_complexity` — Analyze JS/TS cognitive complexity and git-churn hotspots using `oxc-parser` (returns summary stats plus top hotspot files).
+4. `starbloom_render_video` — Render a headless MP4 or WebM video using any combination of `source` (`timeline`, `project`, or `diff` with `diffBase`), `preset`, `resolution`, `fps`, `format`, `theme`, `settings` (including `showDiffHalos`, `showAuditHalos`, `showOutdatedHalos`, `showComplexityHalos`), `timeline` filters (`range`, `since`, `until`, `startSha`, `endSha`, `author`, `query`), `huds` (booleans or per-HUD `{ visible, x, y, width, height, color, fontSize, opacity, bgOpacity, bgBlur }` plus shared `opacity`, `bgOpacity`, `bgBlur`), and custom `overlays` (text blocks and logos — local file paths in `overlays[].src` are automatically inlined as data URLs).
+5. `starbloom_audit_security` — Run the multi-engine dependency vulnerability audit and return severity counts plus top advisories.
+6. `starbloom_check_outdated` — Inspect direct dependencies and devDependencies for outdated major/minor/patch updates, stale releases, and deprecations.
+7. `starbloom_analyze_complexity` — Analyze JS/TS cognitive complexity and git-churn hotspots using `oxc-parser` (returns summary stats plus top hotspot files).
 
 ## 4. Recommended Agent Workflow
 
