@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.4.7**.
+Current version: **v0.4.10**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 

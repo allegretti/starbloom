@@ -7,6 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.10]
+
+### Added
+
+- **GitHub `owner/repo` Shorthand**: Run `npx starbloom allegretti/starbloom` directly without typing the full repository URL (local folders with the same path still take precedence).
+- **Developer Theme Palettes**: Added **Tokyo Night**, **Catppuccin**, **Nord**, **Gruvbox**, and **Rosé Pine** themes across Settings, 3D lighting, UI surfaces, CLI `--theme`, and MCP.
+- **Cumulative Timeline Action Totals**: The **Date & Commit** Video Studio HUD now displays running `+added`, `~modified`, and `−removed` counts during Timeline playback and exports.
+
+### Removed
+
+- **Screenshot Capture**: Removed the standalone screenshot shortcut (`S`) and its Settings controls to keep capture focused on Video Studio.
+
 ## [0.4.7]
 
 ### Added

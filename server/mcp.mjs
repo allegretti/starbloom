@@ -452,7 +452,7 @@ function summarizeAuthors(commits) {
  * Creates an in-process StarBloom MCP JSON-RPC 2.0 handler.
  */
 export function createMcpServer(options = {}) {
-  const version = options.version || '0.4.7';
+  const version = options.version || '0.4.10';
   const defaultTarget = resolve(options.defaultTarget || process.cwd());
   const deps = {
     existsSync,
