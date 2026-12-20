@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   isGitUrl,
+  isGitHubShorthand,
   normalizeGitUrl,
   extractRepoName,
   cloneRemoteRepo,
@@ -54,6 +55,25 @@ describe('remoteRepo', () => {
     });
   });
 
+  describe('isGitHubShorthand', () => {
+    it('accepts valid owner/repo shorthands', () => {
+      expect(isGitHubShorthand('allegretti/starbloom')).toBe(true);
+      expect(isGitHubShorthand('facebook/react')).toBe(true);
+      expect(isGitHubShorthand('org-name/my_repo.js')).toBe(true);
+    });
+
+    it('rejects relative paths, absolute paths, multi-segment paths, and invalid values', () => {
+      expect(isGitHubShorthand('./src')).toBe(false);
+      expect(isGitHubShorthand('../repo')).toBe(false);
+      expect(isGitHubShorthand('/abs/path')).toBe(false);
+      expect(isGitHubShorthand('foo/bar/baz')).toBe(false);
+      expect(isGitHubShorthand('single-word')).toBe(false);
+      expect(isGitHubShorthand('. /..')).toBe(false);
+      expect(isGitHubShorthand('')).toBe(false);
+      expect(isGitHubShorthand(null)).toBe(false);
+    });
+  });
+
   describe('normalizeGitUrl', () => {
     it('prepends https:// to domain shorthands', () => {
       expect(normalizeGitUrl('github.com/openclaw/openclaw')).toBe('https://github.com/openclaw/openclaw');
@@ -61,8 +81,9 @@ describe('remoteRepo', () => {
       expect(normalizeGitUrl('bitbucket.org/team/repo')).toBe('https://bitbucket.org/team/repo');
     });
 
-    it('expands gh: shorthand to GitHub https URL', () => {
+    it('expands gh: and bare owner/repo shorthands to GitHub https URL', () => {
       expect(normalizeGitUrl('gh:openclaw/openclaw')).toBe('https://github.com/openclaw/openclaw.git');
+      expect(normalizeGitUrl('allegretti/starbloom')).toBe('https://github.com/allegretti/starbloom.git');
     });
 
     it('leaves standard URLs unchanged', () => {

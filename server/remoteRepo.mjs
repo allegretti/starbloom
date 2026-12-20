@@ -56,6 +56,25 @@ export function isGitUrl(target) {
 }
 
 /**
+ * Checks whether a target looks like a bare GitHub `owner/repo` shorthand
+ * (e.g. `allegretti/starbloom`), excluding relative/dot path segments.
+ *
+ * @param {unknown} target
+ * @returns {boolean}
+ */
+export function isGitHubShorthand(target) {
+  if (typeof target !== 'string') return false;
+  const trimmed = target.trim();
+  if (!trimmed) return false;
+  const match = trimmed.match(/^([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?)\/([a-zA-Z0-9._-]+)$/);
+  if (!match || !match[1] || !match[2]) return false;
+  if (match[1] === '.' || match[1] === '..' || match[2] === '.' || match[2] === '..') {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Normalizes user-provided git URLs or shorthands to standard cloneable URLs.
  *
  * @param {string} target
@@ -69,6 +88,9 @@ export function normalizeGitUrl(target) {
   const ghMatch = trimmed.match(/^gh:([a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+)$/i);
   if (ghMatch && ghMatch[1]) {
     return `https://github.com/${ghMatch[1]}.git`;
+  }
+  if (isGitHubShorthand(trimmed)) {
+    return `https://github.com/${trimmed.replace(/\.git$/i, '')}.git`;
   }
   return trimmed;
 }

@@ -17,6 +17,7 @@ export interface ClonedRepo {
 }
 
 export function isGitUrl(target: unknown): boolean;
+export function isGitHubShorthand(target: unknown): boolean;
 export function normalizeGitUrl(target: string): string;
 export function extractRepoName(url: string): string;
 export function isGitAvailable(options?: { execFileFn?: typeof execFile }): Promise<boolean>;
