@@ -671,7 +671,7 @@ function UserAuthorEntity({
     return new THREE.MeshBasicMaterial({
       color: '#0f172a',
       transparent: true,
-      opacity: 0.92,
+      opacity: 1.0,
       side: THREE.DoubleSide,
       toneMapped: false,
       depthTest: false,
@@ -739,18 +739,24 @@ function UserAuthorEntity({
       meshGroupRef.current.scale.setScalar(screenUnitScale);
 
       // Update material opacities smoothly (image, backdrop, ring, initials, and author name together)
-      authorMat.opacity = 0.95 * slot.opacity;
-      backdropMat.opacity = 0.92 * slot.opacity;
-      ringMat.opacity = 0.9 * slot.opacity;
+      authorMat.opacity = 0.98 * slot.opacity;
+      backdropMat.opacity = slot.opacity;
+      ringMat.opacity = 0.95 * slot.opacity;
       if (avatarMat) avatarMat.opacity = slot.opacity;
 
       const syncTextOpacity = (textObj: TextWithOpacity | null, opacity: number) => {
         if (!textObj) return;
         textObj.fillOpacity = opacity;
         textObj.outlineOpacity = opacity;
+        textObj.renderOrder = 23;
         const mat = textObj.material;
-        if (mat && !Array.isArray(mat) && 'opacity' in mat) {
-          (mat as THREE.Material & { opacity: number }).opacity = opacity;
+        if (mat && !Array.isArray(mat)) {
+          mat.transparent = true;
+          mat.depthTest = false;
+          mat.depthWrite = false;
+          if ('opacity' in mat) {
+            (mat as THREE.Material & { opacity: number }).opacity = opacity;
+          }
         }
       };
       syncTextOpacity(initialsTextRef.current, slot.opacity);
@@ -768,12 +774,30 @@ function UserAuthorEntity({
         {/* Flat unlit 2D Avatar Photo / Initials Billboard */}
         {/* @ts-ignore */}
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
-          <mesh position={[0, 0, -0.01]} geometry={avatarBackdropGeo} material={backdropMat} renderOrder={20} />
+          <mesh
+            position={[0, 0, -0.01]}
+            geometry={avatarBackdropGeo}
+            material={backdropMat}
+            renderOrder={20}
+            frustumCulled={false}
+          />
           {avatarMat ? (
-            <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={avatarMat} renderOrder={21} />
+            <mesh
+              position={[0, 0, 0.01]}
+              geometry={avatarPhotoGeo}
+              material={avatarMat}
+              renderOrder={21}
+              frustumCulled={false}
+            />
           ) : (
             <>
-              <mesh position={[0, 0, 0.01]} geometry={avatarPhotoGeo} material={authorMat} renderOrder={21} />
+              <mesh
+                position={[0, 0, 0.01]}
+                geometry={avatarPhotoGeo}
+                material={authorMat}
+                renderOrder={21}
+                frustumCulled={false}
+              />
               {/* @ts-ignore */}
               <Text
                 ref={initialsTextRef}
@@ -796,7 +820,14 @@ function UserAuthorEntity({
           )}
 
           {/* Halo Ring framing the avatar */}
-          <mesh ref={ringRef} position={[0, 0, 0.02]} geometry={avatarRingGeo} material={ringMat} renderOrder={22} />
+          <mesh
+            ref={ringRef}
+            position={[0, 0, 0.02]}
+            geometry={avatarRingGeo}
+            material={ringMat}
+            renderOrder={22}
+            frustumCulled={false}
+          />
 
           {/* Author Name Tag (positioned underneath the avatar) */}
           {/* @ts-ignore */}
@@ -921,6 +952,7 @@ function ConicalLaserBeam({ slot, beam, actionType, positions }: ConicalLaserBea
       opacity: 0.78,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      depthTest: false,
       depthWrite: false,
     });
   }, [colors.outer]);
@@ -932,6 +964,7 @@ function ConicalLaserBeam({ slot, beam, actionType, positions }: ConicalLaserBea
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      depthTest: false,
       depthWrite: false,
     });
   }, [colors.inner]);
@@ -1017,14 +1050,14 @@ function ConicalLaserBeam({ slot, beam, actionType, positions }: ConicalLaserBea
         name={`laser-${actionType}`}
         geometry={taperedBeamGeo}
         material={outerMaterial}
-        renderOrder={4}
+        renderOrder={15}
       />
       <mesh
         ref={innerMeshRef}
         name={`laser-core-${actionType}`}
         geometry={coreBeamGeo}
         material={innerMaterial}
-        renderOrder={4}
+        renderOrder={15}
       />
     </>
   );
@@ -1050,6 +1083,7 @@ function ImpactShockwave({ slot, beam, actionType, positions }: ImpactShockwaveP
       opacity: 0.85,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
+      depthTest: false,
       depthWrite: false,
     });
   }, [colors.outer]);
@@ -1089,7 +1123,7 @@ function ImpactShockwave({ slot, beam, actionType, positions }: ImpactShockwaveP
     <group ref={groupRef}>
       {/* @ts-ignore */}
       <Billboard follow={true}>
-        <mesh ref={meshRef} geometry={shockwaveRingGeo} material={ringMat} renderOrder={4} />
+        <mesh ref={meshRef} geometry={shockwaveRingGeo} material={ringMat} renderOrder={14} />
       </Billboard>
     </group>
   );

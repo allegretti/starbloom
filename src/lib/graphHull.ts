@@ -148,12 +148,12 @@ export function computeAvatarGoalPosition({
     scratchLateral.negate();
   }
 
-  // Blend lateral + outward + slight camera bias + slight elevation
+  // Blend lateral + outward + forward camera bias + slight elevation so avatars stay clearly in front of nodes
   scratchDir
     .copy(scratchLateral)
     .multiplyScalar(0.85)
     .addScaledVector(scratchOut, 0.35)
-    .addScaledVector(scratchToCam, 0.35);
+    .addScaledVector(scratchToCam, 0.62);
   scratchDir.y += 0.22;
   if (scratchDir.lengthSq() < 0.001) {
     scratchDir.copy(scratchLateral);

@@ -363,6 +363,18 @@ describe('UserParticles', () => {
       expect(tm.userData['renderOrder']).toBe(23);
     }
 
+    // Lasers and impact shockwaves stay strictly above node plates (10..12) and below avatars (20..23)
+    const authorGroup = particlesGroup?.children.find((c) => c.name === 'author-Alice');
+    authorGroup?.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh && (obj.name.startsWith('laser-') || obj.name.startsWith('laser-core-'))) {
+        const mesh = obj as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshBasicMaterial;
+        expect(mat.depthTest).toBe(false);
+        expect(mat.depthWrite).toBe(false);
+        expect(mesh.renderOrder).toBe(15);
+      }
+    });
+
     await renderer.unmount();
   });
 
