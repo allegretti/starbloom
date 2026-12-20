@@ -526,9 +526,30 @@ export function StageOverlayEditor({
                 <div className='truncate font-medium' style={{ fontSize: `${layer.fontSize}px` }}>
                   {activeCommit?.message || activeCommit?.authorName || 'Timeline Replay'}
                 </div>
-                <div className={cn('truncate text-[11px]', hudSubCls)}>
-                  {[activeCommit?.date?.slice(0, 10), activeCommit?.authorName].filter(Boolean).join(' · ') ||
-                    'Live Stage'}
+                <div className={cn('flex items-center justify-between gap-2 text-[11px]', hudSubCls)}>
+                  <span className='truncate'>
+                    {[activeCommit?.date?.slice(0, 10), activeCommit?.authorName].filter(Boolean).join(' · ') ||
+                      'Live Stage'}
+                  </span>
+                  {activeCommit?.actionTotals &&
+                    activeCommit.actionTotals.added +
+                      activeCommit.actionTotals.modified +
+                      activeCommit.actionTotals.removed >
+                      0 && (
+                      <span
+                        data-testid='hud-action-totals'
+                        className='flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-semibold'>
+                        <span className={isLight ? 'text-emerald-600' : 'text-emerald-400'}>
+                          +{activeCommit.actionTotals.added}
+                        </span>
+                        <span className={isLight ? 'text-amber-600' : 'text-amber-400'}>
+                          ~{activeCommit.actionTotals.modified}
+                        </span>
+                        <span className={isLight ? 'text-rose-600' : 'text-rose-400'}>
+                          −{activeCommit.actionTotals.removed}
+                        </span>
+                      </span>
+                    )}
                 </div>
               </div>
             )}

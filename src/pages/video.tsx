@@ -22,6 +22,7 @@ import {
   type TimelineScanDetail,
 } from '@/lib/timelineTypes';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
+import { diffScans } from '@/lib/gitDiff';
 import { isProjectPhysicsSettled } from '@/components/canvas/physicsControl';
 import type { VideoCapabilitiesResponse } from '@/pages/api/video/capabilities.api';
 import type { ActiveCommitOverlayInfo, StageCompositeContext } from '@/lib/videoOverlays';
@@ -555,6 +556,13 @@ export default function VideoPage() {
   const [preparingBaseline, setPreparingBaseline] = useState(false);
   const [renderSec, setRenderSec] = useState(0);
   const [activeBucketIndex, setActiveBucketIndex] = useState<number | null>(null);
+  const [timelineActionTotals, setTimelineActionTotals] = useState<{
+    added: number;
+    modified: number;
+    removed: number;
+  } | null>(null);
+  const cumulativeActionsRef = useRef({ added: 0, modified: 0, removed: 0 });
+  const prevCommitScanRef = useRef<Record<string, TechConfig> | null>(null);
 
   const activeContributors = useMemo(() => {
     if (source !== 'timeline') return allContributors;
@@ -998,9 +1006,10 @@ export default function VideoPage() {
           shortSha: hudCommit.shortSha,
           authorName: hudCommit.authorName,
           message: hudCommit.message,
+          ...(source === 'timeline' && timelineActionTotals ? { actionTotals: timelineActionTotals } : {}),
         }
       : null;
-  }, [source, diffCounts, diffBase, ref, hudCommit]);
+  }, [source, diffCounts, diffBase, ref, hudCommit, timelineActionTotals]);
 
   const isFrameExactRenderingRef = useRef(false);
   const stageContextRef = useRef<StageCompositeContext>({
@@ -1062,6 +1071,9 @@ export default function VideoPage() {
       }
 
       let lastEmittedBucketIdx = -1;
+      cumulativeActionsRef.current = { added: 0, modified: 0, removed: 0 };
+      prevCommitScanRef.current = source === 'timeline' ? (timelineScan ?? {}) : null;
+      setTimelineActionTotals(null);
       isFrameExactRenderingRef.current = true;
 
       try {
@@ -1146,9 +1158,23 @@ export default function VideoPage() {
               });
               const commitScan = await readyPromise;
               if (commitScan !== null) {
+                const prevScan = prevCommitScanRef.current ?? {};
+                const delta = diffScans(prevScan, commitScan, c.sha);
+                const nextTotals = {
+                  added: cumulativeActionsRef.current.added + delta.added.size,
+                  modified: cumulativeActionsRef.current.modified + delta.modified.size,
+                  removed: cumulativeActionsRef.current.removed + delta.removed.size,
+                };
+                cumulativeActionsRef.current = nextTotals;
+                prevCommitScanRef.current = commitScan;
+                setTimelineActionTotals(nextTotals);
+
                 const bucketTechStack = computeTechStackStats(commitScan);
                 stageContextRef.current = {
                   ...stageContextRef.current,
+                  activeCommit: stageContextRef.current.activeCommit
+                    ? { ...stageContextRef.current.activeCommit, actionTotals: nextTotals }
+                    : stageContextRef.current.activeCommit,
                   techStack: bucketTechStack,
                 };
                 setTimelineScan(commitScan);
@@ -1218,6 +1244,7 @@ export default function VideoPage() {
     schedule.buckets,
     filteredCommits,
     windowBaselineSha,
+    timelineScan,
     isHeadless,
     pushToast,
     startRecording,

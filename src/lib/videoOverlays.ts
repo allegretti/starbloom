@@ -18,6 +18,7 @@ export interface ActiveCommitOverlayInfo {
   shortSha?: string;
   authorName?: string;
   message?: string;
+  actionTotals?: { added: number; modified: number; removed: number };
 }
 
 export interface StageCompositeContext {
@@ -584,10 +585,34 @@ function drawStageHudLayer(
     ctx.fillText(fitTextWithEllipsis(ctx, rawMsg, msgMaxW), x + padX, y + padY + 18 * scaleFactor);
 
     ctx.font = `${Math.round(10.5 * scaleFactor)}px monospace`;
-    ctx.fillStyle = secondaryText;
     const dateStr = commit?.date ? commit.date.slice(0, 10) : '';
     const sub = [dateStr, commit?.authorName].filter(Boolean).join(' • ') || '—';
-    ctx.fillText(fitTextWithEllipsis(ctx, sub, msgMaxW), x + padX, y + padY + 38 * scaleFactor);
+    const totals = commit?.actionTotals;
+    const hasTotals = Boolean(totals && totals.added + totals.modified + totals.removed > 0);
+    let actionsReservedW = 0;
+    if (hasTotals && totals) {
+      const parts = [
+        { text: `+${totals.added}`, color: isLight ? '#059669' : '#34d399' },
+        { text: `~${totals.modified}`, color: isLight ? '#d97706' : '#fbbf24' },
+        { text: `−${totals.removed}`, color: isLight ? '#e11d48' : '#fb7185' },
+      ];
+      ctx.font = `600 ${Math.round(10 * scaleFactor)}px monospace`;
+      ctx.textAlign = 'right';
+      const gap = 6 * scaleFactor;
+      let cursorX = x + w - padX;
+      for (let i = parts.length - 1; i >= 0; i -= 1) {
+        const part = parts[i]!;
+        ctx.fillStyle = part.color;
+        ctx.fillText(part.text, cursorX, y + padY + 38 * scaleFactor);
+        cursorX -= ctx.measureText(part.text).width + gap;
+      }
+      actionsReservedW = x + w - padX - cursorX + 4 * scaleFactor;
+      ctx.textAlign = 'left';
+      ctx.font = `${Math.round(10.5 * scaleFactor)}px monospace`;
+    }
+    ctx.fillStyle = secondaryText;
+    const subMaxW = Math.max(0, msgMaxW - actionsReservedW);
+    ctx.fillText(fitTextWithEllipsis(ctx, sub, subMaxW), x + padX, y + padY + 38 * scaleFactor);
     ctx.restore();
     return;
   }

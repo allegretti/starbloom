@@ -370,5 +370,46 @@ describe('videoOverlays', () => {
       expect(ctx4k.font).toBe('normal 400 66px Inter, sans-serif');
       expect(ctx4k.fillText).toHaveBeenCalledWith('Fallback Title', expect.any(Number), expect.any(Number));
     });
+
+    it('renders cumulative action totals (+added ~modified −removed) inside the Date & Commit HUD', () => {
+      const { ctx } = createMockContext(1920, 1080);
+      const source16x9 = { width: 1280, height: 720 } as HTMLCanvasElement;
+
+      compositeStageLayers(
+        ctx,
+        source16x9,
+        [
+          {
+            id: 'hud-date',
+            kind: 'hud',
+            hudType: 'date',
+            x: 2.5,
+            y: 84,
+            width: 28,
+            height: 13,
+            fontSize: 12,
+            color: '#ec4899',
+            opacity: 94,
+            bgOpacity: 82,
+            bgBlur: 0,
+            visible: true,
+          },
+        ],
+        {
+          surfaceMode: 'dark',
+          activeCommit: {
+            date: '2026-12-20',
+            shortSha: 'abc1234',
+            authorName: 'Alice',
+            message: 'feat: cumulative counters',
+            actionTotals: { added: 12, modified: 4, removed: 2 },
+          },
+        },
+      );
+
+      expect(ctx.fillText).toHaveBeenCalledWith('+12', expect.any(Number), expect.any(Number));
+      expect(ctx.fillText).toHaveBeenCalledWith('~4', expect.any(Number), expect.any(Number));
+      expect(ctx.fillText).toHaveBeenCalledWith('−2', expect.any(Number), expect.any(Number));
+    });
   });
 });
