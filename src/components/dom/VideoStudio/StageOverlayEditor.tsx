@@ -71,6 +71,7 @@ export function StageOverlayEditor({
   surfaceMode = 'dark',
 }: StageOverlayEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const textNodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const interactionRef = useRef<InteractionState | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 1280, height: 720 });
@@ -92,7 +93,26 @@ export function StageOverlayEditor({
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Delete / Backspace removes selected overlay or hides selected Stage HUD
+  // Auto-focus and select text when entering inline text editing mode
+  useEffect(() => {
+    if (!editingTextId) return;
+    const node = textNodeRefs.current[editingTextId];
+    if (!node) return;
+    node.focus();
+    try {
+      const sel = window.getSelection();
+      if (sel) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    } catch {
+      // Ignore selection errors in mocked/jsdom environments
+    }
+  }, [editingTextId]);
+
+  // Delete / Backspace removes selected overlay or hides selected Stage HUD; Enter edits selected text
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (locked) return;
@@ -104,10 +124,15 @@ export function StageOverlayEditor({
         }
         return;
       }
-      if (e.key !== 'Backspace' && e.key !== 'Delete') return;
       if (!selectedId) return;
       const sel = layers.find((l) => l.id === selectedId && l.visible);
       if (!sel) return;
+      if (e.key === 'Enter' && sel.kind === 'text') {
+        e.preventDefault();
+        setEditingTextId(sel.id);
+        return;
+      }
+      if (e.key !== 'Backspace' && e.key !== 'Delete') return;
       e.preventDefault();
       onDeleteOrHideLayer(sel);
     };
@@ -221,6 +246,7 @@ export function StageOverlayEditor({
   const startLayerInteraction = (e: React.MouseEvent, layer: VideoStageLayer, dir: ResizeDir | null) => {
     if (locked) return;
     if (!dir && editingTextId === layer.id) {
+      e.stopPropagation();
       return;
     }
     e.stopPropagation();
@@ -327,24 +353,47 @@ export function StageOverlayEditor({
               opacity: Math.max(0.1, Math.min(1, layer.opacity / 100)),
             }}
             className={cn(
-              'absolute select-none',
-              locked ? 'pointer-events-none cursor-default' : 'pointer-events-auto cursor-move',
+              'absolute',
+              editingTextId === layer.id ? 'select-text' : 'select-none',
+              locked
+                ? 'pointer-events-none cursor-default'
+                : editingTextId === layer.id
+                  ? 'pointer-events-auto cursor-text'
+                  : 'pointer-events-auto cursor-move',
               isSelected && 'outline outline-1 outline-pink-500',
             )}>
             {/* 1. Freeform Text Block */}
             {layer.kind === 'text' && (
               <div
+                ref={(el) => {
+                  textNodeRefs.current[layer.id] = el;
+                }}
                 contentEditable={!locked && editingTextId === layer.id}
                 suppressContentEditableWarning
+                onMouseDown={(e) => {
+                  if (!locked && editingTextId === layer.id) {
+                    e.stopPropagation();
+                  }
+                }}
                 onDoubleClick={(e) => {
                   if (locked) return;
                   e.stopPropagation();
                   onSelectLayer(layer.id);
                   setEditingTextId(layer.id);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                    setEditingTextId(null);
+                  }
+                }}
                 onBlur={(e) => {
                   setEditingTextId(null);
-                  onUpdateLayer(layer.id, { text: e.currentTarget.innerText || 'Text' });
+                  const nextText = (e.currentTarget.innerText ?? e.currentTarget.textContent ?? '').trim() || 'Text';
+                  if (nextText !== layer.text) {
+                    onUpdateLayer(layer.id, { text: nextText });
+                  }
                 }}
                 style={{
                   fontSize: `${layer.fontSize}px`,

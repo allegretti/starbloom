@@ -622,6 +622,24 @@ export default function VideoPage() {
   const toastSeqRef = useRef(0);
   const layerSeqRef = useRef(1);
   const renderCancelledRef = useRef(false);
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
+  const pastRef = useRef<VideoStageLayer[][]>([]);
+  const futureRef = useRef<VideoStageLayer[][]>([]);
+  const MAX_HISTORY_STEPS = 50;
+
+  const commitLayers = useCallback((updater: (prev: VideoStageLayer[]) => VideoStageLayer[]) => {
+    const prev = layersRef.current;
+    const next = updater(prev);
+    if (next === prev) return;
+    pastRef.current.push(prev);
+    if (pastRef.current.length > MAX_HISTORY_STEPS) {
+      pastRef.current.shift();
+    }
+    futureRef.current = [];
+    layersRef.current = next;
+    setLayers(next);
+  }, []);
 
   const pushToast = useCallback((message: string, variant: VideoToastItem['variant'] = 'info') => {
     const id = `toast-${++toastSeqRef.current}`;
@@ -756,16 +774,27 @@ export default function VideoPage() {
     [layers, selectedId],
   );
 
-  const handleUpdateLayer = useCallback((id: string, patch: Partial<VideoStageLayer>) => {
-    setLayers((prev) =>
-      prev.map((layer) => {
-        if (layer.id !== id) return layer;
-        const merged = { ...layer, ...patch } as VideoStageLayer;
-        const clamped = clampStageRect(merged, 4, 4);
-        return { ...merged, ...clamped };
-      }),
-    );
-  }, []);
+  const handleUpdateLayer = useCallback(
+    (id: string, patch: Partial<VideoStageLayer>) => {
+      commitLayers((prev) => {
+        let changed = false;
+        const next = prev.map((layer) => {
+          if (layer.id !== id) return layer;
+          const merged = { ...layer, ...patch } as VideoStageLayer;
+          const clamped = clampStageRect(merged, 4, 4);
+          const updated = { ...merged, ...clamped } as VideoStageLayer;
+          const same = Object.keys(updated).every(
+            (k) => updated[k as keyof VideoStageLayer] === layer[k as keyof VideoStageLayer],
+          );
+          if (same) return layer;
+          changed = true;
+          return updated;
+        });
+        return changed ? next : prev;
+      });
+    },
+    [commitLayers],
+  );
 
   const handleUpdateSelectedLayer = useCallback(
     (patch: Partial<VideoStageLayer>) => {
@@ -795,10 +824,10 @@ export default function VideoPage() {
       visible: true,
       text: 'Architecture Highlights',
     };
-    setLayers((prev) => [...prev, nextLayer]);
+    commitLayers((prev) => [...prev, nextLayer]);
     setSelectedId(id);
     pushToast('Text block added', 'success');
-  }, [surfaceMode, pushToast]);
+  }, [commitLayers, surfaceMode, pushToast]);
 
   const handleAddBrandLogo = useCallback(() => {
     const n = layerSeqRef.current++;
@@ -814,10 +843,10 @@ export default function VideoPage() {
       visible: true,
       label: 'StarBloom',
     };
-    setLayers((prev) => [...prev, nextLayer]);
+    commitLayers((prev) => [...prev, nextLayer]);
     setSelectedId(id);
     pushToast('StarBloom logo added', 'success');
-  }, [pushToast]);
+  }, [commitLayers, pushToast]);
 
   const handleUploadLogoDataUrl = useCallback(
     (dataUrl: string, label: string) => {
@@ -835,11 +864,11 @@ export default function VideoPage() {
         opacity: 100,
         visible: true,
       };
-      setLayers((prev) => [...prev, nextLayer]);
+      commitLayers((prev) => [...prev, nextLayer]);
       setSelectedId(id);
       pushToast(`Logo "${label}" added`, 'success');
     },
-    [pushToast],
+    [commitLayers, pushToast],
   );
 
   const handleToggleHud = useCallback(
@@ -849,21 +878,25 @@ export default function VideoPage() {
         contrib: 'Top Contributors HUD',
         tech: 'Top Tech Stack HUD',
       };
-      setLayers((prev) =>
+      let nextSelectedId: string | null | undefined;
+      let toastMsg: string | null = null;
+      commitLayers((prev) =>
         prev.map((layer) => {
           if (layer.kind !== 'hud' || layer.hudType !== hudType) return layer;
           const nextVisible = !layer.visible;
           if (!nextVisible && selectedId === layer.id) {
-            setSelectedId(null);
+            nextSelectedId = null;
           } else if (nextVisible) {
-            setSelectedId(layer.id);
+            nextSelectedId = layer.id;
           }
-          pushToast(`${hudNames[hudType]} ${nextVisible ? 'shown' : 'hidden'}`, 'info');
+          toastMsg = `${hudNames[hudType]} ${nextVisible ? 'shown' : 'hidden'}`;
           return { ...layer, visible: nextVisible };
         }),
       );
+      if (nextSelectedId !== undefined) setSelectedId(nextSelectedId);
+      if (toastMsg) pushToast(toastMsg, 'info');
     },
-    [selectedId, pushToast],
+    [commitLayers, selectedId, pushToast],
   );
 
   const handleDeleteOrHideLayer = useCallback(
@@ -874,22 +907,38 @@ export default function VideoPage() {
           contrib: 'Top Contributors HUD',
           tech: 'Top Tech Stack HUD',
         };
-        setLayers((prev) => prev.map((l) => (l.id === layer.id ? { ...l, visible: false } : l)));
+        commitLayers((prev) => prev.map((l) => (l.id === layer.id ? { ...l, visible: false } : l)));
         setSelectedId(null);
         pushToast(`${names[layer.hudType]} hidden`, 'info');
       } else {
         const label = layer.kind === 'logo' ? 'Logo removed' : 'Text removed';
-        setLayers((prev) => prev.filter((l) => l.id !== layer.id));
+        commitLayers((prev) => prev.filter((l) => l.id !== layer.id));
         setSelectedId(null);
         pushToast(label, 'info');
       }
     },
-    [pushToast],
+    [commitLayers, pushToast],
   );
 
-  // Refs for frame compositor
-  const layersRef = useRef(layers);
-  layersRef.current = layers;
+  const handleUndo = useCallback(() => {
+    const prevSnapshot = pastRef.current.pop();
+    if (!prevSnapshot) return;
+    futureRef.current.push(layersRef.current);
+    layersRef.current = prevSnapshot;
+    setLayers(prevSnapshot);
+    setSelectedId((cur) => (cur && prevSnapshot.some((l) => l.id === cur && l.visible) ? cur : null));
+    pushToast('Undone', 'info');
+  }, [pushToast]);
+
+  const handleRedo = useCallback(() => {
+    const nextSnapshot = futureRef.current.pop();
+    if (!nextSnapshot) return;
+    pastRef.current.push(layersRef.current);
+    layersRef.current = nextSnapshot;
+    setLayers(nextSnapshot);
+    setSelectedId((cur) => (cur && nextSnapshot.some((l) => l.id === cur && l.visible) ? cur : null));
+    pushToast('Redone', 'info');
+  }, [pushToast]);
 
   const activeRenderingCommit =
     activeBucketIndex !== null ? (schedule.buckets[activeBucketIndex]?.commit ?? null) : null;
@@ -1145,6 +1194,31 @@ export default function VideoPage() {
   }, [cancelRender, stopRecording, pushToast]);
 
   const isLocked = isRecording || isProcessing;
+
+  // Stage Undo / Redo (Cmd+Z / Ctrl+Z, Cmd+Shift+Z / Ctrl+Shift+Z / Ctrl+Y)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isLocked) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName))) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (pastRef.current.length === 0) return;
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === 'z' && e.shiftKey) || (key === 'y' && !e.metaKey)) {
+        if (futureRef.current.length === 0) return;
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isLocked, handleUndo, handleRedo]);
   const isTimelineDisabled = source === 'timeline' && !timelineLoading && (!isGit || filteredCommits.length === 0);
   const isPreparingInitialFrame =
     !specLoaded ||

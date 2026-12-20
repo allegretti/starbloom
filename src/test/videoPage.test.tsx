@@ -886,4 +886,53 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByTestId('stage-layer-hud-date').textContent).toContain('+3 · ~2 · −1');
     window.removeEventListener('starbloom:diffbasechange', listener);
   });
+
+  it('supports inline text editing (without deselecting on click) and Cmd+Z / Cmd+Shift+Z undo & redo', async () => {
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    const textLayer = screen.getByTestId('stage-layer-text-1');
+    const textNode = textLayer.firstElementChild as HTMLElement;
+    expect(textNode.textContent).toBe('Architecture Highlights');
+
+    // Double-click enters edit mode and removes select-none
+    fireEvent.doubleClick(textNode);
+    expect(textLayer.className).toContain('select-text');
+    expect(textNode.getAttribute('contenteditable')).toBe('true');
+
+    // Clicking inside while editing must NOT exit edit mode or deselect
+    fireEvent.mouseDown(textNode);
+    expect(textNode.getAttribute('contenteditable')).toBe('true');
+
+    // Edit text and blur to commit
+    textNode.textContent = 'My Custom Title';
+    fireEvent.blur(textNode);
+    expect(textNode.textContent).toBe('My Custom Title');
+    expect(textNode.getAttribute('contenteditable')).toBe('false');
+
+    // Undo text edit with Cmd+Z
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(textNode.textContent).toBe('Architecture Highlights');
+    expect(screen.getByText('Undone')).toBeDefined();
+
+    // Redo text edit with Cmd+Shift+Z
+    fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    expect(textNode.textContent).toBe('My Custom Title');
+    expect(screen.getByText('Redone')).toBeDefined();
+
+    // Undo twice removes the added text layer
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(screen.queryByTestId('stage-layer-text-1')).toBeNull();
+
+    // Redo restores the added text layer
+    fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
+  });
 });
