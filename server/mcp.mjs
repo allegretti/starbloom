@@ -106,7 +106,7 @@ export const MCP_TOOLS = [
       properties: {
         projectPath: {
           type: 'string',
-          description: 'Path to the Node.js project root containing package.json.',
+          description: 'Path to the project or repository root directory.',
         },
         outputPath: {
           type: 'string',
@@ -315,7 +315,7 @@ export const MCP_TOOLS = [
       properties: {
         projectPath: {
           type: 'string',
-          description: 'Path to the Node.js project root containing package.json.',
+          description: 'Path to the project or repository root directory.',
         },
         fresh: {
           type: 'boolean',
@@ -334,7 +334,7 @@ export const MCP_TOOLS = [
       properties: {
         projectPath: {
           type: 'string',
-          description: 'Path to the Node.js project root containing package.json.',
+          description: 'Path to the project or repository root directory.',
         },
         fresh: {
           type: 'boolean',
@@ -352,7 +352,7 @@ export const MCP_TOOLS = [
       properties: {
         projectPath: {
           type: 'string',
-          description: 'Path to the Node.js project root containing package.json.',
+          description: 'Path to the project or repository root directory.',
         },
         threshold: {
           type: 'integer',
@@ -392,9 +392,9 @@ function resolveProjectPath(rawPath, defaultTarget) {
   return trimmed ? resolve(defaultTarget, trimmed) : resolve(defaultTarget);
 }
 
-function assertPackageJson(projectPath, existsFn) {
-  if (!existsFn(join(projectPath, 'package.json'))) {
-    throw new Error(`No package.json found at ${projectPath}`);
+function assertProjectDir(projectPath, existsFn) {
+  if (!existsFn(projectPath)) {
+    throw new Error(`Project directory not found: ${projectPath}`);
   }
 }
 
@@ -473,7 +473,7 @@ export function createMcpServer(options = {}) {
   const toolHandlers = {
     async starbloom_scan_project(args = {}) {
       const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
-      assertPackageJson(projectPath, deps.existsSync);
+      assertProjectDir(projectPath, deps.existsSync);
 
       const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : undefined;
       if (ref && ref !== 'WORKTREE') {
@@ -550,7 +550,7 @@ export function createMcpServer(options = {}) {
 
     async starbloom_render_video(args = {}) {
       const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
-      assertPackageJson(projectPath, deps.existsSync);
+      assertProjectDir(projectPath, deps.existsSync);
 
       if (typeof args.ref === 'string' && args.ref.trim() && args.ref.trim() !== 'WORKTREE') {
         assertSafeRef(args.ref.trim());
@@ -606,7 +606,7 @@ export function createMcpServer(options = {}) {
 
     async starbloom_audit_security(args = {}) {
       const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
-      assertPackageJson(projectPath, deps.existsSync);
+      assertProjectDir(projectPath, deps.existsSync);
 
       const report = await deps.runAudit({
         projectPath,
@@ -637,7 +637,7 @@ export function createMcpServer(options = {}) {
 
     async starbloom_check_outdated(args = {}) {
       const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
-      assertPackageJson(projectPath, deps.existsSync);
+      assertProjectDir(projectPath, deps.existsSync);
 
       const report = await deps.runOutdated({
         projectPath,
@@ -663,7 +663,7 @@ export function createMcpServer(options = {}) {
 
     async starbloom_analyze_complexity(args = {}) {
       const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
-      assertPackageJson(projectPath, deps.existsSync);
+      assertProjectDir(projectPath, deps.existsSync);
 
       const rawThreshold = args.threshold === undefined ? 15 : Number(args.threshold);
       const threshold = Number.isFinite(rawThreshold) ? Math.max(1, Math.min(200, Math.round(rawThreshold))) : 15;

@@ -189,7 +189,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 
 | Symptom | Cause & Solution |
 | :--- | :--- |
-| `error: no package.json found` | Run the CLI from a Node.js project directory (or pass the path: `starbloom ./path/to/project`). |
+| `error: directory not found` | Pass an existing local folder path or a valid Git repository URL (e.g. `starbloom ./path/to/project`). |
 | `ERR_UI_MISSING` | The pre-built UI bundle is missing. Run `yarn export` in the source repository to build `out/`. |
 | Port already in use | The CLI automatically picks the next free port starting from `3042`. You can also pin one with `--port <port>`. |
 | Blank canvas / WebGL error | Ensure hardware acceleration is enabled in your browser (WebGL2 is required for the 3D view). The 2D view (<kbd>2</kbd>) does not need WebGL. |

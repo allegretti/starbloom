@@ -5,7 +5,7 @@
 //   starbloom render [dir|repo-url] [--source timeline|project] [--spec spec.json] [-o out.mp4]
 //   starbloom mcp [dir]
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as readline from 'node:readline';
 import { Command } from 'commander';
@@ -61,14 +61,9 @@ async function resolveProjectTarget(target, { branch, depth, keepTemp, quiet = f
     }
   };
 
-  if (!existsSync(join(projectPath, 'package.json'))) {
+  if (!existsSync(projectPath) || !statSync(projectPath).isDirectory()) {
     cleanup();
-    if (isRemote) {
-      throw new Error(
-        `no package.json found in repository (${target}). StarBloom requires a Node.js project containing a root package.json.`,
-      );
-    }
-    throw new Error(`no package.json found in ${projectPath}`);
+    throw new Error(`directory not found: ${projectPath}`);
   }
 
   return { projectPath, cleanup };
@@ -80,7 +75,7 @@ const program = new Command();
 program
   .name('starbloom')
   .alias('sbloom')
-  .description('Interactive 3D visualization of a Node.js project structure')
+  .description('Interactive 3D visualization of any codebase or Git repository')
   .version(pkg.version || '0.4.6');
 
 program

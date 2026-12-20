@@ -1,5 +1,5 @@
 import { PassThrough } from 'node:stream';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MCP_PROTOCOL_VERSION, MCP_TOOLS, createMcpServer, startMcpStdioServer } from '../../server/mcp.mjs';
 
@@ -200,19 +200,19 @@ describe('StarBloom MCP server', () => {
     });
     expect((badRefRes?.result as any).isError).toBe(true);
 
-    // Missing package.json returns isError: true
-    const noPkgDeps = createMockDeps({
-      existsSync: vi.fn((p: string) => p !== join(MISSING_PATH, 'package.json')),
+    // Missing project directory returns isError: true
+    const noDirDeps = createMockDeps({
+      existsSync: vi.fn((p: string) => p !== MISSING_PATH),
     });
-    const noPkgServer = createMcpServer({ defaultTarget: MISSING_PATH, deps: noPkgDeps });
-    const missingPkgRes = await noPkgServer.handleMessage({
+    const noDirServer = createMcpServer({ defaultTarget: MISSING_PATH, deps: noDirDeps });
+    const missingDirRes = await noDirServer.handleMessage({
       jsonrpc: '2.0',
       id: 12,
       method: 'tools/call',
       params: { name: 'starbloom_scan_project', arguments: {} },
     });
-    expect((missingPkgRes?.result as any).isError).toBe(true);
-    expect((missingPkgRes?.result as any).content[0].text).toContain('No package.json found');
+    expect((missingDirRes?.result as any).isError).toBe(true);
+    expect((missingDirRes?.result as any).content[0].text).toContain('Project directory not found');
   });
 
   it('executes starbloom_get_timeline with clamped limits and author summary', async () => {

@@ -340,4 +340,21 @@ describe('scanProject package labels', () => {
 
     rmSync(root, { recursive: true, force: true });
   });
+
+  it('scans non-Node projects without package.json and omits empty Node group nodes', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-scan-non-node-'));
+    writeFileSync(join(root, 'main.py'), 'print("hello")\n');
+    writeFileSync(join(root, 'README.md'), '# Demo\n');
+
+    const data = await scanProject(root);
+    expect(data['root']).toBeDefined();
+    expect(data['main.py']).toBeDefined();
+    expect(data['README.md']).toBeDefined();
+    expect(data['package.json']).toBeUndefined();
+    expect(data['deps']).toBeUndefined();
+    expect(data['devDeps']).toBeUndefined();
+    expect(data['npm-scripts']).toBeUndefined();
+
+    rmSync(root, { recursive: true, force: true });
+  });
 });

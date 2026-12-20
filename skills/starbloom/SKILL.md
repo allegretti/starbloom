@@ -5,7 +5,7 @@ description: Inspect project architecture, git timelines, dependency security di
 
 # StarBloom Agent Skill
 
-StarBloom visualizes any Node.js project (dependencies, devDependencies, npm scripts, configs, folders, and files) as an interactive 3D atomic universe and generates frame-exact MP4/WebM videos headlessly.
+StarBloom visualizes any codebase or Git repository (folders, files, configs, and — when a root `package.json` is present — dependencies, devDependencies, and npm scripts) as an interactive 3D atomic universe and generates frame-exact MP4/WebM videos headlessly.
 
 ## 1. CLI Quick Reference
 

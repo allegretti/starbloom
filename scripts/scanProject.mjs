@@ -8,13 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
-import {
-  LOCKFILE_PATTERNS,
-  colorsFor,
-  isConfigFile,
-  techIconFor,
-  detectFolderTech,
-} from './configFilePatterns.mjs';
+import { LOCKFILE_PATTERNS, colorsFor, isConfigFile, techIconFor, detectFolderTech } from './configFilePatterns.mjs';
 import { createScanDiagnostics, withDiagnostics, getScanDiagnostics } from './scanDiagnostics.mjs';
 import { attachGitImportsWithCache, attachImportsToData, clearImportCache } from './scanImports.mjs';
 import { findTechForPackage, findTechForFile } from './techCatalog.mjs';
@@ -153,15 +147,20 @@ export function clearScanCaches() {
   clearImportCache();
 }
 
-function createBaseScanData(pkg) {
+function createBaseScanData(pkg, hasPackageJson = true) {
   const data = {
     root: ROOT_GROUP,
-    'package.json': PACKAGE_JSON_GROUP,
-    deps: DEPS_GROUP,
-    devDeps: DEV_DEPS_GROUP,
-    'npm-scripts': SCRIPTS_GROUP,
     configs: CONFIG_GROUP,
   };
+
+  if (!hasPackageJson) {
+    return data;
+  }
+
+  data['package.json'] = PACKAGE_JSON_GROUP;
+  data.deps = DEPS_GROUP;
+  data.devDeps = DEV_DEPS_GROUP;
+  data['npm-scripts'] = SCRIPTS_GROUP;
 
   for (const [name, version] of Object.entries(pkg.dependencies ?? {})) {
     data[name] = { ...nodeForPackage(name, 'dep'), version: String(version) };
@@ -295,17 +294,19 @@ async function scanAtGitRef(rootDir, ref) {
     return scanWorktree(rootDir);
   }
 
-  let pkg;
+  let pkg = {};
+  let hasPackageJson = false;
   try {
     const pkgContent = await git.raw(['show', `${ref}:package.json`]);
     pkg = JSON.parse(pkgContent);
+    hasPackageJson = true;
   } catch {
     pkg = {};
   }
 
   const { trackedFiles, fileSizes, blobShas } = await listGitTrackedTree(git, ref);
   const diagnostics = createScanDiagnostics();
-  const data = createBaseScanData(pkg);
+  const data = createBaseScanData(pkg, hasPackageJson);
   const projectDeps = collectProjectDeps(pkg);
 
   Object.assign(data, buildRootTreeFromGitFiles(trackedFiles, fileSizes, projectDeps, blobShas));
@@ -315,15 +316,17 @@ async function scanAtGitRef(rootDir, ref) {
 }
 
 async function scanWorktree(rootDir) {
-  let pkg;
+  let pkg = {};
+  let hasPackageJson = false;
   try {
     pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'));
+    hasPackageJson = true;
   } catch {
     pkg = {};
   }
 
   const diagnostics = createScanDiagnostics();
-  const data = createBaseScanData(pkg);
+  const data = createBaseScanData(pkg, hasPackageJson);
   Object.assign(data, scanRootTree(rootDir));
   Object.assign(data, scanConfigFiles(rootDir));
 
