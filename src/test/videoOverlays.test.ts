@@ -310,4 +310,65 @@ describe('videoOverlays', () => {
       expect(transparentCtx.fillText).toHaveBeenCalled();
     });
   });
+
+  describe('compositeStageLayers 4K framing and text overlays', () => {
+    it('draws a 16:9 source canvas 1:1 uncropped at 4K and renders custom edited text at 3x scale', () => {
+      const { ctx: ctx4k } = createMockContext(3840, 2160);
+      const source16x9 = { width: 1280, height: 720 } as HTMLCanvasElement;
+
+      compositeStageLayers(ctx4k, source16x9, [
+        {
+          id: 'text-1',
+          kind: 'text',
+          x: 10,
+          y: 12,
+          width: 40,
+          height: 10,
+          text: 'Custom Title',
+          fontSize: 24,
+          fontFamily: 'Inter, sans-serif',
+          bold: true,
+          italic: false,
+          underline: false,
+          textAlign: 'left',
+          color: '#f8fafc',
+          opacity: 100,
+          visible: true,
+        },
+      ]);
+
+      expect(ctx4k.drawImage).toHaveBeenCalledWith(source16x9, 0, 0, 3840, 2160);
+      expect(ctx4k.font).toBe('normal 700 72px Inter, sans-serif');
+      expect(ctx4k.fillText).toHaveBeenCalledWith('Custom Title', expect.any(Number), expect.any(Number));
+    });
+
+    it('falls back safely when fontSize or opacity are non-finite', () => {
+      const { ctx: ctx4k } = createMockContext(3840, 2160);
+      const source16x9 = { width: 1280, height: 720 } as HTMLCanvasElement;
+
+      compositeStageLayers(ctx4k, source16x9, [
+        {
+          id: 'text-bad',
+          kind: 'text',
+          x: 10,
+          y: 12,
+          width: 40,
+          height: 10,
+          text: 'Fallback Title',
+          fontSize: Number.NaN,
+          fontFamily: 'Inter, sans-serif',
+          bold: false,
+          italic: false,
+          underline: false,
+          textAlign: 'left',
+          color: '#f8fafc',
+          opacity: Number.NaN,
+          visible: true,
+        },
+      ]);
+
+      expect(ctx4k.font).toBe('normal 400 66px Inter, sans-serif');
+      expect(ctx4k.fillText).toHaveBeenCalledWith('Fallback Title', expect.any(Number), expect.any(Number));
+    });
+  });
 });

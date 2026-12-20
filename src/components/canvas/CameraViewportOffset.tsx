@@ -13,7 +13,15 @@ function easeInOutCubic(t: number): number {
  * unobstructed viewport area (clearing right-hand studio panels horizontally and
  * header + footer + timeline bars vertically on `/timeline`).
  */
-export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov: number }) {
+export function CameraViewportOffset({
+  viewMode,
+  fov,
+  disabled = false,
+}: {
+  viewMode: string;
+  fov: number;
+  disabled?: boolean;
+}) {
   const { camera, size } = useThree();
   const [offsetWidth, setOffsetWidth] = useState(0);
   const [timelineHeight, setTimelineHeight] = useState(0);
@@ -109,17 +117,20 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
     };
   }, []);
 
-  useEffect(() => {
-    const targetX =
-      !isVideoRendering && offsetWidth > 0 && size.width > offsetWidth + 20 ? Math.round(offsetWidth / 2) : 0;
-    const targetY =
-      !isVideoRendering &&
-      timelineHeight > 0 &&
-      size.height > HEADER_BAR_HEIGHT + FOOTER_BAR_HEIGHT + timelineHeight + 40
-        ? Math.round((FOOTER_BAR_HEIGHT + timelineHeight - HEADER_BAR_HEIGHT) / 2)
-        : 0;
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
+  const effectiveDisabled = disabled || isVideoRendering;
+  const targetX =
+    !effectiveDisabled && offsetWidth > 0 && size.width > offsetWidth + 20 ? Math.round(offsetWidth / 2) : 0;
+  const targetY =
+    !effectiveDisabled &&
+    timelineHeight > 0 &&
+    size.height > HEADER_BAR_HEIGHT + FOOTER_BAR_HEIGHT + timelineHeight + 40
+      ? Math.round((FOOTER_BAR_HEIGHT + timelineHeight - HEADER_BAR_HEIGHT) / 2)
+      : 0;
 
-    if (isVideoRendering) {
+  useEffect(() => {
+    if (effectiveDisabled) {
       currentOffsetRef.current = 0;
       currentYRef.current = 0;
       targetOffsetRef.current = 0;
@@ -155,13 +166,23 @@ export function CameraViewportOffset({ viewMode, fov }: { viewMode: string; fov:
         isAnimatingRef.current = true;
       }
     }
-  }, [offsetWidth, timelineHeight, isVideoRendering, size.width, size.height, camera, applyCameraOffset]);
+  }, [
+    offsetWidth,
+    timelineHeight,
+    effectiveDisabled,
+    targetX,
+    targetY,
+    size.width,
+    size.height,
+    camera,
+    applyCameraOffset,
+  ]);
 
   useFrame(() => {
     if (!camera) return;
     const anyCam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
 
-    if (isVideoRenderRef.current) {
+    if (disabledRef.current || isVideoRenderRef.current) {
       currentOffsetRef.current = 0;
       currentYRef.current = 0;
       isAnimatingRef.current = false;

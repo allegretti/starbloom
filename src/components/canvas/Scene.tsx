@@ -16,6 +16,7 @@ import { useSettings, SettingsContext, ThemePreset } from '@/context/SettingsCon
 import type { CameraZoomDetail, GraphMetricsDetail } from '@/components/dom/StatusBar';
 import type { CameraPanDetail } from '@/components/dom/Minimap';
 import { emit, useStarBloomEvent, type ViewportControlMode, type ViewportModeDetail } from '@/lib/starbloomEvents';
+import { useVideoStageRect } from '@/lib/videoStageLayout';
 import {
   recordAdaptiveFrame,
   getAdaptiveTier,
@@ -100,6 +101,7 @@ type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;
 interface SceneProps {
   children: ReactNode;
   controlsLocked?: boolean;
+  videoStageMode?: boolean;
   [key: string]: unknown;
 }
 
@@ -190,9 +192,21 @@ function AdaptiveStars({ starCount, starSize, starSpeed }: { starCount: number; 
   );
 }
 
-export default function Scene({ children, controlsLocked = false, ...props }: SceneProps) {
+export default function Scene({ children, controlsLocked = false, videoStageMode = false, ...props }: SceneProps) {
   const settingsCtx = useSettings();
   const { settings, surfaceMode, effectiveBackground } = settingsCtx;
+  const [isHeadless, setIsHeadless] = useState(false);
+
+  useEffect(() => {
+    if (!videoStageMode || typeof window === 'undefined') {
+      setIsHeadless(false);
+      return;
+    }
+    const param = new URLSearchParams(window.location.search).get('headless');
+    setIsHeadless(param === '1' || param === 'true');
+  }, [videoStageMode]);
+
+  const videoStageRect = useVideoStageRect(Boolean(videoStageMode), isHeadless);
   const controlsRef = useRef<OrbitControlsRef>(null);
   // Two persistent buffers, swapped on every change, so comparing the current
   // snapshot against the previous one never allocates.
@@ -495,23 +509,45 @@ export default function Scene({ children, controlsLocked = false, ...props }: Sc
     // Shadow maps are intentionally disabled: no lights cast shadows in the starbloom,
     // avoiding unnecessary shadow map passes, depth buffers and shader variants
     // across large force-directed graphs.
-    <Canvas
+    <>
+      {videoStageMode && !isHeadless && (
+        <div
+          aria-hidden='true'
+          className={
+            isLightSurface
+              ? 'pointer-events-none fixed inset-0 bg-slate-900/10'
+              : 'pointer-events-none fixed inset-0 bg-black/45'
+          }
+        />
+      )}
+      <Canvas
       frameloop={canvasFrameloop}
       dpr={[1, 2]}
       gl={{ preserveDrawingBuffer: false, antialias: true, powerPreference: 'high-performance' }}
       onPointerMissed={handleCanvasPointerMissed}
       {...props}
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        ...((props['style'] as React.CSSProperties) || {}),
-      }}>
+      style={
+        videoStageMode
+          ? {
+              position: 'fixed',
+              top: `${videoStageRect.top}px`,
+              left: `${videoStageRect.left}px`,
+              width: `${videoStageRect.width}px`,
+              height: `${videoStageRect.height}px`,
+              ...((props['style'] as React.CSSProperties) || {}),
+            }
+          : {
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100vw',
+              height: '100vh',
+              ...((props['style'] as React.CSSProperties) || {}),
+            }
+      }>
       <ScreenshotCapture />
       <PerfProbe />
-      <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} />
+      <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} disabled={Boolean(videoStageMode)} />
       <color attach='background' args={[effectiveBackground]} />
       {settings.viewMode === '2d' ? (
         <Camera2D key='2d' position={[0, 0, 80]} zoom={20} />
@@ -554,5 +590,6 @@ export default function Scene({ children, controlsLocked = false, ...props }: Sc
       )}
       <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>
     </Canvas>
+    </>
   );
 }

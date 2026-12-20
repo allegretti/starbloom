@@ -12,6 +12,7 @@ import {
   type VideoStudioContributor,
 } from '@/lib/videoStudioTypes';
 import type { ActiveCommitOverlayInfo } from '@/lib/videoOverlays';
+import { useVideoStageRect } from '@/lib/videoStageLayout';
 import { cn } from '@/lib/cn';
 
 export interface StageOverlayEditorProps {
@@ -24,6 +25,7 @@ export interface StageOverlayEditorProps {
   contributors: VideoStudioContributor[];
   techStack: TechStackEntry[];
   locked?: boolean;
+  isHeadless?: boolean;
   surfaceMode?: 'dark' | 'light';
 }
 
@@ -56,8 +58,8 @@ const HANDLES: { dir: ResizeDir; cls: string }[] = [
 ];
 
 /**
- * Interactive WYSIWYG overlay editor bounded strictly between the Video toolbar and scrubber bar
- * (`fixed top-[92px] bottom-[92px] left-0 right-0`) so Stage HUDs can never drift off-screen.
+ * Interactive WYSIWYG overlay editor locked to the exact centered 16:9 video stage
+ * (`useVideoStageRect`) so overlays and Stage HUDs match exported framing 1:1.
  */
 export function StageOverlayEditor({
   layers,
@@ -69,6 +71,7 @@ export function StageOverlayEditor({
   contributors,
   techStack,
   locked = false,
+  isHeadless = false,
   surfaceMode = 'dark',
 }: StageOverlayEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -76,7 +79,8 @@ export function StageOverlayEditor({
   const editingStateRef = useRef<{ id: string; original: string; draft: string } | null>(null);
   const interactionRef = useRef<InteractionState | null>(null);
 
-  const [stageSize, setStageSize] = useState({ width: 1280, height: 720 });
+  const stageRect = useVideoStageRect(true, isHeadless);
+  const [stageSize, setStageSize] = useState({ width: stageRect.width, height: stageRect.height });
   const [ghostRect, setGhostRect] = useState<StageRect | null>(null);
   const [ghostText, setGhostText] = useState('');
   const [snapCenter, setSnapCenter] = useState({ v: false, h: false });
@@ -107,17 +111,8 @@ export function StageOverlayEditor({
   }, [locked, commitTextEdit]);
 
   useEffect(() => {
-    const updateSize = () => {
-      if (!stageRef.current) return;
-      const rect = stageRef.current.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setStageSize({ width: rect.width, height: rect.height });
-      }
-    };
-    updateSize();
-    window.addEventListener('resize', updateSize);
-    return () => window.removeEventListener('resize', updateSize);
-  }, []);
+    setStageSize({ width: stageRect.width, height: stageRect.height });
+  }, [stageRect.width, stageRect.height]);
 
   // Auto-focus and select text when entering inline text editing mode
   useEffect(() => {
@@ -325,8 +320,15 @@ export function StageOverlayEditor({
         commitTextEdit();
         onSelectLayer(null);
       }}
+      style={{
+        left: `${stageRect.left}px`,
+        top: `${stageRect.top}px`,
+        width: `${stageRect.width}px`,
+        height: `${stageRect.height}px`,
+      }}
       className={cn(
-        'fixed top-[92px] bottom-[92px] left-0 right-0 z-[30] overflow-hidden',
+        'fixed z-[30] overflow-hidden',
+        !isHeadless && (isLight ? 'ring-1 ring-slate-900/15 shadow-2xl' : 'ring-1 ring-white/15 shadow-2xl'),
         locked ? 'pointer-events-none' : 'pointer-events-auto',
       )}>
       {/* Center Snap Guides */}
@@ -361,6 +363,8 @@ export function StageOverlayEditor({
         const isSelected = !locked && layer.id === selectedId;
         const pixelHeight = (clamped.height / 100) * stageSize.height;
         const topCount = computeHudTopCount(pixelHeight);
+        const textScale = Math.max(0.4, stageSize.height / 720);
+        const scaledFontSize = Math.max(8, Math.round(layer.fontSize * textScale));
 
         return (
           <div
@@ -373,7 +377,7 @@ export function StageOverlayEditor({
               top: `${clamped.y}%`,
               width: `${clamped.width}%`,
               height: layer.kind === 'text' ? undefined : `${clamped.height}%`,
-              minHeight: layer.kind === 'text' ? `${Math.max(28, layer.fontSize * 1.4)}px` : undefined,
+              minHeight: layer.kind === 'text' ? `${Math.max(24, scaledFontSize * 1.4)}px` : undefined,
               opacity: Math.max(0.1, Math.min(1, layer.opacity / 100)),
             }}
             className={cn(
@@ -414,7 +418,7 @@ export function StageOverlayEditor({
                   }}
                   onBlur={commitTextEdit}
                   style={{
-                    fontSize: `${layer.fontSize}px`,
+                    fontSize: `${scaledFontSize}px`,
                     fontFamily: layer.fontFamily,
                     fontWeight: layer.bold ? 700 : 400,
                     fontStyle: layer.italic ? 'italic' : 'normal',
@@ -433,7 +437,7 @@ export function StageOverlayEditor({
                     startTextEdit(layer);
                   }}
                   style={{
-                    fontSize: `${layer.fontSize}px`,
+                    fontSize: `${scaledFontSize}px`,
                     fontFamily: layer.fontFamily,
                     fontWeight: layer.bold ? 700 : 400,
                     fontStyle: layer.italic ? 'italic' : 'normal',

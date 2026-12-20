@@ -314,7 +314,7 @@ export function compositeVideoFrame(
   if (srcW > 0 && srcH > 0) {
     const srcAspect = srcW / srcH;
     const dstAspect = width / Math.max(1, height);
-    if (Math.abs(srcAspect - dstAspect) < 0.01) {
+    if (Math.abs(srcAspect - dstAspect) < 0.015) {
       ctx.drawImage(webglCanvas, 0, 0, width, height);
     } else if (srcAspect > dstAspect) {
       const cropW = srcH * dstAspect;
@@ -377,7 +377,8 @@ function drawTextLayer(
   w: number,
   scaleFactor: number,
 ) {
-  const fontSize = Math.max(10, Math.round(layer.fontSize * scaleFactor));
+  const baseFontSize = Number.isFinite(layer.fontSize) && layer.fontSize > 0 ? layer.fontSize : 22;
+  const fontSize = Math.max(10, Math.round(baseFontSize * scaleFactor));
   const weight = layer.bold ? '700' : '400';
   const style = layer.italic ? 'italic' : 'normal';
   ctx.font = `${style} ${weight} ${fontSize}px ${layer.fontFamily || 'Inter, sans-serif'}`;
@@ -522,11 +523,14 @@ function drawStageHudLayer(
           scratchCtx.clearRect(0, 0, sw, sh);
           scratchCtx.drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
           ctx.save();
-          drawRoundedRect(ctx, x, y, w, h, radius);
-          ctx.clip();
-          ctx.filter = `blur(${scaledBlur.toFixed(1)}px)`;
-          ctx.drawImage(blurScratchCanvas, 0, 0, sw, sh, sx, sy, sw, sh);
-          ctx.restore();
+          try {
+            drawRoundedRect(ctx, x, y, w, h, radius);
+            ctx.clip();
+            ctx.filter = `blur(${scaledBlur.toFixed(1)}px)`;
+            ctx.drawImage(blurScratchCanvas, 0, 0, sw, sh, sx, sy, sw, sh);
+          } finally {
+            ctx.restore();
+          }
         }
       }
     } catch {
@@ -674,7 +678,7 @@ export function compositeStageLayers(
   if (srcW > 0 && srcH > 0) {
     const srcAspect = srcW / srcH;
     const dstAspect = width / Math.max(1, height);
-    if (Math.abs(srcAspect - dstAspect) < 0.01) {
+    if (Math.abs(srcAspect - dstAspect) < 0.015) {
       ctx.drawImage(webglCanvas, 0, 0, width, height);
     } else if (srcAspect > dstAspect) {
       const cropW = srcH * dstAspect;
@@ -698,7 +702,8 @@ export function compositeStageLayers(
     const ph = (clamped.height / 100) * height;
 
     ctx.save();
-    ctx.globalAlpha = Math.max(0.05, Math.min(1, layer.opacity / 100));
+    const safeOpacity = Number.isFinite(layer.opacity) ? layer.opacity : 100;
+    ctx.globalAlpha = Math.max(0.05, Math.min(1, safeOpacity / 100));
 
     if (layer.kind === 'text') {
       drawTextLayer(ctx, layer, px, py, pw, scaleFactor);

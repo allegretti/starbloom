@@ -174,6 +174,7 @@ function ProjectCameraDirector({ active, preset }: { active: boolean; preset: Pr
 
 function VideoClockController({ source }: { source: VideoSource }) {
   const gl = useThree((s) => s.gl);
+  const size = useThree((s) => s.size);
   const clock = useThree((s) => s.clock);
   const setFrameloop = useThree((s) => s.setFrameloop);
   const advance = useThree((s) => s.advance);
@@ -229,6 +230,11 @@ function VideoClockController({ source }: { source: VideoSource }) {
       setFrameloop('always');
     };
   }, [setFrameloop, advance, clock]);
+
+  useEffect(() => {
+    if (isRenderingRef.current || isPreparingRef.current) return;
+    paintStaticOnce.current();
+  }, [size.width, size.height]);
 
   useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
     const active = Boolean(detail?.active);

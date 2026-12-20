@@ -1365,6 +1365,7 @@ export default function VideoPage() {
         contributors={activeContributors}
         techStack={activeTechStack}
         locked={isLocked}
+        isHeadless={isHeadless}
         surfaceMode={surfaceMode}
       />
 

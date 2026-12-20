@@ -49,7 +49,8 @@ function AppShell({
           className='pointer-events-none'
           eventSource={layoutRef}
           eventPrefix='client'
-          controlsLocked={router?.pathname === '/video'}>
+          controlsLocked={router?.pathname === '/video'}
+          videoStageMode={router?.pathname === '/video'}>
           {Comp.canvas(pageProps)}
         </Scene>
       )}
