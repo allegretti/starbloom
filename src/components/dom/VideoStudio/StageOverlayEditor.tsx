@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HUD_BG_BLUR,
   DEFAULT_HUD_BG_OPACITY,
@@ -7,6 +7,7 @@ import {
   type HudStageLayer,
   type StageRect,
   type TechStackEntry,
+  type TextStageLayer,
   type VideoStageLayer,
   type VideoStudioContributor,
 } from '@/lib/videoStudioTypes';
@@ -71,7 +72,8 @@ export function StageOverlayEditor({
   surfaceMode = 'dark',
 }: StageOverlayEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const textNodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const textInputRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const editingStateRef = useRef<{ id: string; original: string; draft: string } | null>(null);
   const interactionRef = useRef<InteractionState | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 1280, height: 720 });
@@ -79,6 +81,30 @@ export function StageOverlayEditor({
   const [ghostText, setGhostText] = useState('');
   const [snapCenter, setSnapCenter] = useState({ v: false, h: false });
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [editingTextDraft, setEditingTextDraft] = useState('');
+
+  const startTextEdit = useCallback((layer: TextStageLayer) => {
+    editingStateRef.current = { id: layer.id, original: layer.text, draft: layer.text };
+    setEditingTextDraft(layer.text);
+    setEditingTextId(layer.id);
+  }, []);
+
+  const commitTextEdit = useCallback(() => {
+    const activeEdit = editingStateRef.current;
+    if (!activeEdit) return;
+    editingStateRef.current = null;
+    setEditingTextId(null);
+    const nextText = activeEdit.draft.trim() || 'Text';
+    if (nextText !== activeEdit.original) {
+      onUpdateLayer(activeEdit.id, { text: nextText });
+    }
+  }, [onUpdateLayer]);
+
+  useEffect(() => {
+    if (locked && editingStateRef.current) {
+      commitTextEdit();
+    }
+  }, [locked, commitTextEdit]);
 
   useEffect(() => {
     const updateSize = () => {
@@ -96,17 +122,11 @@ export function StageOverlayEditor({
   // Auto-focus and select text when entering inline text editing mode
   useEffect(() => {
     if (!editingTextId) return;
-    const node = textNodeRefs.current[editingTextId];
+    const node = textInputRefs.current[editingTextId];
     if (!node) return;
     node.focus();
     try {
-      const sel = window.getSelection();
-      if (sel) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      }
+      node.select();
     } catch {
       // Ignore selection errors in mocked/jsdom environments
     }
@@ -119,8 +139,8 @@ export function StageOverlayEditor({
       const active = document.activeElement as HTMLElement | null;
       if (active && (active.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName))) {
         if (e.key === 'Escape') {
+          commitTextEdit();
           active.blur();
-          setEditingTextId(null);
         }
         return;
       }
@@ -129,7 +149,7 @@ export function StageOverlayEditor({
       if (!sel) return;
       if (e.key === 'Enter' && sel.kind === 'text') {
         e.preventDefault();
-        setEditingTextId(sel.id);
+        startTextEdit(sel);
         return;
       }
       if (e.key !== 'Backspace' && e.key !== 'Delete') return;
@@ -138,7 +158,7 @@ export function StageOverlayEditor({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [layers, selectedId, locked, onDeleteOrHideLayer]);
+  }, [layers, selectedId, locked, onDeleteOrHideLayer, startTextEdit, commitTextEdit]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -250,8 +270,12 @@ export function StageOverlayEditor({
       return;
     }
     e.stopPropagation();
+    if (editingStateRef.current && editingStateRef.current.id !== layer.id) {
+      commitTextEdit();
+    } else if (dir && editingStateRef.current) {
+      commitTextEdit();
+    }
     onSelectLayer(layer.id);
-    if (!dir) setEditingTextId(null);
 
     const rect = stageRef.current?.getBoundingClientRect();
     const stageW = rect?.width || stageSize.width || 1280;
@@ -298,8 +322,8 @@ export function StageOverlayEditor({
       data-testid='video-stage-editor'
       onMouseDown={() => {
         if (locked) return;
+        commitTextEdit();
         onSelectLayer(null);
-        setEditingTextId(null);
       }}
       className={cn(
         'fixed top-[92px] bottom-[92px] left-0 right-0 z-[30] overflow-hidden',
@@ -363,54 +387,64 @@ export function StageOverlayEditor({
               isSelected && 'outline outline-1 outline-pink-500',
             )}>
             {/* 1. Freeform Text Block */}
-            {layer.kind === 'text' && (
-              <div
-                ref={(el) => {
-                  textNodeRefs.current[layer.id] = el;
-                }}
-                contentEditable={!locked && editingTextId === layer.id}
-                suppressContentEditableWarning
-                onMouseDown={(e) => {
-                  if (!locked && editingTextId === layer.id) {
+            {layer.kind === 'text' &&
+              (!locked && editingTextId === layer.id ? (
+                <textarea
+                  ref={(el) => {
+                    textInputRefs.current[layer.id] = el;
+                  }}
+                  data-testid={`stage-text-input-${layer.id}`}
+                  aria-label='Edit text overlay'
+                  value={editingTextDraft}
+                  rows={Math.max(1, editingTextDraft.split('\n').length)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEditingTextDraft(val);
+                    if (editingStateRef.current && editingStateRef.current.id === layer.id) {
+                      editingStateRef.current.draft = val;
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      commitTextEdit();
+                    }
+                  }}
+                  onBlur={commitTextEdit}
+                  style={{
+                    fontSize: `${layer.fontSize}px`,
+                    fontFamily: layer.fontFamily,
+                    fontWeight: layer.bold ? 700 : 400,
+                    fontStyle: layer.italic ? 'italic' : 'normal',
+                    textDecoration: layer.underline ? 'underline' : 'none',
+                    textAlign: layer.textAlign,
+                    color: layer.color,
+                  }}
+                  className='block w-full resize-none overflow-hidden bg-black/25 px-1.5 py-0.5 leading-snug break-words outline-none'
+                />
+              ) : (
+                <div
+                  onDoubleClick={(e) => {
+                    if (locked) return;
                     e.stopPropagation();
-                  }
-                }}
-                onDoubleClick={(e) => {
-                  if (locked) return;
-                  e.stopPropagation();
-                  onSelectLayer(layer.id);
-                  setEditingTextId(layer.id);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                    setEditingTextId(null);
-                  }
-                }}
-                onBlur={(e) => {
-                  setEditingTextId(null);
-                  const nextText = (e.currentTarget.innerText ?? e.currentTarget.textContent ?? '').trim() || 'Text';
-                  if (nextText !== layer.text) {
-                    onUpdateLayer(layer.id, { text: nextText });
-                  }
-                }}
-                style={{
-                  fontSize: `${layer.fontSize}px`,
-                  fontFamily: layer.fontFamily,
-                  fontWeight: layer.bold ? 700 : 400,
-                  fontStyle: layer.italic ? 'italic' : 'normal',
-                  textDecoration: layer.underline ? 'underline' : 'none',
-                  textAlign: layer.textAlign,
-                  color: layer.color,
-                }}
-                className={cn(
-                  'w-full px-1.5 py-0.5 leading-snug break-words outline-none',
-                  editingTextId === layer.id && 'cursor-text bg-black/25',
-                )}>
-                {layer.text}
-              </div>
-            )}
+                    onSelectLayer(layer.id);
+                    startTextEdit(layer);
+                  }}
+                  style={{
+                    fontSize: `${layer.fontSize}px`,
+                    fontFamily: layer.fontFamily,
+                    fontWeight: layer.bold ? 700 : 400,
+                    fontStyle: layer.italic ? 'italic' : 'normal',
+                    textDecoration: layer.underline ? 'underline' : 'none',
+                    textAlign: layer.textAlign,
+                    color: layer.color,
+                  }}
+                  className='w-full px-1.5 py-0.5 leading-snug whitespace-pre-wrap break-words outline-none'>
+                  {layer.text}
+                </div>
+              ))}
 
             {/* 2. Boxless Scalable Logo Image */}
             {layer.kind === 'logo' &&

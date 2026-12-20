@@ -901,29 +901,38 @@ describe('VideoPage Studio (/video)', () => {
     const textNode = textLayer.firstElementChild as HTMLElement;
     expect(textNode.textContent).toBe('Architecture Highlights');
 
-    // Double-click enters edit mode and removes select-none
+    // Double-click enters controlled textarea edit mode and removes select-none
     fireEvent.doubleClick(textNode);
     expect(textLayer.className).toContain('select-text');
-    expect(textNode.getAttribute('contenteditable')).toBe('true');
+    const textInput = screen.getByTestId('stage-text-input-text-1') as HTMLTextAreaElement;
+    expect(textInput.value).toBe('Architecture Highlights');
 
     // Clicking inside while editing must NOT exit edit mode or deselect
-    fireEvent.mouseDown(textNode);
-    expect(textNode.getAttribute('contenteditable')).toBe('true');
+    fireEvent.mouseDown(textInput);
+    expect(screen.getByTestId('stage-text-input-text-1')).toBeDefined();
 
-    // Edit text and blur to commit
-    textNode.textContent = 'My Custom Title';
-    fireEvent.blur(textNode);
-    expect(textNode.textContent).toBe('My Custom Title');
-    expect(textNode.getAttribute('contenteditable')).toBe('false');
+    // Edit text and click empty stage space — must commit (never revert to default!)
+    fireEvent.change(textInput, { target: { value: 'My Custom Title' } });
+    fireEvent.mouseDown(screen.getByTestId('video-stage-editor'));
+    expect(screen.queryByTestId('stage-text-input-text-1')).toBeNull();
+    expect(screen.getByTestId('stage-layer-text-1').textContent).toBe('My Custom Title');
+
+    // Exported render layers receive the edited text
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('video-render-btn'));
+    });
+    const renderArg = mockStartFrameExactRender.mock.calls[0]?.[0];
+    const exportedTextLayer = renderArg.getStageLayers().find((l: any) => l.id === 'text-1');
+    expect(exportedTextLayer.text).toBe('My Custom Title');
 
     // Undo text edit with Cmd+Z
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
-    expect(textNode.textContent).toBe('Architecture Highlights');
+    expect(screen.getByTestId('stage-layer-text-1').textContent).toBe('Architecture Highlights');
     expect(screen.getByText('Undone')).toBeDefined();
 
     // Redo text edit with Cmd+Shift+Z
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
-    expect(textNode.textContent).toBe('My Custom Title');
+    expect(screen.getByTestId('stage-layer-text-1').textContent).toBe('My Custom Title');
     expect(screen.getByText('Redone')).toBeDefined();
 
     // Undo twice removes the added text layer

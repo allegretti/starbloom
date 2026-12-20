@@ -1005,6 +1005,10 @@ export default function VideoPage() {
   const handleRenderClick = useCallback(async () => {
     if (isRecording || isProcessing) return;
 
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
     renderCancelledRef.current = false;
     setRenderResult({ done: false, jobId: null, downloadUrl: null, error: null });
     setSelectedId(null);
