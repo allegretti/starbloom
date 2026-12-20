@@ -22,8 +22,6 @@ export type D3Layout = 'force' | 'radial';
 export type TimeFormat = 'auto' | '12h' | '24h';
 export type LodMode = 'off' | 'balanced' | 'aggressive';
 export type FitMode = 'auto' | 'manual';
-export type ScreenshotResolution = '4k' | 'hd';
-export type ScreenshotAction = 'download' | 'clipboard';
 
 export interface StarBloomSettings {
   // Theme & Cosmos
@@ -121,9 +119,6 @@ export interface StarBloomSettings {
   autoQualityRestorationTolerance: number;
   /** Seconds FPS must stay stable before restoring the next feature. */
   autoQualityObservationSeconds: number;
-  // Screenshot capture (shared by the status-bar instant setting and Settings → General)
-  screenshotResolution: ScreenshotResolution;
-  screenshotAction: ScreenshotAction;
 
   // Auto Fit to Screen
   autoFitToScreen: boolean;
@@ -225,9 +220,6 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   autoQualityDegradationTolerance: 80,
   autoQualityRestorationTolerance: 110,
   autoQualityObservationSeconds: 5,
-  // 4K Ultra HD (2x pixel ratio) is the default capture: it is the crisp one.
-  screenshotResolution: '4k',
-  screenshotAction: 'download',
   autoFitToScreen: true,
   autoFitMaxZoom: 400,
   cameraFollowNewNodes: true,

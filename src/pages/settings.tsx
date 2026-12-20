@@ -354,8 +354,6 @@ export default function SettingsPage() {
       t('settings.autoQualityDegradationTolerance'),
       t('settings.autoQualityRestorationTolerance'),
       t('settings.autoQualityObservationSeconds'),
-      t('settings.screenshotResolution'),
-      t('settings.screenshotAction'),
       t('settings.themePreset'),
       t('settings.accentColor'),
       t('settings.harmonicPalette'),

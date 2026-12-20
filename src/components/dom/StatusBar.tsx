@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { PresentationHud } from './PresentationHud';
 import { DiagnosticsIndicator } from './StatusBar/DiagnosticsIndicator';
@@ -18,7 +18,6 @@ import {
   useFpsMonitor,
   type RelaxationRecord,
 } from './StatusBar/autoQuality';
-import type { ScreenshotOptions } from './StatusBar/types';
 import { useSettings } from '@/context/SettingsContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
 import { useTimeouts } from '@/hooks/useTimeouts';
@@ -57,7 +56,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   });
 
   const [currentDistance, setCurrentDistance] = useState<number>(25);
-  const [isFlashing, setIsFlashing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isPerformancePanelOpen, setIsPerformancePanelOpen] = useState(false);
 
@@ -156,21 +154,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     schedule('toast', () => setToastMessage(null), 3000);
   }, [autoQualityActive, fpsHistory, settings, updateMultiple, t, schedule]);
 
-  // Screenshot capture reads the same settings the instant-setting popover and
-  // Settings → General edit, so `S`, the button and the Settings row never disagree.
-  const triggerScreenshot = useCallback(
-    (options?: ScreenshotOptions) => {
-      setIsFlashing(true);
-      schedule('flash', () => setIsFlashing(false), 350);
-
-      emit('starbloom:capturescreenshot', {
-        highRes: options?.highRes ?? settings.screenshotResolution === '4k',
-        copyToClipboard: options?.copyToClipboard ?? settings.screenshotAction === 'clipboard',
-      });
-    },
-    [schedule, settings.screenshotResolution, settings.screenshotAction],
-  );
-
   useStarBloomEvent<GraphMetricsDetail>('starbloom:graphmetrics', (detail) => {
     if (detail) {
       setMetrics((prev) => ({
@@ -187,15 +170,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     if (detail?.distance) {
       setCurrentDistance(detail.distance);
     }
-  });
-
-  useStarBloomEvent<{ ok: boolean; copied?: boolean; error?: string }>('starbloom:screenshotcompleted', (detail) => {
-    if (detail?.ok) {
-      setToastMessage(detail.copied ? t('status.toastCopied') : t('status.toastSaved'));
-    } else {
-      setToastMessage(t('status.toastSnapshotFailed', { error: detail?.error || t('common.unknownError') }));
-    }
-    schedule('toast', () => setToastMessage(null), 3000);
   });
 
   useStarBloomEvent('starbloom:openauditmodal', () => {
@@ -219,7 +193,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   useStatusBarShortcuts({
     updateSetting,
-    triggerScreenshot,
     isTimeline,
     viewMode: settings.viewMode,
     showArchitectureMesh: settings.showArchitectureMesh,
@@ -417,12 +390,6 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
           <CameraZoomControls fitDistance={metrics.fitDistance} distance={currentDistance} />
         </div>
 
-        {isFlashing && (
-          <div
-            data-testid='shutter-flash'
-            className='pointer-events-none fixed inset-0 z-[9999] bg-white transition-opacity duration-300 ease-out'
-          />
-        )}
         {toastMessage && (
           <div
             role='status'

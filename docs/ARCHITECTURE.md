@@ -48,7 +48,7 @@ pages/_app.tsx (App)
                 │   ├── <Layout ref>        — forwardRef: Canvas eventSource
                 │   │   ├── <Comp {...pageProps}/>   — page DOM (default export)
                 │   │   └── {!is2D && <Scene>}       — persistent R3F <Canvas>
-                │   │       ├── <ScreenshotCapture /> <PerfProbe />
+                │   │       ├── <PerfProbe />
                 │   │       ├── <CameraViewportOffset />
                 │   │       ├── <Camera> / <Camera2D>
                 │   │       ├── lights (directional, ambient, 2× point)
@@ -357,7 +357,6 @@ Cross-cutting UI events are `window` CustomEvents:
 | `starbloom:auditreport`          | `StatusBar` → `Tree`                         | `AuditReport`                                               |
 | `starbloom:complexityreport`     | `StatusBar` → `Tree`                         | `ComplexityReport`                                          |
 | `starbloom:outdatedreport`       | `Diagnostics` → `Tree`                       | `OutdatedReport`                                            |
-| `starbloom:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }`                                  |
 | `starbloom:presentationtoggle`   | `StatusBar` / Key `P` → Canvas / HUD         | `{ active? }`                                               |
 | `starbloom:presentationstate`    | `PresentationMode` → `StatusBar`             | `PresentationStateDetail`                                   |
 | `starbloom:presentationnav`      | `PresentationHud` → Canvas                   | `{ action }`                                                |

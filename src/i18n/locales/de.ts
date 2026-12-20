@@ -221,15 +221,6 @@ export const de: Messages = {
   'status.physicsActiveTitle': 'Physik-Engine berechnet aktiv Abstoßung und Federn.',
   'status.physicsSettled': 'Physik beruhigt',
   'status.physicsActive': 'Physik aktiv',
-  'status.screenshotGroup': 'Screenshot',
-  'status.screenshotTitle': 'Screenshot aufnehmen (Tastenkürzel: S)',
-  'status.screenshotAria': 'Screenshot aufnehmen',
-  'status.screenshot': 'Screenshot',
-
-  'status.screenshotResTitle': 'Screenshot-Optionen',
-  'status.screenshot4k': '4K Ultra HD (2x)',
-  'status.screenshotHd': 'Standard-HD (1x)',
-  'status.screenshotCopy': 'Zwischenablage',
 
   'status.fitTitle': 'StarBloom an den Bildschirm anpassen (Tastenkürzel: F)',
   'status.fit': 'An Bildschirm anpassen',
@@ -243,9 +234,6 @@ export const de: Messages = {
   'status.fitOption': 'An Bildschirm anpassen (F)',
   'status.zoomIn': 'Hineinzoomen (+)',
   'status.zoomInAria': 'Hineinzoomen',
-  'status.toastCopied': '4K-Snapshot in die Zwischenablage kopiert! 📋',
-  'status.toastSaved': 'Screenshot in 4K Ultra HD gespeichert! 📸',
-  'status.toastSnapshotFailed': 'Snapshot fehlgeschlagen: {error}',
 
   'spotlight.layer.all': 'Alle',
   'spotlight.layer.dep': 'Deps',
@@ -786,7 +774,6 @@ export const de: Messages = {
   'settings.studio.group.diffFx': 'Visueller Diff & Partikel',
   'settings.studio.group.backup': 'Profile & JSON-Portabilität',
   'settings.studio.group.autoQuality': 'Auto-Qualitäts-Optimierer',
-  'settings.studio.group.screenshots': 'Screenshots',
   'settings.studio.nodeZoom': 'Knoten-Zoom',
   'settings.studio.nodeZoomActive': 'Zoom auf Knoten aktiv',
   'settings.studio.nextNode': 'Nächster Knoten ↻',
@@ -1117,15 +1104,4 @@ export const de: Messages = {
     'Drosselt Frame-Updates außerhalb des Sichtfelds und beschränkt Maus-Raycasting strikt auf Hitboxen.',
   'settings.aria.cullOffscreenUpdates': 'Aggressives Frustum- und Raycast-Culling umschalten',
   'settings.studio.group.engineOptimizations': 'Game-Engine-Optimierungen',
-  'status.screenshotResolution': 'Auflösung',
-  'status.screenshotAction': 'Speichern als',
-  'status.screenshotDownload': 'Herunterladen',
-  'settings.screenshotResolution': 'Screenshot-Auflösung',
-  'settings.screenshotResolutionDesc':
-    'Pixelverhältnis der Aufnahme: 4K Ultra HD rendert mit 2x für ein scharfes Bild, Standard-HD mit 1x.',
-  'settings.screenshotAction': 'Screenshot-Ausgabe',
-  'settings.screenshotActionDesc':
-    'Was beim Aufnehmen passiert: PNG herunterladen oder direkt in die Zwischenablage kopieren.',
-  'settings.aria.screenshotResolution': 'Screenshot-Auflösung wählen',
-  'settings.aria.screenshotAction': 'Ziel des Screenshots wählen',
 };

@@ -39,8 +39,7 @@ async function flushAsyncUpdates() {
 }
 
 async function renderStatusBar(props: { pathname?: string } = {}) {
-  // StatusBar reads and writes StarBloomSettings (screenshot resolution/output), so
-  // it always renders inside the provider — exactly as the app does.
+  // StatusBar reads and writes StarBloomSettings, so it always renders inside the provider.
   const result = render(
     <SettingsProvider>
       <StatusBar {...props} />
@@ -518,57 +517,6 @@ describe('StatusBar', () => {
     window.removeEventListener('starbloom:camerazoom', zoomHandler);
   });
 
-  it('triggers screenshot and shutter flash on S key press', async () => {
-    const screenshotSpy = vi.fn();
-    window.addEventListener('starbloom:capturescreenshot', screenshotSpy);
-
-    await renderStatusBar({ pathname: '/timeline' });
-
-    fireEvent.keyDown(window, { key: 's' });
-    expect(screenshotSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        detail: { highRes: true, copyToClipboard: false },
-      }),
-    );
-    expect(screen.getByTestId('shutter-flash')).toBeDefined();
-
-    window.removeEventListener('starbloom:capturescreenshot', screenshotSpy);
-  });
-
-  it('displays toast message upon starbloom:screenshotcompleted event', async () => {
-    await renderStatusBar({ pathname: '/timeline' });
-
-    // Test successful download
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent('starbloom:screenshotcompleted', {
-          detail: { ok: true, copied: false, fileName: 'test.png' },
-        }),
-      );
-    });
-    expect(screen.getByRole('status').textContent).toContain('Screenshot saved in 4K Ultra HD!');
-
-    // Test copied to clipboard
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent('starbloom:screenshotcompleted', {
-          detail: { ok: true, copied: true },
-        }),
-      );
-    });
-    expect(screen.getByRole('status').textContent).toContain('Copied 4K snapshot to clipboard!');
-
-    // Test failure
-    act(() => {
-      window.dispatchEvent(
-        new CustomEvent('starbloom:screenshotcompleted', {
-          detail: { ok: false, error: 'Permission denied' },
-        }),
-      );
-    });
-    expect(screen.getByRole('status').textContent).toContain('Snapshot failed: Permission denied');
-  });
-
   it('no longer offers video recording: export lives on /video', async () => {
     await renderStatusBar({ pathname: '/timeline' });
 
@@ -579,20 +527,6 @@ describe('StatusBar', () => {
     // `V` no longer opens an export modal from anywhere in the bar.
     fireEvent.keyDown(window, { key: 'v' });
     expect(screen.queryByTestId('video-export-dialog')).toBeNull();
-  });
-
-  it('does not render the screenshot button on project, timeline, or 2D views', async () => {
-    const { unmount: unmountProject } = await renderStatusBar({ pathname: '/' });
-    expect(screen.queryByTestId('screenshot-button')).toBeNull();
-    unmountProject();
-
-    const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
-    expect(screen.queryByTestId('screenshot-button')).toBeNull();
-    unmountTimeline();
-
-    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
-    await renderStatusBar({ pathname: '/' });
-    expect(screen.queryByTestId('screenshot-button')).toBeNull();
   });
 
   it('navigates to /diagnostics on starbloom:openauditmodal custom event', async () => {
@@ -728,14 +662,12 @@ describe('StatusBar', () => {
     expect(meshBtn.compareDocumentPosition(weightBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('time-machine-button')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
-    expect(screen.queryByTestId('screenshot-button')).toBeNull();
     expect(screen.queryByTestId('record-video-button')).toBeNull();
     unmountProject();
 
     // Timeline page (/timeline)
     const { unmount: unmountTimeline } = await renderStatusBar({ pathname: '/timeline' });
     expect(screen.queryByTestId('record-video-button')).toBeNull();
-    expect(screen.queryByLabelText('Capture screenshot')).toBeNull();
     expect(screen.getByTestId('timeline-history-toggle')).toBeDefined();
     expect(screen.getByTestId('timeline-mode-toggle')).toBeDefined();
     expect(screen.getByTestId('timeline-mode-toggle').textContent).toContain('Time');

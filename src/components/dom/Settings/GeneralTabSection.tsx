@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  DEFAULT_SETTINGS,
-  type TimeFormat,
-  type ScreenshotResolution,
-  type ScreenshotAction,
-} from '@/context/SettingsContext';
+import { DEFAULT_SETTINGS, type TimeFormat } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import {
   DEGRADATION_TOLERANCE_RANGE,
@@ -54,18 +49,6 @@ export function GeneralTabSection({
     'observation',
     'window',
   );
-  const showScreenshots = matchesSearch(
-    t('settings.screenshotResolution'),
-    t('settings.screenshotResolutionDesc'),
-    t('settings.screenshotAction'),
-    t('settings.screenshotActionDesc'),
-    'screenshot',
-    'capture',
-    '4k',
-    'resolution',
-    'clipboard',
-    'download',
-  );
 
   return (
     <>
@@ -84,14 +67,6 @@ export function GeneralTabSection({
         'auto-quality',
         'fps',
         'optimizer',
-        t('settings.screenshotResolution'),
-        t('settings.screenshotResolutionDesc'),
-        t('settings.screenshotAction'),
-        t('settings.screenshotActionDesc'),
-        'screenshot',
-        'capture',
-        '4k',
-        'clipboard',
       ]) && (
         <section className='flex flex-col gap-3'>
           <SectionHero
@@ -236,60 +211,6 @@ export function GeneralTabSection({
                     disabled={!autoQualityAdjustable}
                     ariaLabel={t('settings.aria.autoQualityObservationSeconds')}
                     onChange={(val) => updateSetting('autoQualityObservationSeconds', val)}
-                  />
-                </SettingRow>
-              )}
-            </CollapsibleGroup>
-          )}
-
-          {showScreenshots && (
-            <CollapsibleGroup title={t('settings.studio.group.screenshots')} defaultOpen forceOpen={isSearching}>
-              {matchesSearch(
-                t('settings.screenshotResolution'),
-                t('settings.screenshotResolutionDesc'),
-                'screenshot',
-                'capture',
-                '4k',
-                'resolution',
-              ) && (
-                <SettingRow
-                  label={t('settings.screenshotResolution')}
-                  description={t('settings.screenshotResolutionDesc')}
-                  isModified={isSettingModified(settings, 'screenshotResolution')}
-                  onReset={() => resetSingle('screenshotResolution')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<ScreenshotResolution>
-                    value={settings.screenshotResolution}
-                    onChange={(val) => updateSetting('screenshotResolution', val)}
-                    options={[
-                      { label: t('status.screenshot4k'), value: '4k' },
-                      { label: t('status.screenshotHd'), value: 'hd' },
-                    ]}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(
-                t('settings.screenshotAction'),
-                t('settings.screenshotActionDesc'),
-                'screenshot',
-                'capture',
-                'clipboard',
-                'download',
-              ) && (
-                <SettingRow
-                  label={t('settings.screenshotAction')}
-                  description={t('settings.screenshotActionDesc')}
-                  isModified={isSettingModified(settings, 'screenshotAction')}
-                  onReset={() => resetSingle('screenshotAction')}
-                  resetTitle={t('settings.studio.resetItem')}>
-                  <SegmentedControl<ScreenshotAction>
-                    value={settings.screenshotAction}
-                    onChange={(val) => updateSetting('screenshotAction', val)}
-                    options={[
-                      { label: t('status.screenshotDownload'), value: 'download' },
-                      { label: t('status.screenshotCopy'), value: 'clipboard' },
-                    ]}
                   />
                 </SettingRow>
               )}

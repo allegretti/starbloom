@@ -712,24 +712,24 @@ describe('SettingsPage (StarBloom Studio)', () => {
   it('toggles collapsible sections and auto-expands collapsed groups when searching', () => {
     renderWithProvider();
 
-    const screenshotsToggle = screen.getByRole('button', { name: /Screenshots/i });
-    expect(screenshotsToggle.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('Screenshot Resolution')).toBeTruthy();
+    const autoQualityToggle = screen.getByRole('button', { name: /Auto-Quality/i });
+    expect(autoQualityToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Auto-quality Degradation Tolerance')).toBeTruthy();
 
     // Collapse the group
-    fireEvent.click(screenshotsToggle);
-    expect(screenshotsToggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Screenshot Resolution')).toBeNull();
+    fireEvent.click(autoQualityToggle);
+    expect(autoQualityToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Auto-quality Degradation Tolerance')).toBeNull();
 
     // Searching auto-expands the matching collapsed group
     const searchInput = screen.getByLabelText(/Filter settings/i);
-    fireEvent.change(searchInput, { target: { value: 'Screenshot Resolution' } });
-    expect(screen.getByText('Screenshot Resolution')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Screenshots/i }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.change(searchInput, { target: { value: 'Auto-quality Degradation Tolerance' } });
+    expect(screen.getByText('Auto-quality Degradation Tolerance')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Auto-Quality/i }).getAttribute('aria-expanded')).toBe('true');
 
     // Clearing search returns to the user's collapsed preference
     fireEvent.click(screen.getByLabelText('Clear search'));
-    expect(screen.getByRole('button', { name: /Screenshots/i }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByRole('button', { name: /Auto-Quality/i }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('renders and toggles the cameraFollowNewNodes setting in Project settings', () => {

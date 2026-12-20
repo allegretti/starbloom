@@ -246,15 +246,6 @@ export const en = {
   'status.physicsActiveTitle': 'Physics engine actively computing repulsion and springs.',
   'status.physicsSettled': 'Physics Settled',
   'status.physicsActive': 'Physics Active',
-  'status.screenshotGroup': 'Screenshot',
-  'status.screenshotTitle': 'Capture Screenshot (Shortcut: S)',
-  'status.screenshotAria': 'Capture screenshot',
-  'status.screenshot': 'Screenshot',
-
-  'status.screenshotResTitle': 'Screenshot options',
-  'status.screenshot4k': '4K Ultra HD (2x)',
-  'status.screenshotHd': 'Standard HD (1x)',
-  'status.screenshotCopy': 'Clipboard',
 
   'status.fitTitle': 'Fit starbloom to screen (Shortcut: F)',
   'status.fit': 'Fit Screen',
@@ -268,9 +259,6 @@ export const en = {
   'status.fitOption': 'Fit Screen (F)',
   'status.zoomIn': 'Zoom In (+)',
   'status.zoomInAria': 'Zoom In',
-  'status.toastCopied': 'Copied 4K snapshot to clipboard! 📋',
-  'status.toastSaved': 'Screenshot saved in 4K Ultra HD! 📸',
-  'status.toastSnapshotFailed': 'Snapshot failed: {error}',
 
   // ---------------------------------------------------------------------------
   // Spotlight search
@@ -801,7 +789,6 @@ export const en = {
   'settings.studio.group.diffFx': 'Visual Diff & Particles',
   'settings.studio.group.backup': 'Profiles & JSON Portability',
   'settings.studio.group.autoQuality': 'Auto-Quality Optimizer',
-  'settings.studio.group.screenshots': 'Screenshots',
   'settings.studio.nodeZoom': 'Node Zoom',
   'settings.studio.nodeZoomActive': 'Zoomed on Node',
   'settings.studio.nextNode': 'Next Node ↻',
@@ -1150,17 +1137,6 @@ export const en = {
     'Throttles per-frame updates for off-screen atoms and restricts mouse raycasting strictly to node hitboxes.',
   'settings.aria.cullOffscreenUpdates': 'Toggle aggressive frustum and raycast culling',
   'settings.studio.group.engineOptimizations': 'Game-Engine Optimizations',
-  'status.screenshotResolution': 'Resolution',
-  'status.screenshotAction': 'Save as',
-  'status.screenshotDownload': 'Download',
-  'settings.screenshotResolution': 'Screenshot Resolution',
-  'settings.screenshotResolutionDesc':
-    'Pixel ratio used by the capture: 4K Ultra HD renders at 2x for a crisp export, Standard HD at 1x.',
-  'settings.screenshotAction': 'Screenshot Output',
-  'settings.screenshotActionDesc':
-    'What happens when a capture is taken: download a PNG or copy it straight to the clipboard.',
-  'settings.aria.screenshotResolution': 'Select the screenshot resolution',
-  'settings.aria.screenshotAction': 'Select what the screenshot does',
 };
 
 export type MessageKey = keyof typeof en;

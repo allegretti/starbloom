@@ -18,7 +18,7 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 ## What you can do with it
 
 - **See what your AI agent did overnight**: Filter the Timeline to the last 24h (or diff your working tree against `main`) to watch which modules were created, modified, or deleted in seconds — or have the agent render a recap video automatically via `starbloom render` / `starbloom mcp`.
-- **Make PRs and release notes visual**: Drop a 15-second MP4 or 4K screenshot into pull requests, sprint reviews, and changelogs so teammates see the architectural impact at a glance.
+- **Make PRs and release notes visual**: Drop a 15-second MP4 into pull requests, sprint reviews, and changelogs so teammates see the architectural impact at a glance.
 - **Build demos for non-technical audiences (even on light decks)**: Switch to **Light Studio** (or any brand hex color), add your logo and annotations, and export watermark-free 1080p/4K MP4s ready for Keynote, PowerPoint, or LinkedIn.
 - **Onboard into any codebase in one command**: Point `npx starbloom` at a local folder or remote Git URL to explore its dependency graph, import mesh, and npm scripts before reading a single file.
 - **Spot risk hotspots early**: Light up CVEs, outdated/deprecated packages, and high-churn complexity hotspots directly on the project map.
@@ -73,7 +73,7 @@ The CLI starts a local server on `127.0.0.1:3042` and opens your browser automat
 - **Scroll**: Smooth zoom in/out.
 - **Shift + Drag**: Pan camera in 3D.
 - **Click Node**: Select node and open package details, file viewer, or interactive script runner.
-- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Minimap / 2D Navigator), <kbd>P</kbd> (Presentation Tour), <kbd>I</kbd> (Diff Isolation), <kbd>S</kbd> (4K Screenshot).
+- **Key Shortcuts**: <kbd>F</kbd> (Fit Screen), <kbd>2</kbd> / <kbd>3</kbd> (2D / 3D Mode), <kbd>⌘K</kbd> (Spotlight Search), <kbd>A</kbd> (Architecture Mesh), <kbd>M</kbd> (Minimap / 2D Navigator), <kbd>P</kbd> (Presentation Tour), <kbd>I</kbd> (Diff Isolation).
 
 ### Headless & AI Agent Usage
 

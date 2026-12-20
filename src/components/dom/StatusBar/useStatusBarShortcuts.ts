@@ -2,11 +2,9 @@ import { useEffect, type MutableRefObject } from 'react';
 import type { StarBloomSettings } from '@/context/SettingsContext';
 import { emit } from '@/lib/starbloomEvents';
 import { requestFit, requestZoomStep } from './camera';
-import type { ScreenshotOptions } from './types';
 
 export interface UseStatusBarShortcutsOptions {
   updateSetting: <K extends keyof StarBloomSettings>(key: K, value: StarBloomSettings[K]) => void;
-  triggerScreenshot: (options?: ScreenshotOptions) => void;
   isTimeline: boolean;
   viewMode: StarBloomSettings['viewMode'];
   showArchitectureMesh: boolean;
@@ -14,11 +12,10 @@ export interface UseStatusBarShortcutsOptions {
 }
 
 /**
- * Registers global keyboard shortcuts owned by the StatusBar (F/S/P/Escape/H/A/M/+/-/2/3).
+ * Registers global keyboard shortcuts owned by the StatusBar (F/P/Escape/H/A/M/+/-/2/3).
  */
 export function useStatusBarShortcuts({
   updateSetting,
-  triggerScreenshot,
   isTimeline,
   viewMode,
   showArchitectureMesh,
@@ -32,9 +29,6 @@ export function useStatusBarShortcuts({
       if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         requestFit();
-      } else if (e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        triggerScreenshot();
       } else if (viewMode !== '2d' && (e.key === 'p' || e.key === 'P')) {
         e.preventDefault();
         emit('starbloom:presentationtoggle', { active: !isPresentationActiveRef.current });
@@ -73,5 +67,5 @@ export function useStatusBarShortcuts({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [updateSetting, triggerScreenshot, isTimeline, viewMode, showArchitectureMesh, isPresentationActiveRef]);
+  }, [updateSetting, isTimeline, viewMode, showArchitectureMesh, isPresentationActiveRef]);
 }

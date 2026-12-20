@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import Camera from './Camera';
 import Camera2D from './Camera2D';
 import { CameraViewportOffset } from './CameraViewportOffset';
-import ScreenshotCapture from './ScreenshotCapture';
 import PerfProbe from './PerfProbe';
 import { ReferenceGrid } from './ReferenceGrid';
 import { unfreezePhysics, isProgrammaticCameraActive, setProgrammaticCamera } from './physicsControl';
@@ -545,7 +544,6 @@ export default function Scene({ children, controlsLocked = false, videoStageMode
                 ...((props['style'] as React.CSSProperties) || {}),
               }
         }>
-        <ScreenshotCapture />
         <PerfProbe />
         <CameraViewportOffset
           viewMode={settings.viewMode}

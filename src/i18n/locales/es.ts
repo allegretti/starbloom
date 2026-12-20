@@ -223,15 +223,6 @@ export const es: Messages = {
   'status.physicsActiveTitle': 'El motor de física calcula activamente la repulsión y los muelles.',
   'status.physicsSettled': 'Física estabilizada',
   'status.physicsActive': 'Física activa',
-  'status.screenshotGroup': 'Captura de pantalla',
-  'status.screenshotTitle': 'Capturar pantalla (Atajo: S)',
-  'status.screenshotAria': 'Capturar pantalla',
-  'status.screenshot': 'Captura',
-
-  'status.screenshotResTitle': 'Opciones de captura',
-  'status.screenshot4k': '4K Ultra HD (2x)',
-  'status.screenshotHd': 'HD estándar (1x)',
-  'status.screenshotCopy': 'Copiar',
 
   'status.fitTitle': 'Ajustar el starbloom a la pantalla (Atajo: F)',
   'status.fit': 'Ajustar a pantalla',
@@ -245,9 +236,6 @@ export const es: Messages = {
   'status.fitOption': 'Ajustar a pantalla (F)',
   'status.zoomIn': 'Acercar (+)',
   'status.zoomInAria': 'Acercar',
-  'status.toastCopied': '¡Captura 4K copiada al portapapeles! 📋',
-  'status.toastSaved': '¡Captura guardada en 4K Ultra HD! 📸',
-  'status.toastSnapshotFailed': 'La captura falló: {error}',
 
   'spotlight.layer.all': 'Todo',
   'spotlight.layer.dep': 'Deps',
@@ -788,7 +776,6 @@ export const es: Messages = {
   'settings.studio.group.diffFx': 'Diff Visual y Partículas',
   'settings.studio.group.backup': 'Perfiles y Portabilidad JSON',
   'settings.studio.group.autoQuality': 'Optimizador de auto-calidad',
-  'settings.studio.group.screenshots': 'Capturas de pantalla',
   'settings.studio.nodeZoom': 'Zoom en Nodo',
   'settings.studio.nodeZoomActive': 'Zoom en Nodo Activo',
   'settings.studio.nextNode': 'Siguiente Nodo ↻',
@@ -1118,14 +1105,4 @@ export const es: Messages = {
     'Reduce actualizaciones por fotograma fuera de cámara y restringe el raycast del ratón a los hitboxes.',
   'settings.aria.cullOffscreenUpdates': 'Alternar culling agresivo de frustum y raycast',
   'settings.studio.group.engineOptimizations': 'Optimizaciones de Motor de Juegos',
-  'status.screenshotResolution': 'Resolución',
-  'status.screenshotAction': 'Guardar como',
-  'status.screenshotDownload': 'Descargar',
-  'settings.screenshotResolution': 'Resolución de la captura',
-  'settings.screenshotResolutionDesc':
-    'Proporción de píxeles de la captura: 4K Ultra HD renderiza a 2x para una imagen nítida, HD estándar a 1x.',
-  'settings.screenshotAction': 'Salida de la captura',
-  'settings.screenshotActionDesc': 'Qué ocurre al capturar: descargar un PNG o copiarlo directamente al portapapeles.',
-  'settings.aria.screenshotResolution': 'Seleccionar la resolución de la captura',
-  'settings.aria.screenshotAction': 'Seleccionar el destino de la captura',
 };

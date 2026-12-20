@@ -80,7 +80,6 @@ src/
 │   │   ├── DiffHalos.tsx        # Instanced ring/glow for added, removed & modified nodes
 │   │   ├── ReferenceGrid.tsx    # Optional 3D floor/walls reference grid
 │   │   ├── PresentationMode.tsx # Guided orbital presentation fly-through controller
-│   │   ├── ScreenshotCapture.tsx # High-res 4K WebGL screenshot exporter
 │   │   ├── useDiffPlayback.ts   # Staggers the diff enter/exit sequence
 │   │   ├── physicsControl.ts    # registerUnfreeze / unfreezePhysics / assembly bridge
 │   │   └── NodeAtom/
@@ -441,7 +440,6 @@ Cross-component communication uses `window` CustomEvents:
 | `starbloom:fitcamera`            | `StatusBar` → `Tree`                         | none; resets user interaction & triggers fit                                                |
 | `starbloom:selectnode`           | Spotlight / Audit / DOM → `Tree`             | `{ nodeId, source? }` (triggers 2s orbital flight & halo)                                   |
 | `starbloom:scandata`             | `HomeTree` → `SpotlightSearch`               | `{ scan, ref }` (indexes graph for ⌘K instant search)                                       |
-| `starbloom:screenshotcompleted`  | `Scene` / `Tree` → `StatusBar`               | `{ success, isClipboard }` (triggers shutter flash & toast)                                 |
 | `starbloom:auditreport`          | `StatusBar` → `Tree` / Canvas                | `AuditReport` (updates instanced 3D audit halos)                                            |
 | `starbloom:openauditmodal`       | `InspectorSidebar` → `StatusBar`             | none (navigates to `/diagnostics?tab=security`)                                             |
 | `starbloom:complexityreport`     | `StatusBar` → `Tree` / `InspectorSidebar`    | `ComplexityReport` (updates instanced 3D complexity halos)                                  |

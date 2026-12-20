@@ -30,10 +30,6 @@ select. `Esc` closes the active overlay or deselects the current node.
 
 ## Capture
 
-| Key | Action                                                  |
-| --- | ------------------------------------------------------- |
-| `S` | Take a screenshot, using the resolution and output picked in Settings → General (or the gear next to the Screenshot button) |
-
 Video export lives on the `/video` page; it has no shortcut in the status bar.
 
 ## Mouse / trackpad

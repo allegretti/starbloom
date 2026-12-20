@@ -75,7 +75,6 @@ src/
 │   │   ├── UserParticles.tsx    # Gource-style author particles and lasers
 │   │   ├── ReferenceGrid.tsx    # Optional 3D floor/walls reference grid
 │   │   ├── PresentationMode.tsx # Cinematic orbital tour (P)
-│   │   ├── ScreenshotCapture.tsx # High-res screenshot export controller
 │   │   ├── PerfProbe.tsx        # Local `?perf=1` WebGL draw-call telemetry
 │   │   └── NodeAtom/            # Atomic node: nucleus, orbitals, billboard plates, icon
 │   ├── d3/                      # Native 2D SVG tree (no WebGL)
@@ -186,7 +185,6 @@ All keyboard and mouse controls are cataloged in [`docs/KEYBOARD.md`](KEYBOARD.m
 - <kbd>M</kbd> — Toggle radar minimap HUD
 - <kbd>A</kbd> — Toggle Architecture Mesh
 - <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> — Open Spotlight Search
-- <kbd>S</kbd> — Capture screenshot (uses resolution & download/clipboard action from Settings → General)
 - <kbd>Esc</kbd> — Deselect node / close active modal
 
 ---
