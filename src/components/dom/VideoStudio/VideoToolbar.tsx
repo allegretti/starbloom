@@ -797,15 +797,17 @@ export function VideoToolbar({
         <div className={cn('flex items-center rounded-md border p-0.5 text-[11px]', pillGroupCls)}>
           <button
             type='button'
+            data-testid='fps-30-btn'
             onClick={() => onFpsChange(30)}
             className={cn(
               'rounded px-1.5 py-0.5 transition cursor-pointer',
               fps === 30 ? activePinkCls : 'text-slate-400 hover:text-current',
             )}>
-            30
+            30fps
           </button>
           <button
             type='button'
+            data-testid='fps-60-btn'
             onClick={() => onFpsChange(60)}
             className={cn(
               'rounded px-1.5 py-0.5 transition cursor-pointer',

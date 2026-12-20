@@ -944,4 +944,35 @@ describe('VideoPage Studio (/video)', () => {
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
     expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
   });
+
+  it('labels both fps buttons consistently (30fps / 60fps) and persists resolution and fps in localStorage', async () => {
+    const first = await act(async () =>
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      ),
+    );
+
+    const fps30 = screen.getByTestId('fps-30-btn');
+    const fps60 = screen.getByTestId('fps-60-btn');
+    expect(fps30.textContent).toBe('30fps');
+    expect(fps60.textContent).toBe('60fps');
+
+    const resSelect = screen.getByTestId('resolution-select') as HTMLSelectElement;
+    fireEvent.change(resSelect, { target: { value: '4k' } });
+    fireEvent.click(fps30);
+
+    first.unmount();
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    expect((screen.getByTestId('resolution-select') as HTMLSelectElement).value).toBe('4k');
+    expect(screen.getByTestId('fps-30-btn').className).toContain('bg-pink-500');
+  });
 });

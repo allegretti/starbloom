@@ -69,6 +69,7 @@ interface PageProps {
 
 const TIMELINE_STATE_KEY = 'starbloom:timeline-state';
 const VIDEO_STAGE_DRAFT_KEY = 'starbloom:video:stage:v1';
+const VIDEO_EXPORT_PREFS_KEY = 'starbloom:video:prefs:v1';
 const PROJECT_DURATION_CAP_SEC = 90;
 
 function parseDraftLayers(raw: string | null): { layers: VideoStageLayer[]; maxSeq: number } | null {
@@ -307,6 +308,32 @@ export default function VideoPage() {
           }
         } catch {
           // Ignore malformed draft data
+        }
+        try {
+          const rawPrefs = localStorage.getItem(VIDEO_EXPORT_PREFS_KEY);
+          if (rawPrefs) {
+            const prefs = JSON.parse(rawPrefs) as { resolution?: string; fps?: number; format?: string };
+            const qRes = (router.query['resolution'] as string | undefined) ?? search?.get('resolution');
+            const qFps = (router.query['fps'] as string | undefined) ?? search?.get('fps');
+            const qFmt = (router.query['format'] as string | undefined) ?? search?.get('format');
+            if (
+              !qRes &&
+              (prefs.resolution === '480p' ||
+                prefs.resolution === '720p' ||
+                prefs.resolution === '1080p' ||
+                prefs.resolution === '4k')
+            ) {
+              setResolution(prefs.resolution);
+            }
+            if (!qFps && (prefs.fps === 30 || prefs.fps === 60)) {
+              setFps(prefs.fps);
+            }
+            if (!qFmt && (prefs.format === 'mp4' || prefs.format === 'webm')) {
+              setFormat(prefs.format);
+            }
+          }
+        } catch {
+          // Ignore malformed export prefs
         }
       }
       setDraftHydrated(true);
@@ -658,6 +685,16 @@ export default function VideoPage() {
       // Ignore quota errors (e.g. huge embedded image)
     }
   }, [layers, draftHydrated, hasSpecId, isHeadless]);
+
+  // Persist export preferences (resolution, fps, format) across reloads/tab switches
+  useEffect(() => {
+    if (!draftHydrated || hasSpecId || isHeadless) return;
+    try {
+      localStorage.setItem(VIDEO_EXPORT_PREFS_KEY, JSON.stringify({ resolution, fps, format }));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [resolution, fps, format, draftHydrated, hasSpecId, isHeadless]);
 
   const handleCopySpec = useCallback(async () => {
     const huds: Record<string, Record<string, unknown>> = {};
