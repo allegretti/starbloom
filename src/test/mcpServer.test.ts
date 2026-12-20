@@ -1,7 +1,10 @@
 import { PassThrough } from 'node:stream';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { MCP_PROTOCOL_VERSION, MCP_TOOLS, createMcpServer, startMcpStdioServer } from '../../server/mcp.mjs';
+
+const REPO_PATH = resolve('/repo');
+const MISSING_PATH = resolve('/missing');
 
 function createMockDeps(overrides: Record<string, any> = {}) {
   return {
@@ -101,7 +104,7 @@ function createMockDeps(overrides: Record<string, any> = {}) {
         },
       },
     })),
-    outIndexPath: '/repo/out/index.html',
+    outIndexPath: resolve('/repo/out/index.html'),
     ...overrides,
   };
 }
@@ -110,7 +113,7 @@ describe('StarBloom MCP server', () => {
   it('handles JSON-RPC lifecycle, ping, notifications, and tools/list', async () => {
     const server = createMcpServer({
       version: '0.4.4',
-      defaultTarget: '/repo',
+      defaultTarget: REPO_PATH,
       deps: createMockDeps(),
     });
 
@@ -163,7 +166,7 @@ describe('StarBloom MCP server', () => {
 
   it('executes starbloom_scan_project and validates package.json and ref', async () => {
     const deps = createMockDeps();
-    const server = createMcpServer({ defaultTarget: '/repo', deps });
+    const server = createMcpServer({ defaultTarget: REPO_PATH, deps });
 
     const res = await server.handleMessage({
       jsonrpc: '2.0',
@@ -176,7 +179,7 @@ describe('StarBloom MCP server', () => {
     });
 
     const structured = (res?.result as any).structuredContent;
-    expect(structured.projectPath).toBe('/repo');
+    expect(structured.projectPath).toBe(REPO_PATH);
     expect(structured.ref).toBe('main');
     expect(structured.totalNodes).toBe(5);
     expect(structured.countsByKind).toEqual({ group: 1, dep: 2, devDep: 1, file: 1 });
@@ -199,9 +202,9 @@ describe('StarBloom MCP server', () => {
 
     // Missing package.json returns isError: true
     const noPkgDeps = createMockDeps({
-      existsSync: vi.fn((p: string) => p !== join('/missing', 'package.json')),
+      existsSync: vi.fn((p: string) => p !== join(MISSING_PATH, 'package.json')),
     });
-    const noPkgServer = createMcpServer({ defaultTarget: '/missing', deps: noPkgDeps });
+    const noPkgServer = createMcpServer({ defaultTarget: MISSING_PATH, deps: noPkgDeps });
     const missingPkgRes = await noPkgServer.handleMessage({
       jsonrpc: '2.0',
       id: 12,
@@ -214,7 +217,7 @@ describe('StarBloom MCP server', () => {
 
   it('executes starbloom_get_timeline with clamped limits and author summary', async () => {
     const deps = createMockDeps();
-    const server = createMcpServer({ defaultTarget: '/repo', deps });
+    const server = createMcpServer({ defaultTarget: REPO_PATH, deps });
 
     const res = await server.handleMessage({
       jsonrpc: '2.0',
@@ -226,7 +229,7 @@ describe('StarBloom MCP server', () => {
       },
     });
 
-    expect(deps.readTimeline).toHaveBeenCalledWith('/repo', {
+    expect(deps.readTimeline).toHaveBeenCalledWith(REPO_PATH, {
       ref: 'HEAD',
       limit: 500,
       since: '2026-12-01',
@@ -242,7 +245,7 @@ describe('StarBloom MCP server', () => {
 
   it('executes starbloom_check_capabilities, starbloom_render_video, and starbloom_audit_security', async () => {
     const deps = createMockDeps();
-    const server = createMcpServer({ defaultTarget: '/repo', deps });
+    const server = createMcpServer({ defaultTarget: REPO_PATH, deps });
 
     const capRes = await server.handleMessage({
       jsonrpc: '2.0',
@@ -296,7 +299,7 @@ describe('StarBloom MCP server', () => {
 
     expect(deps.renderVideoHeadless).toHaveBeenCalledTimes(1);
     const callArg = deps.renderVideoHeadless.mock.calls[0]?.[0];
-    expect(callArg.projectPath).toBe('/repo');
+    expect(callArg.projectPath).toBe(REPO_PATH);
     expect(callArg.outputPath).toBe('./demo.webm');
     expect(callArg.spec.source).toBe('project');
     expect(callArg.spec.preset).toBe('topdown');
@@ -339,7 +342,7 @@ describe('StarBloom MCP server', () => {
         arguments: { fresh: true },
       },
     });
-    expect(deps.runAudit).toHaveBeenCalledWith({ projectPath: '/repo', fresh: true });
+    expect(deps.runAudit).toHaveBeenCalledWith({ projectPath: REPO_PATH, fresh: true });
     const auditData = (auditRes?.result as any).structuredContent;
     expect(auditData.directDependenciesCount).toBe(2);
     expect(auditData.advisories).toHaveLength(25);
@@ -350,7 +353,7 @@ describe('StarBloom MCP server', () => {
       method: 'tools/call',
       params: { name: 'starbloom_check_outdated', arguments: { fresh: true } },
     });
-    expect(deps.runOutdated).toHaveBeenCalledWith({ projectPath: '/repo', fresh: true });
+    expect(deps.runOutdated).toHaveBeenCalledWith({ projectPath: REPO_PATH, fresh: true });
     const outdatedData = (outdatedRes?.result as any).structuredContent;
     expect(outdatedData.totalPackages).toBe(3);
     expect(outdatedData.packages.map((p: any) => p.packageName)).toEqual(['pkg-dep', 'pkg-major', 'pkg-patch']);
@@ -361,7 +364,7 @@ describe('StarBloom MCP server', () => {
       method: 'tools/call',
       params: { name: 'starbloom_analyze_complexity', arguments: { threshold: 12, limit: 1, fresh: true } },
     });
-    expect(deps.runComplexityAnalysis).toHaveBeenCalledWith({ projectPath: '/repo', threshold: 12, fresh: true });
+    expect(deps.runComplexityAnalysis).toHaveBeenCalledWith({ projectPath: REPO_PATH, threshold: 12, fresh: true });
     const complexityData = (complexityRes?.result as any).structuredContent;
     expect(complexityData.topHotspots).toHaveLength(1);
     expect(complexityData.topHotspots[0].file).toBe('src/hot.ts');
@@ -386,7 +389,7 @@ describe('StarBloom MCP server', () => {
   });
 
   it('returns standard JSON-RPC errors for unknown tool, unknown method, and malformed JSON', async () => {
-    const server = createMcpServer({ defaultTarget: '/repo', deps: createMockDeps() });
+    const server = createMcpServer({ defaultTarget: REPO_PATH, deps: createMockDeps() });
 
     const unknownTool = await server.handleMessage({
       jsonrpc: '2.0',
@@ -417,7 +420,7 @@ describe('StarBloom MCP server', () => {
 
     const instance = startMcpStdioServer({
       version: '0.4.4',
-      defaultTarget: '/repo',
+      defaultTarget: REPO_PATH,
       deps: createMockDeps(),
       input,
       output,
