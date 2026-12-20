@@ -8,6 +8,11 @@ export const THEME_PRESET_BG: Record<ThemePreset, string> = {
   'midnight-emerald': '#021a12',
   'minimal-slate': '#14161b',
   'light-studio': '#e8ecf2',
+  'tokyo-night': '#1a1b26',
+  catppuccin: '#1e1e2e',
+  nord: '#2e3440',
+  gruvbox: '#282828',
+  'rose-pine': '#191724',
 };
 
 export const BACKGROUND_SWATCHES: string[] = [

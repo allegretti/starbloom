@@ -79,6 +79,41 @@ export function VisualTabsSection({
       glow: 'rgba(2, 132, 199, 0.35)',
       dot: '#0284c7',
     },
+    {
+      value: 'tokyo-night' as ThemePreset,
+      label: t('settings.theme.tokyoNight'),
+      bg: '#1a1b26',
+      glow: 'rgba(122, 162, 247, 0.42)',
+      dot: '#7aa2f7',
+    },
+    {
+      value: 'catppuccin' as ThemePreset,
+      label: t('settings.theme.catppuccin'),
+      bg: '#1e1e2e',
+      glow: 'rgba(203, 166, 247, 0.42)',
+      dot: '#cba6f7',
+    },
+    {
+      value: 'nord' as ThemePreset,
+      label: t('settings.theme.nord'),
+      bg: '#2e3440',
+      glow: 'rgba(136, 192, 208, 0.42)',
+      dot: '#88c0d0',
+    },
+    {
+      value: 'gruvbox' as ThemePreset,
+      label: t('settings.theme.gruvbox'),
+      bg: '#282828',
+      glow: 'rgba(250, 189, 47, 0.4)',
+      dot: '#fabd2f',
+    },
+    {
+      value: 'rose-pine' as ThemePreset,
+      label: t('settings.theme.rosePine'),
+      bg: '#191724',
+      glow: 'rgba(235, 188, 186, 0.4)',
+      dot: '#ebbcba',
+    },
   ];
   return (
     <>

@@ -11,7 +11,7 @@ import * as readline from 'node:readline';
 import { Command } from 'commander';
 import open from 'open';
 import { startStarBloom } from '../server/index.mjs';
-import { isGitUrl, cloneRemoteRepo } from '../server/remoteRepo.mjs';
+import { isGitUrl, isGitHubShorthand, cloneRemoteRepo } from '../server/remoteRepo.mjs';
 
 function askQuestion(query) {
   const rl = readline.createInterface({
@@ -31,7 +31,7 @@ async function resolveProjectTarget(target, { branch, depth, keepTemp, quiet = f
   let cleanupRepo = null;
   let isRemote = false;
 
-  if (isGitUrl(target)) {
+  if (isGitUrl(target) || (!existsSync(projectPath) && isGitHubShorthand(target))) {
     isRemote = true;
     if (!quiet) {
       console.log(`\x1b[36m•\x1b[0m Cloning remote repository: \x1b[1m${target}\x1b[0m...`);
@@ -100,7 +100,7 @@ program
   .option('--duration <sec>', 'override video duration in seconds')
   .option(
     '--theme <preset>',
-    'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", or "light-studio")',
+    'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", "light-studio", "tokyo-night", "catppuccin", "nord", "gruvbox", or "rose-pine")',
   )
   .option('--bg <hex>', 'custom stage background hex color (e.g. #e8ecf2)')
   .option(

@@ -7,7 +7,17 @@ import {
   type SurfaceMode,
 } from '@/lib/themeSurface';
 
-export type ThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate' | 'light-studio';
+export type ThemePreset =
+  | 'deep-space'
+  | 'obsidian'
+  | 'midnight-emerald'
+  | 'minimal-slate'
+  | 'light-studio'
+  | 'tokyo-night'
+  | 'catppuccin'
+  | 'nord'
+  | 'gruvbox'
+  | 'rose-pine';
 export type GridMode = 'off' | 'floor' | 'room';
 import type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing } from '@/lib/timelineSchedule';
 

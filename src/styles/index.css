@@ -64,6 +64,81 @@
   --starbloom-slider-track: rgba(255, 255, 255, 0.15);
 }
 
+[data-theme='tokyo-night'] {
+  color-scheme: dark;
+  --starbloom-bg: rgba(26, 27, 38, 0.88);
+  --starbloom-bg-panel: rgba(31, 35, 53, 0.9);
+  --starbloom-text: #c0caf5;
+  --starbloom-text-muted: #9aa5ce;
+  --starbloom-accent: #7aa2f7;
+  --starbloom-accent-rgb: 122 162 247;
+  --starbloom-border: rgba(192, 202, 245, 0.12);
+  --starbloom-success: #9ece6a;
+  --starbloom-danger: #f7768e;
+  --starbloom-warning: #e0af68;
+  --starbloom-glass-blur: 16px;
+}
+
+[data-theme='catppuccin'] {
+  color-scheme: dark;
+  --starbloom-bg: rgba(30, 30, 46, 0.88);
+  --starbloom-bg-panel: rgba(36, 39, 58, 0.9);
+  --starbloom-text: #cdd6f4;
+  --starbloom-text-muted: #a6adc8;
+  --starbloom-accent: #cba6f7;
+  --starbloom-accent-rgb: 203 166 247;
+  --starbloom-border: rgba(205, 214, 244, 0.12);
+  --starbloom-success: #a6e3a1;
+  --starbloom-danger: #f38ba8;
+  --starbloom-warning: #f9e2af;
+  --starbloom-glass-blur: 16px;
+}
+
+[data-theme='nord'] {
+  color-scheme: dark;
+  --starbloom-bg: rgba(46, 52, 64, 0.88);
+  --starbloom-bg-panel: rgba(59, 66, 82, 0.9);
+  --starbloom-text: #eceff4;
+  --starbloom-text-muted: #d8dee9;
+  --starbloom-accent: #88c0d0;
+  --starbloom-accent-rgb: 136 192 208;
+  --starbloom-border: rgba(236, 239, 244, 0.14);
+  --starbloom-success: #a3be8c;
+  --starbloom-danger: #bf616a;
+  --starbloom-warning: #ebcb8b;
+  --starbloom-glass-blur: 14px;
+}
+
+[data-theme='gruvbox'] {
+  color-scheme: dark;
+  --starbloom-bg: rgba(40, 40, 40, 0.88);
+  --starbloom-bg-panel: rgba(50, 48, 47, 0.92);
+  --starbloom-text: #ebdbb2;
+  --starbloom-text-muted: #bdae93;
+  --starbloom-accent: #fabd2f;
+  --starbloom-accent-rgb: 250 189 47;
+  --starbloom-border: rgba(235, 219, 178, 0.14);
+  --starbloom-success: #b8bb26;
+  --starbloom-danger: #fb4934;
+  --starbloom-warning: #fe8019;
+  --starbloom-glass-blur: 14px;
+}
+
+[data-theme='rose-pine'] {
+  color-scheme: dark;
+  --starbloom-bg: rgba(25, 23, 36, 0.88);
+  --starbloom-bg-panel: rgba(31, 29, 46, 0.9);
+  --starbloom-text: #e0def4;
+  --starbloom-text-muted: #908caa;
+  --starbloom-accent: #ebbcba;
+  --starbloom-accent-rgb: 235 188 186;
+  --starbloom-border: rgba(224, 222, 244, 0.12);
+  --starbloom-success: #9ccfd8;
+  --starbloom-danger: #eb6f92;
+  --starbloom-warning: #f6c177;
+  --starbloom-glass-blur: 16px;
+}
+
 :root[data-surface='light'] {
   color-scheme: light;
   --starbloom-bg: rgba(255, 255, 255, 0.86);

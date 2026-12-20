@@ -3,7 +3,17 @@ export type VideoSpecPreset = 'orbit' | 'dolly' | 'topdown';
 export type VideoSpecResolution = '480p' | '720p' | '1080p' | '4k';
 export type VideoSpecFormat = 'mp4' | 'webm';
 export type VideoSpecFps = 30 | 60;
-export type VideoSpecThemePreset = 'deep-space' | 'obsidian' | 'midnight-emerald' | 'minimal-slate' | 'light-studio';
+export type VideoSpecThemePreset =
+  | 'deep-space'
+  | 'obsidian'
+  | 'midnight-emerald'
+  | 'minimal-slate'
+  | 'light-studio'
+  | 'tokyo-night'
+  | 'catppuccin'
+  | 'nord'
+  | 'gruvbox'
+  | 'rose-pine';
 export type VideoSpecTimelinePreset = 'all' | '24h' | '7d' | '30d' | 'custom';
 
 export interface VideoSpecOverlay {

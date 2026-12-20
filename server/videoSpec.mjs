@@ -11,7 +11,18 @@ export const VIDEO_RESOLUTION_DIMENSIONS = {
 };
 export const VIDEO_FORMATS = ['mp4', 'webm'];
 export const VIDEO_FPS_OPTIONS = [30, 60];
-export const THEME_PRESETS = ['deep-space', 'obsidian', 'midnight-emerald', 'minimal-slate', 'light-studio'];
+export const THEME_PRESETS = [
+  'deep-space',
+  'obsidian',
+  'midnight-emerald',
+  'minimal-slate',
+  'light-studio',
+  'tokyo-night',
+  'catppuccin',
+  'nord',
+  'gruvbox',
+  'rose-pine',
+];
 export const TIMELINE_RANGE_PRESETS = ['all', '24h', '7d', '30d', 'custom'];
 
 const specs = globalThis.__starbloomRenderSpecs ?? (globalThis.__starbloomRenderSpecs = new Map());
