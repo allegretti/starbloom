@@ -50,7 +50,7 @@ Key flags:
 - `--ref <ref>` (git branch, tag, or SHA; default: `HEAD`)
 - `--range <all|24h|7d|30d>` | `--since <iso>` | `--until <iso>` | `--author <name>` | `--start-sha <sha>` | `--end-sha <sha>` | `--query <text>`
 - `--duration <sec>`
-- `--theme <deep-space|obsidian|midnight-emerald|minimal-slate|light-studio>`
+- `--theme <deep-space|obsidian|midnight-emerald|minimal-slate|light-studio|tokyo-night|catppuccin|nord|gruvbox|rose-pine>`
 - `--bg <hex>` (e.g. `#e8ecf2`)
 - `--settings <json>` (JSON object of any `StarBloomSettings` overrides, matching Settings → Profiles export, e.g. `'{"gridMode":"floor","starCount":0,"showArchitectureMesh":true}'`)
 - `--title <text>`

@@ -51,6 +51,9 @@ npx starbloom https://github.com/allegretti/starbloom.git
 
 # or via SSH
 npx starbloom git@github.com:allegretti/starbloom.git
+
+# or GitHub shorthand
+npx starbloom allegretti/starbloom
 ```
 
 Or install globally:
@@ -150,6 +153,7 @@ Aliases: sbloom, starbloom (same binary).
 starbloom ./                                                        # visualize the current directory
 starbloom ./some-other-app                                          # visualize another local project
 starbloom https://github.com/allegretti/starbloom.git               # visualize a remote git repository directly
+starbloom allegretti/starbloom                                      # or GitHub owner/repo shorthand
 starbloom git@github.com:allegretti/starbloom.git                   # clone via SSH credentials
 starbloom https://github.com/allegretti/starbloom.git -b main --depth 50 # specific branch & shallow history
 starbloom --port 4000                                               # pin specific port

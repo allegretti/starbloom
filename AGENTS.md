@@ -541,3 +541,8 @@ Always verify with: `yarn tsc --noEmit && yarn lint && yarn build`.
 | Open source readiness / checklist  | `docs/OPEN_SOURCE.md`   |
 
 When you change structure or contracts, update the file that owns that topic.
+
+## Release & CLI hygiene
+
+- Keep `README.md` CLI examples executable as written.
+- Validate new `starbloom render` CLI flags with at least one real render.

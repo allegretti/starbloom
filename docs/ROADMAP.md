@@ -17,6 +17,13 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 - [x] MCP Diagnostics parity: expose `starbloom_check_outdated` (`server/outdated.mjs`) and `starbloom_analyze_complexity` (`server/complexity/`) alongside `starbloom_audit_security`.
 - [x] Visual Git Diff video source (`diff` mode in `/video`, `VideoRenderSpec`, CLI, and MCP) to record branch-to-branch or `WORKTREE` architectural diffs for PR reviews.
 
+### [x] `v0.4.10` — Developer Palettes, GitHub Shorthand & Timeline Action Totals
+
+- [x] GitHub `owner/repo` shorthand in the CLI (`npx starbloom allegretti/starbloom`).
+- [x] Developer theme palettes (`tokyo-night`, `catppuccin`, `nord`, `gruvbox`, `rose-pine`) across Settings, 3D/CSS themes, CLI `--theme`, `VideoRenderSpec`, and MCP.
+- [x] Cumulative Timeline action totals (`+added · ~modified · −deleted`) inside the **Date & Commit** Stage HUD (preview and exported video).
+- [x] Agent & docs hygiene (`CLAUDE.md` symlink → `AGENTS.md`, executable README examples rule, real-render validation rule).
+
 ### [ ] `v0.4.15` — 🎯 Final MVP Launch Gate (Blockers for v0.5.0)
 
 - [ ] Upload showcase video(s) to YouTube and add the `## Example videos` thumbnail table to `README.md`.
@@ -47,3 +54,13 @@ Below is the sequenced plan of pre-launch versions and deliverables:
     - [ ] `r/webdev` *(Showoff Saturday only)* — native video demo + tech stack summary.
     - [ ] `r/javascript` *(Showoff Saturday only)* — native video demo + CLI/visual architecture angle.
     - [ ] `r/dataisbeautiful` *(optional, `[OC]`)* — rendered video of a well-known open-source repo (e.g., Gource) with data source and tool noted in the top comment.
+
+---
+
+## [ ] 🔭 Post-MVP Backlog
+
+### [ ] `v0.6.0` — Multi-Repo & Split-Screen Visualizations
+
+- [ ] `--multi-dir` discovery to render multiple Git repositories together from a single parent folder.
+- [ ] Synchronized multi-repo timeline playback across shared time windows.
+- [ ] Split-screen and compare-panel video export layouts.
