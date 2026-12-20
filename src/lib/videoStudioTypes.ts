@@ -1,6 +1,6 @@
 import type { TechConfig } from '@/config/techIcons';
 
-export type VideoSource = 'timeline' | 'project';
+export type VideoSource = 'timeline' | 'project' | 'diff';
 export type ProjectCameraPreset = 'orbit' | 'dolly' | 'topdown';
 export type StageHudType = 'date' | 'contrib' | 'tech';
 export type TextAlign = 'left' | 'center' | 'right' | 'justify';

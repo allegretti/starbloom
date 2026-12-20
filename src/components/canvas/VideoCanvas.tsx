@@ -262,9 +262,9 @@ function VideoClockController({ source }: { source: VideoSource }) {
     }
   });
 
-  // Hold HomeTree statically at Frame 0 when switching to Project while idle
+  // Hold HomeTree statically at Frame 0 when switching to Project/Diff while idle
   useStarBloomEvent('starbloom:scandata', () => {
-    if (isRenderingRef.current || source !== 'project') return;
+    if (isRenderingRef.current || (source !== 'project' && source !== 'diff')) return;
     clearSettleTimer();
     setFrameloop('never');
     lockClockForManualStep();
@@ -282,7 +282,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
     'starbloom:videostepframe',
     (detail) => {
       const dtSec = Math.max(0.0001, detail?.dtSec ?? 1 / 60);
-      if (isRenderingRef.current && source === 'project') {
+      if (isRenderingRef.current && (source === 'project' || source === 'diff')) {
         stepVideoProjectAssembly(dtSec);
       }
       lockClockForManualStep();
@@ -313,7 +313,7 @@ export function VideoCanvas() {
   });
 
   useStarBloomEvent<{ source?: VideoSource; preset?: ProjectCameraPreset }>('starbloom:videosource', (detail) => {
-    if (detail?.source === 'project' || detail?.source === 'timeline') {
+    if (detail?.source === 'project' || detail?.source === 'timeline' || detail?.source === 'diff') {
       setSource(detail.source);
     }
     if (detail?.preset) {
@@ -321,11 +321,13 @@ export function VideoCanvas() {
     }
   });
 
+  const isTreeMode = source === 'project' || source === 'diff';
+
   return (
     <>
       <VideoClockController source={source} />
-      <ProjectCameraDirector active={source === 'project'} preset={preset} />
-      {source === 'project' ? (
+      <ProjectCameraDirector active={isTreeMode} preset={preset} />
+      {isTreeMode ? (
         <group visible={isRendering}>
           <HomeTree />
         </group>

@@ -27,6 +27,8 @@ import type { VideoCapabilitiesResponse } from '@/pages/api/video/capabilities.a
 import type { ActiveCommitOverlayInfo, StageCompositeContext } from '@/lib/videoOverlays';
 import type { VideoRenderSpec } from '../../server/videoSpec.mjs';
 import {
+  DEFAULT_HUD_BG_BLUR,
+  DEFAULT_HUD_BG_OPACITY,
   clampStageRect,
   computeTechStackStats,
   createDefaultStageLayers,
@@ -66,7 +68,89 @@ interface PageProps {
 }
 
 const TIMELINE_STATE_KEY = 'starbloom:timeline-state';
+const VIDEO_STAGE_DRAFT_KEY = 'starbloom:video:stage:v1';
 const PROJECT_DURATION_CAP_SEC = 90;
+
+function parseDraftLayers(raw: string | null): { layers: VideoStageLayer[]; maxSeq: number } | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    const layers: VideoStageLayer[] = [];
+    let maxSeq = 0;
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Partial<VideoStageLayer> & { kind?: string; id?: string };
+      if (typeof obj.id !== 'string' || !obj.id) continue;
+      const seqMatch = /^(?:text|logo)-(\d+)$/.exec(obj.id);
+      if (seqMatch && seqMatch[1]) {
+        maxSeq = Math.max(maxSeq, Number(seqMatch[1]) || 0);
+      }
+      const clamped = clampStageRect(
+        {
+          x: Number(obj.x) || 4,
+          y: Number(obj.y) || 4,
+          width: Number(obj.width) || 20,
+          height: Number(obj.height) || 10,
+        },
+        4,
+        4,
+      );
+      if (obj.kind === 'hud' && (obj.hudType === 'date' || obj.hudType === 'contrib' || obj.hudType === 'tech')) {
+        layers.push({
+          id: obj.id,
+          kind: 'hud',
+          hudType: obj.hudType,
+          ...clamped,
+          fontSize: Number(obj.fontSize) || 12,
+          color: typeof obj.color === 'string' && obj.color ? obj.color : '#ec4899',
+          opacity: Number.isFinite(Number(obj.opacity)) ? Number(obj.opacity) : 92,
+          bgOpacity: Number.isFinite(Number(obj.bgOpacity)) ? Number(obj.bgOpacity) : DEFAULT_HUD_BG_OPACITY,
+          bgBlur: Number.isFinite(Number(obj.bgBlur)) ? Number(obj.bgBlur) : DEFAULT_HUD_BG_BLUR,
+          visible: obj.visible !== false,
+        });
+      } else if (obj.kind === 'logo') {
+        layers.push({
+          id: obj.id,
+          kind: 'logo',
+          ...clamped,
+          src: typeof obj.src === 'string' && obj.src ? obj.src : undefined,
+          label: typeof obj.label === 'string' && obj.label ? obj.label : 'StarBloom',
+          fontSize: Number(obj.fontSize) || 14,
+          color: typeof obj.color === 'string' && obj.color ? obj.color : '#ec4899',
+          opacity: Number.isFinite(Number(obj.opacity)) ? Number(obj.opacity) : 96,
+          visible: obj.visible !== false,
+        });
+      } else if (obj.kind === 'text') {
+        layers.push({
+          id: obj.id,
+          kind: 'text',
+          ...clamped,
+          text: typeof obj.text === 'string' ? obj.text : 'Text',
+          fontSize: Number(obj.fontSize) || 24,
+          fontFamily:
+            typeof obj.fontFamily === 'string' && obj.fontFamily ? obj.fontFamily : 'Inter, -apple-system, sans-serif',
+          bold: obj.bold !== false,
+          italic: Boolean(obj.italic),
+          underline: Boolean(obj.underline),
+          textAlign:
+            obj.textAlign === 'left' ||
+            obj.textAlign === 'center' ||
+            obj.textAlign === 'right' ||
+            obj.textAlign === 'justify'
+              ? obj.textAlign
+              : 'left',
+          color: typeof obj.color === 'string' && obj.color ? obj.color : '#f8fafc',
+          opacity: Number.isFinite(Number(obj.opacity)) ? Number(obj.opacity) : 100,
+          visible: obj.visible !== false,
+        });
+      }
+    }
+    return layers.length > 0 ? { layers, maxSeq } : null;
+  } catch {
+    return null;
+  }
+}
 
 function waitForScanReady(
   targetSha: string,
@@ -107,6 +191,8 @@ export default function VideoPage() {
   // Headless automation & URL spec state
   const [isHeadless, setIsHeadless] = useState(false);
   const [specLoaded, setSpecLoaded] = useState(true);
+  const [hasSpecId, setHasSpecId] = useState(false);
+  const [draftHydrated, setDraftHydrated] = useState(false);
   const [durationOverrideSec, setDurationOverrideSec] = useState<number | null>(null);
   const [renderResult, setRenderResult] = useState<{
     done: boolean;
@@ -117,6 +203,9 @@ export default function VideoPage() {
 
   // Video studio source & specs
   const [source, setSource] = useState<VideoSource>('timeline');
+  const [diffBase, setDiffBase] = useState<string>('HEAD~1');
+  const [diffBaseOptions, setDiffBaseOptions] = useState<string[]>(['HEAD~1', 'main']);
+  const [diffCounts, setDiffCounts] = useState<{ added: number; modified: number; removed: number } | null>(null);
   const [projectPreset, setProjectPreset] = useState<ProjectCameraPreset>('orbit');
   const [format, setFormat] = useState<'mp4' | 'webm'>('mp4');
   const [fps, setFps] = useState<30 | 60>(60);
@@ -143,9 +232,22 @@ export default function VideoPage() {
   }, []);
 
   useEffect(() => {
-    const qRef = router.query['ref'] as string | undefined;
-    if (qRef) setRef(qRef === 'WORKTREE' ? 'HEAD' : qRef);
+    fetch('/api/git/branches', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { local?: string[]; remote?: string[] } | null) => {
+        if (!data) return;
+        const opts = Array.from(new Set(['HEAD~1', ...(data.local ?? []), ...(data.remote ?? [])])).filter(Boolean);
+        if (opts.length > 0) setDiffBaseOptions(opts);
+        const preferred = opts.find((b) => b === 'main' || b === 'master');
+        if (preferred) {
+          setDiffBase((prev) => (prev === 'HEAD~1' ? preferred : prev));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
 
+  useEffect(() => {
+    const qRef = router.query['ref'] as string | undefined;
     const search = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const headlessParam = (router.query['headless'] as string | undefined) ?? search?.get('headless') ?? undefined;
     if (headlessParam === '1' || headlessParam === 'true') {
@@ -153,7 +255,17 @@ export default function VideoPage() {
     }
 
     const qSource = (router.query['source'] as string | undefined) ?? search?.get('source') ?? undefined;
-    if (qSource === 'project' || qSource === 'timeline') setSource(qSource);
+    if (qSource === 'project' || qSource === 'timeline' || qSource === 'diff') setSource(qSource);
+
+    if (qRef) {
+      setRef(qRef === 'WORKTREE' && qSource !== 'diff' ? 'HEAD' : qRef);
+    }
+
+    const qDiffBase = (router.query['diffBase'] as string | undefined) ?? search?.get('diffBase') ?? undefined;
+    if (qDiffBase) {
+      setDiffBase(qDiffBase);
+      setDiffBaseOptions((prev) => (prev.includes(qDiffBase) ? prev : [qDiffBase, ...prev]));
+    }
 
     const qPreset = (router.query['preset'] as string | undefined) ?? search?.get('preset') ?? undefined;
     if (qPreset === 'orbit' || qPreset === 'dolly' || qPreset === 'topdown') setProjectPreset(qPreset);
@@ -171,18 +283,33 @@ export default function VideoPage() {
   useEffect(() => {
     const search = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const specId = (router.query['specId'] as string | undefined) ?? search?.get('specId') ?? undefined;
+    setHasSpecId(Boolean(specId));
 
     if (!specId) {
       setSpecLoaded(true);
       try {
         const raw = sessionStorage.getItem(TIMELINE_STATE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as { range?: TimelineRangeState; filter?: TimelineFilter };
-        if (parsed.range) setInheritedRange(parsed.range);
-        if (parsed.filter) setInheritedFilter(parsed.filter);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { range?: TimelineRangeState; filter?: TimelineFilter };
+          if (parsed.range) setInheritedRange(parsed.range);
+          if (parsed.filter) setInheritedFilter(parsed.filter);
+        }
       } catch {
         // Ignore malformed session data
       }
+      const headlessFlag = (router.query['headless'] as string | undefined) ?? search?.get('headless') ?? undefined;
+      if (headlessFlag !== '1' && headlessFlag !== 'true') {
+        try {
+          const draft = parseDraftLayers(localStorage.getItem(VIDEO_STAGE_DRAFT_KEY));
+          if (draft) {
+            setLayers(draft.layers);
+            layerSeqRef.current = Math.max(layerSeqRef.current, draft.maxSeq + 1);
+          }
+        } catch {
+          // Ignore malformed draft data
+        }
+      }
+      setDraftHydrated(true);
       return;
     }
 
@@ -198,7 +325,11 @@ export default function VideoPage() {
         setResolution(spec.resolution);
         setFps(spec.fps);
         setFormat(spec.format);
-        setRef(spec.ref === 'WORKTREE' ? 'HEAD' : spec.ref || 'HEAD');
+        setRef(spec.ref === 'WORKTREE' && spec.source !== 'diff' ? 'HEAD' : spec.ref || 'HEAD');
+        if (spec.diffBase) {
+          setDiffBase(spec.diffBase);
+          setDiffBaseOptions((prev) => (prev.includes(spec.diffBase!) ? prev : [spec.diffBase!, ...prev]));
+        }
         setDurationOverrideSec(typeof spec.durationSec === 'number' ? spec.durationSec : null);
 
         if (spec.timeline) {
@@ -415,7 +546,26 @@ export default function VideoPage() {
   // Sync VideoCanvas with active source & preset
   useEffect(() => {
     emit('starbloom:videosource', { source, preset: projectPreset });
-  }, [source, projectPreset]);
+    if (source === 'diff') {
+      emit('starbloom:branchchange', { ref });
+      emit('starbloom:diffbasechange', { base: diffBase });
+    } else if (source === 'project') {
+      emit('starbloom:diffbasechange', { base: null });
+    }
+  }, [source, projectPreset, ref, diffBase]);
+
+  useStarBloomEvent<{ baseRef?: string; added?: number; removed?: number; modified?: number }>(
+    'starbloom:diffresult',
+    (detail) => {
+      if (detail) {
+        setDiffCounts({
+          added: Number(detail.added) || 0,
+          modified: Number(detail.modified) || 0,
+          removed: Number(detail.removed) || 0,
+        });
+      }
+    },
+  );
 
   const windowBaselineSha = filteredCommits[0]?.parents[0] ?? null;
 
@@ -480,6 +630,118 @@ export default function VideoPage() {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 2600);
   }, []);
+
+  // Persist stage layout draft across reloads/tab switches (interactive sessions only)
+  useEffect(() => {
+    if (!draftHydrated || hasSpecId || isHeadless) return;
+    try {
+      localStorage.setItem(VIDEO_STAGE_DRAFT_KEY, JSON.stringify(layers));
+    } catch {
+      // Ignore quota errors (e.g. huge embedded image)
+    }
+  }, [layers, draftHydrated, hasSpecId, isHeadless]);
+
+  const handleCopySpec = useCallback(async () => {
+    const huds: Record<string, Record<string, unknown>> = {};
+    const overlays: Record<string, unknown>[] = [];
+    for (const layer of layers) {
+      if (layer.kind === 'hud') {
+        huds[layer.hudType] = {
+          visible: layer.visible,
+          x: layer.x,
+          y: layer.y,
+          width: layer.width,
+          height: layer.height,
+          color: layer.color,
+          fontSize: layer.fontSize,
+          opacity: layer.opacity,
+          bgOpacity: layer.bgOpacity,
+          bgBlur: layer.bgBlur,
+        };
+      } else if (layer.visible) {
+        overlays.push(
+          layer.kind === 'logo'
+            ? {
+                id: layer.id,
+                kind: 'logo',
+                x: layer.x,
+                y: layer.y,
+                width: layer.width,
+                height: layer.height,
+                color: layer.color,
+                opacity: layer.opacity,
+                label: layer.label,
+                ...(layer.src ? { src: layer.src } : {}),
+              }
+            : {
+                id: layer.id,
+                kind: 'text',
+                x: layer.x,
+                y: layer.y,
+                width: layer.width,
+                height: layer.height,
+                text: layer.text,
+                fontSize: layer.fontSize,
+                fontFamily: layer.fontFamily,
+                bold: layer.bold,
+                italic: layer.italic,
+                underline: layer.underline,
+                textAlign: layer.textAlign,
+                color: layer.color,
+                opacity: layer.opacity,
+              },
+        );
+      }
+    }
+
+    const specPayload: Record<string, unknown> = {
+      source,
+      resolution,
+      fps,
+      format,
+      ref,
+      ...(source === 'diff' ? { diffBase } : {}),
+      ...(durationOverrideSec !== null ? { durationSec: durationOverrideSec } : {}),
+      theme: settings.themePreset,
+      ...(settings.backgroundColor ? { backgroundColor: settings.backgroundColor } : {}),
+      ...(source === 'timeline'
+        ? {
+            timeline: {
+              preset: inheritedRange.preset,
+              since: inheritedRange.since,
+              until: inheritedRange.until,
+              startSha: inheritedRange.startSha,
+              endSha: inheritedRange.endSha,
+              author: inheritedFilter.author,
+              query: inheritedFilter.query,
+            },
+          }
+        : {}),
+      huds,
+      overlays,
+    };
+
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(specPayload, null, 2));
+      pushToast('Render spec copied to clipboard!', 'success');
+    } catch {
+      pushToast('Failed to copy render spec', 'warning');
+    }
+  }, [
+    layers,
+    source,
+    resolution,
+    fps,
+    format,
+    ref,
+    diffBase,
+    durationOverrideSec,
+    settings.themePreset,
+    settings.backgroundColor,
+    inheritedRange,
+    inheritedFilter,
+    pushToast,
+  ]);
 
   const hudVisibility = useMemo<Record<StageHudType, boolean>>(() => {
     const map: Record<StageHudType, boolean> = { date: false, contrib: false, tech: false };
@@ -633,18 +895,26 @@ export default function VideoPage() {
     activeBucketIndex !== null ? (schedule.buckets[activeBucketIndex]?.commit ?? null) : null;
   const hudCommit = activeRenderingCommit ?? preWindowBaselineCommit ?? filteredCommits[0] ?? null;
 
-  const activeCommitOverlay: ActiveCommitOverlayInfo | null = useMemo(
-    () =>
-      hudCommit
-        ? {
-            date: hudCommit.date,
-            shortSha: hudCommit.shortSha,
-            authorName: hudCommit.authorName,
-            message: hudCommit.message,
-          }
-        : null,
-    [hudCommit],
-  );
+  const activeCommitOverlay: ActiveCommitOverlayInfo | null = useMemo(() => {
+    if (source === 'diff') {
+      return {
+        date: '',
+        shortSha: `${diffBase} → ${ref}`,
+        authorName: diffCounts
+          ? `+${diffCounts.added} · ~${diffCounts.modified} · −${diffCounts.removed}`
+          : 'Visual Git Diff',
+        message: `Diff: ${diffBase} → ${ref}`,
+      };
+    }
+    return hudCommit
+      ? {
+          date: hudCommit.date,
+          shortSha: hudCommit.shortSha,
+          authorName: hudCommit.authorName,
+          message: hudCommit.message,
+        }
+      : null;
+  }, [source, diffCounts, diffBase, ref, hudCommit]);
 
   const isFrameExactRenderingRef = useRef(false);
   const stageContextRef = useRef<StageCompositeContext>({
@@ -677,11 +947,11 @@ export default function VideoPage() {
   const outroTailSec =
     source === 'timeline' ? Math.max(AVATAR_IDLE_FADE_TOTAL_SEC, settings.timelineBeamDuration ?? 0) + 1 : 0;
 
+  const isTreeSource = source === 'project' || source === 'diff';
   const hasExplicitProjectDuration = durationOverrideSec !== null;
-  const totalDurationSec =
-    source === 'project'
-      ? (durationOverrideSec ?? PROJECT_DURATION_CAP_SEC)
-      : Math.max(1, schedule.durationSec || effectiveDurationSec) + outroTailSec;
+  const totalDurationSec = isTreeSource
+    ? (durationOverrideSec ?? PROJECT_DURATION_CAP_SEC)
+    : Math.max(1, schedule.durationSec || effectiveDurationSec) + outroTailSec;
 
   const handleRenderClick = useCallback(async () => {
     if (isRecording || isProcessing) return;
@@ -710,9 +980,8 @@ export default function VideoPage() {
           format,
           resolution,
           durationSec: totalDurationSec,
-          explicitDuration: source === 'project' ? hasExplicitProjectDuration : undefined,
-          stopWhenSettled:
-            source === 'project' && !hasExplicitProjectDuration ? () => isProjectPhysicsSettled() : undefined,
+          explicitDuration: isTreeSource ? hasExplicitProjectDuration : undefined,
+          stopWhenSettled: isTreeSource && !hasExplicitProjectDuration ? () => isProjectPhysicsSettled() : undefined,
           settledTailSec: 2.5,
           fileName: filename,
           suppressDownload: isHeadless,
@@ -722,7 +991,7 @@ export default function VideoPage() {
             const currentSec = frame * dtSec;
             setRenderSec(currentSec);
 
-            if (source === 'project') {
+            if (isTreeSource) {
               const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 1;
               emit('starbloom:videoprojectcamera', { preset: projectPreset, progress });
               return;
@@ -847,6 +1116,7 @@ export default function VideoPage() {
     isRecording,
     isProcessing,
     source,
+    isTreeSource,
     capabilities.hasFfmpeg,
     format,
     resolution,
@@ -879,7 +1149,7 @@ export default function VideoPage() {
   const isPreparingInitialFrame =
     !specLoaded ||
     (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline)) ||
-    (source === 'project' && !hasStartedRender && !isInitialComplete);
+    (isTreeSource && !hasStartedRender && !isInitialComplete);
 
   // Expose live headless automation bridge on window
   const renderClickRef = useRef(handleRenderClick);
@@ -892,7 +1162,7 @@ export default function VideoPage() {
       !specLoaded ||
       !capabilitiesLoaded ||
       (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline)) ||
-      (source === 'project' && !hasStartedRender && !isInitialComplete)
+      (isTreeSource && !hasStartedRender && !isInitialComplete)
     ) {
       status = 'preparing';
     } else if (isRecording) {
@@ -921,6 +1191,7 @@ export default function VideoPage() {
     specLoaded,
     capabilitiesLoaded,
     source,
+    isTreeSource,
     hasStartedRender,
     timelineLoading,
     preparingBaseline,
@@ -940,8 +1211,15 @@ export default function VideoPage() {
           setActiveBucketIndex(null);
           setHasStartedRender(false);
           setRenderSec(0);
-          pushToast(`Source: ${next === 'project' ? 'Project' : 'Timeline'}`, 'info');
+          pushToast(`Source: ${next === 'project' ? 'Project' : next === 'diff' ? 'Diff' : 'Timeline'}`, 'info');
         }}
+        diffBase={diffBase}
+        diffBaseOptions={diffBaseOptions}
+        onDiffBaseChange={(base) => {
+          setDiffBase(base);
+          pushToast(`Diff base: ${base}`, 'info');
+        }}
+        onCopySpec={handleCopySpec}
         projectPreset={projectPreset}
         onProjectPresetChange={setProjectPreset}
         onAddText={handleAddText}
