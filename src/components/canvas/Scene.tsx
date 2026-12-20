@@ -521,75 +521,79 @@ export default function Scene({ children, controlsLocked = false, videoStageMode
         />
       )}
       <Canvas
-      frameloop={canvasFrameloop}
-      dpr={[1, 2]}
-      gl={{ preserveDrawingBuffer: false, antialias: true, powerPreference: 'high-performance' }}
-      onPointerMissed={handleCanvasPointerMissed}
-      {...props}
-      style={
-        videoStageMode
-          ? {
-              position: 'fixed',
-              top: `${videoStageRect.top}px`,
-              left: `${videoStageRect.left}px`,
-              width: `${videoStageRect.width}px`,
-              height: `${videoStageRect.height}px`,
-              ...((props['style'] as React.CSSProperties) || {}),
-            }
-          : {
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100vw',
-              height: '100vh',
-              ...((props['style'] as React.CSSProperties) || {}),
-            }
-      }>
-      <ScreenshotCapture />
-      <PerfProbe />
-      <CameraViewportOffset viewMode={settings.viewMode} fov={settings.cameraFov} disabled={Boolean(videoStageMode)} />
-      <color attach='background' args={[effectiveBackground]} />
-      {settings.viewMode === '2d' ? (
-        <Camera2D key='2d' position={[0, 0, 80]} zoom={20} />
-      ) : settings.viewMode === 'isometric' ? (
-        <Camera2D key='iso' position={[55, 45, 55]} zoom={20} />
-      ) : (
-        <Camera key='3d' fov={settings.cameraFov} />
-      )}
-      <directionalLight color={effectiveDirColor} intensity={effectiveDirIntensity} position={[5, 10, 5]} />
-      <ambientLight color={effectiveAmbientColor} intensity={effectiveAmbientIntensity} />
-      <pointLight position={[10, 10, 10]} color={currentTheme.point1} intensity={currentTheme.point1Intensity} />
-      <pointLight position={[-10, 10, -10]} color={currentTheme.point2} intensity={currentTheme.point2Intensity} />
-      <Preload all />
-      <OrbitControls
-        makeDefault
-        ref={controlsRef}
-        enabled={!isPanelResizing && !controlsLocked}
-        enableRotate={is3D && !controlsLocked}
-        enablePan={!controlsLocked}
-        enableZoom={!controlsLocked}
-        screenSpacePanning
-        mouseButtons={{
-          LEFT: leftMouseAction,
-          MIDDLE: THREE.MOUSE.DOLLY,
-          RIGHT: THREE.MOUSE.PAN,
-        }}
-        touches={{
-          ONE: oneTouchAction,
-          TWO: THREE.TOUCH.DOLLY_PAN,
-        }}
-        onStart={handleOrbitStart}
-        onChange={handleOrbitChange}
-      />
-      <AdaptivePerformanceLoop />
-      {settings.gridMode !== 'off' && settings.viewMode !== '2d' && (
-        <ReferenceGrid mode={settings.gridMode} surfaceMode={surfaceMode} />
-      )}
-      {settings.starCount > 0 && !isLightSurface && (
-        <AdaptiveStars starCount={settings.starCount} starSize={settings.starSize} starSpeed={settings.starSpeed} />
-      )}
-      <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>
-    </Canvas>
+        frameloop={canvasFrameloop}
+        dpr={[1, 2]}
+        gl={{ preserveDrawingBuffer: false, antialias: true, powerPreference: 'high-performance' }}
+        onPointerMissed={handleCanvasPointerMissed}
+        {...props}
+        style={
+          videoStageMode
+            ? {
+                position: 'fixed',
+                top: `${videoStageRect.top}px`,
+                left: `${videoStageRect.left}px`,
+                width: `${videoStageRect.width}px`,
+                height: `${videoStageRect.height}px`,
+                ...((props['style'] as React.CSSProperties) || {}),
+              }
+            : {
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100vw',
+                height: '100vh',
+                ...((props['style'] as React.CSSProperties) || {}),
+              }
+        }>
+        <ScreenshotCapture />
+        <PerfProbe />
+        <CameraViewportOffset
+          viewMode={settings.viewMode}
+          fov={settings.cameraFov}
+          disabled={Boolean(videoStageMode)}
+        />
+        <color attach='background' args={[effectiveBackground]} />
+        {settings.viewMode === '2d' ? (
+          <Camera2D key='2d' position={[0, 0, 80]} zoom={20} />
+        ) : settings.viewMode === 'isometric' ? (
+          <Camera2D key='iso' position={[55, 45, 55]} zoom={20} />
+        ) : (
+          <Camera key='3d' fov={settings.cameraFov} />
+        )}
+        <directionalLight color={effectiveDirColor} intensity={effectiveDirIntensity} position={[5, 10, 5]} />
+        <ambientLight color={effectiveAmbientColor} intensity={effectiveAmbientIntensity} />
+        <pointLight position={[10, 10, 10]} color={currentTheme.point1} intensity={currentTheme.point1Intensity} />
+        <pointLight position={[-10, 10, -10]} color={currentTheme.point2} intensity={currentTheme.point2Intensity} />
+        <Preload all />
+        <OrbitControls
+          makeDefault
+          ref={controlsRef}
+          enabled={!isPanelResizing && !controlsLocked}
+          enableRotate={is3D && !controlsLocked}
+          enablePan={!controlsLocked}
+          enableZoom={!controlsLocked}
+          screenSpacePanning
+          mouseButtons={{
+            LEFT: leftMouseAction,
+            MIDDLE: THREE.MOUSE.DOLLY,
+            RIGHT: THREE.MOUSE.PAN,
+          }}
+          touches={{
+            ONE: oneTouchAction,
+            TWO: THREE.TOUCH.DOLLY_PAN,
+          }}
+          onStart={handleOrbitStart}
+          onChange={handleOrbitChange}
+        />
+        <AdaptivePerformanceLoop />
+        {settings.gridMode !== 'off' && settings.viewMode !== '2d' && (
+          <ReferenceGrid mode={settings.gridMode} surfaceMode={surfaceMode} />
+        )}
+        {settings.starCount > 0 && !isLightSurface && (
+          <AdaptiveStars starCount={settings.starCount} starSize={settings.starSize} starSpeed={settings.starSpeed} />
+        )}
+        <SettingsContext.Provider value={settingsCtx}>{children}</SettingsContext.Provider>
+      </Canvas>
     </>
   );
 }

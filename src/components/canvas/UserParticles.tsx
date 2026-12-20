@@ -627,6 +627,36 @@ export function UserParticles({
   );
 }
 
+export type TextWithOpacity = THREE.Object3D & {
+  fillOpacity?: number;
+  outlineOpacity?: number;
+  material?: THREE.Material | THREE.Material[];
+};
+
+/**
+ * Keeps Troika `<Text>` overlays (both single material and `[outline, fill]` arrays)
+ * rendered strictly above 3D nodes without depth masking or frustum culling.
+ */
+export function enforceTextOverlayMaterial(textObj: TextWithOpacity | null, opacity?: number) {
+  if (!textObj) return;
+  textObj.renderOrder = 23;
+  textObj.frustumCulled = false;
+  if (typeof opacity === 'number') {
+    textObj.fillOpacity = opacity;
+    textObj.outlineOpacity = opacity;
+  }
+  const mats = Array.isArray(textObj.material) ? textObj.material : textObj.material ? [textObj.material] : [];
+  for (const mat of mats) {
+    if (!mat) continue;
+    mat.transparent = true;
+    mat.depthTest = false;
+    mat.depthWrite = false;
+    if (typeof opacity === 'number' && 'opacity' in mat) {
+      (mat as THREE.Material & { opacity: number }).opacity = opacity;
+    }
+  }
+}
+
 interface UserAuthorEntityProps {
   slot: AuthorSlot;
   positions?: Map<string, THREE.Vector3>;
@@ -646,11 +676,6 @@ function UserAuthorEntity({
   const isLightSurface = surfaceMode === 'light';
   const meshGroupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
-  type TextWithOpacity = THREE.Object3D & {
-    fillOpacity?: number;
-    outlineOpacity?: number;
-    material?: THREE.Material | THREE.Material[];
-  };
   const initialsTextRef = useRef<TextWithOpacity>(null);
   const nameTextRef = useRef<TextWithOpacity>(null);
   const avatarTexture = useAvatarTexture(loadRemoteAvatars ? slot.avatarUrl : null);
@@ -744,23 +769,8 @@ function UserAuthorEntity({
       ringMat.opacity = 0.95 * slot.opacity;
       if (avatarMat) avatarMat.opacity = slot.opacity;
 
-      const syncTextOpacity = (textObj: TextWithOpacity | null, opacity: number) => {
-        if (!textObj) return;
-        textObj.fillOpacity = opacity;
-        textObj.outlineOpacity = opacity;
-        textObj.renderOrder = 23;
-        const mat = textObj.material;
-        if (mat && !Array.isArray(mat)) {
-          mat.transparent = true;
-          mat.depthTest = false;
-          mat.depthWrite = false;
-          if ('opacity' in mat) {
-            (mat as THREE.Material & { opacity: number }).opacity = opacity;
-          }
-        }
-      };
-      syncTextOpacity(initialsTextRef.current, slot.opacity);
-      syncTextOpacity(nameTextRef.current, slot.opacity);
+      enforceTextOverlayMaterial(initialsTextRef.current, slot.opacity);
+      enforceTextOverlayMaterial(nameTextRef.current, slot.opacity);
     }
 
     if (ringRef.current) {
@@ -810,6 +820,8 @@ function UserAuthorEntity({
                 anchorX='center'
                 anchorY='middle'
                 renderOrder={23}
+                frustumCulled={false}
+                onSync={(troika: unknown) => enforceTextOverlayMaterial(troika as TextWithOpacity)}
                 material-transparent={true}
                 material-toneMapped={false}
                 material-depthTest={false}
@@ -841,6 +853,8 @@ function UserAuthorEntity({
             anchorX='center'
             anchorY='top'
             renderOrder={23}
+            frustumCulled={false}
+            onSync={(troika: unknown) => enforceTextOverlayMaterial(troika as TextWithOpacity)}
             material-transparent={true}
             material-toneMapped={false}
             material-depthTest={false}

@@ -7,6 +7,7 @@ import {
   AVATAR_TRAIL_LENGTH,
   UserParticles,
   clearAvatarTextureCache,
+  enforceTextOverlayMaterial,
   getCachedAvatarTexture,
   setCachedAvatarTexture,
 } from './UserParticles';
@@ -713,6 +714,63 @@ describe('UserParticles', () => {
       expect(mesh.fillOpacity!).toBeGreaterThan(0.1);
       expect(mesh.fillOpacity!).toBeLessThan(0.9);
       expect(mesh.outlineOpacity).toBeCloseTo(mesh.fillOpacity!, 3);
+    }
+
+    await renderer.unmount();
+  });
+
+  it('disables depthTest and depthWrite on every material when Troika uses an [outline, fill] array', async () => {
+    const outlineMat = new THREE.MeshBasicMaterial({ transparent: false, depthTest: true, depthWrite: true });
+    const fillMat = new THREE.MeshBasicMaterial({ transparent: false, depthTest: true, depthWrite: true });
+    const fakeTroikaText: THREE.Mesh & { fillOpacity?: number; outlineOpacity?: number } = Object.assign(
+      new THREE.Mesh(),
+      {
+        material: [outlineMat, fillMat],
+        renderOrder: 0,
+        frustumCulled: true,
+      },
+    );
+
+    enforceTextOverlayMaterial(fakeTroikaText, 0.75);
+    expect(fakeTroikaText.renderOrder).toBe(23);
+    expect(fakeTroikaText.frustumCulled).toBe(false);
+    expect(fakeTroikaText.fillOpacity).toBe(0.75);
+    expect(fakeTroikaText.outlineOpacity).toBe(0.75);
+    for (const mat of [outlineMat, fillMat]) {
+      expect(mat.transparent).toBe(true);
+      expect(mat.depthTest).toBe(false);
+      expect(mat.depthWrite).toBe(false);
+      expect(mat.opacity).toBe(0.75);
+    }
+
+    const positions = new Map<string, THREE.Vector3>([['n1', new THREE.Vector3(4, 0, 0)]]);
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        author={{ name: 'ArrayMatAuthor' }}
+        targetActions={[{ id: 'n1', type: 'added' }]}
+        positions={positions}
+      />,
+    );
+
+    const injectedPairs: Array<[THREE.MeshBasicMaterial, THREE.MeshBasicMaterial]> = [];
+    renderer.scene.instance.traverse((obj) => {
+      if (obj.name === 'text-mesh') {
+        const oMat = new THREE.MeshBasicMaterial({ transparent: false, depthTest: true, depthWrite: true });
+        const fMat = new THREE.MeshBasicMaterial({ transparent: false, depthTest: true, depthWrite: true });
+        (obj as THREE.Mesh).material = [oMat, fMat];
+        injectedPairs.push([oMat, fMat]);
+      }
+    });
+
+    await renderer.advanceFrames(2, 0.05);
+    expect(injectedPairs.length).toBeGreaterThanOrEqual(2);
+    for (const [oMat, fMat] of injectedPairs) {
+      expect(oMat.depthTest).toBe(false);
+      expect(oMat.depthWrite).toBe(false);
+      expect(oMat.transparent).toBe(true);
+      expect(fMat.depthTest).toBe(false);
+      expect(fMat.depthWrite).toBe(false);
+      expect(fMat.transparent).toBe(true);
     }
 
     await renderer.unmount();
