@@ -7,6 +7,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 _No unreleased changes yet._
 
+## [0.4.7]
+
+### Added
+
+- **Any Git Repository & Non-Node.js Support**: StarBloom no longer requires a root `package.json` — point it at Python, Go, Rust, or monorepo directories and any local or remote Git repository to visualize its structure and history without empty Node group nodes.
+- **Visual Git Diff Video Mode**: Added a **Diff** video source in Video Studio, the CLI (`--diff-base`), and MCP to record branch-to-branch or working-tree architectural changes for pull request reviews.
+- **Video Studio Draft Persistence, Undo/Redo & Spec Export**: Your stage layout, resolution, FPS, and format preferences are now saved locally between sessions. Added 50-step Undo/Redo (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`) and a **Copy Render Spec (JSON)** button to reuse your exact Video Studio setup in `starbloom render --spec` or MCP.
+- **Expanded CLI & MCP Capabilities**: Exposed `starbloom_check_outdated` and `starbloom_analyze_complexity` over MCP, added full per-HUD layout and style overrides, commit range filters (`--start-sha`, `--end-sha`, `--query`), `--settings` overrides, and automatic embedding of local overlay image files for headless renders.
+- **Diagnostic Halo Toggles**: Added individual Settings toggles to show or hide vulnerability, outdated package, and complexity halos across both 3D and 2D views.
+
+### Changed
+
+- **Locked 16:9 Video Stage Preview**: Video Studio now locks both the 3D scene and overlay editor to an exact centered 16:9 frame matching exported videos (`480p`–`4K`) with scaled text previews and subtle letterbox framing, eliminating unexpected crop or zoom differences.
+- **Clean Stage by Default**: Stage HUDs (**Date & Commit**, **Top Contributors**, and **Top Tech Stack**) now start hidden by default for cleaner renders and can be toggled on from the toolbar or via CLI flags (`--hud-date`, `--hud-contrib`, `--hud-tech`).
+- **Clearer FPS Labels**: Updated the Video Studio frame-rate buttons to read `30fps` and `60fps`.
+
+### Fixed
+
+- **Inline Title Editing**: Replacing `contentEditable` with a native inline text input fixes titles reverting to the default text when editing or exporting right after typing.
+- **Always-Visible Timeline Avatars & Initials**: Avatars, laser beams, author names, and avatar initials now render cleanly above 3D nodes without clipping or silhouette masking.
+
 ## [0.4.6]
 
 ### Added
