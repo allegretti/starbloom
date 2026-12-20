@@ -25,6 +25,14 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 
 ---
 
+## Example videos
+
+| Gource |
+| :---: |
+| [![Gource — StarBloom 3D Timeline Visualization](https://img.youtube.com/vi/Cjy0uDDtfQE/maxresdefault.jpg)](https://www.youtube.com/watch?v=Cjy0uDDtfQE) |
+
+---
+
 ## Quickstart
 
 Requires Node.js `^20.19.0 || >=22.12.0` (Node 24 recommended). The floor comes from `oxc-parser`, used by the code-quality engine.
