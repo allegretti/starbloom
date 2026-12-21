@@ -11,19 +11,6 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ## [ ] 🚀 MVP Launch
 
-### [x] `v0.4.7` — Video Studio Bridge, Diff Video & MCP Diagnostics Parity
-
-- [x] Video Studio stage persistence (`localStorage` draft restore) and **Copy Render Spec (JSON)** button to bridge `/video` directly to `starbloom render --spec` and `starbloom mcp`.
-- [x] MCP Diagnostics parity: expose `starbloom_check_outdated` (`server/outdated.mjs`) and `starbloom_analyze_complexity` (`server/complexity/`) alongside `starbloom_audit_security`.
-- [x] Visual Git Diff video source (`diff` mode in `/video`, `VideoRenderSpec`, CLI, and MCP) to record branch-to-branch or `WORKTREE` architectural diffs for PR reviews.
-
-### [x] `v0.4.10` — Developer Palettes, GitHub Shorthand & Timeline Action Totals
-
-- [x] GitHub `owner/repo` shorthand in the CLI (`npx starbloom allegretti/starbloom`).
-- [x] Developer theme palettes (`tokyo-night`, `catppuccin`, `nord`, `gruvbox`, `rose-pine`) across Settings, 3D/CSS themes, CLI `--theme`, `VideoRenderSpec`, and MCP.
-- [x] Cumulative Timeline action totals (`+added · ~modified · −deleted`) inside the **Date & Commit** Stage HUD (preview and exported video).
-- [x] Agent & docs hygiene (`CLAUDE.md` symlink → `AGENTS.md`, executable README examples rule, real-render validation rule).
-
 ### [ ] `v0.4.15` — 🎯 Final MVP Launch Gate (Blockers for v0.5.0)
 
 - [ ] Upload showcase video(s) to YouTube and add the `## Example videos` thumbnail table to `README.md`.
