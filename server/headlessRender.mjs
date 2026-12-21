@@ -263,12 +263,18 @@ export async function renderVideoHeadless({
 
     // Wait until Video Studio finishes preparing Frame 0 & capabilities
     const deadline = startedAt + timeoutMs;
+    let consecutiveReady = 0;
     while (Date.now() < deadline) {
       if (cdp.crashed) throw new Error('Headless Chrome tab crashed during preparation');
       const state = await cdp.evaluate(
         'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, error: window.__starbloomVideoRender.error } : null',
       );
-      if (state?.status === 'ready') break;
+      if (state?.status === 'ready') {
+        consecutiveReady += 1;
+        if (consecutiveReady >= 2) break;
+      } else {
+        consecutiveReady = 0;
+      }
       if (state?.status === 'error') {
         throw new Error(state.error || 'Video Studio entered error state while preparing');
       }

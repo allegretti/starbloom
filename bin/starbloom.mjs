@@ -124,7 +124,8 @@ program
   .option('--timeout <ms>', 'render timeout in milliseconds (default: 300000)')
   .option('--json', 'print structured JSON output after rendering')
   .action(async (target = '.', opts, cmd) => {
-    const quiet = Boolean(opts.json);
+    const isJson = Boolean(opts.json || program.opts().json);
+    const quiet = isJson;
     let resolvedTarget;
     try {
       resolvedTarget = await resolveProjectTarget(target, {
@@ -223,7 +224,7 @@ program
 
       if (!quiet && lastPct >= 0) process.stdout.write('\n');
 
-      if (opts.json) {
+      if (isJson) {
         console.log(JSON.stringify(result, null, 2));
       } else {
         console.log(`\x1b[32m✓\x1b[0m Video saved: ${result.outputPath} (${(result.durationMs / 1000).toFixed(1)}s)`);

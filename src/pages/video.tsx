@@ -623,10 +623,12 @@ export default function VideoPage() {
   const emitInitialFrame = useCallback(() => {
     if (source !== 'timeline' || timelineLoading || hasStartedRender) return;
     if (filteredCommits.length === 0) {
+      setPreparingBaseline(false);
       emit('starbloom:timelinecommit', { sha: '', emptyScene: true, resetHistory: true });
       return;
     }
     if (windowBaselineSha) {
+      setPreparingBaseline(true);
       emit('starbloom:timelinecommit', {
         sha: windowBaselineSha,
         staticSnapshot: true,
@@ -634,6 +636,7 @@ export default function VideoPage() {
         speed: 1,
       });
     } else {
+      setPreparingBaseline(false);
       emit('starbloom:timelinecommit', {
         sha: '',
         emptyScene: true,
