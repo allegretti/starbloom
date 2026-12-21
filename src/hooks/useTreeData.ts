@@ -42,6 +42,10 @@ export function useTreeData(): UseTreeDataResult {
   }, [router.query]);
 
   useEffect(() => {
+    emit('starbloom:treedatarequest');
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
     fetch('/api/git/scan?ref=' + encodeURIComponent(ref), { signal: controller.signal })

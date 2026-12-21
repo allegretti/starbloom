@@ -107,17 +107,41 @@ export function useVideoRecorder() {
     };
   }, []);
 
-  const preloadLogoImages = (layers: VideoStageLayer[]): Record<string, HTMLImageElement> => {
+  const preloadLogoImages = (
+    layers: VideoStageLayer[],
+  ): { cache: Record<string, HTMLImageElement>; ready: Promise<void> } => {
     const cache: Record<string, HTMLImageElement> = {};
+    const pending: Promise<void>[] = [];
     for (const layer of layers) {
       if (layer.kind === 'logo' && layer.src) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.src = layer.src;
+        const waitForLoad = new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(finish, 2000);
+          img.onload = () => finish();
+          img.onerror = () => finish();
+          img.src = layer.src!;
+          if (img.complete && img.naturalWidth > 0) {
+            finish();
+          } else if (typeof img.decode === 'function') {
+            img.decode().then(finish, finish);
+          }
+        });
+        pending.push(waitForLoad);
         cache[layer.id] = img;
       }
     }
-    return cache;
+    return {
+      cache,
+      ready: pending.length > 0 ? Promise.all(pending).then(() => undefined) : Promise.resolve(),
+    };
   };
 
   const startRecording = useCallback((options: VideoRecordOptions = {}) => {
@@ -155,7 +179,7 @@ export function useVideoRecorder() {
           if (ctx && typeof capturableCanvas.captureStream === 'function') {
             let logoImg: HTMLImageElement | null = null;
             const stageLogos =
-              hasStageLayers && options.getStageLayers ? preloadLogoImages(options.getStageLayers()) : {};
+              hasStageLayers && options.getStageLayers ? preloadLogoImages(options.getStageLayers()).cache : {};
             const initial = options.getOverlays ? options.getOverlays() : options.overlays;
             const customLogoSrc =
               initial && 'customLogo' in initial ? (initial as { customLogo?: unknown }).customLogo : undefined;
@@ -365,6 +389,7 @@ export function useVideoRecorder() {
       }
 
       const preloadedLogos = preloadLogoImages(options.getStageLayers());
+      await preloadedLogos.ready;
 
       const drawCompositeFrame = (sourceCanvas: HTMLCanvasElement) => {
         const layers = options.getStageLayers();
@@ -372,7 +397,7 @@ export function useVideoRecorder() {
         ctx.clearRect(0, 0, targetW, targetH);
         compositeStageLayers(ctx, sourceCanvas, layers, {
           ...stageCtx,
-          logoImages: { ...preloadedLogos, ...stageCtx.logoImages },
+          logoImages: { ...preloadedLogos.cache, ...stageCtx.logoImages },
         });
       };
 

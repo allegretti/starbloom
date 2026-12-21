@@ -221,7 +221,7 @@ export function StageOverlayEditor({
         const pxW = Math.round((clamped.width / 100) * op.stageW);
         const pxH = Math.round((clamped.height / 100) * op.stageH);
         if (op.layer.kind === 'hud' && op.layer.hudType !== 'date') {
-          setGhostText(`${pxW}×${pxH} · Top ${computeHudTopCount(pxH)}`);
+          setGhostText(`${pxW}×${pxH} · Top ${computeHudTopCount((clamped.height / 100) * 720)}`);
         } else if (op.layer.kind === 'text' && (op.dir.includes('n') || op.dir.includes('s'))) {
           setGhostText(`${pxW}px · ${op.nextFont}pt`);
         } else {
@@ -361,10 +361,11 @@ export function StageOverlayEditor({
         if (!layer.visible) return null;
         const clamped = clampStageRect(layer, 4, 4);
         const isSelected = !locked && layer.id === selectedId;
-        const pixelHeight = (clamped.height / 100) * stageSize.height;
-        const topCount = computeHudTopCount(pixelHeight);
+        const topCount = computeHudTopCount((clamped.height / 100) * 720);
         const textScale = Math.max(0.4, stageSize.height / 720);
         const scaledFontSize = Math.max(8, Math.round(layer.fontSize * textScale));
+        const hudDateFontSize = Math.max(9, Math.round(Math.max(11, layer.fontSize) * textScale));
+        const hudRowFontSize = Math.max(8, Math.round(Math.max(10.5, layer.fontSize * 0.92) * textScale));
 
         return (
           <div
@@ -523,7 +524,7 @@ export function StageOverlayEditor({
                   </span>
                   <span className={cn('font-mono text-[11px]', hudSubCls)}>{activeCommit?.shortSha || 'HEAD'}</span>
                 </div>
-                <div className='truncate font-medium' style={{ fontSize: `${layer.fontSize}px` }}>
+                <div className='truncate font-medium' style={{ fontSize: `${hudDateFontSize}px` }}>
                   {activeCommit?.message || activeCommit?.authorName || 'Timeline Replay'}
                 </div>
                 <div className={cn('flex items-center justify-between gap-2 text-[11px]', hudSubCls)}>
@@ -568,7 +569,10 @@ export function StageOverlayEditor({
                 </div>
                 <div className='flex-1 overflow-hidden'>
                   {contributors.slice(0, topCount).map((c) => (
-                    <div key={c.name} className='flex items-center justify-between gap-2 text-[11px] leading-[22px]'>
+                    <div
+                      key={c.name}
+                      style={{ fontSize: `${hudRowFontSize}px` }}
+                      className='flex items-center justify-between gap-2 leading-[22px]'>
                       <span className='truncate'>{c.name}</span>
                       <span className='shrink-0 font-mono font-semibold' style={{ color: layer.color }}>
                         {c.count}
@@ -593,7 +597,10 @@ export function StageOverlayEditor({
                 </div>
                 <div className='flex-1 overflow-hidden'>
                   {techStack.slice(0, topCount).map((tech) => (
-                    <div key={tech.name} className='flex items-center justify-between gap-2 text-[11px] leading-[22px]'>
+                    <div
+                      key={tech.name}
+                      style={{ fontSize: `${hudRowFontSize}px` }}
+                      className='flex items-center justify-between gap-2 leading-[22px]'>
                       <span className='flex items-center gap-1.5 truncate'>
                         <span className='h-2 w-2 shrink-0 rounded-full' style={{ background: tech.color }} />
                         <span className='truncate'>{tech.name}</span>

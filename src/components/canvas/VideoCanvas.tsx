@@ -16,7 +16,7 @@ import {
   stopVideoProjectAssembly,
   type ProjectFramingSnapshot,
 } from '@/components/canvas/physicsControl';
-import { useStarBloomEvent } from '@/lib/starbloomEvents';
+import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import type { ProjectCameraPreset, VideoSource } from '@/lib/videoStudioTypes';
 
 interface ControlsLike {
@@ -326,6 +326,10 @@ export function VideoCanvas() {
       setPreset(detail.preset);
     }
   });
+
+  useEffect(() => {
+    emit('starbloom:videorequest');
+  }, []);
 
   const isTreeMode = source === 'project' || source === 'diff';
 
