@@ -290,12 +290,16 @@ export async function renderVideoHeadless({
     await cdp.evaluate('(() => { void window.__starbloomVideoRender.start(); return true; })()');
 
     let finalState = null;
+    let lastTotalFrames = null;
     do {
       if (cdp.crashed) throw new Error('Headless Chrome tab crashed while rendering');
       const state = await cdp.evaluate(
         'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, progress: window.__starbloomVideoRender.progress, jobId: window.__starbloomVideoRender.jobId, error: window.__starbloomVideoRender.error } : null',
       );
       if (state) {
+        if (state.progress?.totalFrames) {
+          lastTotalFrames = state.progress.totalFrames;
+        }
         if (onProgress && state.progress) {
           onProgress({
             status: state.status,
@@ -332,7 +336,7 @@ export async function renderVideoHeadless({
       outputPath: resolvedOutput,
       durationMs: Date.now() - startedAt,
       spec,
-      frames: finalState.progress?.totalFrames ?? null,
+      frames: finalState.progress?.totalFrames ?? lastTotalFrames,
     };
   } finally {
     cdp?.close();

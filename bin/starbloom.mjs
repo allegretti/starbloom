@@ -124,14 +124,15 @@ program
   .option('--timeout <ms>', 'render timeout in milliseconds (default: 300000)')
   .option('--json', 'print structured JSON output after rendering')
   .action(async (target = '.', opts, cmd) => {
-    const isJson = Boolean(opts.json || program.opts().json);
+    const rootOpts = program.opts();
+    const isJson = Boolean(opts.json || rootOpts.json);
     const quiet = isJson;
     let resolvedTarget;
     try {
       resolvedTarget = await resolveProjectTarget(target, {
-        branch: opts.branch,
-        depth: opts.depth,
-        keepTemp: opts.keepTemp,
+        branch: opts.branch ?? rootOpts.branch,
+        depth: opts.depth ?? rootOpts.depth,
+        keepTemp: Boolean(opts.keepTemp || rootOpts.keepTemp),
         quiet,
       });
     } catch (err) {
