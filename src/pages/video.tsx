@@ -206,6 +206,8 @@ export default function VideoPage() {
   // Video studio source & specs
   const [source, setSource] = useState<VideoSource>('timeline');
   const [diffBase, setDiffBase] = useState<string>('HEAD~1');
+  const diffBaseExplicitRef = useRef(false);
+  const selfBranchEmitRef = useRef(false);
   const [diffBaseOptions, setDiffBaseOptions] = useState<string[]>(['HEAD~1', 'main']);
   const [diffCounts, setDiffCounts] = useState<{ added: number; modified: number; removed: number } | null>(null);
   const [projectPreset, setProjectPreset] = useState<ProjectCameraPreset>('orbit');
@@ -241,7 +243,7 @@ export default function VideoPage() {
         const opts = Array.from(new Set(['HEAD~1', ...(data.local ?? []), ...(data.remote ?? [])])).filter(Boolean);
         if (opts.length > 0) setDiffBaseOptions(opts);
         const preferred = opts.find((b) => b === 'main' || b === 'master');
-        if (preferred) {
+        if (preferred && !diffBaseExplicitRef.current) {
           setDiffBase((prev) => (prev === 'HEAD~1' ? preferred : prev));
         }
       })
@@ -265,6 +267,7 @@ export default function VideoPage() {
 
     const qDiffBase = (router.query['diffBase'] as string | undefined) ?? search?.get('diffBase') ?? undefined;
     if (qDiffBase) {
+      diffBaseExplicitRef.current = true;
       setDiffBase(qDiffBase);
       setDiffBaseOptions((prev) => (prev.includes(qDiffBase) ? prev : [qDiffBase, ...prev]));
     }
@@ -355,6 +358,7 @@ export default function VideoPage() {
         setFormat(spec.format);
         setRef(spec.ref === 'WORKTREE' && spec.source !== 'diff' ? 'HEAD' : spec.ref || 'HEAD');
         if (spec.diffBase) {
+          diffBaseExplicitRef.current = true;
           setDiffBase(spec.diffBase);
           setDiffBaseOptions((prev) => (prev.includes(spec.diffBase!) ? prev : [spec.diffBase!, ...prev]));
         }
@@ -542,9 +546,17 @@ export default function VideoPage() {
     if (scan) setProjectScan(scan);
   });
 
+  const baselineScanRef = useRef<{ sha: string | null; scan: Record<string, TechConfig> | null }>({
+    sha: null,
+    scan: null,
+  });
+
   useStarBloomEvent<TimelineScanDetail>('starbloom:timelinescan', (detail) => {
     if (detail?.status === 'ready' && detail.scan) {
       setTimelineScan(detail.scan);
+      if (baselineScanRef.current.sha && detail.sha === baselineScanRef.current.sha) {
+        baselineScanRef.current = { sha: detail.sha, scan: detail.scan };
+      }
     }
   });
 
@@ -578,16 +590,40 @@ export default function VideoPage() {
     setPreparingBaseline(Boolean(detail?.preparing));
   });
 
-  // Sync VideoCanvas with active source & preset
-  useEffect(() => {
+  // Sync VideoCanvas & HomeTree with active source, preset, ref, and diffBase
+  const syncVideoCanvasSource = useCallback(() => {
     emit('starbloom:videosource', { source, preset: projectPreset });
     if (source === 'diff') {
+      selfBranchEmitRef.current = true;
       emit('starbloom:branchchange', { ref });
+      selfBranchEmitRef.current = false;
       emit('starbloom:diffbasechange', { base: diffBase });
     } else if (source === 'project') {
+      selfBranchEmitRef.current = true;
+      emit('starbloom:branchchange', { ref });
+      selfBranchEmitRef.current = false;
       emit('starbloom:diffbasechange', { base: null });
     }
   }, [source, projectPreset, ref, diffBase]);
+
+  useEffect(() => {
+    syncVideoCanvasSource();
+  }, [syncVideoCanvasSource]);
+
+  useStarBloomEvent('starbloom:videorequest', () => {
+    syncVideoCanvasSource();
+  });
+
+  useStarBloomEvent('starbloom:treedatarequest', () => {
+    if (source === 'diff' || source === 'project') {
+      syncVideoCanvasSource();
+    }
+  });
+
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
+    if (selfBranchEmitRef.current || !detail?.ref) return;
+    setRef(detail.ref === 'WORKTREE' && source !== 'diff' ? 'HEAD' : detail.ref);
+  });
 
   useStarBloomEvent<{ baseRef?: string; added?: number; removed?: number; modified?: number }>(
     'starbloom:diffresult',
@@ -603,6 +639,10 @@ export default function VideoPage() {
   );
 
   const windowBaselineSha = filteredCommits[0]?.parents[0] ?? null;
+
+  useEffect(() => {
+    baselineScanRef.current = { sha: windowBaselineSha, scan: null };
+  }, [windowBaselineSha]);
 
   const preWindowBaselineCommit = useMemo(() => {
     if (!windowBaselineSha) return null;
@@ -760,8 +800,17 @@ export default function VideoPage() {
       }
     }
 
+    const settingsOverrides: Record<string, unknown> = {};
+    for (const rawKey of Object.keys(DEFAULT_SETTINGS) as (keyof StarBloomSettings)[]) {
+      if (rawKey === 'themePreset' || rawKey === 'backgroundColor') continue;
+      if (settings[rawKey] !== DEFAULT_SETTINGS[rawKey]) {
+        settingsOverrides[rawKey] = settings[rawKey];
+      }
+    }
+
     const specPayload: Record<string, unknown> = {
       source,
+      ...(source === 'project' ? { preset: projectPreset } : {}),
       resolution,
       fps,
       format,
@@ -770,6 +819,7 @@ export default function VideoPage() {
       ...(durationOverrideSec !== null ? { durationSec: durationOverrideSec } : {}),
       theme: settings.themePreset,
       ...(settings.backgroundColor ? { backgroundColor: settings.backgroundColor } : {}),
+      ...(Object.keys(settingsOverrides).length > 0 ? { settings: settingsOverrides } : {}),
       ...(source === 'timeline'
         ? {
             timeline: {
@@ -796,14 +846,14 @@ export default function VideoPage() {
   }, [
     layers,
     source,
+    projectPreset,
     resolution,
     fps,
     format,
     ref,
     diffBase,
     durationOverrideSec,
-    settings.themePreset,
-    settings.backgroundColor,
+    settings,
     inheritedRange,
     inheritedFilter,
     pushToast,
@@ -1075,7 +1125,17 @@ export default function VideoPage() {
 
       let lastEmittedBucketIdx = -1;
       cumulativeActionsRef.current = { added: 0, modified: 0, removed: 0 };
-      prevCommitScanRef.current = source === 'timeline' ? (timelineScan ?? {}) : null;
+      if (source === 'timeline') {
+        if (!windowBaselineSha) {
+          prevCommitScanRef.current = {};
+        } else if (baselineScanRef.current.sha === windowBaselineSha && baselineScanRef.current.scan) {
+          prevCommitScanRef.current = baselineScanRef.current.scan;
+        } else {
+          prevCommitScanRef.current = null;
+        }
+      } else {
+        prevCommitScanRef.current = null;
+      }
       setTimelineActionTotals(null);
       isFrameExactRenderingRef.current = true;
 
@@ -1161,23 +1221,27 @@ export default function VideoPage() {
               });
               const commitScan = await readyPromise;
               if (commitScan !== null) {
-                const prevScan = prevCommitScanRef.current ?? {};
-                const delta = diffScans(prevScan, commitScan, c.sha);
-                const nextTotals = {
-                  added: cumulativeActionsRef.current.added + delta.added.size,
-                  modified: cumulativeActionsRef.current.modified + delta.modified.size,
-                  removed: cumulativeActionsRef.current.removed + delta.removed.size,
-                };
-                cumulativeActionsRef.current = nextTotals;
+                if (prevCommitScanRef.current !== null) {
+                  const delta = diffScans(prevCommitScanRef.current, commitScan, c.sha);
+                  const nextTotals = {
+                    added: cumulativeActionsRef.current.added + delta.added.size,
+                    modified: cumulativeActionsRef.current.modified + delta.modified.size,
+                    removed: cumulativeActionsRef.current.removed + delta.removed.size,
+                  };
+                  cumulativeActionsRef.current = nextTotals;
+                  setTimelineActionTotals(nextTotals);
+                  stageContextRef.current = {
+                    ...stageContextRef.current,
+                    activeCommit: stageContextRef.current.activeCommit
+                      ? { ...stageContextRef.current.activeCommit, actionTotals: nextTotals }
+                      : stageContextRef.current.activeCommit,
+                  };
+                }
                 prevCommitScanRef.current = commitScan;
-                setTimelineActionTotals(nextTotals);
 
                 const bucketTechStack = computeTechStackStats(commitScan);
                 stageContextRef.current = {
                   ...stageContextRef.current,
-                  activeCommit: stageContextRef.current.activeCommit
-                    ? { ...stageContextRef.current.activeCommit, actionTotals: nextTotals }
-                    : stageContextRef.current.activeCommit,
                   techStack: bucketTechStack,
                 };
                 setTimelineScan(commitScan);
@@ -1200,6 +1264,7 @@ export default function VideoPage() {
         isFrameExactRenderingRef.current = false;
         emit('starbloom:timelineplay', { playing: false });
         setActiveBucketIndex(null);
+        setTimelineActionTotals(null);
         setHasStartedRender(false);
         setRenderSec(0);
       }
@@ -1247,7 +1312,6 @@ export default function VideoPage() {
     schedule.buckets,
     filteredCommits,
     windowBaselineSha,
-    timelineScan,
     isHeadless,
     pushToast,
     startRecording,
@@ -1259,6 +1323,7 @@ export default function VideoPage() {
     stopRecording();
     emit('starbloom:timelineplay', { playing: false });
     setActiveBucketIndex(null);
+    setTimelineActionTotals(null);
     setHasStartedRender(false);
     setRenderSec(0);
     pushToast('Render cancelled', 'info');
@@ -1291,10 +1356,11 @@ export default function VideoPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isLocked, handleUndo, handleRedo]);
   const isTimelineDisabled = source === 'timeline' && !timelineLoading && (!isGit || filteredCommits.length === 0);
+  const isTreeDataReady = source === 'diff' ? projectScan !== null && diffCounts !== null : projectScan !== null;
   const isPreparingInitialFrame =
     !specLoaded ||
     (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline)) ||
-    (isTreeSource && !hasStartedRender && !isInitialComplete);
+    (isTreeSource && !hasStartedRender && (!isInitialComplete || !isTreeDataReady));
 
   // Expose live headless automation bridge on window
   const renderClickRef = useRef(handleRenderClick);
@@ -1307,7 +1373,7 @@ export default function VideoPage() {
       !specLoaded ||
       !capabilitiesLoaded ||
       (source === 'timeline' && !hasStartedRender && (timelineLoading || preparingBaseline)) ||
-      (isTreeSource && !hasStartedRender && !isInitialComplete)
+      (isTreeSource && !hasStartedRender && (!isInitialComplete || !isTreeDataReady))
     ) {
       status = 'preparing';
     } else if (isRecording) {
@@ -1341,6 +1407,7 @@ export default function VideoPage() {
     timelineLoading,
     preparingBaseline,
     isInitialComplete,
+    isTreeDataReady,
     isRecording,
     isProcessing,
     renderProgress,
@@ -1354,6 +1421,8 @@ export default function VideoPage() {
         onSourceChange={(next) => {
           setSource(next);
           setActiveBucketIndex(null);
+          setTimelineActionTotals(null);
+          if (next === 'diff') setDiffCounts(null);
           setHasStartedRender(false);
           setRenderSec(0);
           pushToast(`Source: ${next === 'project' ? 'Project' : next === 'diff' ? 'Diff' : 'Timeline'}`, 'info');
@@ -1361,7 +1430,9 @@ export default function VideoPage() {
         diffBase={diffBase}
         diffBaseOptions={diffBaseOptions}
         onDiffBaseChange={(base) => {
+          diffBaseExplicitRef.current = true;
           setDiffBase(base);
+          setDiffCounts(null);
           pushToast(`Diff base: ${base}`, 'info');
         }}
         onCopySpec={handleCopySpec}
@@ -1409,7 +1480,15 @@ export default function VideoPage() {
               aria-hidden='true'
               className='h-3.5 w-3.5 animate-spin rounded-full border-2 border-pink-400/30 border-t-pink-300'
             />
-            <span>{preparingBaseline ? 'Preparing first frame…' : 'Loading Timeline…'}</span>
+            <span>
+              {preparingBaseline
+                ? 'Preparing first frame…'
+                : source === 'project'
+                  ? 'Loading Project…'
+                  : source === 'diff'
+                    ? 'Loading Diff…'
+                    : 'Loading Timeline…'}
+            </span>
           </div>
         </div>
       )}
@@ -1427,14 +1506,14 @@ export default function VideoPage() {
         maxValue={totalDurationSec}
         currentTimeLabel={formatTimecode(renderSec)}
         totalTimeLabel={
-          source === 'project' && durationOverrideSec === null ? 'Auto (Settled)' : formatTimecode(totalDurationSec)
+          isTreeSource && durationOverrideSec === null ? 'Auto (Settled)' : formatTimecode(totalDurationSec)
         }
         isRendering={isRecording}
         isProcessing={isProcessing}
         renderProgress={renderProgress}
         onRenderClick={handleRenderClick}
         onCancelRender={handleCancelRender}
-        disabled={isTimelineDisabled}
+        disabled={isTimelineDisabled || isPreparingInitialFrame}
         surfaceMode={surfaceMode}
       />
 

@@ -451,12 +451,19 @@ function drawBoxlessLogoLayer(
   ctx.arc(cx, cy, Math.max(2, markR * 0.22), 0, Math.PI * 2);
   ctx.fill();
 
-  const textSize = Math.max(12, Math.round(h * 0.52));
+  const label = layer.label || 'StarBloom';
+  let textSize = Math.max(12, Math.round(h * 0.52));
   ctx.font = `700 ${textSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
+  const availTextW = Math.max(20, x + w - (cx + markR * 1.45));
+  const measuredW = ctx.measureText(label).width;
+  if (measuredW > availTextW && measuredW > 0) {
+    textSize = Math.max(8, Math.floor(textSize * (availTextW / measuredW)));
+    ctx.font = `700 ${textSize}px -apple-system, BlinkMacSystemFont, Inter, sans-serif`;
+  }
   ctx.fillStyle = context.surfaceMode === 'light' ? '#0f172a' : '#f8fafc';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(layer.label || 'StarBloom', cx + markR * 1.45, cy);
+  ctx.fillText(label, cx + markR * 1.45, cy);
   ctx.restore();
 }
 
