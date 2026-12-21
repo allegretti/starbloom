@@ -192,4 +192,19 @@ describe('VideoRenderSpec schema & registry', () => {
       expect(normalizeVideoRenderSpec({ theme }).theme).toBe(theme);
     }
   });
+
+  it('preserves corner overlay coordinates and fontSize down to 8pt matching Video Studio clampStageRect', () => {
+    const spec = normalizeVideoRenderSpec({
+      overlays: [
+        { kind: 'text', text: 'Corner', x: 93, y: 94, width: 5, height: 4, fontSize: 8 },
+        { kind: 'logo', label: 'StarBloom', x: 93.5, y: 94.5, width: 5, height: 4 },
+      ],
+    });
+    expect(spec.overlays[0]?.x).toBe(93);
+    expect(spec.overlays[0]?.y).toBe(94);
+    expect(spec.overlays[0]?.width).toBe(5);
+    expect(spec.overlays[0]?.fontSize).toBe(8);
+    expect(spec.overlays[1]?.x).toBe(93.5);
+    expect(spec.overlays[1]?.y).toBe(94.5);
+  });
 });

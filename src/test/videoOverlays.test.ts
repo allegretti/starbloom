@@ -19,6 +19,9 @@ function createMockContext(width = 1920, height = 1080) {
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     arc: vi.fn(),
+    ellipse: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
     quadraticCurveTo: vi.fn(),
     closePath: vi.fn(),
     clip: vi.fn(),
@@ -410,6 +413,34 @@ describe('videoOverlays', () => {
       expect(ctx.fillText).toHaveBeenCalledWith('+12', expect.any(Number), expect.any(Number));
       expect(ctx.fillText).toHaveBeenCalledWith('~4', expect.any(Number), expect.any(Number));
       expect(ctx.fillText).toHaveBeenCalledWith('−2', expect.any(Number), expect.any(Number));
+    });
+
+    it('scales down vector brand logo wordmark to fit inside narrow boxes', () => {
+      const { ctx } = createMockContext(1920, 1080);
+      ctx.measureText = vi.fn((text: string) => ({ width: text.length * 40 })) as unknown as typeof ctx.measureText;
+      const source16x9 = { width: 1280, height: 720 } as HTMLCanvasElement;
+
+      compositeStageLayers(ctx, source16x9, [
+        {
+          id: 'logo-1',
+          kind: 'logo',
+          label: 'StarBloom',
+          x: 4,
+          y: 4,
+          width: 6,
+          height: 15,
+          fontSize: 14,
+          color: '#ec4899',
+          opacity: 100,
+          visible: true,
+        },
+      ]);
+
+      const fontSizeMatch = /700 (\d+)px/.exec(ctx.font);
+      expect(fontSizeMatch).not.toBeNull();
+      // Unclamped height-based font would be round(162 * 0.52) = 84px; narrow width forces scale-down
+      expect(Number(fontSizeMatch![1])).toBeLessThan(84);
+      expect(ctx.fillText).toHaveBeenCalledWith('StarBloom', expect.any(Number), expect.any(Number));
     });
   });
 });

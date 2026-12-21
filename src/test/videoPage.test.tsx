@@ -777,7 +777,8 @@ describe('VideoPage Studio (/video)', () => {
     expect(cardEl.style.backgroundColor).toBe('rgba(10, 14, 26, 0.25)');
     expect(cardEl.style.backdropFilter).toBe('blur(4px)');
     expect(dateLayer.innerHTML).toContain('rgb(56, 189, 248)');
-    expect(dateLayer.innerHTML).toContain('font-size: 16px');
+    // At jsdom's default 1024x768 viewport, the 16:9 stage scales 16px down to 12px
+    expect(dateLayer.innerHTML).toContain('font-size: 12px');
     expect(screen.queryByTestId('stage-layer-hud-contrib')).toBeNull();
     expect(screen.getByTestId('stage-layer-hud-tech')).toBeDefined();
   });
