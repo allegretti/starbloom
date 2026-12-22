@@ -80,6 +80,12 @@ function createProjectWatcher(absProjectPath, onChange) {
     fsWatch = null;
   }
 
+  if (fsWatch) {
+    fsWatch.on('error', () => {
+      // OS watch errors (e.g. EPERM on Windows, ENOSPC on Linux) must not crash the server.
+    });
+  }
+
   return {
     fsWatch,
     stop() {
@@ -226,7 +232,16 @@ export function createStarBloomServer({ projectPath, outDir = DEFAULT_OUT_DIR })
     }
   });
 
-  return { app, server, rescan, wss, fsWatch: watcher.fsWatch, projectPath: absProjectPath, outDir };
+  return {
+    app,
+    server,
+    rescan,
+    wss,
+    fsWatch: watcher.fsWatch,
+    stopWatcher: watcher.stop,
+    projectPath: absProjectPath,
+    outDir,
+  };
 }
 
 /**
@@ -237,10 +252,32 @@ export function createStarBloomServer({ projectPath, outDir = DEFAULT_OUT_DIR })
  */
 export async function startStarBloom({ projectPath, port, outDir }) {
   const starbloom = createStarBloomServer({ projectPath, outDir });
-  const foundPort = port ?? (await findPort(PORT_START));
+  const disposeResources = () => {
+    try {
+      starbloom.stopWatcher?.();
+    } catch {
+      // Ignore watcher close errors
+    }
+    try {
+      starbloom.wss?.close();
+    } catch {
+      // Ignore ws close errors
+    }
+  };
+
+  let foundPort;
+  try {
+    foundPort = port ?? (await findPort(PORT_START));
+  } catch (err) {
+    disposeResources();
+    throw err;
+  }
 
   return new Promise((resolvePromise, reject) => {
-    starbloom.server.once('error', reject);
+    starbloom.server.once('error', (err) => {
+      disposeResources();
+      reject(err);
+    });
     starbloom.server.listen(foundPort, HOST, () => {
       const address = starbloom.server.address();
       const actualPort = typeof address === 'object' && address ? address.port : foundPort;

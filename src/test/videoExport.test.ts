@@ -1,6 +1,16 @@
+import { existsSync, mkdirSync, rmSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hasFfmpeg, getFfmpegPath } from '../../server/ffmpegWrapper.mjs';
-import { createExportJob, getExportJob, processVideoUpload, getJobOutputPath } from '../../server/videoExport.mjs';
+import {
+  cleanupOldJobs,
+  createExportJob,
+  deleteExportJob,
+  getExportJob,
+  processVideoUpload,
+  getJobOutputPath,
+} from '../../server/videoExport.mjs';
 
 describe('ffmpegWrapper', () => {
   it('reports ffmpeg availability consistently', async () => {
@@ -40,5 +50,24 @@ describe('videoExport job orchestrator', () => {
 
     const outPath = getJobOutputPath(jobId);
     expect(outPath).toContain(jobId);
+
+    deleteExportJob(jobId);
+    expect(getExportJob(jobId)).toBeNull();
+    if (outPath) expect(existsSync(outPath)).toBe(false);
+  });
+
+  it('sweeps orphaned expired job_* directories from disk in cleanupOldJobs', () => {
+    const exportsRoot = join(tmpdir(), 'starbloom-exports');
+    const orphanDir = join(exportsRoot, `job_0_orphan_${Date.now()}`);
+    mkdirSync(orphanDir, { recursive: true });
+    const oldTime = new Date(Date.now() - 2 * 3600000);
+    utimesSync(orphanDir, oldTime, oldTime);
+
+    try {
+      cleanupOldJobs(3600000);
+      expect(existsSync(orphanDir)).toBe(false);
+    } finally {
+      rmSync(orphanDir, { recursive: true, force: true });
+    }
   });
 });

@@ -188,7 +188,7 @@ function collectProjectDeps(pkg) {
 }
 
 async function listGitTrackedTree(git, ref) {
-  const trackedFilesResult = await git.raw(['ls-tree', '-r', '-l', ref]);
+  const trackedFilesResult = await git.raw(['-c', 'core.quotepath=false', 'ls-tree', '-r', '-l', ref]);
   const trackedFiles = [];
   const fileSizes = new Map();
   const blobShas = new Map();
@@ -254,7 +254,7 @@ async function annotateWorktreeGitHashes(data, rootDir) {
     if (!isRepo) return;
 
     const fileHashMap = new Map();
-    const lsFiles = await git.raw(['ls-files', '-s']).catch(() => '');
+    const lsFiles = await git.raw(['-c', 'core.quotepath=false', 'ls-files', '-s']).catch(() => '');
     for (const line of lsFiles.split('\n')) {
       const parts = line.split('\t');
       if (parts.length === 2 && parts[0] && parts[1]) {
@@ -263,7 +263,7 @@ async function annotateWorktreeGitHashes(data, rootDir) {
       }
     }
 
-    const statusResult = await git.raw(['status', '--porcelain=v1', '-uall']).catch(() => '');
+    const statusResult = await git.raw(['-c', 'core.quotepath=false', 'status', '--porcelain=v1', '-uall']).catch(() => '');
     for (const line of statusResult.split('\n')) {
       if (!line) continue;
       const idx = line[0];
@@ -304,7 +304,22 @@ async function scanAtGitRef(rootDir, ref) {
     pkg = {};
   }
 
-  const { trackedFiles, fileSizes, blobShas } = await listGitTrackedTree(git, ref);
+  let trackedTree;
+  try {
+    trackedTree = await listGitTrackedTree(git, ref);
+  } catch (err) {
+    if (ref === 'HEAD') {
+      const headExists = await git
+        .raw(['rev-parse', '--verify', 'HEAD'])
+        .then(() => true)
+        .catch(() => false);
+      if (!headExists) {
+        return scanWorktree(rootDir);
+      }
+    }
+    throw err;
+  }
+  const { trackedFiles, fileSizes, blobShas } = trackedTree;
   const diagnostics = createScanDiagnostics();
   const data = createBaseScanData(pkg, hasPackageJson);
   const projectDeps = collectProjectDeps(pkg);

@@ -241,6 +241,50 @@ describe('StarBloom MCP server', () => {
       { name: 'Alice', email: 'alice@example.com', commits: 2 },
       { name: 'Bob', email: 'bob@example.com', commits: 1 },
     ]);
+
+    deps.existsSync.mockReturnValue(false);
+    const missingRes = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 21,
+      method: 'tools/call',
+      params: { name: 'starbloom_get_timeline', arguments: { projectPath: '/does-not-exist' } },
+    });
+    expect((missingRes?.result as any).isError).toBe(true);
+    expect((missingRes?.result as any).content[0].text).toContain('Project directory not found');
+  });
+
+  it('flattens package-nested advisories in starbloom_audit_security', async () => {
+    const deps = createMockDeps();
+    (deps.runAudit as any).mockResolvedValueOnce({
+      engine: 'builtin',
+      summary: { total: 2, critical: 1, high: 0, moderate: 1, low: 0, info: 0 },
+      directDependencies: { 'pkg-a': { count: 1 }, 'pkg-b': { count: 1 } },
+      packages: {
+        'pkg-a': {
+          packageName: 'pkg-a',
+          advisories: [{ id: 'adv-mod', severity: 'moderate', title: 'Mod issue' }],
+        },
+        'pkg-b': {
+          packageName: 'pkg-b',
+          advisories: [{ id: 'adv-crit', severity: 'critical', title: 'Crit issue' }],
+        },
+      },
+    });
+    const server = createMcpServer({ defaultTarget: REPO_PATH, deps });
+    const res = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 22,
+      method: 'tools/call',
+      params: { name: 'starbloom_audit_security', arguments: {} },
+    });
+    const structured = (res?.result as any).structuredContent;
+    expect(structured.advisories).toHaveLength(2);
+    expect(structured.advisories[0]).toEqual(
+      expect.objectContaining({ packageName: 'pkg-b', id: 'adv-crit', severity: 'critical' }),
+    );
+    expect(structured.advisories[1]).toEqual(
+      expect.objectContaining({ packageName: 'pkg-a', id: 'adv-mod', severity: 'moderate' }),
+    );
   });
 
   it('executes starbloom_check_capabilities, starbloom_render_video, and starbloom_audit_security', async () => {

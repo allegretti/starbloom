@@ -124,10 +124,10 @@ export function parseOutdatedOutput(rawOutput) {
   };
 }
 
-// In-memory cache for outdated results (TTL: 5 minutes)
+// In-memory cache for outdated results (TTL: 5 minutes), keyed by absolute projectPath
 const OUTDATED_CACHE_TTL_MS = 5 * 60 * 1000;
-/** @type {{ report: object, timestamp: number } | null} */
-let cachedOutdated = null;
+/** @type {Map<string, { report: object, timestamp: number }>} */
+const outdatedCache = new Map();
 
 /**
  * Resolves the installed version for a direct dependency without accidentally
@@ -193,9 +193,11 @@ export async function runOutdated({
   fresh = false,
   concurrency = 8,
 } = {}) {
+  const cacheKey = path.resolve(projectPath);
   const now = Date.now();
-  if (!fresh && cachedOutdated && now - cachedOutdated.timestamp < OUTDATED_CACHE_TTL_MS) {
-    return cachedOutdated.report;
+  const cached = outdatedCache.get(cacheKey);
+  if (!fresh && cached && now - cached.timestamp < OUTDATED_CACHE_TTL_MS) {
+    return cached.report;
   }
 
   const summary = {
@@ -328,7 +330,7 @@ export async function runOutdated({
     timestamp: now,
   };
 
-  cachedOutdated = { report, timestamp: now };
+  outdatedCache.set(cacheKey, { report, timestamp: now });
   return report;
 }
 
@@ -336,5 +338,5 @@ export async function runOutdated({
  * Resets the in-memory outdated cache. Useful for unit testing.
  */
 export function clearOutdatedCache() {
-  cachedOutdated = null;
+  outdatedCache.clear();
 }

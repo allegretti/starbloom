@@ -157,6 +157,7 @@ describe('remoteRepo', () => {
       const execFileFn = vi.fn((cmd, args, cb) => cb(null, 'git version 2.40.0', ''));
 
       let spawnedArgs: string[] = [];
+      let spawnedStdio: unknown;
       const mockChild: { on: any } = {
         on: vi.fn((event: string, callback: Function) => {
           if (event === 'close') {
@@ -166,8 +167,9 @@ describe('remoteRepo', () => {
         }),
       };
 
-      const spawnFn = vi.fn((cmd, args) => {
+      const spawnFn = vi.fn((cmd, args, opts) => {
         spawnedArgs = args as string[];
+        spawnedStdio = opts?.stdio;
         return mockChild;
       });
 
@@ -179,10 +181,13 @@ describe('remoteRepo', () => {
         spawnFn: spawnFn as any,
       });
 
+      expect(spawnedStdio).toBe('ignore');
       expect(spawnedArgs).toContain('--depth');
       expect(spawnedArgs).toContain('25');
       expect(spawnedArgs).toContain('--branch');
       expect(spawnedArgs).toContain('develop');
+      expect(spawnedArgs.indexOf('--')).toBeGreaterThan(-1);
+      expect(spawnedArgs.indexOf('--')).toBeLessThan(spawnedArgs.indexOf('https://github.com/openclaw/openclaw.git'));
       expect(spawnedArgs).toContain('https://github.com/openclaw/openclaw.git');
       expect(result.repoName).toBe('openclaw');
       expect(typeof result.projectPath).toBe('string');

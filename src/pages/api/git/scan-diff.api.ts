@@ -37,7 +37,7 @@ export type ScanDiffResponse =
   | ApiError;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ScanDiffResponse>) {
-  const ref = queryString(req.query['ref'], '');
+  const ref = queryString(req.query['ref'], 'HEAD');
   const base = queryString(req.query['base'], '');
   if (!isSafeRef(ref) || !isSafeRef(base)) {
     return res.status(400).json({ error: 'invalid ref', code: 'INVALID_INPUT' });

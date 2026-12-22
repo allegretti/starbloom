@@ -71,7 +71,7 @@ async function listSourceFiles(projectPath, includeTests = false) {
 
   // Try git ls-files with stage/hash first: output is "<mode> <sha> <stage>\t<path>"
   try {
-    const stdout = await runGit(projectPath, ['ls-files', '-s']);
+    const stdout = await runGit(projectPath, ['-c', 'core.quotepath=false', 'ls-files', '-s']);
     if (stdout) {
       const lines = stdout.split('\n');
       for (const line of lines) {
@@ -147,7 +147,14 @@ async function listSourceFiles(projectPath, includeTests = false) {
 async function computeGitChurn(projectPath) {
   const churnMap = new Map();
   try {
-    const stdout = await runGit(projectPath, ['log', '--name-only', '--format=', '--since=6.months']);
+    const stdout = await runGit(projectPath, [
+      '-c',
+      'core.quotepath=false',
+      'log',
+      '--name-only',
+      '--format=',
+      '--since=6.months',
+    ]);
     if (stdout) {
       const lines = stdout.split('\n');
       for (const line of lines) {
@@ -188,18 +195,26 @@ export async function runComplexityAnalysis({
   let overThresholdCount = 0;
   const allCognitiveScores = [];
 
+  const absProjectPath = path.resolve(projectPath);
+
   for (const [relPath, sha] of fileEntries.entries()) {
-    const cacheKey = `${relPath}:${sha}`;
+    const fullPath = path.join(projectPath, relPath);
+    let stat;
+    try {
+      stat = fs.statSync(fullPath);
+      if (stat.size > MAX_FILE_SIZE_BYTES) continue;
+    } catch {
+      continue;
+    }
+
+    const cacheKey = `${absProjectPath}:${relPath}:${sha}:${Math.trunc(stat.mtimeMs)}:${stat.size}`;
     let analysis;
 
     if (!fresh && shaCache.has(cacheKey)) {
       analysis = shaCache.get(cacheKey).analysis;
     } else {
-      const fullPath = path.join(projectPath, relPath);
       let sourceText;
       try {
-        const stat = fs.statSync(fullPath);
-        if (stat.size > MAX_FILE_SIZE_BYTES) continue;
         sourceText = fs.readFileSync(fullPath, 'utf8');
       } catch {
         continue;

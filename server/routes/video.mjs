@@ -45,7 +45,8 @@ export function registerVideoRoutes(
   app.post('/api/video/export', guardVideoUpload, express.raw({ type: '*/*', limit: '150mb' }), async (req, res) => {
     try {
       const format = typeof req.query.format === 'string' && req.query.format === 'webm' ? 'webm' : 'mp4';
-      const fps = Number(req.query.fps) || 60;
+      const rawFps = Number(req.query.fps);
+      const fps = Number.isFinite(rawFps) && rawFps >= 1 && rawFps <= 120 ? Math.round(rawFps) : 60;
       const mode = typeof req.query.mode === 'string' ? req.query.mode : '';
       const jobId = createExportJob({ format, fps });
 
@@ -60,7 +61,8 @@ export function registerVideoRoutes(
         return res.json({ jobId, ...status, downloadUrl: `/api/video/download?jobId=${jobId}` });
       }
 
-      res.json({ jobId, status: 'queued' });
+      const status = getExportJob(jobId);
+      res.json({ jobId, ...status, downloadUrl: null });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'video export failed' });
     }

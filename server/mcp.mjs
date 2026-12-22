@@ -500,6 +500,7 @@ export function createMcpServer(options = {}) {
 
     async starbloom_get_timeline(args = {}) {
       const projectPath = resolveProjectPath(args.projectPath, defaultTarget);
+      assertProjectDir(projectPath, deps.existsSync);
       const ref = typeof args.ref === 'string' && args.ref.trim() ? args.ref.trim() : undefined;
       if (ref && ref !== 'WORKTREE') {
         assertSafeRef(ref);
@@ -613,7 +614,17 @@ export function createMcpServer(options = {}) {
         fresh: Boolean(args.fresh),
       });
 
-      const advisories = Array.isArray(report?.advisories) ? report.advisories : [];
+      let advisories = Array.isArray(report?.advisories) ? report.advisories : [];
+      if (advisories.length === 0 && report?.packages && typeof report.packages === 'object') {
+        const severityRank = { critical: 0, high: 1, moderate: 2, low: 3, info: 4 };
+        advisories = Object.entries(report.packages)
+          .flatMap(([pkgName, pkg]) => {
+            if (!pkg || !Array.isArray(pkg.advisories)) return [];
+            const name = pkg.packageName || pkgName;
+            return pkg.advisories.map((adv) => ({ packageName: name, ...adv }));
+          })
+          .sort((a, b) => (severityRank[a?.severity] ?? 9) - (severityRank[b?.severity] ?? 9));
+      }
       const directDeps =
         report?.directDependencies && typeof report.directDependencies === 'object'
           ? Object.keys(report.directDependencies).length

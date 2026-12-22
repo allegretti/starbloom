@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { getScanDiagnostics, scanProject } from '../../scripts/scanProject.mjs';
 import {
@@ -33,11 +33,19 @@ function readWorktreeShowPayload({ absProjectPath, path, ref, ext, mime }) {
   if (fullPath !== absProjectPath && !fullPath.startsWith(absProjectPath + sep)) {
     return { status: 400, body: { error: 'invalid path', code: 'INVALID_INPUT' } };
   }
-  const stat = statSync(fullPath);
+  const realProjectPath = realpathSync(absProjectPath);
+  const realFullPath = realpathSync(fullPath);
+  if (realFullPath !== realProjectPath && !realFullPath.startsWith(realProjectPath + sep)) {
+    return { status: 400, body: { error: 'invalid path', code: 'INVALID_INPUT' } };
+  }
+  const stat = statSync(realFullPath);
+  if (!stat.isFile()) {
+    return { status: 400, body: { error: 'invalid path', code: 'INVALID_INPUT' } };
+  }
 
   if (mime) {
     if (ext === 'svg') {
-      const content = readFileSync(fullPath, 'utf8');
+      const content = readFileSync(realFullPath, 'utf8');
       return {
         status: 200,
         body: {
@@ -51,7 +59,7 @@ function readWorktreeShowPayload({ absProjectPath, path, ref, ext, mime }) {
         },
       };
     }
-    const buf = readFileSync(fullPath);
+    const buf = readFileSync(realFullPath);
     return {
       status: 200,
       body: {
@@ -66,7 +74,7 @@ function readWorktreeShowPayload({ absProjectPath, path, ref, ext, mime }) {
     };
   }
 
-  const content = readFileSync(fullPath, 'utf8');
+  const content = readFileSync(realFullPath, 'utf8');
   return {
     status: 200,
     body: {
@@ -183,11 +191,12 @@ export function registerGitRoutes(
     }
 
     try {
-      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, ref));
-      scanDelta.remember(ref, data);
+      const effectiveRef = ref === 'WORKTREE' || !(await isGitRepo(absProjectPath)) ? 'WORKTREE' : ref;
+      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, effectiveRef));
+      scanDelta.remember(effectiveRef, data);
       res.json({
         scan: data,
-        ref,
+        ref: effectiveRef,
         projectPath: absProjectPath,
         diagnostics: getScanDiagnostics(data),
       });
@@ -208,12 +217,13 @@ export function registerGitRoutes(
     }
 
     try {
-      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, ref));
-      const delta = scanDelta.delta(base, ref, data);
+      const effectiveRef = ref === 'WORKTREE' || !(await isGitRepo(absProjectPath)) ? 'WORKTREE' : ref;
+      const data = await withConcurrencyLimit('scan', () => scanProject(absProjectPath, effectiveRef));
+      const delta = scanDelta.delta(base, effectiveRef, data);
       if (delta.full) {
         return res.json({
           full: true,
-          ref,
+          ref: effectiveRef,
           base,
           scan: data,
           projectPath: absProjectPath,
@@ -222,7 +232,7 @@ export function registerGitRoutes(
       }
       res.json({
         full: false,
-        ref,
+        ref: effectiveRef,
         base,
         nodes: delta.nodes,
         removed: delta.removed,

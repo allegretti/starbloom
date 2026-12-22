@@ -19,4 +19,5 @@ export declare function getJobOutputPath(id: string): string | null;
 export declare function processVideoUpload(id: string, buffer: Buffer): Promise<{ ok: boolean; outputPath: string }>;
 export declare function saveFrame(id: string, frameIndex: number, buffer: Buffer): void;
 export declare function finalizeFrameAssembly(id: string, totalFrames: number): Promise<{ ok: boolean; outputPath: string }>;
+export declare function deleteExportJob(id: string): void;
 export declare function cleanupOldJobs(maxAgeMs?: number): void;

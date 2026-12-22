@@ -36,7 +36,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     res.status(200).json({ ok: true, ...result });
   } catch (err) {
     const code = err instanceof GitError ? err.code : 'GIT';
-    const status = code === 'BUSY' ? 409 : code === 'INVALID_REMOTE' ? 400 : code === 'NO_GIT' ? 503 : 200;
+    const status =
+      code === 'BUSY' ? 409 : code === 'INVALID_REMOTE' || code === 'NOT_A_REPO' ? 400 : code === 'NO_GIT' ? 503 : 200;
     fail(res, status, code);
   }
 }

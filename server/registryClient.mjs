@@ -109,12 +109,12 @@ export function resolveRegistryForPackage(packageName, projectPath = process.cwd
  */
 export async function fetchPackageMetadata(packageName, { projectPath = process.cwd(), fresh = false, timeoutMs = 10000 } = {}) {
   const now = Date.now();
-  const cached = packumentCache.get(packageName);
+  const { registryUrl, authToken } = resolveRegistryForPackage(packageName, projectPath);
+  const cacheKey = `${registryUrl}:${packageName}`;
+  const cached = packumentCache.get(cacheKey);
   if (!fresh && cached && now - cached.timestamp < PACKUMENT_CACHE_TTL_MS) {
     return { ok: true, data: cached.data };
   }
-
-  const { registryUrl, authToken } = resolveRegistryForPackage(packageName, projectPath);
 
   // Escaping package name for registry (scoped packages @foo/bar -> @foo%2Fbar)
   const encodedName = packageName.startsWith('@')
@@ -148,7 +148,7 @@ export async function fetchPackageMetadata(packageName, { projectPath = process.
     }
 
     const data = await res.json();
-    packumentCache.set(packageName, { data, timestamp: now });
+    packumentCache.set(cacheKey, { data, timestamp: now });
     return { ok: true, data };
   } catch (err) {
     return { ok: false, error: err.message };

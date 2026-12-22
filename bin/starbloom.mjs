@@ -141,14 +141,21 @@ program
     }
 
     const { projectPath, cleanup } = resolvedTarget;
-    process.on('SIGINT', () => {
-      cleanup();
-      process.exit(130);
-    });
-    process.on('SIGTERM', () => {
-      cleanup();
-      process.exit(143);
-    });
+    const abortController = new AbortController();
+    let pendingExitCode = null;
+    const handleSignal = (code) => {
+      if (pendingExitCode !== null) return;
+      pendingExitCode = code;
+      abortController.abort();
+      setTimeout(() => {
+        cleanup();
+        process.exit(code);
+      }, 3000).unref();
+    };
+    const onSigint = () => handleSignal(130);
+    const onSigterm = () => handleSignal(143);
+    process.on('SIGINT', onSigint);
+    process.on('SIGTERM', onSigterm);
 
     try {
       const { normalizeVideoRenderSpec } = await import('../server/videoSpec.mjs');
@@ -211,6 +218,7 @@ program
         outputPath: opts.output || spec.output,
         chromePath: opts.chrome,
         timeoutMs: opts.timeout ? Number(opts.timeout) : undefined,
+        signal: abortController.signal,
         onProgress: ({ status, frame, totalFrames }) => {
           if (quiet || !totalFrames) return;
           const pct = Math.floor((frame / totalFrames) * 100);
@@ -231,6 +239,10 @@ program
         console.log(`\x1b[32m✓\x1b[0m Video saved: ${result.outputPath} (${(result.durationMs / 1000).toFixed(1)}s)`);
       }
     } catch (err) {
+      if (pendingExitCode !== null) {
+        cleanup();
+        process.exit(pendingExitCode);
+      }
       if (err && err.code === 'ERR_UI_MISSING') {
         console.error(`error: ${err.message}`);
       } else {
@@ -238,6 +250,8 @@ program
       }
       process.exit(1);
     } finally {
+      process.off('SIGINT', onSigint);
+      process.off('SIGTERM', onSigterm);
       cleanup();
     }
   });

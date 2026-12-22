@@ -6,7 +6,7 @@ import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import WebSocket from 'ws';
 import { getFfmpegInstallInfo, hasFfmpeg } from './ffmpegWrapper.mjs';
 import { startStarBloom } from './index.mjs';
-import { getJobOutputPath } from './videoExport.mjs';
+import { deleteExportJob, getJobOutputPath } from './videoExport.mjs';
 import { normalizeVideoRenderSpec, registerRenderSpec, VIDEO_RESOLUTION_DIMENSIONS } from './videoSpec.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -115,20 +115,50 @@ class CdpClient {
     this.nextId = 0;
     this.pending = new Map();
     this.crashed = false;
+    this.closed = false;
 
     socket.on('message', (raw) => {
-      const msg = JSON.parse(raw.toString());
+      let msg;
+      try {
+        msg = JSON.parse(raw.toString());
+      } catch {
+        return;
+      }
       if (msg.id && this.pending.has(msg.id)) {
-        const { resolve: res, reject: rej } = this.pending.get(msg.id);
+        const entry = this.pending.get(msg.id);
         this.pending.delete(msg.id);
-        if (msg.error) rej(new Error(JSON.stringify(msg.error)));
-        else res(msg.result);
+        if (entry.timer) clearTimeout(entry.timer);
+        if (msg.error) entry.reject(new Error(JSON.stringify(msg.error)));
+        else entry.resolve(msg.result);
         return;
       }
       if (msg.method === 'Inspector.targetCrashed') {
         this.crashed = true;
+        this.rejectAllPending(new Error('Headless Chrome tab crashed'));
       }
     });
+
+    socket.on('close', () => {
+      this.closed = true;
+      this.crashed = true;
+      this.rejectAllPending(new Error('CDP WebSocket closed unexpectedly'));
+    });
+
+    socket.on('error', (err) => {
+      this.closed = true;
+      this.crashed = true;
+      this.rejectAllPending(
+        new Error(`CDP WebSocket error: ${err instanceof Error ? err.message : String(err)}`),
+      );
+    });
+  }
+
+  rejectAllPending(reason) {
+    for (const entry of this.pending.values()) {
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.reject(reason);
+    }
+    this.pending.clear();
   }
 
   static async connect(wsUrl) {
@@ -140,25 +170,48 @@ class CdpClient {
     return new CdpClient(socket);
   }
 
-  send(method, params = {}) {
+  send(method, params = {}, timeoutMs = 15000) {
+    if (this.closed || this.socket.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error('CDP WebSocket is not open'));
+    }
     return new Promise((res, rej) => {
       const id = (this.nextId += 1);
-      this.pending.set(id, { resolve: res, reject: rej });
-      this.socket.send(JSON.stringify({ id, method, params }));
+      const timer =
+        timeoutMs > 0
+          ? setTimeout(() => {
+              if (!this.pending.has(id)) return;
+              this.pending.delete(id);
+              rej(new Error(`CDP command timed out: ${method}`));
+            }, timeoutMs)
+          : null;
+      this.pending.set(id, { resolve: res, reject: rej, timer });
+      try {
+        this.socket.send(JSON.stringify({ id, method, params }));
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        this.pending.delete(id);
+        rej(err);
+      }
     });
   }
 
-  async evaluate(expression) {
-    const result = await this.send('Runtime.evaluate', {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-    });
+  async evaluate(expression, timeoutMs = 15000) {
+    const result = await this.send(
+      'Runtime.evaluate',
+      {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      },
+      timeoutMs,
+    );
     if (result?.exceptionDetails) return null;
     return result?.result?.value ?? null;
   }
 
   close() {
+    this.closed = true;
+    this.rejectAllPending(new Error('CDP client closed'));
     try {
       this.socket.close();
     } catch {
@@ -199,6 +252,7 @@ export async function renderVideoHeadless({
   timeoutMs = 300000,
   onProgress,
   outDir,
+  signal,
 }) {
   const startedAt = Date.now();
   const spec = normalizeVideoRenderSpec(rawSpec);
@@ -228,6 +282,7 @@ export async function renderVideoHeadless({
   const profileDir = mkdtempSync(join(tmpdir(), 'starbloom-chrome-'));
   let chromeProc = null;
   let cdp = null;
+  let activeJobId = null;
 
   try {
     const chromeArgs = [
@@ -265,6 +320,7 @@ export async function renderVideoHeadless({
     const deadline = startedAt + timeoutMs;
     let consecutiveReady = 0;
     while (Date.now() < deadline) {
+      if (signal?.aborted) throw new Error('Video render aborted');
       if (cdp.crashed) throw new Error('Headless Chrome tab crashed during preparation');
       const state = await cdp.evaluate(
         'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, error: window.__starbloomVideoRender.error } : null',
@@ -292,11 +348,15 @@ export async function renderVideoHeadless({
     let finalState = null;
     let lastTotalFrames = null;
     do {
+      if (signal?.aborted) throw new Error('Video render aborted');
       if (cdp.crashed) throw new Error('Headless Chrome tab crashed while rendering');
       const state = await cdp.evaluate(
         'window.__starbloomVideoRender ? { status: window.__starbloomVideoRender.status, progress: window.__starbloomVideoRender.progress, jobId: window.__starbloomVideoRender.jobId, error: window.__starbloomVideoRender.error } : null',
       );
       if (state) {
+        if (state.jobId) {
+          activeJobId = state.jobId;
+        }
         if (state.progress?.totalFrames) {
           lastTotalFrames = state.progress.totalFrames;
         }
@@ -322,6 +382,7 @@ export async function renderVideoHeadless({
     if (!finalState?.jobId) {
       throw new Error('Timed out waiting for headless video render completion');
     }
+    activeJobId = finalState.jobId;
 
     const jobOutput = getJobOutputPath(finalState.jobId);
     if (!jobOutput) {
@@ -340,14 +401,19 @@ export async function renderVideoHeadless({
     };
   } finally {
     cdp?.close();
-    if (chromeProc && !chromeProc.killed) {
+    if (chromeProc && chromeProc.exitCode === null && chromeProc.signalCode === null) {
       try {
         chromeProc.kill('SIGTERM');
         await sleep(300);
-        if (!chromeProc.killed) chromeProc.kill('SIGKILL');
+        if (chromeProc.exitCode === null && chromeProc.signalCode === null) {
+          chromeProc.kill('SIGKILL');
+        }
       } catch {
         // Ignore kill failures
       }
+    }
+    if (activeJobId) {
+      deleteExportJob(activeJobId);
     }
     try {
       rmSync(profileDir, { recursive: true, force: true });

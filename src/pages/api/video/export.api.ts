@@ -35,7 +35,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
   const rawFormat = queryString(req.query['format'], 'mp4');
   const format = rawFormat === 'webm' ? 'webm' : 'mp4';
-  const fps = Number(queryString(req.query['fps'], '60')) || 60;
+  const rawFps = Number(queryString(req.query['fps'], '60'));
+  const fps = Number.isFinite(rawFps) && rawFps >= 1 && rawFps <= 120 ? Math.round(rawFps) : 60;
 
   try {
     const jobId = createExportJob({ format, fps });

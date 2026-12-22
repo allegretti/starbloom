@@ -173,12 +173,12 @@ export async function cloneRemoteRepo(rawUrl, options = {}) {
   if (options.branch) {
     args.push('--branch', String(options.branch));
   }
-  args.push(url, cloneDir);
+  args.push('--', url, cloneDir);
 
   try {
     await new Promise((resolve, reject) => {
       const child = spawnFn('git', args, {
-        stdio: options.silent ? 'pipe' : 'inherit',
+        stdio: options.silent ? 'ignore' : 'inherit',
         env: {
           ...process.env,
           LC_ALL: 'C',

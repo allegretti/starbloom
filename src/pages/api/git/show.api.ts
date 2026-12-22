@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { isSafeRef, runGit, runGitBuffer, isGitRepo } from '../../../../server/git.mjs';
 import { ApiError, isSafePath, queryString, toApiError } from '@/lib/apiError';
@@ -45,12 +45,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (fullPath !== projectPath && !fullPath.startsWith(projectPath + sep)) {
         return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
       }
+      const realProjectPath = realpathSync(projectPath);
+      const realFullPath = realpathSync(fullPath);
+      if (realFullPath !== realProjectPath && !realFullPath.startsWith(realProjectPath + sep)) {
+        return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
+      }
 
-      const stat = statSync(fullPath);
+      const stat = statSync(realFullPath);
+      if (!stat.isFile()) {
+        return res.status(400).json({ error: 'invalid path', code: 'INVALID_INPUT' });
+      }
 
       if (isImage) {
         if (ext === 'svg') {
-          const content = readFileSync(fullPath, 'utf8');
+          const content = readFileSync(realFullPath, 'utf8');
           const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(content)}`;
           return res.status(200).json({
             content,
@@ -60,7 +68,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             linesCount: content.split('\n').length,
           });
         }
-        const buf = readFileSync(fullPath);
+        const buf = readFileSync(realFullPath);
         const dataUrl = `data:${mime};base64,${buf.toString('base64')}`;
         return res.status(200).json({
           content: '',
@@ -71,7 +79,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         });
       }
 
-      const content = readFileSync(fullPath, 'utf8');
+      const content = readFileSync(realFullPath, 'utf8');
       return res.status(200).json({
         content,
         isImage: false,

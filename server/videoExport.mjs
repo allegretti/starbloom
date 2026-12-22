@@ -171,7 +171,23 @@ export async function finalizeFrameAssembly(id, totalFrames) {
 }
 
 /**
- * Cleans up jobs older than maxAgeMs (default: 1 hour).
+ * Deletes an export job directory from disk and removes it from memory.
+ * @param {string} id
+ */
+export function deleteExportJob(id) {
+  if (!id) return;
+  const job = jobs.get(id);
+  const dir = job?.dir ?? join(EXPORTS_ROOT, id);
+  try {
+    if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // ignore cleanup error
+  }
+  jobs.delete(id);
+}
+
+/**
+ * Cleans up jobs older than maxAgeMs (default: 1 hour), including orphaned job_* dirs on disk.
  */
 export function cleanupOldJobs(maxAgeMs = 3600000) {
   const now = Date.now();
@@ -184,5 +200,23 @@ export function cleanupOldJobs(maxAgeMs = 3600000) {
       }
       jobs.delete(id);
     }
+  }
+
+  if (!existsSync(EXPORTS_ROOT)) return;
+  try {
+    for (const entry of readdirSync(EXPORTS_ROOT)) {
+      if (!entry.startsWith('job_') || jobs.has(entry)) continue;
+      const dir = join(EXPORTS_ROOT, entry);
+      try {
+        const stat = statSync(dir);
+        if (stat.isDirectory() && now - stat.mtimeMs > maxAgeMs) {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      } catch {
+        // ignore per-directory cleanup error
+      }
+    }
+  } catch {
+    // ignore root read error
   }
 }
