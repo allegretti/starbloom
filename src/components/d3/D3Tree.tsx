@@ -190,6 +190,9 @@ export function D3Tree({
       });
 
     nodeGroups.call(dragBehavior);
+    return () => {
+      nodeGroups.on('.drag', null);
+    };
   }, [nodes.length, simulation, getNodeById]);
 
   useEffect(() => {
@@ -380,15 +383,26 @@ export function D3Tree({
           />
         </g>
 
-        <D3LabelsOverlay
-          selectedNodeId={selectedNodeId}
-          hoveredNodeId={hoveredNodeId}
-          getNodeById={getNodeById}
-          nodeStyle={nodeStyle}
-          accentColor={settings.accentColor || '#38bdf8'}
-          surfaceMode={surfaceMode}
-          transform={transform}
-        />
+        {(() => {
+          const selectedNode = selectedNodeId ? getNodeById(selectedNodeId) : undefined;
+          const hoveredNode =
+            hoveredNodeId && hoveredNodeId !== selectedNodeId ? getNodeById(hoveredNodeId) : undefined;
+          return (
+            <D3LabelsOverlay
+              selectedNodeId={selectedNodeId}
+              hoveredNodeId={hoveredNodeId}
+              getNodeById={getNodeById}
+              selectedX={selectedNode?.x}
+              selectedY={selectedNode?.y}
+              hoveredX={hoveredNode?.x}
+              hoveredY={hoveredNode?.y}
+              nodeStyle={nodeStyle}
+              accentColor={settings.accentColor || '#38bdf8'}
+              surfaceMode={surfaceMode}
+              transform={transform}
+            />
+          );
+        })()}
       </svg>
     </div>
   );

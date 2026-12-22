@@ -114,4 +114,36 @@ describe('OutdatedHalos', () => {
     expect(renderer.scene.children[0]?.children).toHaveLength(0);
     await renderer.unmount();
   });
+
+  it('renders instanced halos for deprecated packages', async () => {
+    const report: OutdatedReport = {
+      ok: true,
+      summary: { major: 0, minor: 0, patch: 0, deprecated: 1, total: 1 },
+      packages: {
+        'old-pkg': {
+          packageName: 'old-pkg',
+          current: '1.0.0',
+          wanted: '1.0.0',
+          latest: '1.0.0',
+          updateType: 'deprecated',
+          isDeprecated: true,
+        },
+      },
+      timestamp: Date.now(),
+    };
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <OutdatedHalos
+        outdatedReport={report}
+        positions={new Map([['old-pkg', new THREE.Vector3(0, 0, 0)]])}
+        scales={new Map([['old-pkg', 1]])}
+        isFrozen={() => false}
+        enabled={true}
+      />,
+    );
+
+    const group = renderer.scene.children[0];
+    expect(group?.children.length).toBeGreaterThan(0);
+    await renderer.unmount();
+  });
 });

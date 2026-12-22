@@ -9,6 +9,10 @@ export interface D3LabelsOverlayProps {
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
   getNodeById: (id: string) => D3NodeDatum | undefined;
+  selectedX?: number;
+  selectedY?: number;
+  hoveredX?: number;
+  hoveredY?: number;
   nodeStyle: D3NodeStyle;
   accentColor: string;
   surfaceMode?: SurfaceMode;

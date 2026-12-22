@@ -36,13 +36,14 @@ export function OutdatedHalos({
   excludedIds,
   visibleIds,
 }: OutdatedHalosProps) {
-  const { majorIds, minorIds, patchIds } = useMemo(() => {
+  const { deprecatedIds, majorIds, minorIds, patchIds } = useMemo(() => {
+    const deprecated: string[] = [];
     const major: string[] = [];
     const minor: string[] = [];
     const patch: string[] = [];
 
     if (!enabled || !outdatedReport || !outdatedReport.ok) {
-      return { majorIds: major, minorIds: minor, patchIds: patch };
+      return { deprecatedIds: deprecated, majorIds: major, minorIds: minor, patchIds: patch };
     }
 
     positions.forEach((_, nodeId) => {
@@ -57,6 +58,9 @@ export function OutdatedHalos({
       if (!pkg) return;
 
       switch (pkg.updateType) {
+        case 'deprecated':
+          deprecated.push(nodeId);
+          break;
         case 'major':
           major.push(nodeId);
           break;
@@ -69,13 +73,23 @@ export function OutdatedHalos({
       }
     });
 
-    return { majorIds: major, minorIds: minor, patchIds: patch };
+    return { deprecatedIds: deprecated, majorIds: major, minorIds: minor, patchIds: patch };
   }, [enabled, outdatedReport, auditReport, positions, excludedIds, visibleIds]);
 
   if (!enabled || !outdatedReport || !outdatedReport.ok) return null;
 
   return (
     <group name='outdated-halos'>
+      {deprecatedIds.length > 0 && (
+        <DiffHalos
+          ids={deprecatedIds}
+          color={OUTDATED_COLORS['deprecated']}
+          positions={positions}
+          scales={scales}
+          isFrozen={isFrozen}
+          pulse={true}
+        />
+      )}
       {majorIds.length > 0 && (
         <DiffHalos
           ids={majorIds}

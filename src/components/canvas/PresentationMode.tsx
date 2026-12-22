@@ -427,6 +427,22 @@ export function PresentationMode({
     handleSetActive(next);
   });
 
+  const emitPauseState = useCallback(
+    (paused: boolean) => {
+      const idx = waypointIndexRef.current;
+      emit<PresentationStateDetail>('starbloom:presentationstate', {
+        active: true,
+        paused,
+        currentWaypointIndex: idx,
+        totalWaypoints: waypoints.length,
+        currentWaypoint: waypoints[idx] ?? null,
+        phase: phaseRef.current,
+        progress: phaseRef.current === 'transit' ? transitProgressRef.current : 0,
+      });
+    },
+    [waypoints],
+  );
+
   useStarBloomEvent<PresentationNavDetail>('starbloom:presentationnav', (detail) => {
     if (!detail || !isActive) return;
 
@@ -434,10 +450,16 @@ export function PresentationMode({
       handleSetActive(false);
     } else if (detail.action === 'pause') {
       setIsPaused(true);
+      emitPauseState(true);
     } else if (detail.action === 'resume') {
       setIsPaused(false);
+      emitPauseState(false);
     } else if (detail.action === 'togglePause') {
-      setIsPaused((p) => !p);
+      setIsPaused((p) => {
+        const next = !p;
+        emitPauseState(next);
+        return next;
+      });
     } else if (detail.action === 'next') {
       const nextIdx = (waypointIndexRef.current + 1) % waypoints.length;
       initTransitToWaypoint(nextIdx);

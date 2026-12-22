@@ -1041,7 +1041,7 @@ export default function Tree({
   }, [data, selectedIdRef]);
 
   const instancedIconGroups = useMemo(() => {
-    const assemblySettled = !revealAll && revealedCount >= nodesArray.length;
+    const assemblySettled = revealAll || effectiveRevealedCount >= nodesArray.length;
     const canInstance = canInstanceIcons({
       assemblySettled,
       diffActive: !stableDiffLayout && Boolean(diffResult),
@@ -1073,7 +1073,7 @@ export default function Tree({
     settings.iconStyle,
     diffResult,
     revealAll,
-    revealedCount,
+    effectiveRevealedCount,
     nodesArray.length,
     visibleNodes,
     effectiveIcons,

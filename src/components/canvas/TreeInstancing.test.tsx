@@ -222,4 +222,20 @@ describe('Tree icon instancing', () => {
 
     await renderer.unmount();
   });
+
+  it('keeps instancing active when diff is set with stableDiffLayout (TimelineTree)', async () => {
+    const diff: TreeDiff = { baseRef: 'main', base: baseData };
+    const renderer = await ReactThreeTestRenderer.create(
+      <InteractionProvider>
+        <Tree data={treeData} diff={diff} stableDiffLayout />
+      </InteractionProvider>,
+    );
+    await renderer.advanceFrames(10, 0.016);
+
+    const groups = instancedIconGroups(renderer.scene.instance);
+    expect(groups).toHaveLength(1);
+    expect(instancedMeshes(groups[0]!)).toHaveLength(3);
+
+    await renderer.unmount();
+  });
 });

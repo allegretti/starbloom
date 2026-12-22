@@ -197,21 +197,24 @@ export function useTreeCamera({
     }
   }, [selectedId, controls, camera]);
 
-  if (rotated || zoomed || moved) {
-    if (isFittingRef.current) {
-      isFittingRef.current = false;
-      isSlowFittingRef.current = false;
-    }
-    const phase = flightRef.current.phase;
-    if (phase === 'idle' || phase === 'tracking-node') {
-      userInteractedRef.current = true;
-      timelineSpringRef.current.followPaused = true;
-      resetTimelineVelocities(timelineSpringRef.current);
-    }
-  }
-
+  const prevInteractingRef = useRef(false);
   useEffect(() => {
-    if (timelineMode && (rotated || zoomed || moved)) {
+    const interacting = Boolean(rotated || zoomed || moved);
+    if (interacting && !prevInteractingRef.current) {
+      if (isFittingRef.current) {
+        isFittingRef.current = false;
+        isSlowFittingRef.current = false;
+      }
+      const phase = flightRef.current.phase;
+      if (phase === 'idle' || phase === 'tracking-node') {
+        userInteractedRef.current = true;
+        timelineSpringRef.current.followPaused = true;
+        resetTimelineVelocities(timelineSpringRef.current);
+      }
+    }
+    prevInteractingRef.current = interacting;
+
+    if (timelineMode && interacting) {
       scheduleTimelineResume();
     }
   }, [timelineMode, rotated, zoomed, moved, scheduleTimelineResume]);
