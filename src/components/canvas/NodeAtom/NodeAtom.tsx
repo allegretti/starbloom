@@ -126,17 +126,17 @@ function NodeAtomComponent({
   // in-flight useFrame entrance/exit scale transition.
   const initialScaleRef = useRef(scale * (animateIn ? 0.0001 : 1));
 
-  // Diff nodes get one short particle burst on entrance (pooled by time, not
-  // persistent: no per-frame work once the burst ends).
-  const [burst, setBurst] = useState(diffState === 'added');
+  // Diff nodes get one short particle burst on entrance driven by frame delta
+  // so it stays deterministic under Video Studio's virtual clock.
+  const [burst, setBurst] = useState(diffState === 'added' && !reducedMotion);
+  const burstActiveRef = useRef(diffState === 'added' && !reducedMotion);
+  const burstElapsedRef = useRef(0);
   useEffect(() => {
     if (!burst) return;
     if (reducedMotion) {
+      burstActiveRef.current = false;
       setBurst(false);
-      return;
     }
-    const timer = setTimeout(() => setBurst(false), BURST_MS);
-    return () => clearTimeout(timer);
   }, [burst, reducedMotion]);
 
   // Start the exit animation when the node is flagged as leaving.
@@ -164,11 +164,21 @@ function NodeAtomComponent({
     activeRef.current = true;
     groupRef.current?.scale.setScalar(0.0001);
     if (diffState === 'added') {
+      burstElapsedRef.current = 0;
+      burstActiveRef.current = true;
       setBurst(true);
     }
   }, [entering, reducedMotion, diffState]);
 
   useFrame((_, delta) => {
+    if (burstActiveRef.current) {
+      burstElapsedRef.current += Math.max(0, delta) * 1000;
+      if (burstElapsedRef.current >= BURST_MS) {
+        burstActiveRef.current = false;
+        setBurst(false);
+      }
+    }
+
     if (!activeRef.current) return;
 
     const duration = transitionSecRef.current;

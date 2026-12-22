@@ -1,6 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { useDiffPlayback } from './useDiffPlayback';
+import { resetVideoDiffPlayback, setVirtualClockMode, stepVideoDiffPlayback } from './physicsControl';
 import { DIFF_MAX_PLAYBACK_MS, DIFF_PRE_ROLL_MS, DIFF_TRANSITION_S } from '@/lib/diffTiming';
 
 describe('useDiffPlayback', () => {
@@ -9,6 +10,7 @@ describe('useDiffPlayback', () => {
   });
 
   afterEach(() => {
+    setVirtualClockMode(false);
     vi.useRealTimers();
   });
 
@@ -120,5 +122,67 @@ describe('useDiffPlayback', () => {
 
     expect(result.current.entered).toHaveLength(500);
     expect(result.current.active).toBe(false);
+  });
+
+  it('ignores wall-clock timers and advances deterministically in virtual clock mode', () => {
+    setVirtualClockMode(true);
+    const { result } = renderHook(() =>
+      useDiffPlayback({
+        active: true,
+        addedIds: ['a1', 'a2'],
+        removedIds: ['r1'],
+        collapsedIds: ['c1'],
+        staggerMs: 100,
+        preRollMs: 600,
+        transitionSeconds: 0.4,
+      }),
+    );
+
+    // Wall-clock timers must not advance playback in virtual clock mode
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(result.current.entered).toEqual([]);
+    expect(result.current.exiting).toEqual([]);
+    expect(result.current.gone).toEqual([]);
+    expect(result.current.collapsed).toEqual([]);
+    expect(result.current.collapsing).toEqual(['c1']);
+
+    // Collapse finishes at 400ms
+    act(() => {
+      stepVideoDiffPlayback(0.41);
+    });
+    expect(result.current.collapsed).toEqual(['c1']);
+    expect(result.current.entered).toEqual([]);
+
+    // First batch enters and removed begins exiting at 600ms
+    act(() => {
+      stepVideoDiffPlayback(0.2);
+    });
+    expect(result.current.entered).toEqual(['a1']);
+    expect(result.current.exiting).toEqual(['r1']);
+    expect(result.current.gone).toEqual([]);
+
+    // Second batch enters at 700ms
+    act(() => {
+      stepVideoDiffPlayback(0.1);
+    });
+    expect(result.current.entered).toEqual(['a1', 'a2']);
+
+    // Removed node finishes exiting at 600ms + 400ms = 1000ms
+    act(() => {
+      stepVideoDiffPlayback(0.3);
+    });
+    expect(result.current.gone).toEqual(['r1']);
+
+    // Reset restarts playback cleanly from t = 0
+    act(() => {
+      resetVideoDiffPlayback();
+    });
+    expect(result.current.entered).toEqual([]);
+    expect(result.current.exiting).toEqual([]);
+    expect(result.current.gone).toEqual([]);
+    expect(result.current.collapsed).toEqual([]);
+    expect(result.current.collapsing).toEqual(['c1']);
   });
 });

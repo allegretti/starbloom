@@ -73,7 +73,7 @@ describe('NodeAtom', () => {
     await renderer.unmount();
   });
 
-  it('renders emerald sparkles on diff added burst', async () => {
+  it('renders emerald sparkles on diff added burst and clears them via frame delta', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <NodeAtom label='new-pkg' onClickHandler={() => undefined} Icon={Icon} diffState='added' />,
     );
@@ -81,6 +81,18 @@ describe('NodeAtom', () => {
     const sparkles = all(renderer.scene.instance, 'sparkles');
     expect(sparkles.length).toBeGreaterThanOrEqual(1);
     expect(sparkles[0]?.userData['color']).toBe('#34d399');
+
+    // Still active before BURST_MS (800ms)
+    await ReactThreeTestRenderer.act(async () => {
+      await renderer.advanceFrames(5, 0.1);
+    });
+    expect(all(renderer.scene.instance, 'sparkles').length).toBeGreaterThanOrEqual(1);
+
+    // Cleared deterministically once accumulated frame delta exceeds BURST_MS
+    await ReactThreeTestRenderer.act(async () => {
+      await renderer.advanceFrames(10, 0.1);
+    });
+    expect(all(renderer.scene.instance, 'sparkles')).toHaveLength(0);
     await renderer.unmount();
   });
 

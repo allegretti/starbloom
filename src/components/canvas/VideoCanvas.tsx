@@ -10,8 +10,11 @@ import {
 } from '@/components/canvas/Camera';
 import {
   getLatestProjectFraming,
+  resetVideoDiffPlayback,
   setProgrammaticCamera,
+  setVirtualClockMode,
   startVideoProjectAssembly,
+  stepVideoDiffPlayback,
   stepVideoProjectAssembly,
   stopVideoProjectAssembly,
   type ProjectFramingSnapshot,
@@ -214,6 +217,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
 
   // Start in static locked frameloop and always restore 'always' when leaving /video
   useEffect(() => {
+    setVirtualClockMode(true);
     setFrameloop('never');
     clock.autoStart = false;
     clock.stop();
@@ -225,6 +229,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
     });
     return () => {
       clearSettleTimer();
+      setVirtualClockMode(false);
       clock.autoStart = true;
       clock.start();
       setFrameloop('always');
@@ -243,7 +248,9 @@ function VideoClockController({ source }: { source: VideoSource }) {
     virtualTimeSecRef.current = clock.elapsedTime;
     clearSettleTimer();
     setFrameloop('never');
-    if (!active && !isPreparingRef.current) {
+    if (active) {
+      resetVideoDiffPlayback();
+    } else if (!isPreparingRef.current) {
       paintStaticOnce.current();
     }
   });
@@ -288,8 +295,11 @@ function VideoClockController({ source }: { source: VideoSource }) {
     'starbloom:videostepframe',
     (detail) => {
       const dtSec = Math.max(0.0001, detail?.dtSec ?? 1 / 60);
-      if (isRenderingRef.current && (source === 'project' || source === 'diff')) {
-        stepVideoProjectAssembly(dtSec);
+      if (isRenderingRef.current) {
+        if (source === 'project' || source === 'diff') {
+          stepVideoProjectAssembly(dtSec);
+        }
+        stepVideoDiffPlayback(dtSec);
       }
       lockClockForManualStep();
       clock.elapsedTime = virtualTimeSecRef.current;

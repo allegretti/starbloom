@@ -139,3 +139,35 @@ export function setProjectPhysicsSettled(settled: boolean): void {
 export function isProjectPhysicsSettled(): boolean {
   return projectPhysicsSettled;
 }
+
+let virtualClockActive = false;
+
+export function setVirtualClockMode(active: boolean): void {
+  virtualClockActive = active;
+}
+
+export function isVirtualClockMode(): boolean {
+  return virtualClockActive;
+}
+
+export interface VirtualDiffPlaybackHandlers {
+  reset: () => void;
+  step: (dtSec: number) => void;
+}
+
+const diffPlaybackHandlers = new Set<VirtualDiffPlaybackHandlers>();
+
+export function registerDiffPlaybackControl(handlers: VirtualDiffPlaybackHandlers): () => void {
+  diffPlaybackHandlers.add(handlers);
+  return () => {
+    diffPlaybackHandlers.delete(handlers);
+  };
+}
+
+export function resetVideoDiffPlayback(): void {
+  diffPlaybackHandlers.forEach((h) => h.reset());
+}
+
+export function stepVideoDiffPlayback(dtSec: number): void {
+  diffPlaybackHandlers.forEach((h) => h.step(dtSec));
+}
