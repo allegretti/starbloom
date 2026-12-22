@@ -62,6 +62,8 @@ export function SpotlightSearch() {
   const listRef = useRef<HTMLDivElement>(null);
 
   // Escuta dados de scan em tempo real
+  const [activeRef, setActiveRef] = useState<string>('WORKTREE');
+
   const handleScanData = (detail: Record<string, TechConfig> | undefined) => {
     if (detail && typeof detail === 'object') {
       setScanData(detail);
@@ -69,6 +71,9 @@ export function SpotlightSearch() {
   };
   useStarBloomEvent('starbloom:scandata', handleScanData);
   useStarBloomEvent('starbloom:livescandata', handleScanData);
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
+    if (detail?.ref) setActiveRef(detail.ref);
+  });
 
   // Atalho global: ⌘K / Ctrl+K e evento customizado para abrir o Spotlight
   useEffect(() => {
@@ -78,12 +83,13 @@ export function SpotlightSearch() {
         setOpen((prev) => !prev);
       } else if (e.key === 'Escape' && open) {
         e.preventDefault();
+        e.stopImmediatePropagation();
         setOpen(false);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
   }, [open]);
 
   useStarBloomEvent('starbloom:openspotlight', () => setOpen(true));
@@ -255,7 +261,7 @@ export function SpotlightSearch() {
 
       // 2. Abre a sidebar correspondente (inspeção ou arquivo)
       if (item.kind === 'file' || item.kind === 'config') {
-        emit('starbloom:inspect', { type: 'file', path: item.id });
+        emit('starbloom:inspect', { type: 'file', path: item.id, ref: activeRef || 'WORKTREE' });
       } else if (item.id === 'npm-scripts') {
         const scripts: Record<string, string> = {};
         for (const [id, cfg] of Object.entries(scanData)) {
@@ -291,7 +297,7 @@ export function SpotlightSearch() {
         });
       }
     },
-    [scanData],
+    [scanData, activeRef],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

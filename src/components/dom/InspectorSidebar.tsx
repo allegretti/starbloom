@@ -156,7 +156,7 @@ export default function InspectorSidebar({
         )}
         {item.type === 'file' && (
           <p className='m-0 flex items-center gap-1.5 text-[0.8rem] text-slate-400'>
-            {t('inspector.ref', { ref: item.ref })}
+            {t('inspector.ref', { ref: item.ref || 'WORKTREE' })}
           </p>
         )}
         {item.type === 'aggregator' && (

@@ -320,7 +320,8 @@ export function useInspectorData({
     setShowRawCode(false);
     setEditorStatus(null);
 
-    fetch(`/api/git/show?path=${encodeURIComponent(item.path)}&ref=${encodeURIComponent(item.ref)}`)
+    const safeRef = item.ref || 'WORKTREE';
+    fetch(`/api/git/show?path=${encodeURIComponent(item.path)}&ref=${encodeURIComponent(safeRef)}`)
       .then((res) => res.json())
       .then((data: InspectorFileData) => {
         if (cancelled) return;

@@ -61,7 +61,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   // Auto-quality is a 3D-only feature: the 2D D3 tree has its own renderer.
   // Hiding the control from the status bar also turns the optimizer off.
-  const is2dScene = settings.viewMode === '2d';
+  // Timeline and Video routes always keep the 3D WebGL scene mounted.
+  const is2dScene = settings.viewMode === '2d' && !isTimeline && !isVideo;
   const autoQualityActive = settings.autoQuality && settings.showAutoQualityStatusBar && !is2dScene;
   // Keep the FPS readout live even when Auto-quality is off: the counter is also
   // used by dev mode and lets the user decide whether to turn the optimizer on.
@@ -194,7 +195,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
   useStatusBarShortcuts({
     updateSetting,
     isTimeline,
-    viewMode: settings.viewMode,
+    viewMode: is2dScene ? '2d' : settings.viewMode === '2d' ? '3d' : settings.viewMode,
     showArchitectureMesh: settings.showArchitectureMesh,
     isPresentationActiveRef,
   });
@@ -266,7 +267,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             <ShortcutKbd>{settings.viewMode === '2d' ? '3' : '2'}</ShortcutKbd>
           </button>
 
-          {settings.viewMode === '2d' && (
+          {is2dScene && (
             <>
               <button
                 type='button'

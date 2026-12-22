@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BranchSelector } from './BranchSelector';
-import { DiffSelector } from './DiffSelector';
+import { DiffSelector, useDiffPersistence } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
 import { ExternalLinkIcon, RepoBookIcon, ChevronDownIcon, FolderIcon, ForgeIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -35,6 +35,8 @@ export function GitMenu({
   const [avatarError, setAvatarError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useDiffPersistence();
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 

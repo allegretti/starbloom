@@ -65,12 +65,67 @@ const DEFAULT_PERSISTED_STATE: PersistedDiffSelectorState = {
 };
 
 let lastDiffSelectorState: PersistedDiffSelectorState = { ...DEFAULT_PERSISTED_STATE };
+let persistenceMountCount = 0;
 
 /**
  * Reset persisted module-level DiffSelector state (intended for tests).
  */
 export function resetDiffSelectorState(): void {
   lastDiffSelectorState = { ...DEFAULT_PERSISTED_STATE };
+}
+
+/**
+ * Keeps persisted diff state and the global `I` isolation shortcut active
+ * even when the `GitMenu` dropdown is closed and `DiffSelector` is unmounted.
+ */
+export function useDiffPersistence(): void {
+  useEffect(() => {
+    persistenceMountCount += 1;
+    return () => {
+      persistenceMountCount = Math.max(0, persistenceMountCount - 1);
+    };
+  }, []);
+
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
+    if (detail?.ref) {
+      lastDiffSelectorState = {
+        ...DEFAULT_PERSISTED_STATE,
+        currentRef: detail.ref,
+      };
+    }
+  });
+
+  useStarBloomEvent<DiffResultDetail | null>('starbloom:diffresult', (detail) => {
+    lastDiffSelectorState = {
+      ...lastDiffSelectorState,
+      result: detail ?? null,
+      ...(detail ? {} : { isIsolated: false, activeLayer: 'all' }),
+    };
+  });
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName ?? '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || target?.isContentEditable) return;
+
+      const res = lastDiffSelectorState.result;
+      const hasChanges = Boolean(res && (res.added > 0 || res.removed > 0 || res.modified > 0));
+      if ((e.key === 'i' || e.key === 'I') && hasChanges) {
+        e.preventDefault();
+        const next = !lastDiffSelectorState.isIsolated;
+        lastDiffSelectorState = { ...lastDiffSelectorState, isIsolated: next };
+        emit('starbloom:diffisolate', { isolate: next });
+        if (next) {
+          emit('starbloom:diffsubgraphfocus', { layer: lastDiffSelectorState.activeLayer });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 }
 
 /**
@@ -155,6 +210,12 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
     }
   });
 
+  useStarBloomEvent<DiffIsolateDetail>('starbloom:diffisolate', (detail) => {
+    if (detail && typeof detail.isolate === 'boolean') {
+      setIsIsolated(detail.isolate);
+    }
+  });
+
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const value = event.target.value;
     setBase(value);
@@ -166,11 +227,15 @@ export function DiffSelector({ branches }: DiffSelectorProps) {
     emit('starbloom:diffbasechange', { base: value || null });
   };
 
-  // Keyboard shortcut I to toggle diff isolation when diff has changes
+  // Keyboard shortcut I is handled persistently by useDiffPersistence() when mounted in GitMenu;
+  // keep a local fallback only if DiffSelector is rendered standalone in tests.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+      if (persistenceMountCount > 0) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName ?? '';
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || target?.isContentEditable) return;
 
       if ((e.key === 'i' || e.key === 'I') && hasChanges) {
         e.preventDefault();

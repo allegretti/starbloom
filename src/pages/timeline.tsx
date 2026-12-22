@@ -79,10 +79,7 @@ export default function TimelinePage() {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(target?.tagName) || target?.isContentEditable) {
         return;
       }
-      if (e.key === 'h' || e.key === 'H') {
-        e.preventDefault();
-        setIsHistoryOpen((prev) => !prev);
-      } else if (e.key === 'Escape' && isHistoryOpen) {
+      if (e.key === 'Escape' && isHistoryOpen) {
         e.preventDefault();
         setIsHistoryOpen(false);
       }
