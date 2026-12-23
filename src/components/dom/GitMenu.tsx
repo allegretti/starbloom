@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { BranchSelector } from './BranchSelector';
-import { DiffSelector, useDiffPersistence } from './DiffSelector';
+import { DiffSelector, useDiffPersistence, type DiffResultDetail } from './DiffSelector';
 import { RemoteChip } from './RemoteChip';
 import { ExternalLinkIcon, RepoBookIcon, ChevronDownIcon, FolderIcon, ForgeIcon } from './NavIcons';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -28,6 +29,7 @@ export function GitMenu({
   offline: initialOffline = false,
 }: GitMenuProps = {}) {
   const { t } = useTranslation();
+  const router = useRouter();
   const [branches, setBranches] = useState<BranchLists | null>(initialBranches);
   const [status, setStatus] = useState<GitStatus | null>(initialStatus);
   const [offline, setOffline] = useState(initialOffline);
@@ -36,7 +38,50 @@ export function GitMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const queryRef = router?.query?.['ref'] as string | undefined;
+  const [currentBranch, setCurrentBranch] = useState<string>(queryRef || initialBranches?.local?.[0] || 'HEAD');
+  const explicitBranchRef = useRef(Boolean(queryRef));
+  const [activeDiff, setActiveDiff] = useState<{ baseRef: string; total: number } | null>(null);
+
   useDiffPersistence();
+
+  useEffect(() => {
+    if (queryRef) {
+      explicitBranchRef.current = true;
+      setCurrentBranch(queryRef);
+    }
+  }, [queryRef]);
+
+  useEffect(() => {
+    if (!explicitBranchRef.current && branches?.local && branches.local.length > 0) {
+      setCurrentBranch(branches.local[0]!);
+    }
+  }, [branches]);
+
+  useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
+    if (detail?.ref) {
+      explicitBranchRef.current = true;
+      setCurrentBranch(detail.ref);
+      setActiveDiff(null);
+    }
+  });
+
+  useStarBloomEvent<DiffResultDetail | null>('starbloom:diffresult', (detail) => {
+    if (detail) {
+      setActiveDiff({
+        baseRef: detail.baseRef,
+        total: (Number(detail.added) || 0) + (Number(detail.removed) || 0) + (Number(detail.modified) || 0),
+      });
+    } else {
+      setActiveDiff(null);
+    }
+  });
+
+  useStarBloomEvent<{ base?: string | null }>('starbloom:diffbasechange', (detail) => {
+    if (!detail?.base) {
+      setActiveDiff(null);
+    }
+  });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
@@ -180,8 +225,35 @@ export function GitMenu({
         title={username ? `@${username}` : (status?.user?.name ?? displayLabel)}
         className='group inline-flex flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] p-[3px_8px_3px_5px] font-mono text-[12.5px] font-medium text-neutral-100 transition-all duration-150 hover:-translate-y-[0.5px] hover:border-white/20 hover:bg-white/[0.09] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2'>
         <span className='inline-flex items-center text-slate-300'>
-          <ForgeIcon forge={forge.type} size={18} />
+          <ForgeIcon forge={forge.type} size={16} />
         </span>
+        <span className='inline-flex items-center gap-1 text-slate-200' data-testid='git-menu-branch'>
+          <svg
+            width='12'
+            height='12'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2.2'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+            className='flex-shrink-0 text-sky-400'>
+            <line x1='6' y1='3' x2='6' y2='15' />
+            <circle cx='18' cy='6' r='3' />
+            <circle cx='6' cy='18' r='3' />
+            <path d='M18 9a9 9 0 0 1-9 9' />
+          </svg>
+          <span className='max-w-[110px] truncate'>{currentBranch === 'WORKTREE' ? 'Worktree' : currentBranch}</span>
+        </span>
+        {activeDiff && (
+          <span
+            data-testid='git-menu-diff-badge'
+            title={`${t('git.visualDiff')}: ${activeDiff.baseRef}`}
+            className='inline-flex items-center rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-px font-mono text-[10px] font-semibold leading-none text-amber-300'>
+            Δ {activeDiff.total}
+          </span>
+        )}
         {avatarUrl && !avatarError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img

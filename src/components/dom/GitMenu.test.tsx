@@ -189,4 +189,30 @@ describe('GitMenu', () => {
       resetDiffSelectorState();
     }
   });
+
+  it('displays the active branch chip and diff badge on the GitMenu trigger', () => {
+    resetDiffSelectorState();
+    try {
+      render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
+      expect(screen.getByTestId('git-menu-branch').textContent).toContain('main');
+      expect(screen.queryByTestId('git-menu-diff-badge')).toBeNull();
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('starbloom:diffresult', {
+            detail: { baseRef: 'origin/main', added: 2, removed: 1, modified: 3 },
+          }),
+        );
+      });
+      expect(screen.getByTestId('git-menu-diff-badge').textContent).toContain('6');
+
+      act(() => {
+        window.dispatchEvent(new CustomEvent('starbloom:branchchange', { detail: { ref: 'feature' } }));
+      });
+      expect(screen.getByTestId('git-menu-branch').textContent).toContain('feature');
+      expect(screen.queryByTestId('git-menu-diff-badge')).toBeNull();
+    } finally {
+      resetDiffSelectorState();
+    }
+  });
 });
