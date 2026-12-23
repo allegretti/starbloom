@@ -631,6 +631,28 @@ describe('SettingsPage (StarBloom Studio)', () => {
     expect(Number(assemblySlider.value)).toBe(150);
   });
 
+  it('renders Video Studio magnetic snap toggle and sensitivity slider under general tab', () => {
+    renderWithProvider();
+
+    const generalTab = screen.getByRole('tab', { name: /general/i });
+    fireEvent.click(generalTab);
+
+    const videoToggle = screen.getByRole('button', { name: /Video Studio/i });
+    expect(videoToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(videoToggle);
+
+    const snapSwitch = screen.getByRole('switch', { name: /magnetic alignment snap/i });
+    expect(snapSwitch.getAttribute('aria-checked')).toBe('true');
+
+    const thresholdSlider = screen.getByRole('slider', { name: /snap sensitivity/i }) as HTMLInputElement;
+    expect(Number(thresholdSlider.value)).toBe(8);
+    expect(thresholdSlider.disabled).toBe(false);
+
+    fireEvent.click(snapSwitch);
+    expect(snapSwitch.getAttribute('aria-checked')).toBe('false');
+    expect(thresholdSlider.disabled).toBe(true);
+  });
+
   it('renders LOD & Impostor Sprites, Label Virtualization, and Fast Physics controls', () => {
     renderWithProvider();
 

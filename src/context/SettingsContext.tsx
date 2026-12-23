@@ -146,6 +146,10 @@ export interface StarBloomSettings {
 
   // Time & Localization
   timeFormat: TimeFormat;
+
+  // Video Studio
+  videoStageSnap: boolean;
+  videoStageSnapThresholdPx: number;
 }
 
 export const DEFAULT_SETTINGS: StarBloomSettings = {
@@ -239,6 +243,8 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   virtualizeLabels: false,
   fastPhysics: false,
   timeFormat: 'auto',
+  videoStageSnap: true,
+  videoStageSnapThresholdPx: 8,
 };
 
 export type PresetKey = 'default' | 'performance' | 'ultra' | 'minimal' | 'gource' | 'lightStudio';
@@ -509,6 +515,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
 
       const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      if (typeof loadedSettings.videoStageSnapThresholdPx === 'number') {
+        loadedSettings.videoStageSnapThresholdPx = Math.max(
+          2,
+          Math.min(24, Math.round(loadedSettings.videoStageSnapThresholdPx)),
+        );
+      } else {
+        loadedSettings.videoStageSnapThresholdPx = DEFAULT_SETTINGS.videoStageSnapThresholdPx;
+      }
       settingsRef.current = loadedSettings;
       setSettings(loadedSettings);
       if (migrated) {

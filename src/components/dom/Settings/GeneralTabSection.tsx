@@ -50,6 +50,19 @@ export function GeneralTabSection({
     'window',
   );
 
+  const showVideoStudio = matchesSearch(
+    t('settings.studio.group.videoStudio'),
+    t('settings.videoStageSnap'),
+    t('settings.videoStageSnapDesc'),
+    t('settings.videoStageSnapThresholdPx'),
+    t('settings.videoStageSnapThresholdPxDesc'),
+    'video',
+    'snap',
+    'align',
+    'guides',
+    'magnet',
+  );
+
   return (
     <>
       {showSection('general', [
@@ -67,6 +80,11 @@ export function GeneralTabSection({
         'auto-quality',
         'fps',
         'optimizer',
+        t('settings.studio.group.videoStudio'),
+        t('settings.videoStageSnap'),
+        t('settings.videoStageSnapThresholdPx'),
+        'video',
+        'snap',
       ]) && (
         <section className='flex flex-col gap-3'>
           <SectionHero
@@ -230,6 +248,62 @@ export function GeneralTabSection({
                     </SettingRow>
                   )}
                 </CollapsibleGroup>
+              )}
+            </CollapsibleGroup>
+          )}
+
+          {showVideoStudio && (
+            <CollapsibleGroup
+              title={t('settings.studio.group.videoStudio')}
+              defaultOpen={false}
+              forceOpen={isSearching}>
+              {matchesSearch(t('settings.videoStageSnap'), t('settings.videoStageSnapDesc'), 'video', 'snap') && (
+                <SettingRow
+                  label={t('settings.videoStageSnap')}
+                  description={t('settings.videoStageSnapDesc')}
+                  isModified={isSettingModified(settings, 'videoStageSnap')}
+                  onReset={() => resetSingle('videoStageSnap')}
+                  resetTitle={t('settings.studio.resetItem')}
+                  inlineControl={
+                    <ToggleSwitch
+                      checked={settings.videoStageSnap}
+                      ariaLabel={t('settings.aria.videoStageSnap')}
+                      onChange={(checked) => updateSetting('videoStageSnap', checked)}
+                    />
+                  }
+                />
+              )}
+
+              {matchesSearch(
+                t('settings.videoStageSnapThresholdPx'),
+                t('settings.videoStageSnapThresholdPxDesc'),
+                'video',
+                'snap',
+                'threshold',
+                'sensitivity',
+              ) && (
+                <SettingRow
+                  label={t('settings.videoStageSnapThresholdPx')}
+                  description={t('settings.videoStageSnapThresholdPxDesc')}
+                  indented
+                  isModified={isSettingModified(settings, 'videoStageSnapThresholdPx')}
+                  onReset={() => resetSingle('videoStageSnapThresholdPx')}
+                  resetTitle={t('settings.studio.resetItem')}
+                  disabled={!settings.videoStageSnap}>
+                  <SliderControl
+                    min={2}
+                    max={24}
+                    step={1}
+                    unit='px'
+                    defaultValue={DEFAULT_SETTINGS.videoStageSnapThresholdPx}
+                    minLabel='2px'
+                    maxLabel='24px'
+                    value={settings.videoStageSnapThresholdPx}
+                    disabled={!settings.videoStageSnap}
+                    ariaLabel={t('settings.aria.videoStageSnapThresholdPx')}
+                    onChange={(val) => updateSetting('videoStageSnapThresholdPx', val)}
+                  />
+                </SettingRow>
               )}
             </CollapsibleGroup>
           )}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HUD_BG_BLUR,
   DEFAULT_HUD_BG_OPACITY,
+  STAGE_SAFE_MARGIN_PCT,
   clampStageRect,
   computeHudTopCount,
   type HudStageLayer,
@@ -11,6 +12,77 @@ import {
   type VideoStageLayer,
   type VideoStudioContributor,
 } from '@/lib/videoStudioTypes';
+
+export interface StageSnapResult {
+  x: number;
+  y: number;
+  guidesX: number[];
+  guidesY: number[];
+}
+
+function snapAxis(
+  pos: number,
+  size: number,
+  targets: number[],
+  thresholdPct: number,
+): { snappedPos: number; guide: number | null } {
+  const anchors = [
+    { offset: 0, value: pos },
+    { offset: size / 2, value: pos + size / 2 },
+    { offset: size, value: pos + size },
+  ];
+
+  let bestDist = thresholdPct + 1e-9;
+  let bestPos = pos;
+  let bestGuide: number | null = null;
+
+  for (const target of targets) {
+    for (const anchor of anchors) {
+      const dist = Math.abs(anchor.value - target);
+      if (dist <= thresholdPct && dist < bestDist) {
+        bestDist = dist;
+        bestPos = target - anchor.offset;
+        bestGuide = target;
+      }
+    }
+  }
+
+  return { snappedPos: bestPos, guide: bestGuide };
+}
+
+/**
+ * Computes magnetic alignment snapping against safe stage edges, center lines,
+ * and neighboring visible elements' edges/centers within `thresholdPx`.
+ */
+export function computeStageSnap(
+  rect: StageRect,
+  otherRects: StageRect[],
+  stageW: number,
+  stageH: number,
+  thresholdPx: number,
+): StageSnapResult {
+  const safeThresh = Math.max(0, Number.isFinite(thresholdPx) ? thresholdPx : 8);
+  const threshXPct = (safeThresh / Math.max(1, stageW)) * 100;
+  const threshYPct = (safeThresh / Math.max(1, stageH)) * 100;
+
+  const targetsX: number[] = [STAGE_SAFE_MARGIN_PCT, 50, 100 - STAGE_SAFE_MARGIN_PCT];
+  const targetsY: number[] = [STAGE_SAFE_MARGIN_PCT, 50, 100 - STAGE_SAFE_MARGIN_PCT];
+
+  for (const o of otherRects) {
+    targetsX.push(o.x, o.x + o.width / 2, o.x + o.width);
+    targetsY.push(o.y, o.y + o.height / 2, o.y + o.height);
+  }
+
+  const resX = snapAxis(rect.x, rect.width, targetsX, threshXPct);
+  const resY = snapAxis(rect.y, rect.height, targetsY, threshYPct);
+
+  return {
+    x: resX.snappedPos,
+    y: resY.snappedPos,
+    guidesX: resX.guide !== null ? [resX.guide] : [],
+    guidesY: resY.guide !== null ? [resY.guide] : [],
+  };
+}
 import { formatCommitDateTime, type ActiveCommitOverlayInfo } from '@/lib/videoOverlays';
 import { useVideoStageRect } from '@/lib/videoStageLayout';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -87,9 +159,19 @@ export function StageOverlayEditor({
   const [stageSize, setStageSize] = useState({ width: stageRect.width, height: stageRect.height });
   const [ghostRect, setGhostRect] = useState<StageRect | null>(null);
   const [ghostText, setGhostText] = useState('');
-  const [snapCenter, setSnapCenter] = useState({ v: false, h: false });
+  const [snapGuides, setSnapGuides] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] });
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [editingTextDraft, setEditingTextDraft] = useState('');
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
+  const snapConfigRef = useRef({
+    enabled: settings.videoStageSnap,
+    thresholdPx: settings.videoStageSnapThresholdPx,
+  });
+  snapConfigRef.current = {
+    enabled: settings.videoStageSnap,
+    thresholdPx: settings.videoStageSnapThresholdPx,
+  };
 
   const startTextEdit = useCallback((layer: TextStageLayer) => {
     editingStateRef.current = { id: layer.id, original: layer.text, draft: layer.text };
@@ -172,15 +254,27 @@ export function StageOverlayEditor({
       const dyPct = (dyPx / Math.max(1, op.stageH)) * 100;
 
       if (op.mode === 'drag') {
-        let nextX = op.origRect.x + dxPct;
-        let nextY = op.origRect.y + dyPct;
-        const centerX = nextX + op.origRect.width / 2;
-        const centerY = nextY + op.origRect.height / 2;
-        const snapV = Math.abs(centerX - 50) < 1.2;
-        const snapH = Math.abs(centerY - 50) < 1.2;
-        if (snapV) nextX = 50 - op.origRect.width / 2;
-        if (snapH) nextY = 50 - op.origRect.height / 2;
-        setSnapCenter({ v: snapV, h: snapH });
+        const rawX = op.origRect.x + dxPct;
+        const rawY = op.origRect.y + dyPct;
+        let nextX = rawX;
+        let nextY = rawY;
+        if (snapConfigRef.current.enabled) {
+          const otherRects = layersRef.current
+            .filter((l) => l.visible && l.id !== op.layer.id)
+            .map((l) => clampStageRect(l, 4, 4));
+          const snapped = computeStageSnap(
+            { x: rawX, y: rawY, width: op.origRect.width, height: op.origRect.height },
+            otherRects,
+            op.stageW,
+            op.stageH,
+            snapConfigRef.current.thresholdPx,
+          );
+          nextX = snapped.x;
+          nextY = snapped.y;
+          setSnapGuides({ x: snapped.guidesX, y: snapped.guidesY });
+        } else {
+          setSnapGuides({ x: [], y: [] });
+        }
 
         const clamped = clampStageRect({
           x: nextX,
@@ -251,7 +345,7 @@ export function StageOverlayEditor({
       }
       interactionRef.current = null;
       setGhostRect(null);
-      setSnapCenter({ v: false, h: false });
+      setSnapGuides({ x: [], y: [] });
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -335,13 +429,23 @@ export function StageOverlayEditor({
         !isHeadless && (isLight ? 'ring-1 ring-slate-900/15 shadow-2xl' : 'ring-1 ring-white/15 shadow-2xl'),
         locked ? 'pointer-events-none' : 'pointer-events-auto',
       )}>
-      {/* Center Snap Guides */}
-      {snapCenter.v && (
-        <div className='pointer-events-none absolute top-0 bottom-0 left-1/2 z-[45] w-px bg-pink-500/60' />
-      )}
-      {snapCenter.h && (
-        <div className='pointer-events-none absolute left-0 right-0 top-1/2 z-[45] h-px bg-pink-500/60' />
-      )}
+      {/* Magnetic Alignment Snap Guides */}
+      {snapGuides.x.map((gx) => (
+        <div
+          key={`gx-${gx}`}
+          data-testid='stage-snap-guide-x'
+          style={{ left: `${gx}%` }}
+          className='pointer-events-none absolute top-0 bottom-0 z-[45] border-l border-dashed border-pink-400/80'
+        />
+      ))}
+      {snapGuides.y.map((gy) => (
+        <div
+          key={`gy-${gy}`}
+          data-testid='stage-snap-guide-y'
+          style={{ top: `${gy}%` }}
+          className='pointer-events-none absolute left-0 right-0 z-[45] border-t border-dashed border-pink-400/80'
+        />
+      ))}
 
       {/* Classic Sharp Ghost Wireframe during drag/resize */}
       {ghostRect && (
