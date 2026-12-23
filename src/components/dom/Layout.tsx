@@ -31,6 +31,7 @@ const Layout = forwardRef<HTMLDivElement, LayoutProps>(({ children, className, .
     <div
       {...props}
       ref={localRef}
+      data-starbloom-viewport=''
       className={cn(
         'absolute top-0 left-0 z-10 h-screen w-screen overflow-hidden bg-[var(--starbloom-bg,#18181b)] text-[var(--starbloom-text,#f9fafb)] transition-colors duration-300',
         className,
