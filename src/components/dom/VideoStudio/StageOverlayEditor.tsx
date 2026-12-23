@@ -11,8 +11,10 @@ import {
   type VideoStageLayer,
   type VideoStudioContributor,
 } from '@/lib/videoStudioTypes';
-import type { ActiveCommitOverlayInfo } from '@/lib/videoOverlays';
+import { formatCommitDateTime, type ActiveCommitOverlayInfo } from '@/lib/videoOverlays';
 import { useVideoStageRect } from '@/lib/videoStageLayout';
+import { useTranslation } from '@/i18n/I18nContext';
+import { useSettings } from '@/context/SettingsContext';
 import { cn } from '@/lib/cn';
 
 export interface StageOverlayEditorProps {
@@ -74,6 +76,8 @@ export function StageOverlayEditor({
   isHeadless = false,
   surfaceMode = 'dark',
 }: StageOverlayEditorProps) {
+  const { t, locale } = useTranslation();
+  const { settings } = useSettings();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const textInputRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const editingStateRef = useRef<{ id: string; original: string; draft: string } | null>(null);
@@ -520,17 +524,18 @@ export function StageOverlayEditor({
                   <span
                     className='font-mono text-[10px] font-semibold uppercase tracking-wider'
                     style={{ color: layer.color }}>
-                    Date &amp; Commit
+                    {t('video.hud.dateCommit')}
                   </span>
                   <span className={cn('font-mono text-[11px]', hudSubCls)}>{activeCommit?.shortSha || 'HEAD'}</span>
                 </div>
                 <div className='truncate font-medium' style={{ fontSize: `${hudDateFontSize}px` }}>
-                  {activeCommit?.message || activeCommit?.authorName || 'Timeline Replay'}
+                  {activeCommit?.message || activeCommit?.authorName || t('video.hud.timelineReplay')}
                 </div>
                 <div className={cn('flex items-center justify-between gap-2 text-[11px]', hudSubCls)}>
                   <span className='truncate'>
-                    {[activeCommit?.date?.slice(0, 10), activeCommit?.authorName].filter(Boolean).join(' · ') ||
-                      'Live Stage'}
+                    {[formatCommitDateTime(activeCommit?.date, locale, settings.timeFormat), activeCommit?.authorName]
+                      .filter(Boolean)
+                      .join(' · ') || t('video.hud.liveStage')}
                   </span>
                   {activeCommit?.actionTotals &&
                     activeCommit.actionTotals.added +
@@ -563,9 +568,11 @@ export function StageOverlayEditor({
                   <span
                     className='font-mono text-[10px] font-semibold uppercase tracking-wider'
                     style={{ color: layer.color }}>
-                    Top Contributors
+                    {t('video.hud.topContributors')}
                   </span>
-                  <span className={cn('font-mono text-[10px]', hudSubCls)}>Top {topCount}</span>
+                  <span className={cn('font-mono text-[10px]', hudSubCls)}>
+                    {t('video.hud.topCount', { count: topCount })}
+                  </span>
                 </div>
                 <div className='flex-1 overflow-hidden'>
                   {contributors.slice(0, topCount).map((c) => (
@@ -591,9 +598,11 @@ export function StageOverlayEditor({
                   <span
                     className='font-mono text-[10px] font-semibold uppercase tracking-wider'
                     style={{ color: layer.color }}>
-                    Top Tech Stack
+                    {t('video.hud.topTechStack')}
                   </span>
-                  <span className={cn('font-mono text-[10px]', hudSubCls)}>Top {topCount}</span>
+                  <span className={cn('font-mono text-[10px]', hudSubCls)}>
+                    {t('video.hud.topCount', { count: topCount })}
+                  </span>
                 </div>
                 <div className='flex-1 overflow-hidden'>
                   {techStack.slice(0, topCount).map((tech) => (

@@ -8,6 +8,7 @@ import {
   compositeVideoFrame,
   compositeStageLayers,
   fitTextWithEllipsis,
+  formatCommitDateTime,
   type VideoOverlayRenderOptions,
 } from '../lib/videoOverlays';
 
@@ -441,6 +442,88 @@ describe('videoOverlays', () => {
       // Unclamped height-based font would be round(162 * 0.52) = 84px; narrow width forces scale-down
       expect(Number(fontSizeMatch![1])).toBeLessThan(84);
       expect(ctx.fillText).toHaveBeenCalledWith('StarBloom', expect.any(Number), expect.any(Number));
+    });
+
+    it('formats commit date with time when timestamp is present and omits time for date-only values', () => {
+      const withTime24 = formatCommitDateTime('2026-05-14T15:30:00Z', 'en-US', '24h');
+      expect(withTime24).toMatch(/2026/);
+      expect(withTime24).toMatch(/\d{2}:\d{2}/);
+
+      const withTime12 = formatCommitDateTime('2026-05-14T15:30:00Z', 'en-US', '12h');
+      expect(withTime12).toMatch(/AM|PM/i);
+
+      const dateOnly = formatCommitDateTime('2026-05-14', 'en-US', '24h');
+      expect(dateOnly).not.toMatch(/:/);
+      expect(dateOnly).toMatch(/2026/);
+
+      expect(formatCommitDateTime(undefined, 'pt-BR', '24h')).toBe('');
+    });
+
+    it('renders localized stage HUD headings and formatted commit date/time', () => {
+      const { ctx } = createMockContext(1920, 1080);
+      const source16x9 = { width: 1280, height: 720 } as HTMLCanvasElement;
+
+      compositeStageLayers(
+        ctx,
+        source16x9,
+        [
+          {
+            id: 'hud-date',
+            kind: 'hud',
+            hudType: 'date',
+            x: 4,
+            y: 4,
+            width: 30,
+            height: 14,
+            fontSize: 13,
+            color: '#ec4899',
+            opacity: 100,
+            bgOpacity: 75,
+            bgBlur: 12,
+            visible: true,
+          },
+          {
+            id: 'hud-contrib',
+            kind: 'hud',
+            hudType: 'contrib',
+            x: 66,
+            y: 4,
+            width: 30,
+            height: 22,
+            fontSize: 13,
+            color: '#38bdf8',
+            opacity: 100,
+            bgOpacity: 75,
+            bgBlur: 12,
+            visible: true,
+          },
+        ],
+        {
+          locale: 'pt-BR',
+          timeFormat: '24h',
+          hudLabels: {
+            dateCommit: 'Data e Commit',
+            topContributors: 'Principais Contribuidores',
+            topTechStack: 'Principais Tecnologias',
+            liveStage: 'Palco ao Vivo',
+            timelineReplay: 'Replay da Linha do Tempo',
+          },
+          activeCommit: {
+            date: '2026-05-14T15:30:00Z',
+            shortSha: 'abc1234',
+            authorName: 'Ana',
+            message: 'feat: launch',
+          },
+          contributors: [{ name: 'Ana', count: 5 }],
+        },
+      );
+
+      expect(ctx.fillText).toHaveBeenCalledWith('DATA E COMMIT', expect.any(Number), expect.any(Number));
+      expect(ctx.fillText).toHaveBeenCalledWith('PRINCIPAIS CONTRIBUIDORES', expect.any(Number), expect.any(Number));
+      const subCall = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls.find(
+        (call) => typeof call[0] === 'string' && call[0].includes('Ana') && call[0].includes(':'),
+      );
+      expect(subCall).toBeTruthy();
     });
   });
 });

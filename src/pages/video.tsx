@@ -218,7 +218,7 @@ function waitForScanReady(
 
 export default function VideoPage() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { settings, surfaceMode, updateMultiple } = useSettings();
   const { isInitialComplete } = useDiagnostics();
 
@@ -1139,20 +1139,40 @@ export default function VideoPage() {
       : null;
   }, [source, diffCounts, diffBase, ref, hudCommit, timelineActionTotals]);
 
+  const stageHudLabels = useMemo(
+    () => ({
+      dateCommit: t('video.hud.dateCommit'),
+      topContributors: t('video.hud.topContributors'),
+      topTechStack: t('video.hud.topTechStack'),
+      liveStage: t('video.hud.liveStage'),
+      timelineReplay: t('video.hud.timelineReplay'),
+    }),
+    [t],
+  );
+
   const isFrameExactRenderingRef = useRef(false);
   const stageContextRef = useRef<StageCompositeContext>({
     surfaceMode,
     activeCommit: activeCommitOverlay,
     contributors: activeContributors,
     techStack: activeTechStack,
+    locale,
+    timeFormat: settings.timeFormat,
+    hudLabels: stageHudLabels,
   });
   stageContextRef.current.surfaceMode = surfaceMode;
+  stageContextRef.current.locale = locale;
+  stageContextRef.current.timeFormat = settings.timeFormat;
+  stageContextRef.current.hudLabels = stageHudLabels;
   if (!isFrameExactRenderingRef.current) {
     stageContextRef.current = {
       surfaceMode,
       activeCommit: activeCommitOverlay,
       contributors: activeContributors,
       techStack: activeTechStack,
+      locale,
+      timeFormat: settings.timeFormat,
+      hudLabels: stageHudLabels,
     };
   }
 

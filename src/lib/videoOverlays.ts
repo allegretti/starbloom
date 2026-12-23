@@ -21,12 +21,59 @@ export interface ActiveCommitOverlayInfo {
   actionTotals?: { added: number; modified: number; removed: number };
 }
 
+export interface StageHudLabels {
+  dateCommit?: string;
+  topContributors?: string;
+  topTechStack?: string;
+  liveStage?: string;
+  timelineReplay?: string;
+  topCountPrefix?: string;
+}
+
 export interface StageCompositeContext {
   surfaceMode?: 'dark' | 'light';
   activeCommit?: ActiveCommitOverlayInfo | null;
   contributors?: VideoStudioContributor[];
   techStack?: TechStackEntry[];
   logoImages?: Record<string, HTMLImageElement>;
+  locale?: string;
+  timeFormat?: 'auto' | '12h' | '24h';
+  hudLabels?: StageHudLabels;
+}
+
+/**
+ * Formats an ISO commit date (with time when present) using the active locale
+ * and 12h/24h time format preference. Date-only strings omit time so midnight
+ * UTC is never fabricated as a commit timestamp.
+ */
+export function formatCommitDateTime(
+  isoDate: string | undefined,
+  locale?: string,
+  timeFormat: 'auto' | '12h' | '24h' = 'auto',
+): string {
+  if (!isoDate) return '';
+  const trimmed = isoDate.trim();
+  if (!trimmed) return '';
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return trimmed.slice(0, 10);
+
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  const options: Intl.DateTimeFormatOptions = isDateOnly
+    ? { year: 'numeric', month: '2-digit', day: '2-digit' }
+    : {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        ...(timeFormat === '12h' ? { hour12: true } : timeFormat === '24h' ? { hour12: false } : {}),
+      };
+
+  try {
+    return new Intl.DateTimeFormat(locale || undefined, options).format(parsed);
+  } catch {
+    return trimmed.slice(0, 10);
+  }
 }
 
 export interface AuthorLeaderboardItem {
@@ -582,18 +629,19 @@ function drawStageHudLayer(
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
     const titleMaxW = w - padX * 2 - shaWidth - 8 * scaleFactor;
-    ctx.fillText(fitTextWithEllipsis(ctx, 'DATE & COMMIT', titleMaxW), x + padX, y + padY);
+    const dateCommitHeading = (context.hudLabels?.dateCommit ?? 'Date & Commit').toLocaleUpperCase(context.locale);
+    ctx.fillText(fitTextWithEllipsis(ctx, dateCommitHeading, titleMaxW), x + padX, y + padY);
 
     ctx.textAlign = 'left';
     ctx.font = `600 ${Math.round(Math.max(11, layer.fontSize) * scaleFactor)}px Inter, sans-serif`;
     ctx.fillStyle = primaryText;
     const msgMaxW = w - padX * 2;
-    const rawMsg = commit?.message || commit?.authorName || 'Timeline Replay';
+    const rawMsg = commit?.message || commit?.authorName || context.hudLabels?.timelineReplay || 'Timeline Replay';
     ctx.fillText(fitTextWithEllipsis(ctx, rawMsg, msgMaxW), x + padX, y + padY + 18 * scaleFactor);
 
     ctx.font = `${Math.round(10.5 * scaleFactor)}px monospace`;
-    const dateStr = commit?.date ? commit.date.slice(0, 10) : '';
-    const sub = [dateStr, commit?.authorName].filter(Boolean).join(' • ') || '—';
+    const dateStr = formatCommitDateTime(commit?.date, context.locale, context.timeFormat);
+    const sub = [dateStr, commit?.authorName].filter(Boolean).join(' • ') || context.hudLabels?.liveStage || '—';
     const totals = commit?.actionTotals;
     const hasTotals = Boolean(totals && totals.added + totals.modified + totals.removed > 0);
     let actionsReservedW = 0;
@@ -626,7 +674,11 @@ function drawStageHudLayer(
 
   const logicalHeightPx = h / scaleFactor;
   const topCount = computeHudTopCount(logicalHeightPx);
-  const heading = layer.hudType === 'contrib' ? 'TOP CONTRIBUTORS' : 'TOP TECH STACK';
+  const heading = (
+    layer.hudType === 'contrib'
+      ? (context.hudLabels?.topContributors ?? 'Top Contributors')
+      : (context.hudLabels?.topTechStack ?? 'Top Tech Stack')
+  ).toLocaleUpperCase(context.locale);
 
   ctx.font = `700 ${Math.round(10 * scaleFactor)}px monospace`;
   ctx.fillStyle = titleColor;
@@ -637,7 +689,8 @@ function drawStageHudLayer(
   ctx.font = `500 ${Math.round(10 * scaleFactor)}px monospace`;
   ctx.fillStyle = secondaryText;
   ctx.textAlign = 'right';
-  ctx.fillText(`Top ${topCount}`, x + w - padX, y + padY);
+  const topPrefix = context.hudLabels?.topCountPrefix ?? 'Top';
+  ctx.fillText(`${topPrefix} ${topCount}`, x + w - padX, y + padY);
 
   const rowHeight = 20 * scaleFactor;
   const startY = y + padY + 22 * scaleFactor;
