@@ -455,11 +455,9 @@ export function PresentationMode({
       setIsPaused(false);
       emitPauseState(false);
     } else if (detail.action === 'togglePause') {
-      setIsPaused((p) => {
-        const next = !p;
-        emitPauseState(next);
-        return next;
-      });
+      const next = !isPausedRef.current;
+      setIsPaused(next);
+      emitPauseState(next);
     } else if (detail.action === 'next') {
       const nextIdx = (waypointIndexRef.current + 1) % waypoints.length;
       initTransitToWaypoint(nextIdx);

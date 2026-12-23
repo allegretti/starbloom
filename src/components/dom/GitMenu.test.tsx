@@ -1,6 +1,7 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { GitMenu } from './GitMenu';
+import { resetDiffSelectorState } from './DiffSelector';
 
 vi.mock('next/router', () => ({
   useRouter: () => ({ query: {} }),
@@ -164,5 +165,28 @@ describe('GitMenu', () => {
     expect(screen.getByText('Local repository (no remote configured)')).toBeDefined();
     // Section 5 repository link is absent since repoUrl is null
     expect(screen.queryByRole('menuitem', { name: /repository/i })).toBeNull();
+  });
+
+  it('keeps I shortcut and diff result tracking active while dropdown is closed', () => {
+    resetDiffSelectorState();
+    const isolateSpy = vi.fn();
+    window.addEventListener('starbloom:diffisolate', isolateSpy);
+    try {
+      render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
+
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('starbloom:diffresult', {
+            detail: { baseRef: 'main', added: 2, removed: 0, modified: 1 },
+          }),
+        );
+      });
+
+      fireEvent.keyDown(window, { key: 'i' });
+      expect(isolateSpy).toHaveBeenCalledWith(expect.objectContaining({ detail: { isolate: true } }));
+    } finally {
+      window.removeEventListener('starbloom:diffisolate', isolateSpy);
+      resetDiffSelectorState();
+    }
   });
 });

@@ -234,4 +234,42 @@ describe('SpotlightSearch', () => {
     // Should reset active layer to 'all'
     expect(screen.getByTestId('spotlight-tab-all').getAttribute('aria-selected')).toBe('true');
   });
+
+  it('includes active git ref when inspecting a config/file item and stops Escape propagation', () => {
+    const inspectSpy = vi.fn();
+    const bubbleEscapeSpy = vi.fn();
+    window.addEventListener('starbloom:inspect', inspectSpy);
+    window.addEventListener('keydown', bubbleEscapeSpy);
+
+    try {
+      render(<SpotlightSearch />);
+
+      act(() => {
+        window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+        window.dispatchEvent(new CustomEvent('starbloom:branchchange', { detail: { ref: 'feature/test' } }));
+        window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
+      });
+
+      const configItem = screen.getByTestId('spotlight-item-tsconfig.json');
+      fireEvent.click(configItem);
+
+      expect(inspectSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.objectContaining({ type: 'file', path: 'tsconfig.json', ref: 'feature/test' }),
+        }),
+      );
+
+      act(() => {
+        window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
+      });
+      expect(screen.getByTestId('spotlight-overlay')).toBeDefined();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByTestId('spotlight-overlay')).toBeNull();
+      expect(bubbleEscapeSpy).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('starbloom:inspect', inspectSpy);
+      window.removeEventListener('keydown', bubbleEscapeSpy);
+    }
+  });
 });

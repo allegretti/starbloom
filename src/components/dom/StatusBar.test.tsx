@@ -823,4 +823,34 @@ describe('StatusBar', () => {
     });
     expect(mockPush).toHaveBeenCalledWith('/diagnostics?tab=quality');
   });
+
+  it('ignores modifier key combos so browser shortcuts are not hijacked', async () => {
+    const fitSpy = vi.fn();
+    const meshSpy = vi.fn();
+    window.addEventListener('starbloom:fitcamera', fitSpy);
+    window.addEventListener('starbloom:togglemesh', meshSpy);
+    try {
+      await renderStatusBar();
+      fireEvent.keyDown(window, { key: 'f', metaKey: true });
+      fireEvent.keyDown(window, { key: 'a', ctrlKey: true });
+      fireEvent.keyDown(window, { key: 'p', altKey: true });
+      expect(fitSpy).not.toHaveBeenCalled();
+      expect(meshSpy).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('starbloom:fitcamera', fitSpy);
+      window.removeEventListener('starbloom:togglemesh', meshSpy);
+    }
+  });
+
+  it('hides 2D D3 buttons on /timeline even when viewMode is 2d', async () => {
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    render(
+      <SettingsProvider>
+        <StatusBar pathname='/timeline' />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+    expect(screen.queryByTestId('d3-style-button')).toBeNull();
+    expect(screen.queryByTestId('d3-layout-button')).toBeNull();
+  });
 });

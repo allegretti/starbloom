@@ -234,7 +234,7 @@ export function useDiffPlayback({
     active:
       active &&
       (entered.length < addedIds.length ||
-        exiting.length < removedIds.length ||
+        gone.length < removedIds.length ||
         collapsed.length < (collapsedIds?.length ?? 0)),
   };
 }

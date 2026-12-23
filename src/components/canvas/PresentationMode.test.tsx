@@ -120,4 +120,36 @@ describe('PresentationMode', () => {
     expect(onActiveChange).toHaveBeenCalledWith(false);
     await renderer.unmount();
   });
+
+  it('emits updated paused state on pause, resume, and togglePause actions', async () => {
+    const states: boolean[] = [];
+    const listener = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ paused?: boolean }>).detail;
+      if (typeof detail?.paused === 'boolean') states.push(detail.paused);
+    };
+    window.addEventListener('starbloom:presentationstate', listener);
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <PresentationMode active={true} positions={mockPositions} data={mockData} />,
+    );
+    try {
+      await renderer.advanceFrames(1, 0.016);
+      states.length = 0;
+
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('starbloom:presentationnav', { detail: { action: 'pause' } }));
+      });
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('starbloom:presentationnav', { detail: { action: 'resume' } }));
+      });
+      await ReactThreeTestRenderer.act(async () => {
+        window.dispatchEvent(new CustomEvent('starbloom:presentationnav', { detail: { action: 'togglePause' } }));
+      });
+
+      expect(states).toEqual([true, false, true]);
+    } finally {
+      window.removeEventListener('starbloom:presentationstate', listener);
+      await renderer.unmount();
+    }
+  });
 });

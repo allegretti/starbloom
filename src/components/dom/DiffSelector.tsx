@@ -88,10 +88,15 @@ export function useDiffPersistence(): void {
 
   useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
     if (detail?.ref) {
+      const hadActiveFilter = lastDiffSelectorState.isIsolated || lastDiffSelectorState.activeLayer !== 'all';
       lastDiffSelectorState = {
         ...DEFAULT_PERSISTED_STATE,
         currentRef: detail.ref,
       };
+      if (hadActiveFilter) {
+        emit('starbloom:diffisolate', { isolate: false });
+        emit('starbloom:difffilter', { layer: 'all' });
+      }
     }
   });
 
@@ -105,7 +110,7 @@ export function useDiffPersistence(): void {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName ?? '';
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || target?.isContentEditable) return;

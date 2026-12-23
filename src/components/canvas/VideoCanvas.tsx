@@ -217,7 +217,6 @@ function VideoClockController({ source }: { source: VideoSource }) {
 
   // Start in static locked frameloop and always restore 'always' when leaving /video
   useEffect(() => {
-    setVirtualClockMode(true);
     setFrameloop('never');
     clock.autoStart = false;
     clock.stop();
@@ -237,6 +236,10 @@ function VideoClockController({ source }: { source: VideoSource }) {
   }, [setFrameloop, advance, clock]);
 
   useEffect(() => {
+    setVirtualClockMode(isRenderingRef.current || source === 'diff');
+  }, [source]);
+
+  useEffect(() => {
     if (isRenderingRef.current || isPreparingRef.current) return;
     paintStaticOnce.current();
   }, [size.width, size.height]);
@@ -244,6 +247,7 @@ function VideoClockController({ source }: { source: VideoSource }) {
   useStarBloomEvent<{ active?: boolean }>('starbloom:videorendermode', (detail) => {
     const active = Boolean(detail?.active);
     isRenderingRef.current = active;
+    setVirtualClockMode(active || source === 'diff');
     lockClockForManualStep();
     virtualTimeSecRef.current = clock.elapsedTime;
     clearSettleTimer();
