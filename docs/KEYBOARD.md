@@ -10,7 +10,7 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `F`       | Fit screen (re-frame the whole starbloom) |
 | `+` / `=` | Zoom in (one step)                    |
 | `-` / `_` | Zoom out (one step)                   |
-| `2`       | Switch to 2D view (D3 SVG on Home, 2D orthographic on Timeline) |
+| `2`       | Switch to 2D view (D3 SVG on Home; 3D-only on Timeline and Video Studio) |
 | `3`       | Switch to 3D perspective view        |
 | `M`       | Toggle the radar minimap (timeline) or the 2D navigator |
 | `A`       | Toggle the architecture mesh overlay  |
@@ -26,6 +26,7 @@ select. `Esc` closes the active overlay or deselects the current node.
 | `Space`         | Pause / resume presentation tour (or play / pause on `/timeline`) |
 | `I`             | Toggle diff isolation (only when a diff with changes is loaded) |
 | `H`             | Toggle the commit history list (Timeline route only)            |
+| `?`             | Open / close the keyboard shortcuts modal                       |
 | `Esc`           | Close the active modal / overlay / inspector / dropdown, or return from `/settings` and `/diagnostics` |
 
 ## Capture
@@ -55,6 +56,7 @@ Video export lives on the `/video` page; it has no shortcut in the status bar.
 > `src/components/dom/AppHeader.tsx`, `src/components/dom/SpotlightSearch.tsx`,
 > `src/components/dom/DiffSelector.tsx`, `src/components/dom/PresentationHud/PresentationHud.tsx`,
 > `src/components/dom/Timeline/TimelineSlider.tsx`, `src/components/dom/VideoStudio/StageOverlayEditor.tsx`,
+> `src/components/dom/KeyboardShortcutsModal.tsx`, `src/pages/video.tsx`,
 > `src/components/canvas/useTreeSelection.ts`, and page handlers (`settings.tsx`, `diagnostics.tsx`, `timeline.tsx`).
 > If you add one, update this file.
 
@@ -82,6 +84,8 @@ These shortcuts work anywhere on `/timeline` when focus is outside inputs/contro
 
 | Key                  | Action                                                                   |
 | -------------------- | ------------------------------------------------------------------------ |
+| `⌘Z` / `Ctrl+Z`               | Undo last stage edit                                                     |
+| `⌘⇧Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | Redo last undone stage edit                                          |
 | `Backspace` / `Delete` | Delete selected overlay or hide selected Stage HUD (when stage unlocked) |
 | `Esc`                | Exit inline text editing on an overlay, or close open toolbar popovers   |
 | `Enter`              | Commit font size / opacity numeric inputs                                |

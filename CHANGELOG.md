@@ -5,7 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-_No unreleased changes yet._
+### Added
+
+- **Keyboard Shortcuts Modal (`?`)**: Global cheat sheet listing navigation, view, timeline, and Video Studio shortcuts, accessible via `?` or the StatusBar help button.
+- **Git Menu Branch Chip & Diff Badge**: Displays the active branch/ref and active diff count directly on the top-bar Git menu button.
+- **Per-Project Video Studio Drafts & Auto Title**: Saves stage layouts separately per project and defaults the opening title from `README.md` H1 → `package.json` `name` → folder name.
+- **Magnetic Alignment Snap in Video Studio**: Snap overlays and HUDs to safe stage edges, center lines, and neighboring elements with dashed guide lines, plus on/off and pixel sensitivity (`2–24px`) controls in **Settings → General → Video Studio**.
+- **Video Studio Toolbar Actions**: Added explicit **Undo**, **Redo**, and **Delete** buttons to the Video Studio toolbar.
+
+### Changed
+
+- **Compact StatusBar View & 2D Selectors**: Replaced the `3D | 2D | ISO` button group with a `<select>` (hidden on `/timeline` and `/video`, which are 3D-only) and merged the 2D controls into a single 4-option selector (`Dots/SVG × Force-directed/Radial-tidy`).
+- **Responsive Chrome Bars & 16:9 Stage**: The StatusBar and Video Studio toolbar now wrap cleanly on narrower windows and dynamically resize the centered 16:9 stage without clipping controls.
+- **Localized Stage HUDs & Commit Time**: Video Studio HUDs (**Date & Commit**, **Top Contributors**, **Top Tech Stack**) now follow the active language (`en`, `pt`, `de`, `it`, `es`) and show locale-aware commit date and time.
+- **Settings Progressive Disclosure**: Secondary groups (`Labels & Corner Badges`, `Spatial Layout & Forces`, and `Video Studio`) now start collapsed by default.
+- **Viewport Cursor Feedback**: Added active mode cues and pan/zoom cursor feedback to `ViewportControls` on the canvas container.
+
+### Fixed
+
+- **Git Menu Default Ref & Branch Zoom**: Aligned the Git menu default with `Working Tree` and smoothed camera re-framing (`fitcamera`) when switching branches.
+- **Spotlight Root `package.json`**: The root `package.json` now appears in Spotlight (`⌘K`) search results.
+- **Timeline History Overlap**: `ViewportControls` hides while the Timeline commit history drawer (`H`) is open so controls no longer overlap.
 
 ## [0.4.10]
 
