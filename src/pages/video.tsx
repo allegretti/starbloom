@@ -69,14 +69,13 @@ interface PageProps {
 }
 
 const TIMELINE_STATE_KEY = 'starbloom:timeline-state';
-const VIDEO_STAGE_DRAFT_KEY = 'starbloom:video:stage:v1';
+const VIDEO_STAGE_PROJECTS_KEY = 'starbloom:video:stage:projects:v1';
+const MAX_STORED_STAGE_PROJECTS = 20;
 const VIDEO_EXPORT_PREFS_KEY = 'starbloom:video:prefs:v1';
 const PROJECT_DURATION_CAP_SEC = 90;
 
-function parseDraftLayers(raw: string | null): { layers: VideoStageLayer[]; maxSeq: number } | null {
-  if (!raw) return null;
+function parseDraftLayers(parsed: unknown): { layers: VideoStageLayer[]; maxSeq: number } | null {
   try {
-    const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed) || parsed.length === 0) return null;
     const layers: VideoStageLayer[] = [];
     let maxSeq = 0;
@@ -151,6 +150,42 @@ function parseDraftLayers(raw: string | null): { layers: VideoStageLayer[]; maxS
     return layers.length > 0 ? { layers, maxSeq } : null;
   } catch {
     return null;
+  }
+}
+
+function readProjectStageDraft(projectKey: string): { layers: VideoStageLayer[]; maxSeq: number } | null {
+  try {
+    const raw = localStorage.getItem(VIDEO_STAGE_PROJECTS_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as unknown;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return null;
+    return parseDraftLayers((map as Record<string, unknown>)[projectKey]);
+  } catch {
+    return null;
+  }
+}
+
+function writeProjectStageDraft(projectKey: string, layers: VideoStageLayer[]): void {
+  try {
+    let map: Record<string, unknown> = {};
+    const raw = localStorage.getItem(VIDEO_STAGE_PROJECTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        map = { ...(parsed as Record<string, unknown>) };
+      }
+    }
+    delete map[projectKey];
+    map[projectKey] = layers;
+    const keys = Object.keys(map);
+    if (keys.length > MAX_STORED_STAGE_PROJECTS) {
+      for (const oldKey of keys.slice(0, keys.length - MAX_STORED_STAGE_PROJECTS)) {
+        delete map[oldKey];
+      }
+    }
+    localStorage.setItem(VIDEO_STAGE_PROJECTS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore quota errors (e.g. huge embedded image)
   }
 }
 
@@ -305,15 +340,6 @@ export default function VideoPage() {
       const headlessFlag = (router.query['headless'] as string | undefined) ?? search?.get('headless') ?? undefined;
       if (headlessFlag !== '1' && headlessFlag !== 'true') {
         try {
-          const draft = parseDraftLayers(localStorage.getItem(VIDEO_STAGE_DRAFT_KEY));
-          if (draft) {
-            setLayers(draft.layers);
-            layerSeqRef.current = Math.max(layerSeqRef.current, draft.maxSeq + 1);
-          }
-        } catch {
-          // Ignore malformed draft data
-        }
-        try {
           const rawPrefs = localStorage.getItem(VIDEO_EXPORT_PREFS_KEY);
           if (rawPrefs) {
             const prefs = JSON.parse(rawPrefs) as { resolution?: string; fps?: number; format?: string };
@@ -340,7 +366,6 @@ export default function VideoPage() {
           // Ignore malformed export prefs
         }
       }
-      setDraftHydrated(true);
       return;
     }
 
@@ -526,21 +551,51 @@ export default function VideoPage() {
     ],
   );
 
-  // Project scan & live Timeline scan data for Top Tech Stack HUD
+  // Project scan & live Timeline scan data for Top Tech Stack HUD + per-project draft identity
   const [projectScan, setProjectScan] = useState<Record<string, TechConfig> | null>(null);
   const [timelineScan, setTimelineScan] = useState<Record<string, TechConfig> | null>(null);
+  const [projectKey, setProjectKey] = useState<string | null>(null);
+  const [projectTitle, setProjectTitle] = useState<string>('');
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/git/scan?ref=${encodeURIComponent(ref)}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { scan?: Record<string, TechConfig> } | null) => {
-        if (!cancelled && data?.scan) setProjectScan(data.scan);
+      .then((data: { scan?: Record<string, TechConfig>; projectPath?: string; projectTitle?: string } | null) => {
+        if (cancelled) return;
+        if (data?.scan) setProjectScan(data.scan);
+        if (typeof data?.projectTitle === 'string' && data.projectTitle.trim()) {
+          setProjectTitle(data.projectTitle.trim());
+        }
+        if (data?.projectPath) {
+          setProjectKey(data.projectPath);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) {
+          setProjectKey((prev) => prev ?? '__default__');
+        }
+      });
     return () => {
       cancelled = true;
     };
   }, [ref]);
+
+  // Hydrate per-project stage draft once project identity is known (interactive sessions only)
+  useEffect(() => {
+    if (!projectKey || hasSpecId || isHeadless) return;
+    const draft = readProjectStageDraft(projectKey);
+    if (draft) {
+      setLayers(draft.layers);
+      layerSeqRef.current = Math.max(1, draft.maxSeq + 1);
+    } else {
+      setLayers(createDefaultStageLayers());
+      layerSeqRef.current = 1;
+    }
+    pastRef.current = [];
+    futureRef.current = [];
+    setDraftHydrated(true);
+  }, [projectKey, hasSpecId, isHeadless]);
 
   useStarBloomEvent<Record<string, TechConfig>>('starbloom:scandata', (scan) => {
     if (scan) setProjectScan(scan);
@@ -727,15 +782,11 @@ export default function VideoPage() {
     }, 2600);
   }, []);
 
-  // Persist stage layout draft across reloads/tab switches (interactive sessions only)
+  // Persist stage layout draft per project across reloads/tab switches (interactive sessions only)
   useEffect(() => {
-    if (!draftHydrated || hasSpecId || isHeadless) return;
-    try {
-      localStorage.setItem(VIDEO_STAGE_DRAFT_KEY, JSON.stringify(layers));
-    } catch {
-      // Ignore quota errors (e.g. huge embedded image)
-    }
-  }, [layers, draftHydrated, hasSpecId, isHeadless]);
+    if (!draftHydrated || !projectKey || hasSpecId || isHeadless) return;
+    writeProjectStageDraft(projectKey, layers);
+  }, [layers, draftHydrated, projectKey, hasSpecId, isHeadless]);
 
   // Persist export preferences (resolution, fps, format) across reloads/tab switches
   useEffect(() => {
@@ -905,13 +956,14 @@ export default function VideoPage() {
   const handleAddText = useCallback(() => {
     const n = layerSeqRef.current++;
     const id = `text-${n}`;
+    const hasTextLayer = layersRef.current.some((layer) => layer.kind === 'text');
     const offset = ((n - 1) * 4) % 24;
     const clamped = clampStageRect({ x: 5 + offset, y: 8 + offset, width: 28, height: 10 }, 10, 6);
     const nextLayer: VideoStageLayer = {
       id,
       kind: 'text',
       ...clamped,
-      fontSize: 22,
+      fontSize: hasTextLayer ? 22 : 28,
       fontFamily: 'Inter, -apple-system, sans-serif',
       bold: true,
       italic: false,
@@ -920,12 +972,12 @@ export default function VideoPage() {
       color: surfaceMode === 'light' ? '#0f172a' : '#f8fafc',
       opacity: 100,
       visible: true,
-      text: 'Architecture Highlights',
+      text: !hasTextLayer && projectTitle ? projectTitle : 'Architecture Highlights',
     };
     commitLayers((prev) => [...prev, nextLayer]);
     setSelectedId(id);
     pushToast('Text block added', 'success');
-  }, [commitLayers, surfaceMode, pushToast]);
+  }, [commitLayers, surfaceMode, projectTitle, pushToast]);
 
   const handleAddBrandLogo = useCallback(() => {
     const n = layerSeqRef.current++;

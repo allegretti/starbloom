@@ -826,6 +826,68 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByText(/Render spec copied to clipboard/i)).toBeDefined();
   });
 
+  it('isolates stage drafts per projectPath and defaults the first text overlay to projectTitle', async () => {
+    localStorage.clear();
+    let currentProject = { path: '/repo/gource', title: 'Gource' };
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/video/capabilities') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ hasFfmpeg: true, formats: ['mp4', 'webm'] }),
+        });
+      }
+      if (url.startsWith('/api/git/scan')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              scan: {},
+              projectPath: currentProject.path,
+              projectTitle: currentProject.title,
+            }),
+        });
+      }
+      return Promise.reject(new Error(`Unexpected url: ${url}`));
+    }) as typeof fetch;
+
+    // 1. Open Project A (Gource) and add first text block -> defaults to "Gource"
+    const gourceRender = await act(async () =>
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      ),
+    );
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    expect(screen.getByTestId('stage-layer-text-1').textContent).toContain('Gource');
+    gourceRender.unmount();
+
+    // 2. Open Project B (StarBloom) -> must NOT inherit "Gource" text layer
+    currentProject = { path: '/repo/starbloom', title: 'StarBloom' };
+    const starbloomRender = await act(async () =>
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      ),
+    );
+    expect(screen.queryByTestId('stage-layer-text-1')).toBeNull();
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    expect(screen.getByTestId('stage-layer-text-1').textContent).toContain('StarBloom');
+    starbloomRender.unmount();
+
+    // 3. Re-open Project A (Gource) -> restores its own "Gource" text layer
+    currentProject = { path: '/repo/gource', title: 'Gource' };
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+    expect(screen.getByTestId('stage-layer-text-1').textContent).toContain('Gource');
+  });
+
   it('supports Visual Git Diff source mode with diff-base selector and diff HUD summary', async () => {
     localStorage.clear();
     global.fetch = vi.fn().mockImplementation((url: string) => {

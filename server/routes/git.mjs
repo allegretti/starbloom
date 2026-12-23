@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { getScanDiagnostics, scanProject } from '../../scripts/scanProject.mjs';
+import { resolveProjectTitle } from '../projectTitle.mjs';
 import {
   FETCH_MESSAGES,
   GitError,
@@ -198,6 +199,7 @@ export function registerGitRoutes(
         scan: data,
         ref: effectiveRef,
         projectPath: absProjectPath,
+        projectTitle: resolveProjectTitle(absProjectPath),
         diagnostics: getScanDiagnostics(data),
       });
     } catch (err) {

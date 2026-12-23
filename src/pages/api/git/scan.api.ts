@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { isGitRepo, isSafeRef } from '../../../../server/git.mjs';
 import { getScanDiagnostics, scanProject } from '../../../../scripts/scanProject.mjs';
 import type { ScanDiagnostics } from '../../../../scripts/scanProject.mjs';
+import { resolveProjectTitle } from '../../../../server/projectTitle.mjs';
 import { ApiError, queryString, toApiError } from '@/lib/apiError';
 import { scanDelta } from '@/lib/scanDeltaState';
 
@@ -10,6 +11,7 @@ export type ScanResponse =
       scan: Record<string, unknown>;
       ref: string;
       projectPath: string;
+      projectTitle: string;
       diagnostics: ScanDiagnostics | null;
     }
   | ApiError;
@@ -44,7 +46,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   try {
     const { scan, ref: effectiveRef, diagnostics } = await scanAtRef(projectPath, ref);
     scanDelta.remember(effectiveRef, scan);
-    return res.status(200).json({ scan, ref: effectiveRef, projectPath, diagnostics });
+    return res.status(200).json({
+      scan,
+      ref: effectiveRef,
+      projectPath,
+      projectTitle: resolveProjectTitle(projectPath),
+      diagnostics,
+    });
   } catch (err) {
     const { status, body } = toApiError(err, 'scan failed');
     res.status(status).json(body);
