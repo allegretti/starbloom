@@ -7,6 +7,7 @@ import Layout from '@/components/dom/Layout';
 import { AppHeader } from '@/components/dom/AppHeader';
 import { StatusBar } from '@/components/dom/StatusBar';
 import { SpotlightSearch } from '@/components/dom/SpotlightSearch';
+import { KeyboardShortcutsModal } from '@/components/dom/KeyboardShortcutsModal';
 import { Minimap } from '@/components/dom/Minimap';
 import { Navigator } from '@/components/dom/Navigator';
 import { ViewportControls } from '@/components/dom/ViewportControls';
@@ -155,6 +156,7 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
             <StatusBar />
             <AppOverlays />
             <SpotlightSearch />
+            <KeyboardShortcutsModal />
             <AppLoader />
           </DiagnosticsProvider>
         </InteractionProvider>

@@ -524,7 +524,7 @@ export function PhysicsTabSection({
           )}
 
           {showBoundaryGroup && (
-            <CollapsibleGroup title={t('settings.studio.group.boundary')} defaultOpen forceOpen={isSearching}>
+            <CollapsibleGroup title={t('settings.studio.group.boundary')} defaultOpen={false} forceOpen={isSearching}>
               {matchesSearch(
                 t('settings.boxContained'),
                 t('settings.boxContainedDesc'),

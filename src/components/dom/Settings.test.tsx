@@ -78,6 +78,11 @@ describe('SettingsPage (StarBloom Studio)', () => {
     fireEvent.click(visibility);
     expect(visibility.getAttribute('aria-checked')).toBe('false');
 
+    // Low-level tuning sliders start collapsed under Advanced Tuning
+    const advancedToggle = screen.getByRole('button', { name: /Advanced Tuning/i });
+    expect(advancedToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(advancedToggle);
+
     const degradation = screen.getByLabelText('Auto-quality degradation tolerance') as HTMLInputElement;
     expect(degradation.disabled).toBe(true);
     expect((screen.getByLabelText('Auto-quality restoration tolerance') as HTMLInputElement).disabled).toBe(true);
@@ -88,6 +93,8 @@ describe('SettingsPage (StarBloom Studio)', () => {
   it('enables and updates the auto-quality tolerances when the optimizer is on', () => {
     localStorage.setItem('starbloom:settings:v1', JSON.stringify({ autoQuality: true }));
     renderWithProvider();
+
+    fireEvent.click(screen.getByRole('button', { name: /Advanced Tuning/i }));
 
     const degradation = screen.getByLabelText('Auto-quality degradation tolerance') as HTMLInputElement;
     const restoration = screen.getByLabelText('Auto-quality restoration tolerance') as HTMLInputElement;
@@ -460,6 +467,11 @@ describe('SettingsPage (StarBloom Studio)', () => {
     const physicsTab = screen.getByRole('tab', { name: /physics/i });
     fireEvent.click(physicsTab);
 
+    // Spatial Boundary & Containment starts collapsed
+    const boundaryToggle = screen.getByRole('button', { name: /Spatial Boundary & Containment/i });
+    expect(boundaryToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(boundaryToggle);
+
     // Box Contained switch should be present and unchecked by default
     const boxContainedSwitch = screen.getByRole('switch', { name: /box contained/i });
     expect(boxContainedSwitch).toBeTruthy();
@@ -714,12 +726,17 @@ describe('SettingsPage (StarBloom Studio)', () => {
 
     const autoQualityToggle = screen.getByRole('button', { name: /Auto-Quality/i });
     expect(autoQualityToggle.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('Auto-quality Degradation Tolerance')).toBeTruthy();
+    expect(screen.getByText('Auto-quality in Status Bar')).toBeTruthy();
 
-    // Collapse the group
+    // Advanced Tuning starts collapsed inside Auto-Quality
+    const advancedToggle = screen.getByRole('button', { name: /Advanced Tuning/i });
+    expect(advancedToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Auto-quality Degradation Tolerance')).toBeNull();
+
+    // Collapse the outer Auto-Quality group
     fireEvent.click(autoQualityToggle);
     expect(autoQualityToggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Auto-quality Degradation Tolerance')).toBeNull();
+    expect(screen.queryByText('Auto-quality in Status Bar')).toBeNull();
 
     // Searching auto-expands the matching collapsed group
     const searchInput = screen.getByLabelText(/Filter settings/i);

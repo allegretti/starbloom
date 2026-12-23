@@ -123,96 +123,113 @@ export function GeneralTabSection({
 
               {matchesSearch(
                 t('settings.autoQualityDegradationTolerance'),
-                t('settings.autoQualityDegradationToleranceDesc'),
+                t('settings.autoQualityRestorationTolerance'),
+                t('settings.autoQualityObservationSeconds'),
                 'auto-quality',
                 'tolerance',
                 'degradation',
-              ) && (
-                <SettingRow
-                  label={t('settings.autoQualityDegradationTolerance')}
-                  description={t('settings.autoQualityDegradationToleranceDesc')}
-                  indented
-                  isModified={isSettingModified(settings, 'autoQualityDegradationTolerance')}
-                  onReset={() => resetSingle('autoQualityDegradationTolerance')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  disabled={!autoQualityAdjustable}
-                  disabledHint={autoQualityAdjustable ? undefined : t('settings.autoQualityToleranceDisabledHint')}>
-                  <SliderControl
-                    min={DEGRADATION_TOLERANCE_RANGE.min}
-                    max={DEGRADATION_TOLERANCE_RANGE.max}
-                    step={5}
-                    unit='%'
-                    defaultValue={DEFAULT_SETTINGS.autoQualityDegradationTolerance}
-                    minLabel={`${DEGRADATION_TOLERANCE_RANGE.min}%`}
-                    maxLabel={`${DEGRADATION_TOLERANCE_RANGE.max}%`}
-                    value={settings.autoQualityDegradationTolerance}
-                    disabled={!autoQualityAdjustable}
-                    ariaLabel={t('settings.aria.autoQualityDegradationTolerance')}
-                    onChange={(val) => updateSetting('autoQualityDegradationTolerance', val)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(
-                t('settings.autoQualityRestorationTolerance'),
-                t('settings.autoQualityRestorationToleranceDesc'),
-                'auto-quality',
-                'tolerance',
                 'restoration',
-              ) && (
-                <SettingRow
-                  label={t('settings.autoQualityRestorationTolerance')}
-                  description={t('settings.autoQualityRestorationToleranceDesc')}
-                  indented
-                  isModified={isSettingModified(settings, 'autoQualityRestorationTolerance')}
-                  onReset={() => resetSingle('autoQualityRestorationTolerance')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  disabled={!autoQualityAdjustable}>
-                  <SliderControl
-                    min={RESTORATION_TOLERANCE_RANGE.min}
-                    max={RESTORATION_TOLERANCE_RANGE.max}
-                    step={5}
-                    unit='%'
-                    defaultValue={DEFAULT_SETTINGS.autoQualityRestorationTolerance}
-                    minLabel={`${RESTORATION_TOLERANCE_RANGE.min}%`}
-                    maxLabel={`${RESTORATION_TOLERANCE_RANGE.max}%`}
-                    value={settings.autoQualityRestorationTolerance}
-                    disabled={!autoQualityAdjustable}
-                    ariaLabel={t('settings.aria.autoQualityRestorationTolerance')}
-                    onChange={(val) => updateSetting('autoQualityRestorationTolerance', val)}
-                  />
-                </SettingRow>
-              )}
-
-              {matchesSearch(
-                t('settings.autoQualityObservationSeconds'),
-                t('settings.autoQualityObservationSecondsDesc'),
-                'auto-quality',
                 'observation',
                 'window',
               ) && (
-                <SettingRow
-                  label={t('settings.autoQualityObservationSeconds')}
-                  description={t('settings.autoQualityObservationSecondsDesc')}
-                  indented
-                  isModified={isSettingModified(settings, 'autoQualityObservationSeconds')}
-                  onReset={() => resetSingle('autoQualityObservationSeconds')}
-                  resetTitle={t('settings.studio.resetItem')}
-                  disabled={!autoQualityAdjustable}>
-                  <SliderControl
-                    min={OBSERVATION_SECONDS_RANGE.min}
-                    max={OBSERVATION_SECONDS_RANGE.max}
-                    step={1}
-                    unit='s'
-                    defaultValue={DEFAULT_SETTINGS.autoQualityObservationSeconds}
-                    minLabel={`${OBSERVATION_SECONDS_RANGE.min}s`}
-                    maxLabel={`${OBSERVATION_SECONDS_RANGE.max}s`}
-                    value={settings.autoQualityObservationSeconds}
-                    disabled={!autoQualityAdjustable}
-                    ariaLabel={t('settings.aria.autoQualityObservationSeconds')}
-                    onChange={(val) => updateSetting('autoQualityObservationSeconds', val)}
-                  />
-                </SettingRow>
+                <CollapsibleGroup
+                  title={t('settings.studio.group.advancedTuning')}
+                  defaultOpen={false}
+                  forceOpen={isSearching}>
+                  {matchesSearch(
+                    t('settings.autoQualityDegradationTolerance'),
+                    t('settings.autoQualityDegradationToleranceDesc'),
+                    'auto-quality',
+                    'tolerance',
+                    'degradation',
+                  ) && (
+                    <SettingRow
+                      label={t('settings.autoQualityDegradationTolerance')}
+                      description={t('settings.autoQualityDegradationToleranceDesc')}
+                      indented
+                      isModified={isSettingModified(settings, 'autoQualityDegradationTolerance')}
+                      onReset={() => resetSingle('autoQualityDegradationTolerance')}
+                      resetTitle={t('settings.studio.resetItem')}
+                      disabled={!autoQualityAdjustable}
+                      disabledHint={autoQualityAdjustable ? undefined : t('settings.autoQualityToleranceDisabledHint')}>
+                      <SliderControl
+                        min={DEGRADATION_TOLERANCE_RANGE.min}
+                        max={DEGRADATION_TOLERANCE_RANGE.max}
+                        step={5}
+                        unit='%'
+                        defaultValue={DEFAULT_SETTINGS.autoQualityDegradationTolerance}
+                        minLabel={`${DEGRADATION_TOLERANCE_RANGE.min}%`}
+                        maxLabel={`${DEGRADATION_TOLERANCE_RANGE.max}%`}
+                        value={settings.autoQualityDegradationTolerance}
+                        disabled={!autoQualityAdjustable}
+                        ariaLabel={t('settings.aria.autoQualityDegradationTolerance')}
+                        onChange={(val) => updateSetting('autoQualityDegradationTolerance', val)}
+                      />
+                    </SettingRow>
+                  )}
+
+                  {matchesSearch(
+                    t('settings.autoQualityRestorationTolerance'),
+                    t('settings.autoQualityRestorationToleranceDesc'),
+                    'auto-quality',
+                    'tolerance',
+                    'restoration',
+                  ) && (
+                    <SettingRow
+                      label={t('settings.autoQualityRestorationTolerance')}
+                      description={t('settings.autoQualityRestorationToleranceDesc')}
+                      indented
+                      isModified={isSettingModified(settings, 'autoQualityRestorationTolerance')}
+                      onReset={() => resetSingle('autoQualityRestorationTolerance')}
+                      resetTitle={t('settings.studio.resetItem')}
+                      disabled={!autoQualityAdjustable}>
+                      <SliderControl
+                        min={RESTORATION_TOLERANCE_RANGE.min}
+                        max={RESTORATION_TOLERANCE_RANGE.max}
+                        step={5}
+                        unit='%'
+                        defaultValue={DEFAULT_SETTINGS.autoQualityRestorationTolerance}
+                        minLabel={`${RESTORATION_TOLERANCE_RANGE.min}%`}
+                        maxLabel={`${RESTORATION_TOLERANCE_RANGE.max}%`}
+                        value={settings.autoQualityRestorationTolerance}
+                        disabled={!autoQualityAdjustable}
+                        ariaLabel={t('settings.aria.autoQualityRestorationTolerance')}
+                        onChange={(val) => updateSetting('autoQualityRestorationTolerance', val)}
+                      />
+                    </SettingRow>
+                  )}
+
+                  {matchesSearch(
+                    t('settings.autoQualityObservationSeconds'),
+                    t('settings.autoQualityObservationSecondsDesc'),
+                    'auto-quality',
+                    'observation',
+                    'window',
+                  ) && (
+                    <SettingRow
+                      label={t('settings.autoQualityObservationSeconds')}
+                      description={t('settings.autoQualityObservationSecondsDesc')}
+                      indented
+                      isModified={isSettingModified(settings, 'autoQualityObservationSeconds')}
+                      onReset={() => resetSingle('autoQualityObservationSeconds')}
+                      resetTitle={t('settings.studio.resetItem')}
+                      disabled={!autoQualityAdjustable}>
+                      <SliderControl
+                        min={OBSERVATION_SECONDS_RANGE.min}
+                        max={OBSERVATION_SECONDS_RANGE.max}
+                        step={1}
+                        unit='s'
+                        defaultValue={DEFAULT_SETTINGS.autoQualityObservationSeconds}
+                        minLabel={`${OBSERVATION_SECONDS_RANGE.min}s`}
+                        maxLabel={`${OBSERVATION_SECONDS_RANGE.max}s`}
+                        value={settings.autoQualityObservationSeconds}
+                        disabled={!autoQualityAdjustable}
+                        ariaLabel={t('settings.aria.autoQualityObservationSeconds')}
+                        onChange={(val) => updateSetting('autoQualityObservationSeconds', val)}
+                      />
+                    </SettingRow>
+                  )}
+                </CollapsibleGroup>
               )}
             </CollapsibleGroup>
           )}

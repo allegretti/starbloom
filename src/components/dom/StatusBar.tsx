@@ -398,6 +398,15 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             decorative metrics in the middle are the ones that scroll. */}
         <div className='flex flex-shrink-0 items-center gap-1.5'>
           <CameraZoomControls fitDistance={metrics.fitDistance} distance={currentDistance} />
+          <button
+            type='button'
+            onClick={() => emit('starbloom:openshortcuts')}
+            title={`${t('shortcuts.title')} (?)`}
+            aria-label={t('shortcuts.title')}
+            data-testid='shortcuts-help-button'
+            className='inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] font-mono text-[11px] font-bold text-slate-300 transition-all hover:border-sky-400/40 hover:bg-sky-500/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1'>
+            ?
+          </button>
         </div>
 
         {toastMessage && (
