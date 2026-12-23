@@ -8,6 +8,7 @@ import type {
   VideoStageLayer,
 } from '@/lib/videoStudioTypes';
 import { DEFAULT_HUD_BG_BLUR, DEFAULT_HUD_BG_OPACITY, VIDEO_RESOLUTION_DIMS } from '@/lib/videoStudioTypes';
+import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
 
 export interface VideoToolbarProps {
@@ -24,6 +25,11 @@ export interface VideoToolbarProps {
   onUploadLogoDataUrl: (dataUrl: string, label: string) => void;
   hudVisibility: Record<StageHudType, boolean>;
   onToggleHud: (hudType: StageHudType) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onDeleteSelected?: () => void;
   selectedLayer: VideoStageLayer | null;
   onUpdateSelectedLayer: (patch: Partial<VideoStageLayer>) => void;
   resolution: VideoResolution;
@@ -73,6 +79,11 @@ export function VideoToolbar({
   onUploadLogoDataUrl,
   hudVisibility,
   onToggleHud,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  onDeleteSelected,
   selectedLayer,
   onUpdateSelectedLayer,
   resolution,
@@ -85,6 +96,7 @@ export function VideoToolbar({
   locked = false,
   surfaceMode = 'dark',
 }: VideoToolbarProps) {
+  const { t } = useTranslation();
   const [openPopover, setOpenPopover] = useState<'logo' | 'color' | 'font' | 'opacity' | null>(null);
   const [fontSizeDraft, setFontSizeDraft] = useState('24');
   const [opacityDraft, setOpacityDraft] = useState('100%');
@@ -186,7 +198,7 @@ export function VideoToolbar({
     <section
       ref={toolbarRef}
       role='toolbar'
-      aria-label='Video Studio Toolbar'
+      aria-label={t('video.toolbarAria')}
       aria-disabled={locked || undefined}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
@@ -199,7 +211,7 @@ export function VideoToolbar({
       <div
         className={cn('flex shrink-0 items-center rounded-md border p-0.5', pillGroupCls)}
         role='group'
-        aria-label='Video source'>
+        aria-label={t('video.sourceAria')}>
         <button
           type='button'
           data-testid='source-project-btn'
@@ -208,7 +220,7 @@ export function VideoToolbar({
             'rounded px-2.5 py-0.5 text-xs transition cursor-pointer',
             source === 'project' ? activePinkCls : 'text-slate-400 hover:text-current',
           )}>
-          Project
+          {t('video.sourceProject')}
         </button>
         <button
           type='button'
@@ -218,7 +230,7 @@ export function VideoToolbar({
             'rounded px-2.5 py-0.5 text-xs transition cursor-pointer',
             source === 'timeline' ? activePinkCls : 'text-slate-400 hover:text-current',
           )}>
-          Timeline
+          {t('video.sourceTimeline')}
         </button>
         <button
           type='button'
@@ -228,13 +240,13 @@ export function VideoToolbar({
             'rounded px-2.5 py-0.5 text-xs transition cursor-pointer',
             source === 'diff' ? activePinkCls : 'text-slate-400 hover:text-current',
           )}>
-          Diff
+          {t('video.sourceDiff')}
         </button>
       </div>
 
       {source === 'diff' && onDiffBaseChange && (
         <select
-          aria-label='Diff base ref'
+          aria-label={t('video.diffBaseAria')}
           data-testid='diff-base-select'
           value={diffBase}
           onChange={(e) => onDiffBaseChange(e.target.value)}
@@ -257,8 +269,8 @@ export function VideoToolbar({
         <button
           type='button'
           data-testid='toolbar-add-text'
-          title='Add Text Block'
-          aria-label='Add Text Block'
+          title={t('video.addText')}
+          aria-label={t('video.addText')}
           onClick={onAddText}
           className={cn(
             'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer',
@@ -273,8 +285,8 @@ export function VideoToolbar({
           <button
             type='button'
             data-testid='toolbar-add-logo'
-            title='Add Logo / Image'
-            aria-label='Add Logo / Image'
+            title={t('video.addLogo')}
+            aria-label={t('video.addLogo')}
             onClick={() => setOpenPopover((p) => (p === 'logo' ? null : 'logo'))}
             className={cn('flex h-7 items-center gap-0.5 rounded-md border px-1.5 transition cursor-pointer', btnCls)}>
             <svg className='h-4 w-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
@@ -315,14 +327,14 @@ export function VideoToolbar({
                   setOpenPopover(null);
                 }}
                 className='flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-white/10 transition cursor-pointer'>
-                <span>StarBloom Vector Logo</span>
+                <span>{t('video.insertBrandLogo')}</span>
               </button>
               <button
                 type='button'
                 data-testid='upload-logo-btn'
                 onClick={() => fileInputRef.current?.click()}
                 className='flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-white/10 transition cursor-pointer'>
-                <span>Upload Image File…</span>
+                <span>{t('video.uploadLogo')}</span>
               </button>
             </div>
           )}
@@ -332,13 +344,13 @@ export function VideoToolbar({
       <div className={cn('h-4 w-px shrink-0', dividerCls)} />
 
       {/* 3. Individual Stage HUD Switch Icons */}
-      <div className='flex shrink-0 items-center gap-1' role='group' aria-label='Stage HUD switches'>
+      <div className='flex shrink-0 items-center gap-1' role='group' aria-label={t('video.hudSwitchesAria')}>
         <button
           type='button'
           data-testid='hud-switch-date'
           aria-pressed={hudVisibility.date}
-          title='Toggle Date & Commit HUD'
-          aria-label='Toggle Date & Commit HUD'
+          title={t('video.toggleDateHud')}
+          aria-label={t('video.toggleDateHud')}
           onClick={() => onToggleHud('date')}
           className={cn(
             'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer',
@@ -354,8 +366,8 @@ export function VideoToolbar({
           type='button'
           data-testid='hud-switch-contrib'
           aria-pressed={hudVisibility.contrib}
-          title='Toggle Top Contributors HUD'
-          aria-label='Toggle Top Contributors HUD'
+          title={t('video.toggleContribHud')}
+          aria-label={t('video.toggleContribHud')}
           onClick={() => onToggleHud('contrib')}
           className={cn(
             'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer',
@@ -372,8 +384,8 @@ export function VideoToolbar({
           type='button'
           data-testid='hud-switch-tech'
           aria-pressed={hudVisibility.tech}
-          title='Toggle Top Tech Stack HUD'
-          aria-label='Toggle Top Tech Stack HUD'
+          title={t('video.toggleTechHud')}
+          aria-label={t('video.toggleTechHud')}
           onClick={() => onToggleHud('tech')}
           className={cn(
             'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer',
@@ -382,6 +394,44 @@ export function VideoToolbar({
           <svg className='h-4 w-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
             <path d='m12 2 9 4.9v10.2L12 22l-9-4.9V6.9L12 2z' />
             <path d='M12 22V12M21 6.9 12 12 3 6.9' />
+          </svg>
+        </button>
+      </div>
+
+      <div className={cn('h-4 w-px shrink-0', dividerCls)} />
+
+      {/* 3.5. Undo / Redo */}
+      <div className='flex shrink-0 items-center gap-1'>
+        <button
+          type='button'
+          data-testid='toolbar-undo-btn'
+          title={t('video.undo')}
+          aria-label={t('video.undo')}
+          disabled={!canUndo || !onUndo}
+          onClick={() => onUndo?.()}
+          className={cn(
+            'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-35',
+            btnCls,
+          )}>
+          <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+            <path d='M3 7v6h6' strokeLinecap='round' strokeLinejoin='round' />
+            <path d='M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13' strokeLinecap='round' strokeLinejoin='round' />
+          </svg>
+        </button>
+        <button
+          type='button'
+          data-testid='toolbar-redo-btn'
+          title={t('video.redo')}
+          aria-label={t('video.redo')}
+          disabled={!canRedo || !onRedo}
+          onClick={() => onRedo?.()}
+          className={cn(
+            'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-35',
+            btnCls,
+          )}>
+          <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+            <path d='M21 7v6h-6' strokeLinecap='round' strokeLinejoin='round' />
+            <path d='M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13' strokeLinecap='round' strokeLinejoin='round' />
           </svg>
         </button>
       </div>
@@ -399,8 +449,8 @@ export function VideoToolbar({
           <button
             type='button'
             data-testid='toolbar-color-trigger'
-            title='Element Color'
-            aria-label='Element Color'
+            title={t('video.elementColor')}
+            aria-label={t('video.elementColor')}
             onClick={() => setOpenPopover((p) => (p === 'color' ? null : 'color'))}
             className={cn('flex h-7 items-center gap-1 rounded-md border px-1.5 transition cursor-pointer', btnCls)}>
             <span
@@ -696,7 +746,7 @@ export function VideoToolbar({
                 popoverCls,
               )}>
               <div className='mb-1.5 flex items-center justify-between text-xs'>
-                <span>Opacity</span>
+                <span>{t('video.opacity')}</span>
                 <span className='font-mono text-pink-400'>{Math.round(selectedLayer.opacity)}%</span>
               </div>
               <input
@@ -717,7 +767,7 @@ export function VideoToolbar({
                 <>
                   <div className={cn('my-2 h-px w-full', dividerCls)} />
                   <div className='mb-1.5 flex items-center justify-between text-xs'>
-                    <span>Background Opacity</span>
+                    <span>{t('video.bgOpacity')}</span>
                     <span className='font-mono text-pink-400'>
                       {Math.round(selectedLayer.bgOpacity ?? DEFAULT_HUD_BG_OPACITY)}%
                     </span>
@@ -735,7 +785,7 @@ export function VideoToolbar({
                   />
 
                   <div className='mb-1.5 mt-2 flex items-center justify-between text-xs'>
-                    <span>Background Blur</span>
+                    <span>{t('video.bgBlur')}</span>
                     <span className='font-mono text-pink-400'>
                       {Math.round(selectedLayer.bgBlur ?? DEFAULT_HUD_BG_BLUR)}px
                     </span>
@@ -756,6 +806,22 @@ export function VideoToolbar({
             </div>
           )}
         </div>
+
+        <button
+          type='button'
+          data-testid='toolbar-delete-btn'
+          title={selectedLayer?.kind === 'hud' ? t('video.hideHud') : t('video.deleteLayer')}
+          aria-label={selectedLayer?.kind === 'hud' ? t('video.hideHud') : t('video.deleteLayer')}
+          disabled={!selectedLayer || !onDeleteSelected}
+          onClick={() => onDeleteSelected?.()}
+          className={cn(
+            'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer hover:border-rose-400/50 hover:bg-rose-500/15 hover:text-rose-300 disabled:cursor-not-allowed',
+            btnCls,
+          )}>
+          <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+            <path d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6' strokeLinecap='round' strokeLinejoin='round' />
+          </svg>
+        </button>
       </div>
 
       {/* 5. Right Export Specs (Copy Spec, Resolution Dropdown, FPS, Format) */}
@@ -764,8 +830,8 @@ export function VideoToolbar({
           <button
             type='button'
             data-testid='toolbar-copy-spec'
-            title='Copy Render Spec (JSON)'
-            aria-label='Copy Render Spec (JSON)'
+            title={t('video.copySpec')}
+            aria-label={t('video.copySpec')}
             onClick={onCopySpec}
             className={cn(
               'flex h-7 w-7 items-center justify-center rounded-md border transition cursor-pointer',
@@ -779,7 +845,7 @@ export function VideoToolbar({
         )}
 
         <select
-          aria-label='Video resolution'
+          aria-label={t('video.resolutionAria')}
           data-testid='resolution-select'
           value={resolution}
           onChange={(e) => onResolutionChange(e.target.value as VideoResolution)}

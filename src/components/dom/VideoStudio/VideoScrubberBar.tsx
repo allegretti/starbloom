@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RenderProgressState } from '@/hooks/useVideoRecorder';
+import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
 
 export interface VideoScrubberBarProps {
@@ -33,6 +34,7 @@ export function VideoScrubberBar({
   disabled = false,
   surfaceMode = 'dark',
 }: VideoScrubberBarProps) {
+  const { t } = useTranslation();
   const isLight = surfaceMode === 'light';
   const barCls = isLight
     ? 'border-slate-900/10 bg-white/90 text-slate-900'
@@ -42,16 +44,16 @@ export function VideoScrubberBar({
   const pct = Math.max(0, Math.min(100, (progressValue / safeMax) * 100));
 
   const progressText = isProcessing
-    ? 'Encoding…'
+    ? t('video.encoding')
     : renderProgress
-      ? `Rendering ${renderProgress.frame}/${renderProgress.totalFrames}…`
+      ? t('video.renderingProgress', { frame: renderProgress.frame, totalFrames: renderProgress.totalFrames })
       : isRendering
-        ? 'Recording…'
-        : 'Render Video';
+        ? t('video.recording')
+        : t('video.renderVideo');
 
   return (
     <section
-      aria-label='Video Render Progress'
+      aria-label={t('video.progressAria')}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className={cn(
@@ -65,7 +67,7 @@ export function VideoScrubberBar({
       {/* Read-only video frame progress bar */}
       <div
         role='progressbar'
-        aria-label='Video Render Timeline Progress'
+        aria-label={t('video.progressBarAria')}
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={Math.min(safeMax, Math.max(0, progressValue))}
@@ -95,7 +97,7 @@ export function VideoScrubberBar({
               ? 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'
               : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10',
           )}>
-          Cancel
+          {t('video.cancel')}
         </button>
       )}
 
@@ -110,7 +112,7 @@ export function VideoScrubberBar({
           <circle cx='12' cy='12' r='9' />
           <circle cx='12' cy='12' r='3' fill='currentColor' />
         </svg>
-        <span>{isRendering && !renderProgress ? 'Stop' : progressText}</span>
+        <span>{isRendering && !renderProgress ? t('video.stop') : progressText}</span>
       </button>
     </section>
   );

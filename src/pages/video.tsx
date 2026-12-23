@@ -6,6 +6,7 @@ import { useTimeline } from '@/hooks/useTimeline';
 import { useVideoRecorder } from '@/hooks/useVideoRecorder';
 import { DEFAULT_SETTINGS, type StarBloomSettings, useSettings } from '@/context/SettingsContext';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
+import { useTranslation } from '@/i18n/I18nContext';
 import {
   createPresetRange,
   EMPTY_TIMELINE_RANGE,
@@ -217,6 +218,7 @@ function waitForScanReady(
 
 export default function VideoPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { settings, surfaceMode, updateMultiple } = useSettings();
   const { isInitialComplete } = useDiagnostics();
 
@@ -581,22 +583,6 @@ export default function VideoPage() {
     };
   }, [ref]);
 
-  // Hydrate per-project stage draft once project identity is known (interactive sessions only)
-  useEffect(() => {
-    if (!projectKey || hasSpecId || isHeadless) return;
-    const draft = readProjectStageDraft(projectKey);
-    if (draft) {
-      setLayers(draft.layers);
-      layerSeqRef.current = Math.max(1, draft.maxSeq + 1);
-    } else {
-      setLayers(createDefaultStageLayers());
-      layerSeqRef.current = 1;
-    }
-    pastRef.current = [];
-    futureRef.current = [];
-    setDraftHydrated(true);
-  }, [projectKey, hasSpecId, isHeadless]);
-
   useStarBloomEvent<Record<string, TechConfig>>('starbloom:scandata', (scan) => {
     if (scan) setProjectScan(scan);
   });
@@ -759,20 +745,49 @@ export default function VideoPage() {
   layersRef.current = layers;
   const pastRef = useRef<VideoStageLayer[][]>([]);
   const futureRef = useRef<VideoStageLayer[][]>([]);
+  const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
   const MAX_HISTORY_STEPS = 50;
 
-  const commitLayers = useCallback((updater: (prev: VideoStageLayer[]) => VideoStageLayer[]) => {
-    const prev = layersRef.current;
-    const next = updater(prev);
-    if (next === prev) return;
-    pastRef.current.push(prev);
-    if (pastRef.current.length > MAX_HISTORY_STEPS) {
-      pastRef.current.shift();
-    }
-    futureRef.current = [];
-    layersRef.current = next;
-    setLayers(next);
+  const syncHistoryState = useCallback(() => {
+    setHistoryState({
+      canUndo: pastRef.current.length > 0,
+      canRedo: futureRef.current.length > 0,
+    });
   }, []);
+
+  // Hydrate per-project stage draft once project identity is known (interactive sessions only)
+  useEffect(() => {
+    if (!projectKey || hasSpecId || isHeadless) return;
+    const draft = readProjectStageDraft(projectKey);
+    if (draft) {
+      setLayers(draft.layers);
+      layerSeqRef.current = Math.max(1, draft.maxSeq + 1);
+    } else {
+      setLayers(createDefaultStageLayers());
+      layerSeqRef.current = 1;
+    }
+    pastRef.current = [];
+    futureRef.current = [];
+    syncHistoryState();
+    setDraftHydrated(true);
+  }, [projectKey, hasSpecId, isHeadless, syncHistoryState]);
+
+  const commitLayers = useCallback(
+    (updater: (prev: VideoStageLayer[]) => VideoStageLayer[]) => {
+      const prev = layersRef.current;
+      const next = updater(prev);
+      if (next === prev) return;
+      pastRef.current.push(prev);
+      if (pastRef.current.length > MAX_HISTORY_STEPS) {
+        pastRef.current.shift();
+      }
+      futureRef.current = [];
+      layersRef.current = next;
+      setLayers(next);
+      syncHistoryState();
+    },
+    [syncHistoryState],
+  );
 
   const pushToast = useCallback((message: string, variant: VideoToastItem['variant'] = 'info') => {
     const id = `toast-${++toastSeqRef.current}`;
@@ -890,9 +905,9 @@ export default function VideoPage() {
 
     try {
       await navigator.clipboard.writeText(JSON.stringify(specPayload, null, 2));
-      pushToast('Render spec copied to clipboard!', 'success');
+      pushToast(t('video.toastSpecCopied'), 'success');
     } catch {
-      pushToast('Failed to copy render spec', 'warning');
+      pushToast(t('video.toastSpecCopyFailed'), 'warning');
     }
   }, [
     layers,
@@ -908,6 +923,7 @@ export default function VideoPage() {
     inheritedRange,
     inheritedFilter,
     pushToast,
+    t,
   ]);
 
   const hudVisibility = useMemo<Record<StageHudType, boolean>>(() => {
@@ -976,8 +992,8 @@ export default function VideoPage() {
     };
     commitLayers((prev) => [...prev, nextLayer]);
     setSelectedId(id);
-    pushToast('Text block added', 'success');
-  }, [commitLayers, surfaceMode, projectTitle, pushToast]);
+    pushToast(t('video.toastTextAdded'), 'success');
+  }, [commitLayers, surfaceMode, projectTitle, pushToast, t]);
 
   const handleAddBrandLogo = useCallback(() => {
     const n = layerSeqRef.current++;
@@ -995,8 +1011,8 @@ export default function VideoPage() {
     };
     commitLayers((prev) => [...prev, nextLayer]);
     setSelectedId(id);
-    pushToast('StarBloom logo added', 'success');
-  }, [commitLayers, pushToast]);
+    pushToast(t('video.toastBrandLogoAdded'), 'success');
+  }, [commitLayers, pushToast, t]);
 
   const handleUploadLogoDataUrl = useCallback(
     (dataUrl: string, label: string) => {
@@ -1016,9 +1032,9 @@ export default function VideoPage() {
       };
       commitLayers((prev) => [...prev, nextLayer]);
       setSelectedId(id);
-      pushToast(`Logo "${label}" added`, 'success');
+      pushToast(t('video.toastLogoAdded', { label }), 'success');
     },
-    [commitLayers, pushToast],
+    [commitLayers, pushToast, t],
   );
 
   const handleToggleHud = useCallback(
@@ -1061,13 +1077,13 @@ export default function VideoPage() {
         setSelectedId(null);
         pushToast(`${names[layer.hudType]} hidden`, 'info');
       } else {
-        const label = layer.kind === 'logo' ? 'Logo removed' : 'Text removed';
+        const label = layer.kind === 'logo' ? t('video.toastLogoRemoved') : t('video.toastTextRemoved');
         commitLayers((prev) => prev.filter((l) => l.id !== layer.id));
         setSelectedId(null);
         pushToast(label, 'info');
       }
     },
-    [commitLayers, pushToast],
+    [commitLayers, pushToast, t],
   );
 
   const handleUndo = useCallback(() => {
@@ -1076,19 +1092,26 @@ export default function VideoPage() {
     futureRef.current.push(layersRef.current);
     layersRef.current = prevSnapshot;
     setLayers(prevSnapshot);
+    syncHistoryState();
     setSelectedId((cur) => (cur && prevSnapshot.some((l) => l.id === cur && l.visible) ? cur : null));
-    pushToast('Undone', 'info');
-  }, [pushToast]);
+    pushToast(t('video.toastUndone'), 'info');
+  }, [pushToast, syncHistoryState, t]);
 
   const handleRedo = useCallback(() => {
     const nextSnapshot = futureRef.current.pop();
     if (!nextSnapshot) return;
-    pastRef.current.push(layersRef.current);
+    const prevSnapshot = layersRef.current;
+    pastRef.current.push(prevSnapshot);
     layersRef.current = nextSnapshot;
     setLayers(nextSnapshot);
-    setSelectedId((cur) => (cur && nextSnapshot.some((l) => l.id === cur && l.visible) ? cur : null));
-    pushToast('Redone', 'info');
-  }, [pushToast]);
+    syncHistoryState();
+    setSelectedId((cur) => {
+      if (cur && nextSnapshot.some((l) => l.id === cur && l.visible)) return cur;
+      const restored = nextSnapshot.find((l) => l.visible && !prevSnapshot.some((p) => p.id === l.id && p.visible));
+      return restored ? restored.id : null;
+    });
+    pushToast(t('video.toastRedone'), 'info');
+  }, [pushToast, syncHistoryState, t]);
 
   const activeRenderingCommit =
     activeBucketIndex !== null ? (schedule.buckets[activeBucketIndex]?.commit ?? null) : null;
@@ -1378,8 +1401,8 @@ export default function VideoPage() {
     setTimelineActionTotals(null);
     setHasStartedRender(false);
     setRenderSec(0);
-    pushToast('Render cancelled', 'info');
-  }, [cancelRender, stopRecording, pushToast]);
+    pushToast(t('video.toastRenderCancelled'), 'info');
+  }, [cancelRender, stopRecording, pushToast, t]);
 
   const isLocked = isRecording || isProcessing;
 
@@ -1495,6 +1518,11 @@ export default function VideoPage() {
         onUploadLogoDataUrl={handleUploadLogoDataUrl}
         hudVisibility={hudVisibility}
         onToggleHud={handleToggleHud}
+        canUndo={historyState.canUndo}
+        canRedo={historyState.canRedo}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onDeleteSelected={selectedLayer ? () => handleDeleteOrHideLayer(selectedLayer) : undefined}
         selectedLayer={selectedLayer}
         onUpdateSelectedLayer={handleUpdateSelectedLayer}
         resolution={resolution}
@@ -1534,12 +1562,12 @@ export default function VideoPage() {
             />
             <span>
               {preparingBaseline
-                ? 'Preparing first frame…'
+                ? t('video.preparingFirstFrame')
                 : source === 'project'
-                  ? 'Loading Project…'
+                  ? t('video.loadingProject')
                   : source === 'diff'
-                    ? 'Loading Diff…'
-                    : 'Loading Timeline…'}
+                    ? t('video.loadingDiff')
+                    : t('video.loadingTimeline')}
             </span>
           </div>
         </div>
@@ -1549,7 +1577,7 @@ export default function VideoPage() {
         <div
           data-testid='video-nogit-banner'
           className='fixed top-[104px] left-1/2 z-[40] -translate-x-1/2 rounded-lg border border-amber-400/35 bg-slate-950/90 px-4 py-2 text-xs text-amber-200 shadow-xl backdrop-blur-md'>
-          Git history unavailable here — switch source to <strong>Project</strong> to record the project starbloom.
+          {t('video.noGitBanner')}
         </div>
       )}
 
@@ -1558,7 +1586,7 @@ export default function VideoPage() {
         maxValue={totalDurationSec}
         currentTimeLabel={formatTimecode(renderSec)}
         totalTimeLabel={
-          isTreeSource && durationOverrideSec === null ? 'Auto (Settled)' : formatTimecode(totalDurationSec)
+          isTreeSource && durationOverrideSec === null ? t('video.autoSettled') : formatTimecode(totalDurationSec)
         }
         isRendering={isRecording}
         isProcessing={isProcessing}

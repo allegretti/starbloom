@@ -888,6 +888,43 @@ describe('VideoPage Studio (/video)', () => {
     expect(screen.getByTestId('stage-layer-text-1').textContent).toContain('Gource');
   });
 
+  it('supports visible Undo, Redo, and Delete toolbar buttons', async () => {
+    localStorage.clear();
+    await act(async () => {
+      render(
+        <I18nProvider>
+          <VideoPage />
+        </I18nProvider>,
+      );
+    });
+
+    const undoBtn = screen.getByTestId('toolbar-undo-btn') as HTMLButtonElement;
+    const redoBtn = screen.getByTestId('toolbar-redo-btn') as HTMLButtonElement;
+    const deleteBtn = screen.getByTestId('toolbar-delete-btn') as HTMLButtonElement;
+    expect(undoBtn.disabled).toBe(true);
+    expect(redoBtn.disabled).toBe(true);
+    expect(deleteBtn.disabled).toBe(true);
+
+    // Add text -> enables Undo & Delete
+    fireEvent.click(screen.getByTestId('toolbar-add-text'));
+    expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
+    expect(undoBtn.disabled).toBe(false);
+    expect(deleteBtn.disabled).toBe(false);
+
+    // Undo -> removes text and enables Redo
+    fireEvent.click(undoBtn);
+    expect(screen.queryByTestId('stage-layer-text-1')).toBeNull();
+    expect(redoBtn.disabled).toBe(false);
+
+    // Redo -> restores text
+    fireEvent.click(redoBtn);
+    expect(screen.getByTestId('stage-layer-text-1')).toBeDefined();
+
+    // Delete -> removes text
+    fireEvent.click(deleteBtn);
+    expect(screen.queryByTestId('stage-layer-text-1')).toBeNull();
+  });
+
   it('supports Visual Git Diff source mode with diff-base selector and diff HUD summary', async () => {
     localStorage.clear();
     global.fetch = vi.fn().mockImplementation((url: string) => {
