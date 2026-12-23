@@ -714,3 +714,14 @@
     outline-offset: 2px;
   }
 }
+
+/* Explicit canvas cursor feedback when ViewportControls switches away from Orbit/Rotate */
+[data-viewport-mode='pan'] canvas {
+  cursor: grab;
+}
+[data-viewport-mode='pan'] canvas:active {
+  cursor: grabbing;
+}
+[data-viewport-mode='zoom'] canvas {
+  cursor: zoom-in;
+}

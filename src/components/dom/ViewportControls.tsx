@@ -63,6 +63,10 @@ export function ViewportControls() {
 
   useEffect(() => {
     emit<ViewportModeDetail>('starbloom:viewportmode', { mode: effectiveMode });
+    document.documentElement.dataset['viewportMode'] = effectiveMode;
+    return () => {
+      delete document.documentElement.dataset['viewportMode'];
+    };
   }, [effectiveMode]);
 
   if (!mounted) return null;
@@ -113,42 +117,60 @@ export function ViewportControls() {
       data-overlay='true'
       data-testid='viewport-controls'
       className={cn(
-        'fixed left-3.5 z-[80] flex flex-col gap-1 rounded-xl border border-white/10 bg-[var(--starbloom-bg,rgba(13,14,18,0.82))] p-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md select-none',
+        'fixed left-3.5 z-[80] flex flex-col items-start gap-1.5 select-none',
         isTimeline ? 'bottom-[168px]' : 'bottom-[50px]',
       )}>
-      {buttons.map((btn) => {
-        const isActive = effectiveMode === btn.id;
-        const tooltipId = `viewport-tooltip-${btn.id}`;
-        return (
-          <div key={btn.id} className='group relative flex items-center'>
-            <button
-              type='button'
-              data-testid={`viewport-mode-${btn.id}`}
-              aria-label={btn.label}
-              aria-describedby={tooltipId}
-              aria-pressed={isActive}
-              disabled={btn.disabled}
-              onClick={() => handleSelect(btn.id)}
-              className={cn(
-                'flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
-                btn.disabled
-                  ? 'cursor-not-allowed text-slate-600 opacity-45'
-                  : isActive
-                    ? 'bg-white/15 text-white shadow-inner'
-                    : 'text-slate-400 hover:bg-white/[0.08] hover:text-slate-100',
-              )}>
-              {btn.icon}
-            </button>
-            <div
-              id={tooltipId}
-              role='tooltip'
-              className='pointer-events-none absolute left-full ml-2.5 flex flex-col gap-0.5 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--starbloom-bg,rgba(13,14,18,0.94))] px-2.5 py-1.5 text-left opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100'>
-              <span className='text-[11px] font-semibold text-white'>{btn.label}</span>
-              <span className='flex items-center text-[10.5px] text-slate-400'>{btn.hint}</span>
+      {is3D && effectiveMode !== 'rotate' && (
+        <button
+          type='button'
+          data-testid='viewport-mode-reset'
+          onClick={() => handleSelect('rotate')}
+          title={t('viewport.rotateHint')}
+          className='inline-flex cursor-pointer items-center gap-1 rounded-full border border-sky-400/45 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200 shadow-md backdrop-blur-md transition hover:bg-sky-500/30'>
+          <span>{effectiveMode === 'pan' ? t('viewport.pan') : t('viewport.zoom')}</span>
+          <span aria-hidden='true' className='opacity-75'>
+            ×
+          </span>
+        </button>
+      )}
+      <div className='flex flex-col gap-1 rounded-xl border border-white/10 bg-[var(--starbloom-bg,rgba(13,14,18,0.82))] p-1 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md'>
+        {buttons.map((btn) => {
+          const isActive = effectiveMode === btn.id;
+          const isNonDefaultActive = isActive && btn.id !== 'rotate' && is3D;
+          const tooltipId = `viewport-tooltip-${btn.id}`;
+          return (
+            <div key={btn.id} className='group relative flex items-center'>
+              <button
+                type='button'
+                data-testid={`viewport-mode-${btn.id}`}
+                aria-label={btn.label}
+                aria-describedby={tooltipId}
+                aria-pressed={isActive}
+                disabled={btn.disabled}
+                onClick={() => handleSelect(btn.id)}
+                className={cn(
+                  'flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent',
+                  btn.disabled
+                    ? 'cursor-not-allowed text-slate-600 opacity-45'
+                    : isNonDefaultActive
+                      ? 'border border-sky-400/50 bg-sky-500/25 text-sky-100 shadow-inner'
+                      : isActive
+                        ? 'bg-white/15 text-white shadow-inner'
+                        : 'text-slate-400 hover:bg-white/[0.08] hover:text-slate-100',
+                )}>
+                {btn.icon}
+              </button>
+              <div
+                id={tooltipId}
+                role='tooltip'
+                className='pointer-events-none absolute left-full ml-2.5 flex flex-col gap-0.5 whitespace-nowrap rounded-lg border border-white/10 bg-[var(--starbloom-bg,rgba(13,14,18,0.94))] px-2.5 py-1.5 text-left opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100'>
+                <span className='text-[11px] font-semibold text-white'>{btn.label}</span>
+                <span className='flex items-center text-[10.5px] text-slate-400'>{btn.hint}</span>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

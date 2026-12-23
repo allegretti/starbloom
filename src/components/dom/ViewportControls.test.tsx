@@ -37,16 +37,26 @@ describe('ViewportControls', () => {
       expect(rotateBtn.getAttribute('aria-pressed')).toBe('true');
       expect(panBtn.getAttribute('aria-pressed')).toBe('false');
       expect(zoomBtn.getAttribute('aria-pressed')).toBe('false');
+      expect(document.documentElement.dataset['viewportMode']).toBe('rotate');
+      expect(screen.queryByTestId('viewport-mode-reset')).toBeNull();
 
       fireEvent.click(panBtn);
       expect(panBtn.getAttribute('aria-pressed')).toBe('true');
       expect(rotateBtn.getAttribute('aria-pressed')).toBe('false');
+      expect(document.documentElement.dataset['viewportMode']).toBe('pan');
+      expect(screen.getByTestId('viewport-mode-reset').textContent).toContain('Pan');
       expect(events).toContain('pan');
 
       fireEvent.click(zoomBtn);
       expect(zoomBtn.getAttribute('aria-pressed')).toBe('true');
       expect(panBtn.getAttribute('aria-pressed')).toBe('false');
+      expect(document.documentElement.dataset['viewportMode']).toBe('zoom');
       expect(events).toContain('zoom');
+
+      fireEvent.click(screen.getByTestId('viewport-mode-reset'));
+      expect(rotateBtn.getAttribute('aria-pressed')).toBe('true');
+      expect(document.documentElement.dataset['viewportMode']).toBe('rotate');
+      expect(screen.queryByTestId('viewport-mode-reset')).toBeNull();
     } finally {
       window.removeEventListener('starbloom:viewportmode', listener);
     }
