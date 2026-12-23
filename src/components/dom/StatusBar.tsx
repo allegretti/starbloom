@@ -7,7 +7,6 @@ import { ProjectTools } from './StatusBar/ProjectTools';
 import { CameraZoomControls } from './StatusBar/CameraZoomControls';
 import { AutoQualityControl } from './StatusBar/AutoQualityControl';
 import { PerformanceStatsPanel } from './StatusBar/PerformanceStatsPanel';
-import { ShortcutKbd } from './StatusBar/ShortcutKbd';
 import { TimelineTools } from './StatusBar/TimelineTools';
 import { useStatusBarShortcuts } from './StatusBar/useStatusBarShortcuts';
 import {
@@ -234,38 +233,40 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
         onClick={(e) => e.stopPropagation()}
         className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-2 overflow-x-auto border-t border-white/[0.08] bg-[var(--starbloom-bg,rgba(13,14,18,0.88))] px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [backdrop-filter:blur(var(--starbloom-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--starbloom-glass-blur,14px))] sm:gap-3 sm:px-4'>
         <div className='flex flex-shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2'>
-          <button
-            type='button'
-            onClick={() => {
-              const nextMode = settings.viewMode === '3d' ? '2d' : settings.viewMode === '2d' ? 'isometric' : '3d';
-              updateSetting('viewMode', nextMode);
-            }}
-            title={settings.viewMode === '2d' ? t('status.viewMode3dTitle') : t('status.viewMode2dTitle')}
-            aria-label={settings.viewMode === '2d' ? t('status.switch3d') : t('status.switch2d')}
-            data-testid='view-mode-button'
-            className={cn(
-              'group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1',
-              settings.viewMode !== '3d'
-                ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.25)]'
-                : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:border-starbloom-accent/40 hover:bg-starbloom-accent/15 hover:text-white',
-            )}>
-            <svg
-              width='13'
-              height='13'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-              aria-hidden='true'>
-              <path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' />
-              {settings.viewMode !== '2d' && <polyline points='3.27 6.96 12 12.01 20.73 6.96' />}
-              {settings.viewMode !== '2d' && <line x1='12' y1='22.08' x2='12' y2='12' />}
-            </svg>
-            <span>{settings.viewMode === 'isometric' ? 'ISO' : settings.viewMode.toUpperCase()}</span>
-            <ShortcutKbd>{settings.viewMode === '2d' ? '3' : '2'}</ShortcutKbd>
-          </button>
+          <div
+            role='group'
+            aria-label={t('status.switch3d')}
+            data-testid='view-mode-group'
+            className='inline-flex h-[26px] items-center rounded-md border border-white/[0.08] bg-white/[0.03] p-0.5'>
+            {(
+              [
+                { value: '3d', label: '3D', title: `${t('status.viewMode3dTitle')} (3)` },
+                { value: '2d', label: '2D', title: `${t('status.viewMode2dTitle')} (2)` },
+                { value: 'isometric', label: 'ISO', title: 'ISO' },
+              ] as const
+            ).map((opt) => {
+              const active = settings.viewMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type='button'
+                  aria-pressed={active}
+                  title={opt.title}
+                  data-testid={`view-mode-${opt.value}`}
+                  onClick={() => updateSetting('viewMode', opt.value)}
+                  className={cn(
+                    'inline-flex h-[20px] cursor-pointer items-center justify-center rounded px-1.5 text-[10.5px] font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1',
+                    active
+                      ? opt.value === '3d'
+                        ? 'bg-sky-500/20 text-sky-200 shadow-sm'
+                        : 'bg-amber-500/20 text-amber-200 shadow-sm'
+                      : 'text-slate-400 hover:bg-white/[0.06] hover:text-white',
+                  )}>
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
 
           {is2dScene && (
             <>
@@ -302,6 +303,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
               </button>
             </>
           )}
+
+          <div className='h-4 w-px shrink-0 bg-white/[0.08]' aria-hidden='true' />
 
           <MetricsBadges nodesCount={metrics.nodesCount} />
 
@@ -359,10 +362,14 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
                     : 'bg-slate-500 opacity-60',
                 )}
               />
-              <span>{metrics.isPhysicsFrozen ? t('status.physicsSettled') : t('status.physicsActive')}</span>
+              <span className='hidden xl:inline'>
+                {metrics.isPhysicsFrozen ? t('status.physicsSettled') : t('status.physicsActive')}
+              </span>
             </button>
           )}
         </div>
+
+        <div className='h-4 w-px shrink-0 bg-white/[0.08]' aria-hidden='true' />
 
         <div
           data-testid='status-bar-center'
@@ -383,6 +390,8 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             />
           )}
         </div>
+
+        <div className='h-4 w-px shrink-0 bg-white/[0.08]' aria-hidden='true' />
 
         {/* Right cluster: camera controls. It is the group that must stay
             reachable on a phone, so it comes first in reading order here and the

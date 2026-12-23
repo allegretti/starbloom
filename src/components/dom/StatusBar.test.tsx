@@ -627,27 +627,36 @@ describe('StatusBar', () => {
     );
     await flushAsyncUpdates();
 
-    const viewBtn = screen.getByTestId('view-mode-button');
-    expect(viewBtn).toBeDefined();
-    expect(viewBtn.textContent).toContain('3D');
+    const btn3d = screen.getByTestId('view-mode-3d');
+    const btn2d = screen.getByTestId('view-mode-2d');
+    const btnIso = screen.getByTestId('view-mode-isometric');
+    expect(btn3d.getAttribute('aria-pressed')).toBe('true');
+    expect(btn2d.getAttribute('aria-pressed')).toBe('false');
+    expect(btnIso.getAttribute('aria-pressed')).toBe('false');
 
-    // Clicking button toggles to 2D
+    // Clicking 2D switches to 2D
     act(() => {
-      fireEvent.click(viewBtn);
+      fireEvent.click(btn2d);
     });
-    expect(viewBtn.textContent).toContain('2D');
+    expect(btn2d.getAttribute('aria-pressed')).toBe('true');
 
     // Pressing '3' switches back to 3D
     act(() => {
       fireEvent.keyDown(window, { key: '3' });
     });
-    expect(viewBtn.textContent).toContain('3D');
+    expect(btn3d.getAttribute('aria-pressed')).toBe('true');
+
+    // Clicking ISO switches to isometric
+    act(() => {
+      fireEvent.click(btnIso);
+    });
+    expect(btnIso.getAttribute('aria-pressed')).toBe('true');
 
     // Pressing '2' switches to 2D
     act(() => {
       fireEvent.keyDown(window, { key: '2' });
     });
-    expect(viewBtn.textContent).toContain('2D');
+    expect(btn2d.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('renders contextual items depending on the route', async () => {
@@ -764,7 +773,7 @@ describe('StatusBar', () => {
     await flushAsyncUpdates();
 
     act(() => {
-      fireEvent.click(screen.getByTestId('view-mode-button'));
+      fireEvent.click(screen.getByTestId('view-mode-2d'));
     });
 
     const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
