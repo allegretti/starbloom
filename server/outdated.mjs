@@ -244,7 +244,7 @@ export async function runOutdated({
   const directNames = Object.keys(directDeps);
   if (directNames.length === 0) {
     const report = { ok: true, summary, packages, timestamp: now };
-    cachedOutdated = { report, timestamp: now };
+    outdatedCache.set(cacheKey, { report, timestamp: now });
     return report;
   }
 

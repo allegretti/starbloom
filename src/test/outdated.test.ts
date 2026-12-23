@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
   classifyUpdate,
@@ -114,6 +117,22 @@ describe('server/outdated', () => {
       const report2 = await runOutdated({ projectPath: process.cwd() });
       expect(report2.timestamp).toBe(report1.timestamp);
     }, 20000);
+
+    it('isolates cached outdated reports per projectPath', async () => {
+      const dirA = mkdtempSync(join(tmpdir(), 'starbloom-outdated-a-'));
+      const dirB = mkdtempSync(join(tmpdir(), 'starbloom-outdated-b-'));
+      writeFileSync(join(dirA, 'package.json'), JSON.stringify({ name: 'proj-a', dependencies: {} }));
+      writeFileSync(join(dirB, 'package.json'), JSON.stringify({ name: 'proj-b', dependencies: {} }));
+
+      try {
+        const reportA = await runOutdated({ projectPath: dirA });
+        const reportB = await runOutdated({ projectPath: dirB });
+        expect(reportB).not.toBe(reportA);
+      } finally {
+        rmSync(dirA, { recursive: true, force: true });
+        rmSync(dirB, { recursive: true, force: true });
+      }
+    });
   });
 
   describe('resolveInstalledVersion', () => {

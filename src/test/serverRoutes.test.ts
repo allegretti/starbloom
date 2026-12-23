@@ -557,4 +557,28 @@ describe.skipIf(!hasGit)('GET /api/git/scan-diff', () => {
     const body = (await res.json()) as { code: string };
     expect(body.code).toBe('INVALID_INPUT');
   });
+
+  it('blocks symlink path traversal in GET /api/git/show?ref=WORKTREE', async () => {
+    const secretPath = join(fixture.root, 'outside-secret.txt');
+    const linkPath = join(fixture.projectPath, 'escape-link.txt');
+    writeFileSync(secretPath, 'top-secret');
+    let created = false;
+    try {
+      symlinkSync(secretPath, linkPath);
+      created = true;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== 'EPERM') throw err;
+    }
+    if (!created) return;
+
+    try {
+      const res = await fetch(`${baseUrl}/api/git/show?ref=WORKTREE&path=escape-link.txt`);
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as { code?: string };
+      expect(body.code).toBe('INVALID_INPUT');
+    } finally {
+      rmSync(linkPath, { force: true });
+      rmSync(secretPath, { force: true });
+    }
+  });
 });

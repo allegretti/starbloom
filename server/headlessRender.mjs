@@ -92,14 +92,16 @@ function findFreeDebugPort() {
   });
 }
 
-async function waitForDevTools(port, timeoutMs = 15000) {
+async function waitForDevTools(port, timeoutMs = 15000, signal) {
   const start = Date.now();
   let lastErr = null;
   while (Date.now() - start < timeoutMs) {
+    if (signal?.aborted) throw new Error('Video render aborted');
     try {
-      const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+      const res = await fetch(`http://127.0.0.1:${port}/json/version`, { signal });
       if (res.ok) return await res.json();
     } catch (err) {
+      if (signal?.aborted) throw new Error('Video render aborted');
       lastErr = err;
     }
     await sleep(250);
@@ -283,6 +285,10 @@ export async function renderVideoHeadless({
   let chromeProc = null;
   let cdp = null;
   let activeJobId = null;
+  const onAbort = () => {
+    cdp?.close();
+  };
+  signal?.addEventListener('abort', onAbort, { once: true });
 
   try {
     const chromeArgs = [
@@ -299,7 +305,7 @@ export async function renderVideoHeadless({
     ];
 
     chromeProc = spawn(chrome, chromeArgs, { stdio: 'ignore' });
-    await waitForDevTools(debugPort, Math.min(20000, timeoutMs));
+    await waitForDevTools(debugPort, Math.min(20000, timeoutMs), signal);
 
     const targetUrl = `${starbloom.url}/video?specId=${encodeURIComponent(specId)}&headless=1`;
     const newTargetRes = await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(targetUrl)}`, {
@@ -400,6 +406,7 @@ export async function renderVideoHeadless({
       frames: finalState.progress?.totalFrames ?? lastTotalFrames,
     };
   } finally {
+    signal?.removeEventListener('abort', onAbort);
     cdp?.close();
     if (chromeProc && chromeProc.exitCode === null && chromeProc.signalCode === null) {
       try {
