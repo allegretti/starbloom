@@ -194,7 +194,7 @@ describe('GitMenu', () => {
     resetDiffSelectorState();
     try {
       render(<GitMenu branches={branches} status={defaultStatus} offline={false} />);
-      expect(screen.getByTestId('git-menu-branch').textContent).toContain('main');
+      expect(screen.getByTestId('git-menu-branch').textContent).toContain('Working Tree');
       expect(screen.queryByTestId('git-menu-diff-badge')).toBeNull();
 
       act(() => {

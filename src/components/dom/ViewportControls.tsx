@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
-import { emit, type ViewportControlMode, type ViewportModeDetail } from '@/lib/starbloomEvents';
+import { emit, useStarBloomEvent, type ViewportControlMode, type ViewportModeDetail } from '@/lib/starbloomEvents';
 
 function RotateIcon() {
   return (
@@ -53,25 +53,36 @@ export function ViewportControls() {
   const { t } = useTranslation();
   const [mounted, setMounted] = useState(false);
   const [mode, setMode] = useState<ViewportControlMode>('rotate');
+  const [isTimelineHistoryOpen, setIsTimelineHistoryOpen] = useState(false);
+
+  useStarBloomEvent<{ open?: boolean }>('starbloom:timelinehistorystate', (detail) => {
+    if (detail && typeof detail.open === 'boolean') {
+      setIsTimelineHistoryOpen(detail.open);
+    }
+  });
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const isTimeline = router?.pathname === '/timeline';
+  const hiddenByHistory = isTimeline && isTimelineHistoryOpen;
   const is3D = settings.viewMode === '3d';
   const effectiveMode: ViewportControlMode = !is3D && mode === 'rotate' ? 'pan' : mode;
 
   useEffect(() => {
+    if (hiddenByHistory) {
+      delete document.documentElement.dataset['viewportMode'];
+      return;
+    }
     emit<ViewportModeDetail>('starbloom:viewportmode', { mode: effectiveMode });
     document.documentElement.dataset['viewportMode'] = effectiveMode;
     return () => {
       delete document.documentElement.dataset['viewportMode'];
     };
-  }, [effectiveMode]);
+  }, [effectiveMode, hiddenByHistory]);
 
-  if (!mounted) return null;
-
-  const isTimeline = router?.pathname === '/timeline';
+  if (!mounted || hiddenByHistory) return null;
 
   const handleSelect = (nextMode: ViewportControlMode) => {
     if (nextMode === 'rotate' && !is3D) return;

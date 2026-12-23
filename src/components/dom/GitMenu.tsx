@@ -39,7 +39,7 @@ export function GitMenu({
   const menuRef = useRef<HTMLDivElement>(null);
 
   const queryRef = router?.query?.['ref'] as string | undefined;
-  const [currentBranch, setCurrentBranch] = useState<string>(queryRef || initialBranches?.local?.[0] || 'HEAD');
+  const [currentBranch, setCurrentBranch] = useState<string>(queryRef || 'WORKTREE');
   const explicitBranchRef = useRef(Boolean(queryRef));
   const [activeDiff, setActiveDiff] = useState<{ baseRef: string; total: number } | null>(null);
 
@@ -53,10 +53,11 @@ export function GitMenu({
   }, [queryRef]);
 
   useEffect(() => {
-    if (!explicitBranchRef.current && branches?.local && branches.local.length > 0) {
-      setCurrentBranch(branches.local[0]!);
+    if (!explicitBranchRef.current && !currentBranch && branches?.local && branches.local.length > 0) {
+      const preferred = branches.local.includes('main') ? 'main' : branches.local[0]!;
+      setCurrentBranch(preferred);
     }
-  }, [branches]);
+  }, [branches, currentBranch]);
 
   useStarBloomEvent<{ ref?: string }>('starbloom:branchchange', (detail) => {
     if (detail?.ref) {
@@ -244,7 +245,9 @@ export function GitMenu({
             <circle cx='6' cy='18' r='3' />
             <path d='M18 9a9 9 0 0 1-9 9' />
           </svg>
-          <span className='max-w-[110px] truncate'>{currentBranch === 'WORKTREE' ? 'Worktree' : currentBranch}</span>
+          <span className='max-w-[130px] truncate'>
+            {currentBranch === 'WORKTREE' ? t('branch.worktree') : currentBranch}
+          </span>
         </span>
         {activeDiff && (
           <span

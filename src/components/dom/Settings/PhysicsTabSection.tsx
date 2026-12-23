@@ -290,7 +290,7 @@ export function PhysicsTabSection({
           )}
 
           {showForcesGroup && (
-            <CollapsibleGroup title={t('settings.studio.group.forces')} defaultOpen forceOpen={isSearching}>
+            <CollapsibleGroup title={t('settings.studio.group.forces')} defaultOpen={false} forceOpen={isSearching}>
               {matchesSearch(t('settings.repulsion'), t('settings.repulsionDesc'), 'repulsion', 'spread') && (
                 <SettingRow
                   label={t('settings.repulsion')}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ViewportControls } from './ViewportControls';
 
@@ -87,5 +87,21 @@ describe('ViewportControls', () => {
     expect(tooltips[1]?.textContent).toContain('Shift');
     expect(tooltips[1]?.textContent).toContain('drag or right-click to move');
     expect(tooltips[2]?.textContent).toContain('Scroll wheel or drag to zoom');
+  });
+
+  it('hides on /timeline while the commit history sidebar is open', () => {
+    mockUseRouter.mockReturnValue({ pathname: '/timeline' });
+    render(<ViewportControls />);
+    expect(screen.getByTestId('viewport-controls')).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('starbloom:timelinehistorystate', { detail: { open: true } }));
+    });
+    expect(screen.queryByTestId('viewport-controls')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('starbloom:timelinehistorystate', { detail: { open: false } }));
+    });
+    expect(screen.getByTestId('viewport-controls')).toBeTruthy();
   });
 });

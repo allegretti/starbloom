@@ -1013,6 +1013,11 @@ export default function Tree({
   cameraFollowNewNodesRef.current = settings.cameraFollowNewNodes;
 
   const prevDataIdsRef = useRef<Set<string> | null>(null);
+  const pendingBranchSwitchRef = useRef(false);
+  useStarBloomEvent('starbloom:branchchange', () => {
+    pendingBranchSwitchRef.current = true;
+  });
+
   useEffect(() => {
     const currentIds = Object.keys(data ?? {});
     if (prevDataIdsRef.current === null) {
@@ -1023,6 +1028,14 @@ export default function Tree({
     const prevSet = prevDataIdsRef.current;
     const newIds = currentIds.filter((id) => !prevSet.has(id));
     prevDataIdsRef.current = new Set(currentIds);
+
+    if (pendingBranchSwitchRef.current) {
+      pendingBranchSwitchRef.current = false;
+      if (diffRef.current === null && !timelineModeRef.current && selectedIdRef.current === null) {
+        emit('starbloom:fitcamera', { slow: true });
+      }
+      return;
+    }
 
     if (
       newIds.length > 0 &&

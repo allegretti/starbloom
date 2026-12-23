@@ -332,7 +332,7 @@ export function AtomsTabSection({
           )}
 
           {showPlatesGroup && (
-            <CollapsibleGroup title={t('settings.studio.group.plates')} defaultOpen forceOpen={isSearching}>
+            <CollapsibleGroup title={t('settings.studio.group.plates')} defaultOpen={false} forceOpen={isSearching}>
               {matchesSearch(t('settings.labelVisibility'), t('settings.labelVisibilityDesc'), 'label', 'text') && (
                 <SettingRow
                   label={t('settings.labelVisibility')}

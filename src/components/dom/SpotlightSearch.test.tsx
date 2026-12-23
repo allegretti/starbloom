@@ -272,4 +272,34 @@ describe('SpotlightSearch', () => {
       window.removeEventListener('keydown', bubbleEscapeSpy);
     }
   });
+
+  it('indexes root package.json even when its scan kind is group', () => {
+    const inspectSpy = vi.fn();
+    window.addEventListener('starbloom:inspect', inspectSpy);
+    try {
+      render(<SpotlightSearch />);
+      act(() => {
+        window.dispatchEvent(
+          new CustomEvent('starbloom:scandata', {
+            detail: {
+              ...mockScan,
+              'package.json': { label: 'package.json', kind: 'group', color: '#38bdf8' },
+            },
+          }),
+        );
+        window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
+      });
+
+      fireEvent.change(screen.getByTestId('spotlight-input'), { target: { value: 'package.json' } });
+      const pkgItem = screen.getByTestId('spotlight-item-package.json');
+      fireEvent.click(pkgItem);
+      expect(inspectSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          detail: expect.objectContaining({ type: 'file', path: 'package.json', ref: 'WORKTREE' }),
+        }),
+      );
+    } finally {
+      window.removeEventListener('starbloom:inspect', inspectSpy);
+    }
+  });
 });

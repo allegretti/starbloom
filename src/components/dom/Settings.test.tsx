@@ -337,6 +337,10 @@ describe('SettingsPage (StarBloom Studio)', () => {
     renderWithProvider();
     fireEvent.click(screen.getByRole('tab', { name: 'Physics' }));
 
+    const forcesToggle = screen.getByRole('button', { name: /Spatial Layout & Forces/i });
+    expect(forcesToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(forcesToggle);
+
     fireEvent.click(screen.getByText('Wake Physics Now ⚡'));
     expect(physicsControl.pulsePhysics).toHaveBeenCalled();
 
@@ -583,6 +587,11 @@ describe('SettingsPage (StarBloom Studio)', () => {
     const atomsTab = screen.getByRole('tab', { name: 'Planets' });
     fireEvent.click(atomsTab);
 
+    // Labels & Corner Badges starts collapsed
+    const platesToggle = screen.getByRole('button', { name: /Labels & Corner Badges/i });
+    expect(platesToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(platesToggle);
+
     // Label distance slider should be enabled by default (in proximity mode)
     const distSlider = screen.getByRole('slider', { name: /label visibility distance/i }) as HTMLInputElement;
     expect(distSlider).toBeTruthy();
@@ -613,6 +622,10 @@ describe('SettingsPage (StarBloom Studio)', () => {
     const physicsTab = screen.getByRole('tab', { name: /physics/i });
     fireEvent.click(physicsTab);
 
+    const forcesToggle = screen.getByRole('button', { name: /Spatial Layout & Forces/i });
+    expect(forcesToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(forcesToggle);
+
     const assemblySlider = screen.getByRole('slider', { name: /tree assembly delay/i }) as HTMLInputElement;
     expect(assemblySlider).toBeTruthy();
     expect(Number(assemblySlider.value)).toBe(150);
@@ -629,6 +642,11 @@ describe('SettingsPage (StarBloom Studio)', () => {
     const balancedBtn = screen.getByRole('button', { name: 'Balanced' });
     fireEvent.click(balancedBtn);
 
+    // Labels & Corner Badges starts collapsed
+    const platesToggle = screen.getByRole('button', { name: /Labels & Corner Badges/i });
+    expect(platesToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(platesToggle);
+
     // Label Virtualization switch
     const virtualizeSwitch = screen.getByRole('switch', { name: /lazy label plate virtualization/i });
     expect(virtualizeSwitch.getAttribute('aria-checked')).toBe('false');
@@ -637,6 +655,9 @@ describe('SettingsPage (StarBloom Studio)', () => {
 
     // Navigate to Physics tab
     fireEvent.click(screen.getByRole('tab', { name: /physics/i }));
+    const forcesToggle = screen.getByRole('button', { name: /Spatial Layout & Forces/i });
+    expect(forcesToggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(forcesToggle);
     const fastPhysicsSwitch = screen.getByRole('switch', { name: /fast physics broadphase/i });
     expect(fastPhysicsSwitch.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(fastPhysicsSwitch);

@@ -124,7 +124,14 @@ export function SpotlightSearch() {
     for (const [id, cfg] of entries) {
       if (id === 'root') continue;
 
-      if (id.startsWith('script:')) {
+      if (id === 'package.json') {
+        items.push({
+          id,
+          name: 'package.json',
+          kind: 'config',
+          subtitle: t('spotlight.configurationFile'),
+        });
+      } else if (id.startsWith('script:')) {
         const scriptName = id.replace('script:', '');
         items.push({
           id,
