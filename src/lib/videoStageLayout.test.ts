@@ -42,4 +42,16 @@ describe('computeVideoStageRect', () => {
       height: 1080,
     });
   });
+
+  it('shrinks and re-centers the 16:9 stage when wrapped top or bottom chrome grows taller', () => {
+    const defaultRect = computeVideoStageRect(1440, 900);
+    const wrappedRect = computeVideoStageRect(1440, 900, false, {
+      topChrome: 140,
+      bottomChrome: 130,
+    });
+    expect(wrappedRect.top).toBeGreaterThanOrEqual(140);
+    expect(wrappedRect.top + wrappedRect.height).toBeLessThanOrEqual(900 - 130);
+    expect(wrappedRect.height).toBeLessThan(defaultRect.height);
+    expect(Math.abs(wrappedRect.width / wrappedRect.height - VIDEO_STAGE_ASPECT)).toBeLessThan(0.01);
+  });
 });

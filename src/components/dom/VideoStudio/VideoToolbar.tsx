@@ -9,6 +9,7 @@ import type {
 } from '@/lib/videoStudioTypes';
 import { DEFAULT_HUD_BG_BLUR, DEFAULT_HUD_BG_OPACITY, VIDEO_RESOLUTION_DIMS } from '@/lib/videoStudioTypes';
 import { useTranslation } from '@/i18n/I18nContext';
+import { emit } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
 
 export interface VideoToolbarProps {
@@ -104,6 +105,30 @@ export function VideoToolbar({
 
   const toolbarRef = useRef<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el || typeof document === 'undefined') return;
+    const syncHeight = () => {
+      const h = Math.max(42, Math.round(el.getBoundingClientRect().height || el.offsetHeight || 42));
+      document.documentElement.style.setProperty('--starbloom-video-toolbar-height', `${h}px`);
+      emit('starbloom:chromeresize', { videoToolbarHeight: h });
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        document.documentElement.style.removeProperty('--starbloom-video-toolbar-height');
+        emit('starbloom:chromeresize', { videoToolbarHeight: 42 });
+      };
+    }
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.removeProperty('--starbloom-video-toolbar-height');
+      emit('starbloom:chromeresize', { videoToolbarHeight: 42 });
+    };
+  }, []);
 
   useEffect(() => {
     if (locked) setOpenPopover(null);
@@ -203,7 +228,7 @@ export function VideoToolbar({
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'fixed top-[50px] left-0 right-0 z-[88] flex h-[42px] flex-nowrap items-center gap-2 border-b px-3 backdrop-blur-md shadow-sm select-none transition-opacity',
+        'fixed top-[50px] left-0 right-0 z-[88] flex min-h-[42px] flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-3 py-1 backdrop-blur-md shadow-sm select-none transition-opacity',
         locked && 'pointer-events-none opacity-45',
         barCls,
       )}>

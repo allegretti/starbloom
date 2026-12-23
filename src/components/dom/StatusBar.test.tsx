@@ -619,7 +619,7 @@ describe('StatusBar', () => {
     window.removeEventListener('starbloom:timemachinetoggle', toggleSpy);
   });
 
-  it('renders ViewModeButton and toggles between 3D and 2D mode', async () => {
+  it('renders ViewMode selector and switches between 3D, 2D, and ISO modes', async () => {
     render(
       <SettingsProvider>
         <StatusBar />
@@ -627,36 +627,32 @@ describe('StatusBar', () => {
     );
     await flushAsyncUpdates();
 
-    const btn3d = screen.getByTestId('view-mode-3d');
-    const btn2d = screen.getByTestId('view-mode-2d');
-    const btnIso = screen.getByTestId('view-mode-isometric');
-    expect(btn3d.getAttribute('aria-pressed')).toBe('true');
-    expect(btn2d.getAttribute('aria-pressed')).toBe('false');
-    expect(btnIso.getAttribute('aria-pressed')).toBe('false');
+    const select = screen.getByTestId('view-mode-select') as HTMLSelectElement;
+    expect(select.value).toBe('3d');
 
-    // Clicking 2D switches to 2D
+    // Selecting 2D switches to 2D
     act(() => {
-      fireEvent.click(btn2d);
+      fireEvent.change(select, { target: { value: '2d' } });
     });
-    expect(btn2d.getAttribute('aria-pressed')).toBe('true');
+    expect(select.value).toBe('2d');
 
     // Pressing '3' switches back to 3D
     act(() => {
       fireEvent.keyDown(window, { key: '3' });
     });
-    expect(btn3d.getAttribute('aria-pressed')).toBe('true');
+    expect(select.value).toBe('3d');
 
-    // Clicking ISO switches to isometric
+    // Selecting ISO switches to isometric
     act(() => {
-      fireEvent.click(btnIso);
+      fireEvent.change(select, { target: { value: 'isometric' } });
     });
-    expect(btnIso.getAttribute('aria-pressed')).toBe('true');
+    expect(select.value).toBe('isometric');
 
     // Pressing '2' switches to 2D
     act(() => {
       fireEvent.keyDown(window, { key: '2' });
     });
-    expect(btn2d.getAttribute('aria-pressed')).toBe('true');
+    expect(select.value).toBe('2d');
   });
 
   it('renders contextual items depending on the route', async () => {
@@ -714,17 +710,27 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('auto-quality-control')).toBeNull();
     expect(screen.queryByTestId('presentation-mode-button')).toBeNull();
 
-    // D3 layout switch button renders in 2D mode and toggles force <-> radial
-    const layoutBtn = screen.getByTestId('d3-layout-button');
-    expect(layoutBtn.textContent).toContain('Force-directed');
+    // D3 unified mode selector renders in 2D mode with 4 options
+    const d3Select = screen.getByTestId('d3-mode-select') as HTMLSelectElement;
+    expect(d3Select.value).toBe('classic:force');
+    expect(Array.from(d3Select.options).map((o) => o.value)).toEqual([
+      'classic:force',
+      'classic:radial',
+      'deluxe:force',
+      'deluxe:radial',
+    ]);
 
-    fireEvent.click(layoutBtn);
+    fireEvent.change(d3Select, { target: { value: 'classic:radial' } });
     expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3Layout).toBe('radial');
-    expect(layoutBtn.textContent).toContain('Radial tidy');
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3NodeStyle).toBe('classic');
 
-    fireEvent.click(layoutBtn);
+    fireEvent.change(d3Select, { target: { value: 'deluxe:force' } });
     expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3Layout).toBe('force');
-    expect(layoutBtn.textContent).toContain('Force-directed');
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3NodeStyle).toBe('deluxe');
+
+    fireEvent.change(d3Select, { target: { value: 'deluxe:radial' } });
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3Layout).toBe('radial');
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').d3NodeStyle).toBe('deluxe');
 
     fireEvent.click(navBtn);
     expect(navigatorSpy).toHaveBeenCalled();
@@ -732,10 +738,10 @@ describe('StatusBar', () => {
     window.removeEventListener('starbloom:navigatortoggle', navigatorSpy);
   });
 
-  it('hides the D3 layout switch in 3D mode while showing Auto-Tour', async () => {
+  it('hides the D3 mode selector in 3D mode while showing Auto-Tour', async () => {
     await renderStatusBar({ pathname: '/' });
 
-    expect(screen.queryByTestId('d3-layout-button')).toBeNull();
+    expect(screen.queryByTestId('d3-mode-select')).toBeNull();
     expect(screen.getByTestId('presentation-mode-button')).toBeDefined();
   });
 
@@ -773,13 +779,13 @@ describe('StatusBar', () => {
     await flushAsyncUpdates();
 
     act(() => {
-      fireEvent.click(screen.getByTestId('view-mode-2d'));
+      fireEvent.change(screen.getByTestId('view-mode-select'), { target: { value: '2d' } });
     });
 
     const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
     expect(stored.viewMode).toBe('2d');
     expect(stored.d3NodeStyle).toBe('classic');
-    expect(screen.getByTestId('d3-style-button').textContent).toContain('Classic (Dots)');
+    expect((screen.getByTestId('d3-mode-select') as HTMLSelectElement).value).toBe('classic:force');
   });
 
   it('toggles proportional sizing when clicking the proportional-sizing-button', async () => {
@@ -851,15 +857,25 @@ describe('StatusBar', () => {
     }
   });
 
-  it('hides 2D D3 buttons on /timeline even when viewMode is 2d', async () => {
+  it('hides view-mode and 2D D3 selectors on /timeline and /video even when viewMode is 2d', async () => {
     localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
-    render(
+    const { unmount } = render(
       <SettingsProvider>
         <StatusBar pathname='/timeline' />
       </SettingsProvider>,
     );
     await flushAsyncUpdates();
-    expect(screen.queryByTestId('d3-style-button')).toBeNull();
-    expect(screen.queryByTestId('d3-layout-button')).toBeNull();
+    expect(screen.queryByTestId('view-mode-select')).toBeNull();
+    expect(screen.queryByTestId('d3-mode-select')).toBeNull();
+    unmount();
+
+    render(
+      <SettingsProvider>
+        <StatusBar pathname='/video' />
+      </SettingsProvider>,
+    );
+    await flushAsyncUpdates();
+    expect(screen.queryByTestId('view-mode-select')).toBeNull();
+    expect(screen.queryByTestId('d3-mode-select')).toBeNull();
   });
 });

@@ -225,83 +225,88 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
     }
   };
 
+  const footerRef = React.useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || typeof document === 'undefined') return;
+    const syncHeight = () => {
+      const h = Math.max(38, Math.round(el.getBoundingClientRect().height || el.offsetHeight || 38));
+      document.documentElement.style.setProperty('--starbloom-footer-height', `${h}px`);
+      emit('starbloom:chromeresize', { footerHeight: h });
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        document.documentElement.style.removeProperty('--starbloom-footer-height');
+        emit('starbloom:chromeresize', { footerHeight: 38 });
+      };
+    }
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.removeProperty('--starbloom-footer-height');
+      emit('starbloom:chromeresize', { footerHeight: 38 });
+    };
+  }, []);
+
   return (
     <>
       <footer
+        ref={footerRef}
         data-testid='status-bar'
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className='fixed bottom-0 left-0 right-0 z-[90] flex h-[38px] select-none items-center justify-between gap-2 overflow-x-auto border-t border-white/[0.08] bg-[var(--starbloom-bg,rgba(13,14,18,0.88))] px-2 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [backdrop-filter:blur(var(--starbloom-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--starbloom-glass-blur,14px))] sm:gap-3 sm:px-4'>
-        <div className='flex flex-shrink-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2'>
-          <div
-            role='group'
-            aria-label={t('status.switch3d')}
-            data-testid='view-mode-group'
-            className='inline-flex h-[26px] items-center rounded-md border border-white/[0.08] bg-white/[0.03] p-0.5'>
-            {(
-              [
-                { value: '3d', label: '3D', title: `${t('status.viewMode3dTitle')} (3)` },
-                { value: '2d', label: '2D', title: `${t('status.viewMode2dTitle')} (2)` },
-                { value: 'isometric', label: 'ISO', title: 'ISO' },
-              ] as const
-            ).map((opt) => {
-              const active = settings.viewMode === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type='button'
-                  aria-pressed={active}
-                  title={opt.title}
-                  data-testid={`view-mode-${opt.value}`}
-                  onClick={() => updateSetting('viewMode', opt.value)}
-                  className={cn(
-                    'inline-flex h-[20px] cursor-pointer items-center justify-center rounded px-1.5 text-[10.5px] font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1',
-                    active
-                      ? opt.value === '3d'
-                        ? 'bg-sky-500/20 text-sky-200 shadow-sm'
-                        : 'bg-amber-500/20 text-amber-200 shadow-sm'
-                      : 'text-slate-400 hover:bg-white/[0.06] hover:text-white',
-                  )}>
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+        className='fixed bottom-0 left-0 right-0 z-[90] flex min-h-[38px] select-none flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-white/[0.08] bg-[var(--starbloom-bg,rgba(13,14,18,0.88))] px-2 py-1 shadow-[0_-4px_20px_rgba(0,0,0,0.35)] [backdrop-filter:blur(var(--starbloom-glass-blur,14px))] [-webkit-backdrop-filter:blur(var(--starbloom-glass-blur,14px))] sm:gap-x-3 sm:px-4'>
+        <div className='flex flex-wrap items-center gap-1.5 sm:gap-2'>
+          {!isTimeline && !isVideo && (
+            <select
+              aria-label={t('status.switch3d')}
+              data-testid='view-mode-select'
+              value={settings.viewMode}
+              onChange={(e) => {
+                const next = e.target.value as '3d' | '2d' | 'isometric';
+                updateSetting('viewMode', next);
+              }}
+              className='h-[26px] cursor-pointer rounded-md border border-white/[0.08] bg-white/[0.04] px-2 text-[11px] font-semibold text-sky-200 outline-none transition-colors hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-1'>
+              <option value='3d' className='bg-slate-900 text-slate-100'>
+                3D
+              </option>
+              <option value='2d' className='bg-slate-900 text-slate-100'>
+                2D
+              </option>
+              <option value='isometric' className='bg-slate-900 text-slate-100'>
+                ISO
+              </option>
+            </select>
+          )}
 
           {is2dScene && (
-            <>
-              <button
-                type='button'
-                onClick={() => {
-                  const nextStyle = settings.d3NodeStyle === 'deluxe' ? 'classic' : 'deluxe';
-                  updateSetting('d3NodeStyle', nextStyle);
-                }}
-                title={
-                  settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassicTitle') : t('status.d3StyleDeluxeTitle')
+            <select
+              aria-label={`${t('status.d3StyleClassic')} / ${t('status.d3LayoutForce')}`}
+              data-testid='d3-mode-select'
+              value={`${settings.d3NodeStyle}:${settings.d3Layout}`}
+              onChange={(e) => {
+                const [nextStyle, nextLayout] = e.target.value.split(':') as ['classic' | 'deluxe', 'force' | 'radial'];
+                if (nextStyle && nextLayout) {
+                  updateMultiple({ d3NodeStyle: nextStyle, d3Layout: nextLayout });
                 }
-                aria-label={settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleClassic') : t('status.d3StyleDeluxe')}
-                data-testid='d3-style-button'
-                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent'>
-                <span>
-                  {settings.d3NodeStyle === 'deluxe' ? t('status.d3StyleDeluxe') : t('status.d3StyleClassic')}
-                </span>
-              </button>
-
-              <button
-                type='button'
-                onClick={() => {
-                  const nextLayout = settings.d3Layout === 'radial' ? 'force' : 'radial';
-                  updateSetting('d3Layout', nextLayout);
-                }}
-                title={
-                  settings.d3Layout === 'radial' ? t('status.d3LayoutForceTitle') : t('status.d3LayoutRadialTitle')
-                }
-                aria-label={settings.d3Layout === 'radial' ? t('status.d3LayoutForce') : t('status.d3LayoutRadial')}
-                data-testid='d3-layout-button'
-                className='group inline-flex h-[26px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent'>
-                <span>{settings.d3Layout === 'radial' ? t('status.d3LayoutRadial') : t('status.d3LayoutForce')}</span>
-              </button>
-            </>
+              }}
+              className='h-[26px] cursor-pointer rounded-md border border-cyan-400/40 bg-cyan-500/15 px-2 text-[11px] font-semibold text-cyan-200 shadow-[0_0_8px_rgba(6,182,212,0.25)] outline-none transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent'>
+              <option value='classic:force' className='bg-slate-900 text-slate-100'>
+                Dots · Force-directed
+              </option>
+              <option value='classic:radial' className='bg-slate-900 text-slate-100'>
+                Dots · Radial-tidy
+              </option>
+              <option value='deluxe:force' className='bg-slate-900 text-slate-100'>
+                SVG · Force-directed
+              </option>
+              <option value='deluxe:radial' className='bg-slate-900 text-slate-100'>
+                SVG · Radial-tidy
+              </option>
+            </select>
           )}
 
           <div className='h-4 w-px shrink-0 bg-white/[0.08]' aria-hidden='true' />
@@ -373,7 +378,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
         <div
           data-testid='status-bar-center'
-          className='flex min-w-0 flex-1 items-center justify-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+          className='flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2'>
           {isProject && <ProjectTools isPresentationActive={isPresentationActive} />}
 
           {isTimeline && (

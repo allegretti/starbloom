@@ -56,8 +56,9 @@ export function VideoScrubberBar({
       aria-label={t('video.progressAria')}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
+      style={{ bottom: 'var(--starbloom-footer-height, 38px)' }}
       className={cn(
-        'fixed bottom-[38px] left-0 right-0 z-[86] flex h-[54px] items-center gap-3 border-t px-3 sm:px-4 backdrop-blur-[16px] shadow-[0_-4px_20px_rgba(0,0,0,0.3)] select-none',
+        'fixed left-0 right-0 z-[86] flex h-[54px] items-center gap-3 border-t px-3 sm:px-4 backdrop-blur-[16px] shadow-[0_-4px_20px_rgba(0,0,0,0.3)] select-none',
         barCls,
       )}>
       <span data-testid='video-current-time' className='w-14 shrink-0 font-mono text-xs tabular-nums opacity-80'>
