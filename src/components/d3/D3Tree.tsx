@@ -14,6 +14,7 @@ import { D3LabelsOverlay } from './D3LabelsOverlay';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { resolveConnectionLineColor } from '@/lib/themeSurface';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
+import { buildLinks, buildParentMap } from '@/lib/treeGraph';
 import { useProgressiveCount } from '@/components/canvas/NodeAtom/hooks/useProgressiveCount';
 import { registerSprout } from '@/components/canvas/physicsControl';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -62,12 +63,72 @@ export function D3Tree({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const architectureLinks: ArchitectureLink[] = useMemo(() => buildArchitectureLinks(data), [data]);
   const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'classic';
   const d3Layout: D3Layout = settings.d3Layout ?? 'force';
+  const [bloomKey, setBloomKey] = useState(0);
 
-  const { nodes, links, isSettled, simulation, reheat, getNodeById } = useD3ForceTree({
-    data,
+  // Order node IDs by BFS depth from root, then kind priority so the tree sprouts outward organically.
+  const orderedIds = useMemo(() => {
+    const entries = Object.entries(data ?? {});
+    if (entries.length === 0) return [];
+    const rawLinks = buildLinks(data);
+    const parentMap = buildParentMap(rawLinks);
+    const depthMap = new Map<string, number>();
+    depthMap.set('root', 0);
+    const getDepth = (id: string, visited = new Set<string>()): number => {
+      const cached = depthMap.get(id);
+      if (cached !== undefined) return cached;
+      if (visited.has(id)) return 1;
+      visited.add(id);
+      const parent = parentMap.get(id);
+      if (!parent) return 1;
+      const d = getDepth(parent, visited) + 1;
+      depthMap.set(id, d);
+      return d;
+    };
+    return entries
+      .map(([id, cfg]) => ({
+        id,
+        depth: getDepth(id),
+        priority: id === 'root' ? 0 : (D3_KIND_PRIORITY[cfg.kind] ?? 99),
+      }))
+      .sort((a, b) => (a.depth !== b.depth ? a.depth - b.depth : a.priority - b.priority))
+      .map((item) => item.id);
+  }, [data]);
+
+  const revealAll = Boolean(diff) || prefersReducedMotion();
+  const effectiveBatchSize = settings.fastPhysics ? 80 : (settings.assemblyBatchSize ?? 5);
+  const effectiveInitialCount = settings.fastPhysics ? 60 : (settings.assemblyBatchSize ?? 5);
+  const revealDelay = settings.fastPhysics
+    ? Math.min(settings.assemblyDelay ?? 150, 16)
+    : (settings.assemblyDelay ?? 150);
+  const revealedCount = useProgressiveCount(
+    orderedIds.length,
+    effectiveInitialCount,
+    effectiveBatchSize,
+    revealDelay,
+    bloomKey,
+  );
+  const isBlooming = !revealAll && revealedCount < orderedIds.length;
+
+  // Feed ONLY the currently revealed slice into useD3ForceTree so each batch spawns from its
+  // parent, pushes neighbors outward in live physics, and the camera tracks the real bloom.
+  const activeData = useMemo(() => {
+    if (!isBlooming) return data;
+    const subset: Record<string, TechConfig> = {};
+    for (let i = 0; i < revealedCount; i += 1) {
+      const id = orderedIds[i];
+      if (id !== undefined && data[id] !== undefined) {
+        subset[id] = data[id]!;
+      }
+    }
+    return subset;
+  }, [data, orderedIds, revealedCount, isBlooming]);
+
+  const architectureLinks: ArchitectureLink[] = useMemo(() => buildArchitectureLinks(activeData), [activeData]);
+
+  const { nodes, links, isSettled, simulation, reheat, resetPositions, getNodeById } = useD3ForceTree({
+    data: activeData,
     diff,
     nodeStyle,
     d3Layout,
@@ -78,63 +139,18 @@ export function D3Tree({
     maxNodeScale: settings.maxNodeScale ?? 2.2,
   });
 
-  const [bloomKey, setBloomKey] = useState(0);
   const reheatRef = useRef(reheat);
   reheatRef.current = reheat;
+  const resetPositionsRef = useRef(resetPositions);
+  resetPositionsRef.current = resetPositions;
 
   useEffect(() => {
     return registerSprout(() => {
+      resetPositionsRef.current();
       setBloomKey((k) => k + 1);
       reheatRef.current();
     });
   }, []);
-
-  const orderedNodes = useMemo(() => {
-    return [...nodes].sort((a, b) => {
-      if (a.depth !== b.depth) return a.depth - b.depth;
-      const pa = a.id === 'root' ? 0 : (D3_KIND_PRIORITY[a.kind] ?? 99);
-      const pb = b.id === 'root' ? 0 : (D3_KIND_PRIORITY[b.kind] ?? 99);
-      return pa - pb;
-    });
-  }, [nodes]);
-
-  const revealAll = Boolean(diff) || prefersReducedMotion();
-  const effectiveBatchSize = settings.fastPhysics ? 80 : (settings.assemblyBatchSize ?? 5);
-  const effectiveInitialCount = settings.fastPhysics ? 60 : (settings.assemblyBatchSize ?? 5);
-  const revealDelay = settings.fastPhysics
-    ? Math.min(settings.assemblyDelay ?? 150, 16)
-    : (settings.assemblyDelay ?? 150);
-  const revealedCount = useProgressiveCount(
-    orderedNodes.length,
-    effectiveInitialCount,
-    effectiveBatchSize,
-    revealDelay,
-    bloomKey,
-  );
-
-  const visibleNodes = useMemo(() => {
-    if (revealAll || revealedCount >= orderedNodes.length) return nodes;
-    return orderedNodes.slice(0, revealedCount);
-  }, [nodes, orderedNodes, revealAll, revealedCount]);
-
-  const visibleIds = useMemo(() => {
-    if (revealAll || revealedCount >= orderedNodes.length) return null;
-    return new Set(visibleNodes.map((n) => n.id));
-  }, [visibleNodes, orderedNodes.length, revealAll, revealedCount]);
-
-  const visibleLinks = useMemo(() => {
-    if (!visibleIds) return links;
-    return links.filter((l) => {
-      const srcId = typeof l.source === 'object' ? l.source.id : l.source;
-      const tgtId = typeof l.target === 'object' ? l.target.id : l.target;
-      return visibleIds.has(srcId) && visibleIds.has(tgtId);
-    });
-  }, [links, visibleIds]);
-
-  const visibleArchitectureLinks = useMemo(() => {
-    if (!visibleIds) return architectureLinks;
-    return architectureLinks.filter((l) => visibleIds.has(l.source) && visibleIds.has(l.target));
-  }, [architectureLinks, visibleIds]);
 
   const { transform, handleFit, focusNode } = useD3Zoom({
     svgRef,
@@ -143,6 +159,7 @@ export function D3Tree({
     dimensions,
     isSettled,
     d3Layout,
+    isBlooming,
   });
 
   const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
@@ -263,7 +280,7 @@ export function D3Tree({
     return () => {
       nodeGroups.on('.drag', null);
     };
-  }, [visibleNodes.length, simulation, getNodeById]);
+  }, [nodes.length, simulation, getNodeById]);
 
   useEffect(() => {
     emit('starbloom:graphmetrics', {
@@ -424,7 +441,7 @@ export function D3Tree({
 
         <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.k})`}>
           <D3LinksLayer
-            links={visibleLinks}
+            links={links}
             getNodeById={getNodeById}
             selectedNodeId={selectedNodeId}
             connectionLineWidth={settings.connectionLineWidth ?? 0.025}
@@ -434,7 +451,7 @@ export function D3Tree({
 
           {settings.showArchitectureMesh && (
             <D3ArchitectureMeshLayer
-              links={visibleArchitectureLinks}
+              links={architectureLinks}
               getNodeById={getNodeById}
               selectedNodeId={selectedNodeId}
               architectureMeshIntensity={settings.architectureMeshIntensity ?? 0.1}
@@ -442,7 +459,7 @@ export function D3Tree({
           )}
 
           <D3NodesLayer
-            nodes={visibleNodes}
+            nodes={nodes}
             nodeStyle={nodeStyle}
             accentColor={settings.accentColor || '#38bdf8'}
             selectedNodeId={selectedNodeId}

@@ -426,36 +426,51 @@ describe('D3Tree', () => {
         vitest: { label: 'vitest', kind: 'devDep', color: '#10b981', icon: 'vitest' },
       };
 
-      const { container } = renderWithProviders(<D3Tree data={bloomData} />);
+      const metricsHistory: number[] = [];
+      const onMetrics = (e: Event) => {
+        const detail = (e as CustomEvent<{ nodesCount?: number }>).detail;
+        if (typeof detail?.nodesCount === 'number') metricsHistory.push(detail.nodesCount);
+      };
+      window.addEventListener('starbloom:graphmetrics', onMetrics);
+      try {
+        const { container } = renderWithProviders(<D3Tree data={bloomData} />);
 
-      // Default assemblyBatchSize is 5 and assemblyDelay is 150ms
-      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(5);
-      expect(container.querySelector('[data-node-id="root"]')).not.toBeNull();
-      expect(container.querySelector('.starbloom-d3-links line')).not.toBeNull();
+        // Default assemblyBatchSize is 5 and assemblyDelay is 150ms
+        expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(5);
+        expect(metricsHistory[metricsHistory.length - 1]).toBe(5);
+        expect(container.querySelector('[data-node-id="root"]')).not.toBeNull();
+        expect(container.querySelector('.starbloom-d3-links line')).not.toBeNull();
 
-      act(() => {
-        vi.advanceTimersByTime(150);
-      });
-      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(10);
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(10);
+        expect(metricsHistory[metricsHistory.length - 1]).toBe(10);
 
-      act(() => {
-        vi.advanceTimersByTime(150);
-      });
-      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(12);
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(12);
+        expect(metricsHistory[metricsHistory.length - 1]).toBe(12);
 
-      // Test Bloom / replaySprout restarts progressive reveal from the first batch
-      act(() => {
-        replaySprout();
-      });
-      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(5);
+        // Test Bloom / replaySprout clears cached positions and restarts live bloom from the first batch
+        act(() => {
+          replaySprout();
+        });
+        expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(5);
+        expect(metricsHistory[metricsHistory.length - 1]).toBe(5);
 
-      act(() => {
-        vi.advanceTimersByTime(150);
-      });
-      act(() => {
-        vi.advanceTimersByTime(150);
-      });
-      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(12);
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(12);
+        expect(metricsHistory[metricsHistory.length - 1]).toBe(12);
+      } finally {
+        window.removeEventListener('starbloom:graphmetrics', onMetrics);
+      }
     } finally {
       vi.useRealTimers();
     }

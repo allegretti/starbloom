@@ -58,6 +58,7 @@ export interface UseD3ForceTreeResult {
   isSettled: boolean;
   simulation: Simulation<D3NodeDatum, D3LinkDatum> | null;
   reheat: () => void;
+  resetPositions: () => void;
   getNodeById: (id: string) => D3NodeDatum | undefined;
 }
 
@@ -321,6 +322,7 @@ export function useD3ForceTree({
         node.fy = pos.y;
         node.vx = 0;
         node.vy = 0;
+        posCacheRef.current.set(node.id, { x: pos.x, y: pos.y, vx: 0, vy: 0 });
       }
       setNodes([...newNodes]);
       setLinks([...newLinks]);
@@ -328,6 +330,7 @@ export function useD3ForceTree({
       return;
     }
 
+    const isIncrementalBloom = posCacheRef.current.size > 0;
     setNodes([...newNodes]);
     setLinks([...newLinks]);
     setIsSettled(false);
@@ -366,7 +369,7 @@ export function useD3ForceTree({
         )
         .force('center', forceCenter<D3NodeDatum>(0, 0))
         .force('gourceRadial', forceGourceRadial(parentMap, 0.05))
-        .alpha(0.8)
+        .alpha(isIncrementalBloom ? 0.55 : 0.8)
         .alphaDecay(0.028)
         .velocityDecay(0.42);
 
@@ -400,12 +403,16 @@ export function useD3ForceTree({
     };
   }, [data, mergedMap, diffStateMap, nodeStyle, d3Layout, autoFreeze, proportionalSizing, minNodeScale, maxNodeScale]);
 
-  const reheat = () => {
+  const reheat = useCallback(() => {
     if (simulationRef.current) {
       setIsSettled(false);
       simulationRef.current.alpha(0.5).restart();
     }
-  };
+  }, []);
+
+  const resetPositions = useCallback(() => {
+    posCacheRef.current.clear();
+  }, []);
 
   const getNodeById = useCallback((id: string): D3NodeDatum | undefined => {
     return nodeMapRef.current.get(id);
@@ -417,6 +424,7 @@ export function useD3ForceTree({
     isSettled,
     simulation: simulationRef.current,
     reheat,
+    resetPositions,
     getNodeById,
   };
 }

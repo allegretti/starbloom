@@ -17,6 +17,7 @@ export interface UseD3ZoomOptions {
   dimensions: { width: number; height: number };
   isSettled: boolean;
   d3Layout: D3Layout;
+  isBlooming?: boolean;
 }
 
 export interface UseD3ZoomResult {
@@ -37,6 +38,7 @@ export function useD3Zoom({
   dimensions,
   isSettled,
   d3Layout,
+  isBlooming = false,
 }: UseD3ZoomOptions): UseD3ZoomResult {
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const fitScaleRef = useRef<number>(1);
@@ -44,6 +46,8 @@ export function useD3Zoom({
   const isPanelResizingRef = useRef<boolean>(false);
   const isInitialMountRef = useRef<boolean>(true);
   const hasAutoFittedRef = useRef<boolean>(false);
+  const userInteractedRef = useRef<boolean>(false);
+  const lastBloomFitRef = useRef<number>(0);
   const dimensionsRef = useRef(dimensions);
   dimensionsRef.current = dimensions;
 
@@ -114,6 +118,9 @@ export function useD3Zoom({
       ])
       .scaleExtent([0.05, 12])
       .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
+        if (event.sourceEvent) {
+          userInteractedRef.current = true;
+        }
         setTransform({
           x: event.transform.x,
           y: event.transform.y,
@@ -215,7 +222,15 @@ export function useD3Zoom({
   }, [d3Layout, nodes]);
 
   useEffect(() => {
-    if (isSettled && nodes.length > 0) {
+    if (!isBlooming || userInteractedRef.current || nodes.length === 0) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - lastBloomFitRef.current < 280) return;
+    lastBloomFitRef.current = now;
+    handleFit(true);
+  }, [isBlooming, nodes.length, handleFit]);
+
+  useEffect(() => {
+    if (!isBlooming && isSettled && nodes.length > 0) {
       if (!hasAutoFittedRef.current) {
         hasAutoFittedRef.current = true;
         handleFit(true);
@@ -224,9 +239,10 @@ export function useD3Zoom({
         handleFit(true);
       }
     }
-  }, [isSettled, nodes, handleFit]);
+  }, [isBlooming, isSettled, nodes, handleFit]);
 
   useStarBloomEvent('starbloom:fitcamera', () => {
+    userInteractedRef.current = false;
     handleFit(true);
   });
 
