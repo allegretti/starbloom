@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { D3Tree } from '@/components/d3/D3Tree';
+import { replaySprout } from '@/components/canvas/physicsControl';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
 import type { TechConfig } from '@/config/techIcons';
@@ -336,37 +337,42 @@ describe('D3Tree', () => {
       },
     });
 
-    const { container, rerender } = renderWithProviders(
-      <D3Tree
-        data={diagData}
-        auditReport={auditReport}
-        outdatedReport={outdatedReport}
-        complexityReport={buildComplexity(15)}
-      />,
-    );
+    localStorage.setItem('starbloom:settings:v1', JSON.stringify({ assemblyDelay: 0 }));
+    try {
+      const { container, rerender } = renderWithProviders(
+        <D3Tree
+          data={diagData}
+          auditReport={auditReport}
+          outdatedReport={outdatedReport}
+          complexityReport={buildComplexity(15)}
+        />,
+      );
 
-    expect(container.querySelector('[data-node-id="lodash"] circle[stroke="#f43f5e"]')).not.toBeNull();
-    expect(container.querySelector('[data-node-id="src/complex.ts"] circle[stroke="#f43f5e"]')).not.toBeNull();
-    expect(container.querySelector('[data-node-id="react"] circle[stroke="#f59e0b"]')).not.toBeNull();
-    expect(container.querySelector('[data-node-id="package.json"] circle[fill="none"]')).toBeNull();
+      expect(container.querySelector('[data-node-id="lodash"] circle[stroke="#f43f5e"]')).not.toBeNull();
+      expect(container.querySelector('[data-node-id="src/complex.ts"] circle[stroke="#f43f5e"]')).not.toBeNull();
+      expect(container.querySelector('[data-node-id="react"] circle[stroke="#f59e0b"]')).not.toBeNull();
+      expect(container.querySelector('[data-node-id="package.json"] circle[fill="none"]')).toBeNull();
 
-    // Disabling complexity checks (0% strictness -> Infinity) removes complexity halos while keeping CVE/outdated halos
-    rerender(
-      <I18nProvider>
-        <SettingsProvider>
-          <D3Tree
-            data={diagData}
-            auditReport={auditReport}
-            outdatedReport={outdatedReport}
-            complexityReport={buildComplexity(Infinity)}
-          />
-        </SettingsProvider>
-      </I18nProvider>,
-    );
+      // Disabling complexity checks (0% strictness -> Infinity) removes complexity halos while keeping CVE/outdated halos
+      rerender(
+        <I18nProvider>
+          <SettingsProvider>
+            <D3Tree
+              data={diagData}
+              auditReport={auditReport}
+              outdatedReport={outdatedReport}
+              complexityReport={buildComplexity(Infinity)}
+            />
+          </SettingsProvider>
+        </I18nProvider>,
+      );
 
-    expect(container.querySelector('[data-node-id="src/complex.ts"] circle[fill="none"]')).toBeNull();
-    expect(container.querySelector('[data-node-id="lodash"] circle[stroke="#f43f5e"]')).not.toBeNull();
-    expect(container.querySelector('[data-node-id="react"] circle[stroke="#f59e0b"]')).not.toBeNull();
+      expect(container.querySelector('[data-node-id="src/complex.ts"] circle[fill="none"]')).toBeNull();
+      expect(container.querySelector('[data-node-id="lodash"] circle[stroke="#f43f5e"]')).not.toBeNull();
+      expect(container.querySelector('[data-node-id="react"] circle[stroke="#f59e0b"]')).not.toBeNull();
+    } finally {
+      localStorage.removeItem('starbloom:settings:v1');
+    }
   });
 
   it('shifts 2D pan horizontally without changing zoom when a side panel resizes', () => {
@@ -400,5 +406,58 @@ describe('D3Tree', () => {
     const afterClose = parseTransform();
     expect(afterClose!.x).toBeCloseTo(before!.x, 1);
     expect(afterClose!.k).toBeCloseTo(before!.k, 4);
+  });
+
+  it('blooms progressively in batches by depth and restarts on replaySprout', () => {
+    vi.useFakeTimers();
+    try {
+      const bloomData: Record<string, TechConfig> = {
+        root: { label: 'root', kind: 'folder', color: '#38bdf8', icon: 'folder' },
+        src: { label: 'src', kind: 'folder', color: '#38bdf8', icon: 'folder' },
+        deps: { label: 'deps', kind: 'group', color: '#10b981', icon: 'deps' },
+        devDeps: { label: 'devDeps', kind: 'group', color: '#f59e0b', icon: 'devDeps' },
+        'package.json': { label: 'package.json', kind: 'config', color: '#cbd5e1', icon: 'package.json' },
+        'src/a.ts': { label: 'a.ts', kind: 'file', color: '#60a5fa', icon: 'file' },
+        'src/b.ts': { label: 'b.ts', kind: 'file', color: '#60a5fa', icon: 'file' },
+        'src/c.ts': { label: 'c.ts', kind: 'file', color: '#60a5fa', icon: 'file' },
+        'src/d.ts': { label: 'd.ts', kind: 'file', color: '#60a5fa', icon: 'file' },
+        'src/e.ts': { label: 'e.ts', kind: 'file', color: '#60a5fa', icon: 'file' },
+        react: { label: 'react', kind: 'dep', color: '#61dafb', icon: 'react' },
+        vitest: { label: 'vitest', kind: 'devDep', color: '#10b981', icon: 'vitest' },
+      };
+
+      const { container } = renderWithProviders(<D3Tree data={bloomData} />);
+
+      // Default assemblyBatchSize is 5 and assemblyDelay is 150ms
+      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(5);
+      expect(container.querySelector('[data-node-id="root"]')).not.toBeNull();
+      expect(container.querySelector('.starbloom-d3-links line')).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(10);
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(12);
+
+      // Test Bloom / replaySprout restarts progressive reveal from the first batch
+      act(() => {
+        replaySprout();
+      });
+      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(5);
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(container.querySelectorAll('.starbloom-d3-node').length).toBe(12);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

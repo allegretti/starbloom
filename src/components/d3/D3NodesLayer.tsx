@@ -114,31 +114,33 @@ export const D3NodesLayer = React.memo(function D3NodesLayer({
             onPointerLeave={() => onNodeHover(null)}
             role='button'
             aria-label={`Node: ${node.config.label}`}>
-            {haloColor && (
-              <circle
-                r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
-                fill='none'
-                stroke={haloColor}
-                strokeWidth='2'
-                strokeOpacity={haloOpacity}
-                strokeDasharray={isDiffRemoved ? '3 3' : undefined}
-                filter='url(#node-glow)'
-              />
-            )}
-
-            {nodeStyle === 'classic' ? (
-              <g className='node-classic-group'>
+            <g className='starbloom-d3-node-body'>
+              {haloColor && (
                 <circle
-                  r={node.radius}
-                  fill={node.config.color || '#38bdf8'}
-                  stroke='#ffffff'
-                  strokeWidth='1.5'
-                  strokeOpacity='0.4'
+                  r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
+                  fill='none'
+                  stroke={haloColor}
+                  strokeWidth='2'
+                  strokeOpacity={haloOpacity}
+                  strokeDasharray={isDiffRemoved ? '3 3' : undefined}
+                  filter='url(#node-glow)'
                 />
-              </g>
-            ) : (
-              <D3DeluxeNode node={node} isSelected={isSelected} />
-            )}
+              )}
+
+              {nodeStyle === 'classic' ? (
+                <g className='node-classic-group'>
+                  <circle
+                    r={node.radius}
+                    fill={node.config.color || '#38bdf8'}
+                    stroke='#ffffff'
+                    strokeWidth='1.5'
+                    strokeOpacity='0.4'
+                  />
+                </g>
+              ) : (
+                <D3DeluxeNode node={node} isSelected={isSelected} />
+              )}
+            </g>
           </g>
         );
       })}

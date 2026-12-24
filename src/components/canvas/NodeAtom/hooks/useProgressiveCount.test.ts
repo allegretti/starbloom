@@ -40,4 +40,24 @@ describe('useProgressiveCount', () => {
 
     expect(result.current).toBe(100);
   });
+
+  it('restarts from initial count when resetKey increments', () => {
+    const { result, rerender } = renderHook(({ resetKey }) => useProgressiveCount(30, 5, 10, 100, resetKey), {
+      initialProps: { resetKey: 0 },
+    });
+
+    expect(result.current).toBe(5);
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(result.current).toBe(15);
+
+    rerender({ resetKey: 1 });
+    expect(result.current).toBe(5);
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(result.current).toBe(15);
+  });
 });

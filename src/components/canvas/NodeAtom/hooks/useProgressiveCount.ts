@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 /**
  * Returns a count that grows from `initial` toward `total` in batches of
@@ -7,12 +7,35 @@ import { useState, useEffect } from 'react';
  *
  * Uses a setTimeout chain (not setInterval): each batch schedules the next
  * one, so timers pause naturally when the tab is hidden and are cleaned up
- * on unmount or when `total` changes.
+ * on unmount or when `total` changes. Incrementing `resetKey` restarts the
+ * reveal from `initial`.
  */
-export function useProgressiveCount(total: number, initial: number, batchSize: number, delayMs: number): number {
+export function useProgressiveCount(
+  total: number,
+  initial: number,
+  batchSize: number,
+  delayMs: number,
+  resetKey = 0,
+): number {
   const [count, setCount] = useState(() => Math.min(initial, total));
+  const prevResetKeyRef = useRef(resetKey);
+  const prevTotalRef = useRef(total);
 
   useEffect(() => {
+    if (prevResetKeyRef.current !== resetKey) {
+      prevResetKeyRef.current = resetKey;
+      prevTotalRef.current = total;
+      setCount(delayMs <= 0 ? total : Math.min(initial, total));
+      return;
+    }
+
+    if (prevTotalRef.current === 0 && total > 0 && count === 0) {
+      prevTotalRef.current = total;
+      setCount(delayMs <= 0 ? total : Math.min(initial, total));
+      return;
+    }
+    prevTotalRef.current = total;
+
     if (count >= total) return;
 
     if (delayMs <= 0) {
@@ -25,7 +48,7 @@ export function useProgressiveCount(total: number, initial: number, batchSize: n
     }, delayMs);
 
     return () => clearTimeout(timer);
-  }, [count, total, batchSize, delayMs]);
+  }, [count, total, initial, batchSize, delayMs, resetKey]);
 
-  return count;
+  return Math.min(count, total);
 }

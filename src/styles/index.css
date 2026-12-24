@@ -726,3 +726,25 @@
 [data-viewport-mode='zoom'] [data-starbloom-viewport] {
   cursor: zoom-in;
 }
+
+/* Progressive blooming sprout animation for 2D D3 nodes */
+@keyframes starbloom-d3-sprout {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.starbloom-d3-node-body {
+  animation: starbloom-d3-sprout 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starbloom-d3-node-body {
+    animation: none;
+  }
+}

@@ -14,11 +14,23 @@ import { D3LabelsOverlay } from './D3LabelsOverlay';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { resolveConnectionLineColor } from '@/lib/themeSurface';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
+import { useProgressiveCount } from '@/components/canvas/NodeAtom/hooks/useProgressiveCount';
+import { registerSprout } from '@/components/canvas/physicsControl';
+import { prefersReducedMotion } from '@/lib/motion';
 import type { NodeDiagnosticSources } from '@/lib/haloColors';
 import type { AuditReport } from '@/lib/auditTypes';
 import type { OutdatedReport } from '@/lib/outdatedTypes';
 import type { ComplexityReport } from '@/lib/complexityTypes';
 import type { NavigatorNodesDetail } from '@/components/dom/Navigator/types';
+
+const D3_KIND_PRIORITY: Record<string, number> = {
+  group: 1,
+  folder: 2,
+  dep: 3,
+  devDep: 4,
+  config: 5,
+  file: 6,
+};
 
 export interface D3TreeProps {
   data: Record<string, TechConfig>;
@@ -54,7 +66,7 @@ export function D3Tree({
   const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'classic';
   const d3Layout: D3Layout = settings.d3Layout ?? 'force';
 
-  const { nodes, links, isSettled, simulation, getNodeById } = useD3ForceTree({
+  const { nodes, links, isSettled, simulation, reheat, getNodeById } = useD3ForceTree({
     data,
     diff,
     nodeStyle,
@@ -65,6 +77,64 @@ export function D3Tree({
     minNodeScale: settings.minNodeScale ?? 0.7,
     maxNodeScale: settings.maxNodeScale ?? 2.2,
   });
+
+  const [bloomKey, setBloomKey] = useState(0);
+  const reheatRef = useRef(reheat);
+  reheatRef.current = reheat;
+
+  useEffect(() => {
+    return registerSprout(() => {
+      setBloomKey((k) => k + 1);
+      reheatRef.current();
+    });
+  }, []);
+
+  const orderedNodes = useMemo(() => {
+    return [...nodes].sort((a, b) => {
+      if (a.depth !== b.depth) return a.depth - b.depth;
+      const pa = a.id === 'root' ? 0 : (D3_KIND_PRIORITY[a.kind] ?? 99);
+      const pb = b.id === 'root' ? 0 : (D3_KIND_PRIORITY[b.kind] ?? 99);
+      return pa - pb;
+    });
+  }, [nodes]);
+
+  const revealAll = Boolean(diff) || prefersReducedMotion();
+  const effectiveBatchSize = settings.fastPhysics ? 80 : (settings.assemblyBatchSize ?? 5);
+  const effectiveInitialCount = settings.fastPhysics ? 60 : (settings.assemblyBatchSize ?? 5);
+  const revealDelay = settings.fastPhysics
+    ? Math.min(settings.assemblyDelay ?? 150, 16)
+    : (settings.assemblyDelay ?? 150);
+  const revealedCount = useProgressiveCount(
+    orderedNodes.length,
+    effectiveInitialCount,
+    effectiveBatchSize,
+    revealDelay,
+    bloomKey,
+  );
+
+  const visibleNodes = useMemo(() => {
+    if (revealAll || revealedCount >= orderedNodes.length) return nodes;
+    return orderedNodes.slice(0, revealedCount);
+  }, [nodes, orderedNodes, revealAll, revealedCount]);
+
+  const visibleIds = useMemo(() => {
+    if (revealAll || revealedCount >= orderedNodes.length) return null;
+    return new Set(visibleNodes.map((n) => n.id));
+  }, [visibleNodes, orderedNodes.length, revealAll, revealedCount]);
+
+  const visibleLinks = useMemo(() => {
+    if (!visibleIds) return links;
+    return links.filter((l) => {
+      const srcId = typeof l.source === 'object' ? l.source.id : l.source;
+      const tgtId = typeof l.target === 'object' ? l.target.id : l.target;
+      return visibleIds.has(srcId) && visibleIds.has(tgtId);
+    });
+  }, [links, visibleIds]);
+
+  const visibleArchitectureLinks = useMemo(() => {
+    if (!visibleIds) return architectureLinks;
+    return architectureLinks.filter((l) => visibleIds.has(l.source) && visibleIds.has(l.target));
+  }, [architectureLinks, visibleIds]);
 
   const { transform, handleFit, focusNode } = useD3Zoom({
     svgRef,
@@ -193,7 +263,7 @@ export function D3Tree({
     return () => {
       nodeGroups.on('.drag', null);
     };
-  }, [nodes.length, simulation, getNodeById]);
+  }, [visibleNodes.length, simulation, getNodeById]);
 
   useEffect(() => {
     emit('starbloom:graphmetrics', {
@@ -354,7 +424,7 @@ export function D3Tree({
 
         <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.k})`}>
           <D3LinksLayer
-            links={links}
+            links={visibleLinks}
             getNodeById={getNodeById}
             selectedNodeId={selectedNodeId}
             connectionLineWidth={settings.connectionLineWidth ?? 0.025}
@@ -364,7 +434,7 @@ export function D3Tree({
 
           {settings.showArchitectureMesh && (
             <D3ArchitectureMeshLayer
-              links={architectureLinks}
+              links={visibleArchitectureLinks}
               getNodeById={getNodeById}
               selectedNodeId={selectedNodeId}
               architectureMeshIntensity={settings.architectureMeshIntensity ?? 0.1}
@@ -372,7 +442,7 @@ export function D3Tree({
           )}
 
           <D3NodesLayer
-            nodes={nodes}
+            nodes={visibleNodes}
             nodeStyle={nodeStyle}
             accentColor={settings.accentColor || '#38bdf8'}
             selectedNodeId={selectedNodeId}
