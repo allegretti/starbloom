@@ -878,4 +878,53 @@ describe('StatusBar', () => {
     expect(screen.queryByTestId('view-mode-select')).toBeNull();
     expect(screen.queryByTestId('d3-mode-select')).toBeNull();
   });
+
+  it('hides and disables auto-quality on /video even under sustained low FPS', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+      localStorage.setItem(
+        'starbloom:settings:v1',
+        JSON.stringify({
+          autoQuality: true,
+          showAutoQualityStatusBar: true,
+          autoQualityTargetFps: 60,
+          autoQualityDegradationTolerance: 80,
+          showArchitectureMesh: true,
+        }),
+      );
+
+      let nextFrame: FrameRequestCallback | null = null;
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        nextFrame = callback;
+        return 1;
+      });
+      vi.stubGlobal('cancelAnimationFrame', () => undefined);
+
+      render(
+        <SettingsProvider>
+          <StatusBar pathname='/video' />
+        </SettingsProvider>,
+      );
+
+      expect(screen.queryByTestId('auto-quality-control')).toBeNull();
+
+      act(() => {
+        let timestamp = 0;
+        for (let frame = 0; frame < 50; frame++) {
+          const callback = nextFrame;
+          if (!callback) break;
+          nextFrame = null;
+          callback(timestamp);
+          timestamp += 50;
+          vi.advanceTimersByTime(50);
+        }
+      });
+
+      const stored = JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}');
+      expect(stored.showArchitectureMesh).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

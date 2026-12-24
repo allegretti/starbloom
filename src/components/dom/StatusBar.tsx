@@ -60,9 +60,10 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
 
   // Auto-quality is a 3D-only feature: the 2D D3 tree has its own renderer.
   // Hiding the control from the status bar also turns the optimizer off.
-  // Timeline and Video routes always keep the 3D WebGL scene mounted.
+  // Timeline and Video routes always keep the 3D WebGL scene mounted, but
+  // /video renders offline frame-by-frame so Auto-quality must stay off there.
   const is2dScene = settings.viewMode === '2d' && !isTimeline && !isVideo;
-  const autoQualityActive = settings.autoQuality && settings.showAutoQualityStatusBar && !is2dScene;
+  const autoQualityActive = settings.autoQuality && settings.showAutoQualityStatusBar && !is2dScene && !isVideo;
   // Keep the FPS readout live even when Auto-quality is off: the counter is also
   // used by dev mode and lets the user decide whether to turn the optimizer on.
   const { fps, history: fpsHistory } = useFpsMonitor(settings.devMode || !is2dScene);
@@ -341,7 +342,7 @@ export function StatusBar({ pathname: propPathname }: StatusBarProps = {}) {
             onNavigate={handleDiagnosticsNavigate}
           />
 
-          {!is2dScene && settings.showAutoQualityStatusBar && (
+          {!is2dScene && !isVideo && settings.showAutoQualityStatusBar && (
             <AutoQualityControl
               enabled={settings.autoQuality}
               targetFps={settings.autoQualityTargetFps}
