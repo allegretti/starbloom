@@ -1213,26 +1213,126 @@ export default function VideoPage() {
     const dateStr = new Date().toISOString().slice(0, 10);
     const filename = buildVideoExportFilename(projectTitle, source, dateStr, capabilities.hasFfmpeg ? format : 'webm');
 
-    if (capabilities.hasFfmpeg) {
-      pushToast(`Rendering ${resolution.toUpperCase()} @ ${fps}fps (${source})…`, 'success');
-      if (source === 'timeline') {
-        emit('starbloom:timelineplay', { playing: true });
-      }
-
-      let lastEmittedBucketIdx = -1;
-      cumulativeActionsRef.current = { added: 0, modified: 0, removed: 0 };
-      if (source === 'timeline') {
-        if (!windowBaselineSha) {
-          prevCommitScanRef.current = {};
-        } else if (baselineScanRef.current.sha === windowBaselineSha && baselineScanRef.current.scan) {
-          prevCommitScanRef.current = baselineScanRef.current.scan;
-        } else {
-          prevCommitScanRef.current = null;
-        }
+    let lastEmittedBucketIdx = -1;
+    cumulativeActionsRef.current = { added: 0, modified: 0, removed: 0 };
+    if (source === 'timeline') {
+      if (!windowBaselineSha) {
+        prevCommitScanRef.current = {};
+      } else if (baselineScanRef.current.sha === windowBaselineSha && baselineScanRef.current.scan) {
+        prevCommitScanRef.current = baselineScanRef.current.scan;
       } else {
         prevCommitScanRef.current = null;
       }
-      setTimelineActionTotals(null);
+    } else {
+      prevCommitScanRef.current = null;
+    }
+    setTimelineActionTotals(null);
+
+    const stepFrame = async (frame: number, totalFrames: number, dtSec: number) => {
+      const currentSec = frame * dtSec;
+      setRenderSec(currentSec);
+
+      if (isTreeSource) {
+        const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 1;
+        emit('starbloom:videoprojectcamera', { preset: projectPreset, progress });
+        return;
+      }
+
+      if (schedule.buckets.length === 0) return;
+
+      let bucketIdx = Math.max(0, lastEmittedBucketIdx);
+      while (bucketIdx + 1 < schedule.buckets.length && schedule.buckets[bucketIdx + 1]!.startSec <= currentSec) {
+        bucketIdx += 1;
+      }
+
+      if (bucketIdx !== lastEmittedBucketIdx) {
+        lastEmittedBucketIdx = bucketIdx;
+        const bucket = schedule.buckets[bucketIdx];
+        if (!bucket) return;
+
+        setActiveBucketIndex(bucketIdx);
+        const c = bucket.commit;
+        const nextBucket = schedule.buckets[bucketIdx + 1];
+
+        const upcomingAuthors: string[] = [];
+        const seenAuthors = new Set<string>();
+        const upcomingSlice = filteredCommits.slice(
+          bucket.commitIndex + 1,
+          bucket.commitIndex + 1 + AVATAR_UPCOMING_LOOKAHEAD,
+        );
+        for (const uc of upcomingSlice) {
+          const name = uc.authorName?.trim();
+          if (name && !seenAuthors.has(name)) {
+            seenAuthors.add(name);
+            upcomingAuthors.push(name);
+          }
+        }
+
+        const intervalSec = Math.max(0, bucket.endSec - bucket.startSec);
+        const minBeamDurationSec = Math.max(0, intervalSec - 1);
+
+        const bucketContributors = listAuthors(filteredCommits.slice(0, bucket.commitIndex + 1));
+        stageContextRef.current = {
+          ...stageContextRef.current,
+          activeCommit: {
+            date: c.date,
+            shortSha: c.shortSha,
+            authorName: c.authorName,
+            message: c.message,
+          },
+          contributors: bucketContributors,
+        };
+
+        const readyPromise = waitForScanReady(c.sha, () => renderCancelledRef.current);
+        emit('starbloom:timelinecommit', {
+          sha: c.sha,
+          nextSha: nextBucket?.commit.sha,
+          authorName: c.authorName,
+          authorEmail: c.authorEmail,
+          upcomingAuthors,
+          minBeamDurationSec,
+          baselineSha: bucketIdx === 0 ? windowBaselineSha : undefined,
+          resetHistory: bucketIdx === 0 ? true : undefined,
+          speed: 1,
+        });
+        const commitScan = await readyPromise;
+        if (commitScan !== null) {
+          if (prevCommitScanRef.current !== null) {
+            const delta = diffScans(prevCommitScanRef.current, commitScan, c.sha);
+            const nextTotals = {
+              added: cumulativeActionsRef.current.added + delta.added.size,
+              modified: cumulativeActionsRef.current.modified + delta.modified.size,
+              removed: cumulativeActionsRef.current.removed + delta.removed.size,
+            };
+            cumulativeActionsRef.current = nextTotals;
+            setTimelineActionTotals(nextTotals);
+            stageContextRef.current = {
+              ...stageContextRef.current,
+              activeCommit: stageContextRef.current.activeCommit
+                ? { ...stageContextRef.current.activeCommit, actionTotals: nextTotals }
+                : stageContextRef.current.activeCommit,
+            };
+          }
+          prevCommitScanRef.current = commitScan;
+
+          const bucketTechStack = computeTechStackStats(commitScan);
+          stageContextRef.current = {
+            ...stageContextRef.current,
+            techStack: bucketTechStack,
+          };
+          setTimelineScan(commitScan);
+        }
+      }
+    };
+
+    if (source === 'timeline') {
+      emit('starbloom:timelineplay', { playing: true });
+    }
+
+    const stopWhenSettled = isTreeSource && !hasExplicitProjectDuration ? () => isProjectPhysicsSettled() : undefined;
+
+    if (capabilities.hasFfmpeg) {
+      pushToast(`Rendering ${resolution.toUpperCase()} @ ${fps}fps (${source})…`, 'success');
       isFrameExactRenderingRef.current = true;
 
       try {
@@ -1242,108 +1342,13 @@ export default function VideoPage() {
           resolution,
           durationSec: totalDurationSec,
           explicitDuration: isTreeSource ? hasExplicitProjectDuration : undefined,
-          stopWhenSettled: isTreeSource && !hasExplicitProjectDuration ? () => isProjectPhysicsSettled() : undefined,
+          stopWhenSettled,
           settledTailSec: 2.5,
           fileName: filename,
           suppressDownload: isHeadless,
           getStageLayers: () => layersRef.current,
           getStageContext: () => stageContextRef.current,
-          onStepFrame: async (frame, totalFrames, dtSec) => {
-            const currentSec = frame * dtSec;
-            setRenderSec(currentSec);
-
-            if (isTreeSource) {
-              const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 1;
-              emit('starbloom:videoprojectcamera', { preset: projectPreset, progress });
-              return;
-            }
-
-            if (schedule.buckets.length === 0) return;
-
-            let bucketIdx = Math.max(0, lastEmittedBucketIdx);
-            while (bucketIdx + 1 < schedule.buckets.length && schedule.buckets[bucketIdx + 1]!.startSec <= currentSec) {
-              bucketIdx += 1;
-            }
-
-            if (bucketIdx !== lastEmittedBucketIdx) {
-              lastEmittedBucketIdx = bucketIdx;
-              const bucket = schedule.buckets[bucketIdx];
-              if (!bucket) return;
-
-              setActiveBucketIndex(bucketIdx);
-              const c = bucket.commit;
-              const nextBucket = schedule.buckets[bucketIdx + 1];
-
-              const upcomingAuthors: string[] = [];
-              const seenAuthors = new Set<string>();
-              const upcomingSlice = filteredCommits.slice(
-                bucket.commitIndex + 1,
-                bucket.commitIndex + 1 + AVATAR_UPCOMING_LOOKAHEAD,
-              );
-              for (const uc of upcomingSlice) {
-                const name = uc.authorName?.trim();
-                if (name && !seenAuthors.has(name)) {
-                  seenAuthors.add(name);
-                  upcomingAuthors.push(name);
-                }
-              }
-
-              const intervalSec = Math.max(0, bucket.endSec - bucket.startSec);
-              const minBeamDurationSec = Math.max(0, intervalSec - 1);
-
-              const bucketContributors = listAuthors(filteredCommits.slice(0, bucket.commitIndex + 1));
-              stageContextRef.current = {
-                ...stageContextRef.current,
-                activeCommit: {
-                  date: c.date,
-                  shortSha: c.shortSha,
-                  authorName: c.authorName,
-                  message: c.message,
-                },
-                contributors: bucketContributors,
-              };
-
-              const readyPromise = waitForScanReady(c.sha, () => renderCancelledRef.current);
-              emit('starbloom:timelinecommit', {
-                sha: c.sha,
-                nextSha: nextBucket?.commit.sha,
-                authorName: c.authorName,
-                authorEmail: c.authorEmail,
-                upcomingAuthors,
-                minBeamDurationSec,
-                baselineSha: bucketIdx === 0 ? windowBaselineSha : undefined,
-                resetHistory: bucketIdx === 0 ? true : undefined,
-                speed: 1,
-              });
-              const commitScan = await readyPromise;
-              if (commitScan !== null) {
-                if (prevCommitScanRef.current !== null) {
-                  const delta = diffScans(prevCommitScanRef.current, commitScan, c.sha);
-                  const nextTotals = {
-                    added: cumulativeActionsRef.current.added + delta.added.size,
-                    modified: cumulativeActionsRef.current.modified + delta.modified.size,
-                    removed: cumulativeActionsRef.current.removed + delta.removed.size,
-                  };
-                  cumulativeActionsRef.current = nextTotals;
-                  setTimelineActionTotals(nextTotals);
-                  stageContextRef.current = {
-                    ...stageContextRef.current,
-                    activeCommit: stageContextRef.current.activeCommit
-                      ? { ...stageContextRef.current.activeCommit, actionTotals: nextTotals }
-                      : stageContextRef.current.activeCommit,
-                  };
-                }
-                prevCommitScanRef.current = commitScan;
-
-                const bucketTechStack = computeTechStackStats(commitScan);
-                stageContextRef.current = {
-                  ...stageContextRef.current,
-                  techStack: bucketTechStack,
-                };
-                setTimelineScan(commitScan);
-              }
-            }
-          },
+          onStepFrame: stepFrame,
           onComplete: ({ jobId, downloadUrl }) => {
             setRenderResult({ done: true, jobId, downloadUrl, error: null });
           },
@@ -1369,29 +1374,40 @@ export default function VideoPage() {
 
     // Fallback when FFmpeg is not installed: realtime MediaRecorder (non frame-exact) + warning toast
     pushToast('FFmpeg not found — recording in realtime WebM (not frame-exact)', 'warning');
-    if (source === 'timeline' && schedule.buckets[0]) {
-      const first = schedule.buckets[0];
-      setActiveBucketIndex(0);
-      emit('starbloom:timelineplay', { playing: true });
-      emit('starbloom:timelinecommit', {
-        sha: first.commit.sha,
-        nextSha: schedule.buckets[1]?.commit.sha,
-        authorName: first.commit.authorName,
-        authorEmail: first.commit.authorEmail,
-        baselineSha: windowBaselineSha,
-        resetHistory: true,
-        speed: 1,
-      });
-    }
-    startRecording({
+    const started = startRecording({
       fps,
       format: 'webm',
       resolution,
+      durationSec: totalDurationSec,
+      explicitDuration: isTreeSource ? hasExplicitProjectDuration : undefined,
+      stopWhenSettled,
+      settledTailSec: 2.5,
       fileName: filename,
       adaptivePerformance: false,
+      skipServerExport: true,
       getStageLayers: () => layersRef.current,
       getStageContext: () => stageContextRef.current,
+      onStepFrame: stepFrame,
+      onComplete: () => {
+        if (!renderCancelledRef.current) {
+          pushToast('Video exported cleanly!', 'success');
+        }
+      },
+      onStop: () => {
+        emit('starbloom:timelineplay', { playing: false });
+        setActiveBucketIndex(null);
+        setTimelineActionTotals(null);
+        setHasStartedRender(false);
+        setRenderSec(0);
+      },
     });
+    if (!started) {
+      emit('starbloom:timelineplay', { playing: false });
+      setActiveBucketIndex(null);
+      setTimelineActionTotals(null);
+      setHasStartedRender(false);
+      setRenderSec(0);
+    }
   }, [
     isRecording,
     isProcessing,

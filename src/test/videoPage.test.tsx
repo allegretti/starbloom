@@ -331,6 +331,8 @@ describe('VideoPage Studio (/video)', () => {
       );
     });
 
+    fireEvent.click(screen.getByTestId('source-project-btn'));
+
     await act(async () => {
       fireEvent.click(screen.getByTestId('video-render-btn'));
     });
@@ -341,8 +343,24 @@ describe('VideoPage Studio (/video)', () => {
         fps: 60,
         format: 'webm',
         adaptivePerformance: false,
+        skipServerExport: true,
+        durationSec: expect.any(Number),
+        onStepFrame: expect.any(Function),
+        onStop: expect.any(Function),
       }),
     );
+    const callOpts = mockStartRecording.mock.calls[0]?.[0];
+    const projectCamEvents: unknown[] = [];
+    const onProjectCam = (ev: Event) => projectCamEvents.push((ev as CustomEvent).detail);
+    window.addEventListener('starbloom:videoprojectcamera', onProjectCam);
+    try {
+      await act(async () => {
+        await callOpts?.onStepFrame?.(0, 60, 1 / 60);
+      });
+    } finally {
+      window.removeEventListener('starbloom:videoprojectcamera', onProjectCam);
+    }
+    expect(projectCamEvents.length).toBeGreaterThan(0);
   });
 
   it('shows non-blocking switch-to-Project hint when Git history is missing', async () => {

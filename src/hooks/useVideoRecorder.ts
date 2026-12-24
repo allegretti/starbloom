@@ -15,6 +15,14 @@ export interface VideoRecordOptions {
   getStageLayers?: () => VideoStageLayer[];
   getStageContext?: () => StageCompositeContext;
   adaptivePerformance?: boolean;
+  durationSec?: number;
+  explicitDuration?: boolean;
+  stopWhenSettled?: () => boolean;
+  settledTailSec?: number;
+  onStepFrame?: (frame: number, totalFrames: number, dtSec: number) => void | Promise<void>;
+  skipServerExport?: boolean;
+  onComplete?: (result: { filename: string }) => void;
+  onStop?: () => void;
 }
 
 export interface FrameExactRenderOptions {
@@ -165,6 +173,7 @@ export function useVideoRecorder() {
       let targetStream: MediaStream | null = null;
       const hasStageLayers = typeof options.getStageLayers === 'function';
       const hasLegacyOverlays = Boolean(options.getOverlays || options.overlays);
+      const shouldStepScene = hasStageLayers || typeof options.onStepFrame === 'function';
 
       if (hasStageLayers || hasLegacyOverlays) {
         try {
@@ -192,9 +201,7 @@ export function useVideoRecorder() {
               logoImg.src = customLogoSrc;
             }
 
-            isLoopActiveRef.current = true;
-            const renderLoop = () => {
-              if (!isLoopActiveRef.current) return;
+            const drawCompositeFrame = (sourceCanvas: HTMLCanvasElement) => {
               if (compositeCanvas.width !== targetW || compositeCanvas.height !== targetH) {
                 compositeCanvas.width = targetW;
                 compositeCanvas.height = targetH;
@@ -202,22 +209,114 @@ export function useVideoRecorder() {
               if (hasStageLayers && options.getStageLayers) {
                 const layers = options.getStageLayers();
                 const stageCtx = options.getStageContext ? options.getStageContext() : {};
-                compositeStageLayers(ctx, canvas, layers, {
+                compositeStageLayers(ctx, sourceCanvas, layers, {
                   ...stageCtx,
                   logoImages: { ...stageLogos, ...stageCtx.logoImages },
                 });
               } else {
                 const currentOverlays = options.getOverlays ? options.getOverlays() : options.overlays;
                 if (currentOverlays) {
-                  compositeVideoFrame(ctx, canvas, {
+                  compositeVideoFrame(ctx, sourceCanvas, {
                     ...currentOverlays,
                     customLogoImg: currentOverlays.customLogoImg ?? logoImg,
                   });
                 } else {
-                  ctx.drawImage(canvas, 0, 0, compositeCanvas.width, compositeCanvas.height);
+                  ctx.drawImage(sourceCanvas, 0, 0, compositeCanvas.width, compositeCanvas.height);
                 }
               }
-              rafRef.current = requestAnimationFrame(renderLoop);
+            };
+
+            isLoopActiveRef.current = true;
+            if (shouldStepScene) {
+              emit('starbloom:videorendermode', {
+                active: true,
+                durationSec: options.durationSec,
+                explicitDuration: options.explicitDuration,
+              });
+            }
+
+            const totalDurationSec =
+              typeof options.durationSec === 'number' && options.durationSec > 0 ? options.durationSec : 0;
+            const totalFrames = Math.max(1, Math.round((totalDurationSec || 1) * fps));
+            const fixedDtSec = 1 / fps;
+            const settledTailSec = options.settledTailSec ?? 2.5;
+            let lastTickMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            let elapsedSec = 0;
+            let settledAccumSec = 0;
+            let stepInFlight = false;
+
+            const scheduleNextTick = () => {
+              if (isLoopActiveRef.current) {
+                rafRef.current = requestAnimationFrame(renderLoop);
+              }
+            };
+
+            const renderLoop = () => {
+              if (!isLoopActiveRef.current) return;
+              if (stepInFlight) {
+                scheduleNextTick();
+                return;
+              }
+
+              const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+              const dtSec = Math.min(0.1, Math.max(1 / 120, (nowMs - lastTickMs) / 1000));
+              lastTickMs = nowMs;
+
+              if (!shouldStepScene) {
+                drawCompositeFrame(canvas);
+                scheduleNextTick();
+                return;
+              }
+
+              elapsedSec += dtSec;
+              const frameIndex = totalDurationSec > 0 ? Math.min(totalFrames - 1, Math.floor(elapsedSec * fps)) : 0;
+
+              const runStep = async () => {
+                stepInFlight = true;
+                try {
+                  if (options.onStepFrame) {
+                    await options.onStepFrame(frameIndex, totalFrames, fixedDtSec);
+                  }
+                  if (!isLoopActiveRef.current) return;
+
+                  // Synchronously composite inside onRendered right after R3F advance(),
+                  // because Scene uses preserveDrawingBuffer: false.
+                  let rendered = false;
+                  emit('starbloom:videostepframe', {
+                    dtSec,
+                    onRendered: (glCanvas: HTMLCanvasElement) => {
+                      rendered = true;
+                      drawCompositeFrame(glCanvas);
+                    },
+                  });
+                  if (!rendered) {
+                    drawCompositeFrame(canvas);
+                  }
+
+                  if (options.stopWhenSettled) {
+                    if (elapsedSec >= 3 && options.stopWhenSettled()) {
+                      settledAccumSec += dtSec;
+                    } else {
+                      settledAccumSec = 0;
+                    }
+                  }
+
+                  const hitDurationLimit = totalDurationSec > 0 && elapsedSec >= totalDurationSec;
+                  const hitSettledLimit = Boolean(options.stopWhenSettled) && settledAccumSec >= settledTailSec;
+                  if (hitDurationLimit || hitSettledLimit) {
+                    isLoopActiveRef.current = false;
+                    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+                      mediaRecorderRef.current.stop();
+                    }
+                    return;
+                  }
+                } finally {
+                  stepInFlight = false;
+                }
+                scheduleNextTick();
+              };
+
+              void runStep();
             };
             renderLoop();
 
@@ -262,43 +361,56 @@ export function useVideoRecorder() {
         setIsRecording(false);
         if (timerRef.current) clearInterval(timerRef.current);
 
+        emit('starbloom:videorendermode', { active: false });
         setAdaptiveActive(false);
         resetAdaptivePerformance();
         targetStream?.getTracks().forEach((track) => track.stop());
 
-        const blob = new Blob(chunksRef.current, { type: mimeType });
-        if (blob.size === 0) {
-          setError('No video data captured');
-          return;
-        }
-
-        setIsProcessing(true);
-        const format = optionsRef.current.format ?? 'mp4';
-        const now = new Date();
-        const dateStr = now.toISOString().slice(0, 10);
-        const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
-        const filename = optionsRef.current.fileName || `starbloom-${dateStr}-${timeStr}.${format}`;
-
         try {
-          const res = await fetch(`/api/video/export?format=${format}&fps=${fps}`, {
-            method: 'POST',
-            headers: { 'Content-Type': mimeType },
-            body: blob,
-          });
-
-          if (!res.ok) {
-            throw new Error(`Export server error ${res.status}`);
+          const blob = new Blob(chunksRef.current, { type: mimeType });
+          if (blob.size === 0) {
+            setError('No video data captured');
+            return;
           }
 
-          const data = (await res.json()) as { downloadUrl?: string };
-          const downloadUrl = data.downloadUrl || URL.createObjectURL(blob);
-          triggerDownloadUrl(downloadUrl, filename);
-        } catch {
-          const localUrl = URL.createObjectURL(blob);
-          const fallbackName = filename.replace(/\.mp4$/, '.webm');
-          triggerDownloadUrl(localUrl, fallbackName);
+          const format = optionsRef.current.format ?? 'mp4';
+          const now = new Date();
+          const dateStr = now.toISOString().slice(0, 10);
+          const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
+          const filename = optionsRef.current.fileName || `starbloom-${dateStr}-${timeStr}.${format}`;
+
+          if (optionsRef.current.skipServerExport) {
+            const localUrl = URL.createObjectURL(blob);
+            triggerDownloadUrl(localUrl, filename);
+            setTimeout(() => URL.revokeObjectURL(localUrl), 10_000);
+            optionsRef.current.onComplete?.({ filename });
+            return;
+          }
+
+          setIsProcessing(true);
+          try {
+            const res = await fetch(`/api/video/export?format=${format}&fps=${fps}`, {
+              method: 'POST',
+              headers: { 'Content-Type': mimeType },
+              body: blob,
+            });
+
+            if (!res.ok) {
+              throw new Error(`Export server error ${res.status}`);
+            }
+
+            const data = (await res.json()) as { downloadUrl?: string };
+            const downloadUrl = data.downloadUrl || URL.createObjectURL(blob);
+            triggerDownloadUrl(downloadUrl, filename);
+          } catch {
+            const localUrl = URL.createObjectURL(blob);
+            const fallbackName = filename.replace(/\.mp4$/, '.webm');
+            triggerDownloadUrl(localUrl, fallbackName);
+          } finally {
+            setIsProcessing(false);
+          }
         } finally {
-          setIsProcessing(false);
+          optionsRef.current.onStop?.();
         }
       };
 
