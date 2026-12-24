@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { RenderProgressState } from '@/hooks/useVideoRecorder';
 import { useTranslation } from '@/i18n/I18nContext';
+import { prefersReducedMotion } from '@/lib/motion';
 import { cn } from '@/lib/cn';
 
 export interface VideoScrubberBarProps {
@@ -35,6 +36,21 @@ export function VideoScrubberBar({
   surfaceMode = 'dark',
 }: VideoScrubberBarProps) {
   const { t } = useTranslation();
+  const [dotCount, setDotCount] = useState(3);
+
+  useEffect(() => {
+    if (!isProcessing) return;
+    if (prefersReducedMotion()) {
+      setDotCount(3);
+      return;
+    }
+    setDotCount(1);
+    const timer = window.setInterval(() => {
+      setDotCount((prev) => (prev >= 3 ? 1 : prev + 1));
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [isProcessing]);
+
   const isLight = surfaceMode === 'light';
   const barCls = isLight
     ? 'border-slate-900/10 bg-white/90 text-slate-900'
@@ -43,13 +59,12 @@ export function VideoScrubberBar({
   const safeMax = Math.max(1, maxValue);
   const pct = Math.max(0, Math.min(100, (progressValue / safeMax) * 100));
 
-  const progressText = isProcessing
-    ? t('video.encoding')
-    : renderProgress
-      ? t('video.renderingProgress', { frame: renderProgress.frame, totalFrames: renderProgress.totalFrames })
-      : isRendering
-        ? t('video.recording')
-        : t('video.renderVideo');
+  const encodingBase = t('video.encoding').replace(/\.+$/, '');
+  const progressText = renderProgress
+    ? t('video.renderingProgress', { frame: renderProgress.frame, totalFrames: renderProgress.totalFrames })
+    : isRendering
+      ? t('video.recording')
+      : t('video.renderVideo');
 
   return (
     <section
@@ -106,14 +121,36 @@ export function VideoScrubberBar({
       <button
         type='button'
         data-testid='video-render-btn'
+        aria-busy={isProcessing || undefined}
         disabled={disabled || isProcessing}
         onClick={isRendering && !renderProgress ? onCancelRender : onRenderClick}
         className='flex w-[176px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums shadow-[0_4px_16px_rgba(236,72,153,0.35)] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'>
-        <svg className='h-3.5 w-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
-          <circle cx='12' cy='12' r='9' />
-          <circle cx='12' cy='12' r='3' fill='currentColor' />
-        </svg>
-        <span>{isRendering && !renderProgress ? t('video.stop') : progressText}</span>
+        {isProcessing ? (
+          <svg
+            data-testid='video-encoding-spinner'
+            className='h-3.5 w-3.5 shrink-0 animate-spin'
+            viewBox='0 0 24 24'
+            fill='none'
+            aria-hidden='true'>
+            <circle cx='12' cy='12' r='9' stroke='currentColor' strokeWidth='2.5' opacity='0.25' />
+            <path d='M12 3a9 9 0 0 1 9 9' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' opacity='0.9' />
+          </svg>
+        ) : (
+          <svg className='h-3.5 w-3.5 shrink-0' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
+            <circle cx='12' cy='12' r='9' />
+            <circle cx='12' cy='12' r='3' fill='currentColor' />
+          </svg>
+        )}
+        {isProcessing ? (
+          <span className='inline-flex items-baseline'>
+            <span>{encodingBase}</span>
+            <span data-testid='video-encoding-dots' className='inline-block w-[1.2em] text-left' aria-hidden='true'>
+              {'.'.repeat(dotCount)}
+            </span>
+          </span>
+        ) : (
+          <span>{isRendering && !renderProgress ? t('video.stop') : progressText}</span>
+        )}
       </button>
     </section>
   );
