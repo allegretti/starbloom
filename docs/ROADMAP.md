@@ -13,10 +13,10 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 
 ### [ ] `v0.4.15` — 🎯 Final MVP Launch Gate (Blockers for v0.5.0)
 
-- [ ] Upload showcase video(s) to YouTube and add the `## Example videos` thumbnail table to `README.md`.
+- [x] Upload showcase video(s) to YouTube and add the `## Example videos` thumbnail table to `README.md`.
 - [ ] Uninstall FFmpeg locally and test the no-FFmpeg experience end to end (`starbloom --check-ffmpeg`, `starbloom --setup-ffmpeg`, WebM fallback in Video Studio, and clear error messaging in `starbloom render`).
 - [x] Packaging test with `yarn pack` and tarball execution validation in a clean directory.
-- [ ] Re-run security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history after final docs and launch assets).
+- [x] Re-run security audit (`yarn verify:security` — zero secrets, tokens, or keys in git history after final docs and launch assets).
 - [x] Final review of `SECURITY.md` (update supported version line for `0.5.x`) and `CODE_OF_CONDUCT.md`.
 
 ### 🏆 `v0.5.0` — Official MVP Launch
