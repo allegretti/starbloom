@@ -204,6 +204,7 @@ export function D3Tree({
     proportionalSizing: settings.proportionalSizing ?? true,
     minNodeScale: settings.minNodeScale ?? 0.7,
     maxNodeScale: settings.maxNodeScale ?? 2.2,
+    isBlooming,
     onTick: handlePhysicsTick,
   });
   getNodeByIdRef.current = getNodeById;
@@ -526,10 +527,6 @@ export function D3Tree({
             <stop offset='0%' stopColor={currentTheme.point1} stopOpacity='0.12' />
             <stop offset='100%' stopColor={effectiveBackground} stopOpacity='0' />
           </radialGradient>
-          <filter id='node-glow' x='-30%' y='-30%' width='160%' height='160%'>
-            <feGaussianBlur stdDeviation='3' result='blur' />
-            <feComposite in='SourceGraphic' in2='blur' operator='over' />
-          </filter>
           <marker
             id='mesh-arrow-outbound'
             viewBox='0 0 10 10'

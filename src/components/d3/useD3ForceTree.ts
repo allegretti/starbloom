@@ -4,7 +4,8 @@ import {
   forceLink,
   forceManyBody,
   forceCollide,
-  forceCenter,
+  forceX,
+  forceY,
   type ForceLink,
   type Simulation,
   type SimulationNodeDatum,
@@ -51,6 +52,7 @@ export interface UseD3ForceTreeOptions {
   proportionalSizing?: boolean;
   minNodeScale?: number;
   maxNodeScale?: number;
+  isBlooming?: boolean;
   onTick?: (nodes: D3NodeDatum[], links: D3LinkDatum[]) => void;
 }
 
@@ -173,11 +175,21 @@ export function useD3ForceTree({
   proportionalSizing = true,
   minNodeScale = 0.7,
   maxNodeScale = 2.2,
+  isBlooming = false,
   onTick,
 }: UseD3ForceTreeOptions): UseD3ForceTreeResult {
   const simulationRef = useRef<Simulation<D3NodeDatum, D3LinkDatum> | null>(null);
+  const isBloomingRef = useRef(isBlooming);
+  isBloomingRef.current = isBlooming;
   const onTickRef = useRef(onTick);
   onTickRef.current = onTick;
+
+  // Release continuous bloom momentum once the last batch has sprouted
+  useEffect(() => {
+    if (!isBlooming && simulationRef.current) {
+      simulationRef.current.alphaTarget(0);
+    }
+  }, [isBlooming]);
   const widthRef = useRef(width);
   widthRef.current = width;
   const heightRef = useRef(height);
@@ -374,7 +386,9 @@ export function useD3ForceTree({
       linkForce?.links(newLinks);
       gourceForceRef.current?.setParentMap(parentMap);
       setIsSettled(false);
-      sim.alpha(Math.max(sim.alpha(), 0.22)).restart();
+      sim.alphaTarget(isBloomingRef.current ? 0.14 : 0);
+      if (sim.alpha() < 0.16) sim.alpha(0.16);
+      sim.restart();
       setNodes([...newNodes]);
       setLinks([...newLinks]);
       return;
@@ -449,11 +463,19 @@ export function useD3ForceTree({
             .strength(0.85)
             .iterations(1),
         )
-        .force('center', forceCenter<D3NodeDatum>(0, 0))
+        .force(
+          'x',
+          forceX<D3NodeDatum>(0).strength((d) => (d.id === 'root' ? 0.15 : 0.02)),
+        )
+        .force(
+          'y',
+          forceY<D3NodeDatum>(0).strength((d) => (d.id === 'root' ? 0.15 : 0.02)),
+        )
         .force('gourceRadial', gourceForce)
         .alpha(0.65)
-        .alphaDecay(0.032)
-        .velocityDecay(0.45);
+        .alphaTarget(isBloomingRef.current ? 0.14 : 0)
+        .alphaDecay(0.025)
+        .velocityDecay(0.3);
 
       simulation.on('tick', () => {
         const liveNodes = currentNodesRef.current;

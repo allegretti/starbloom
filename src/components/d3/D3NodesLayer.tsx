@@ -116,15 +116,23 @@ export const D3NodesLayer = React.memo(function D3NodesLayer({
             aria-label={`Node: ${node.config.label}`}>
             <g className='starbloom-d3-node-body'>
               {haloColor && (
-                <circle
-                  r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
-                  fill='none'
-                  stroke={haloColor}
-                  strokeWidth='2'
-                  strokeOpacity={haloOpacity}
-                  strokeDasharray={isDiffRemoved ? '3 3' : undefined}
-                  filter='url(#node-glow)'
-                />
+                <>
+                  <circle
+                    r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
+                    fill='none'
+                    stroke={haloColor}
+                    strokeWidth='5'
+                    strokeOpacity={haloOpacity * 0.25}
+                  />
+                  <circle
+                    r={node.radius + (nodeStyle === 'deluxe' ? 8 : 5)}
+                    fill='none'
+                    stroke={haloColor}
+                    strokeWidth='1.8'
+                    strokeOpacity={haloOpacity}
+                    strokeDasharray={isDiffRemoved ? '3 3' : undefined}
+                  />
+                </>
               )}
 
               {nodeStyle === 'classic' ? (
