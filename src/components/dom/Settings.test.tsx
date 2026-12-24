@@ -820,4 +820,34 @@ describe('SettingsPage (StarBloom Studio)', () => {
     expect(stored.timelineTimePacing).toBe('chronological');
     expect(stored.timelineIdleSkipHours).toBe(6);
   });
+
+  it('toggles Show Stars in Cosmos tab and disables star sliders when off', () => {
+    renderWithProvider();
+
+    fireEvent.click(screen.getByRole('tab', { name: /cosmos/i }));
+
+    const toggle = screen.getByLabelText('Show 3D starfield');
+    const starSize = screen.getByLabelText('Star size') as HTMLInputElement;
+    const starCount = screen.getByLabelText('Star count') as HTMLInputElement;
+    const starSpeed = screen.getByLabelText('Star speed') as HTMLInputElement;
+
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(starSize.disabled).toBe(false);
+    expect(starCount.disabled).toBe(false);
+    expect(starSpeed.disabled).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(starSize.disabled).toBe(true);
+    expect(starCount.disabled).toBe(true);
+    expect(starSpeed.disabled).toBe(true);
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').showStars).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(starSize.disabled).toBe(false);
+    expect(starCount.disabled).toBe(false);
+    expect(starSpeed.disabled).toBe(false);
+    expect(JSON.parse(localStorage.getItem('starbloom:settings:v1') || '{}').showStars).toBe(true);
+  });
 });

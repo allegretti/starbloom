@@ -247,6 +247,7 @@ export function VisualTabsSection({
               DOMAIN 3: COSMOS
              ================================================================= */}
       {showSection('cosmos', [
+        t('settings.showStars'),
         t('settings.starSize'),
         t('settings.starDensity'),
         t('settings.starSpeed'),
@@ -268,10 +269,35 @@ export function VisualTabsSection({
           />
 
           <SettingsGroup>
+            {matchesSearch(t('settings.showStars'), t('settings.showStarsDesc'), 'star', 'stars', 'cosmos') && (
+              <SettingRow
+                label={t('settings.showStars')}
+                description={t('settings.showStarsDesc')}
+                isModified={isSettingModified(settings, 'showStars')}
+                onReset={() => resetSingle('showStars')}
+                resetTitle={t('settings.studio.resetItem')}
+                inlineControl={
+                  <ToggleSwitch
+                    checked={settings.showStars}
+                    ariaLabel={t('settings.aria.showStars')}
+                    onChange={(checked) => {
+                      if (checked && settings.starCount === 0 && updateMultiple) {
+                        updateMultiple({ showStars: true, starCount: DEFAULT_SETTINGS.starCount });
+                      } else {
+                        updateSetting('showStars', checked);
+                      }
+                    }}
+                  />
+                }
+              />
+            )}
+
             {matchesSearch(t('settings.starSize'), t('settings.starSizeDesc'), 'star', 'size', 'cosmos') && (
               <SettingRow
                 label={t('settings.starSize')}
                 description={t('settings.starSizeDesc')}
+                indented
+                disabled={!settings.showStars}
                 isModified={isSettingModified(settings, 'starSize')}
                 onReset={() => resetSingle('starSize')}
                 resetTitle={t('settings.studio.resetItem')}>
@@ -280,6 +306,7 @@ export function VisualTabsSection({
                   max={64}
                   step={1}
                   unit='x'
+                  disabled={!settings.showStars}
                   defaultValue={DEFAULT_SETTINGS.starSize}
                   minLabel={t('settings.studio.scale.subtle')}
                   maxLabel={t('settings.studio.scale.intense')}
@@ -294,6 +321,8 @@ export function VisualTabsSection({
               <SettingRow
                 label={t('settings.starDensity')}
                 description={t('settings.starDensityDesc')}
+                indented
+                disabled={!settings.showStars}
                 isModified={isSettingModified(settings, 'starCount')}
                 onReset={() => resetSingle('starCount')}
                 resetTitle={t('settings.studio.resetItem')}>
@@ -302,6 +331,7 @@ export function VisualTabsSection({
                   max={3000}
                   step={100}
                   unit='★'
+                  disabled={!settings.showStars}
                   defaultValue={DEFAULT_SETTINGS.starCount}
                   minLabel={t('settings.studio.scale.cleanSky')}
                   maxLabel={t('settings.studio.scale.nebula')}
@@ -316,6 +346,8 @@ export function VisualTabsSection({
               <SettingRow
                 label={t('settings.starSpeed')}
                 description={t('settings.starSpeedDesc')}
+                indented
+                disabled={!settings.showStars}
                 isModified={isSettingModified(settings, 'starSpeed')}
                 onReset={() => resetSingle('starSpeed')}
                 resetTitle={t('settings.studio.resetItem')}>
@@ -324,6 +356,7 @@ export function VisualTabsSection({
                   max={3}
                   step={0.1}
                   unit='x'
+                  disabled={!settings.showStars}
                   defaultValue={DEFAULT_SETTINGS.starSpeed}
                   minLabel={t('settings.studio.scale.static')}
                   maxLabel={t('settings.studio.scale.warp')}

@@ -40,6 +40,7 @@ export interface StarBloomSettings {
   gridMode: GridMode;
   gridColor: string;
   accentColor: string;
+  showStars: boolean;
   starCount: number;
   starSize: number;
   starSpeed: number;
@@ -159,6 +160,7 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   gridMode: 'off',
   gridColor: '',
   accentColor: '#38bdf8',
+  showStars: true,
   starCount: 1000,
   starSize: 16,
   starSpeed: 0.5,
@@ -295,6 +297,7 @@ export const SETTINGS_PRESETS: Record<
     settings: {
       themePreset: 'obsidian',
       accentColor: '#94a3b8',
+      showStars: false,
       starCount: 0,
       uiGlassBlur: 8,
       badgeMode: 'simple',
@@ -324,6 +327,7 @@ export const SETTINGS_PRESETS: Record<
       backgroundColor: '',
       accentColor: '#0284c7',
       gridMode: 'floor',
+      showStars: false,
       starCount: 0,
       showSparkles: false,
       uiGlassBlur: 14,
@@ -517,6 +521,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
 
       const loadedSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      if (parsed.showStars === undefined && parsed.starCount === 0) {
+        loadedSettings.showStars = false;
+        migrated = true;
+      }
       if (typeof loadedSettings.videoStageSnapThresholdPx === 'number') {
         loadedSettings.videoStageSnapThresholdPx = Math.max(
           2,
