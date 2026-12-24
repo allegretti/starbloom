@@ -38,6 +38,7 @@ export const D3LinksLayer = React.memo(function D3LinksLayer({
         return (
           <line
             key={link.id}
+            data-link-id={link.id}
             x1={src.x}
             y1={src.y}
             x2={tgt.x}

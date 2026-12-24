@@ -51,6 +51,7 @@ export interface UseD3ForceTreeOptions {
   proportionalSizing?: boolean;
   minNodeScale?: number;
   maxNodeScale?: number;
+  onTick?: (nodes: D3NodeDatum[], links: D3LinkDatum[]) => void;
 }
 
 export interface UseD3ForceTreeResult {
@@ -116,11 +117,6 @@ function forceGourceRadial(initialParentMap: Map<string, string>, strength = 0.0
   const nodeMap = new Map<string, D3NodeDatum>();
 
   const force = ((alpha: number) => {
-    nodeMap.clear();
-    for (const node of nodes) {
-      nodeMap.set(node.id, node);
-    }
-
     const k = alpha * strength * 20;
 
     for (const node of nodes) {
@@ -153,6 +149,10 @@ function forceGourceRadial(initialParentMap: Map<string, string>, strength = 0.0
 
   force.initialize = (initNodes: D3NodeDatum[]) => {
     nodes = initNodes;
+    nodeMap.clear();
+    for (const node of initNodes) {
+      nodeMap.set(node.id, node);
+    }
   };
   force.setParentMap = (next: Map<string, string>) => {
     parentMap = next;
@@ -173,8 +173,11 @@ export function useD3ForceTree({
   proportionalSizing = true,
   minNodeScale = 0.7,
   maxNodeScale = 2.2,
+  onTick,
 }: UseD3ForceTreeOptions): UseD3ForceTreeResult {
   const simulationRef = useRef<Simulation<D3NodeDatum, D3LinkDatum> | null>(null);
+  const onTickRef = useRef(onTick);
+  onTickRef.current = onTick;
   const widthRef = useRef(width);
   widthRef.current = width;
   const heightRef = useRef(height);
@@ -436,6 +439,7 @@ export function useD3ForceTree({
               if (d.kind === 'folder' || d.kind === 'group') return nodeStyle === 'deluxe' ? -380 : -220;
               return nodeStyle === 'deluxe' ? -120 : -60;
             })
+            .theta(1.2)
             .distanceMax(650),
         )
         .force(
@@ -443,7 +447,7 @@ export function useD3ForceTree({
           forceCollide<D3NodeDatum>()
             .radius((d) => d.radius + (nodeStyle === 'deluxe' ? 12 : 5))
             .strength(0.85)
-            .iterations(2),
+            .iterations(1),
         )
         .force('center', forceCenter<D3NodeDatum>(0, 0))
         .force('gourceRadial', gourceForce)
@@ -462,6 +466,10 @@ export function useD3ForceTree({
               vy: node.vy ?? 0,
             });
           }
+        }
+        if (onTickRef.current) {
+          onTickRef.current(liveNodes, currentLinksRef.current);
+          return;
         }
         const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (now - lastTickCommitRef.current < 33) return;

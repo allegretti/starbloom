@@ -62,6 +62,73 @@ export function D3Tree({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const selectedNodeIdRef = useRef<string | null>(selectedNodeId);
+  selectedNodeIdRef.current = selectedNodeId;
+  const hoveredNodeIdRef = useRef<string | null>(hoveredNodeId);
+  hoveredNodeIdRef.current = hoveredNodeId;
+  const [, setLabelTick] = useState(0);
+  const lastLabelTickRef = useRef(0);
+  const domCacheRef = useRef<{
+    nodes: Map<string, SVGGElement>;
+    links: Map<string, SVGLineElement>;
+    mesh: { el: SVGPathElement; source: string; target: string }[];
+  }>({ nodes: new Map(), links: new Map(), mesh: [] });
+  const getNodeByIdRef = useRef<(id: string) => D3NodeDatum | undefined>(() => undefined);
+
+  const handlePhysicsTick = useCallback((liveNodes: D3NodeDatum[], liveLinks: typeof links) => {
+    const cache = domCacheRef.current;
+    for (let i = 0; i < liveNodes.length; i += 1) {
+      const n = liveNodes[i];
+      if (!n || n.x === undefined || n.y === undefined) continue;
+      const el = cache.nodes.get(n.id);
+      if (el) {
+        el.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+      }
+    }
+    for (let i = 0; i < liveLinks.length; i += 1) {
+      const l = liveLinks[i];
+      if (!l) continue;
+      const el = cache.links.get(l.id);
+      if (!el) continue;
+      const src = typeof l.source === 'object' ? l.source : getNodeByIdRef.current(l.source);
+      const tgt = typeof l.target === 'object' ? l.target : getNodeByIdRef.current(l.target);
+      if (!src || !tgt || src.x === undefined || src.y === undefined || tgt.x === undefined || tgt.y === undefined) {
+        continue;
+      }
+      el.setAttribute('x1', String(src.x));
+      el.setAttribute('y1', String(src.y));
+      el.setAttribute('x2', String(tgt.x));
+      el.setAttribute('y2', String(tgt.y));
+    }
+    if (cache.mesh.length > 0) {
+      for (let i = 0; i < cache.mesh.length; i += 1) {
+        const entry = cache.mesh[i];
+        if (!entry) continue;
+        const src = getNodeByIdRef.current(entry.source);
+        const tgt = getNodeByIdRef.current(entry.target);
+        if (!src || !tgt || src.x === undefined || src.y === undefined || tgt.x === undefined || tgt.y === undefined) {
+          continue;
+        }
+        const dx = tgt.x - src.x;
+        const dy = tgt.y - src.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist === 0) continue;
+        const nx = -dy / dist;
+        const ny = dx / dist;
+        const arcHeight = Math.min(100, Math.max(25, dist * 0.22));
+        const cx = (src.x + tgt.x) / 2 + nx * arcHeight;
+        const cy = (src.y + tgt.y) / 2 + ny * arcHeight;
+        entry.el.setAttribute('d', `M ${src.x} ${src.y} Q ${cx} ${cy} ${tgt.x} ${tgt.y}`);
+      }
+    }
+    if (selectedNodeIdRef.current || hoveredNodeIdRef.current) {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (now - lastLabelTickRef.current >= 33) {
+        lastLabelTickRef.current = now;
+        setLabelTick((t) => (t + 1) | 0);
+      }
+    }
+  }, []);
 
   const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'classic';
   const d3Layout: D3Layout = settings.d3Layout ?? 'force';
@@ -137,7 +204,9 @@ export function D3Tree({
     proportionalSizing: settings.proportionalSizing ?? true,
     minNodeScale: settings.minNodeScale ?? 0.7,
     maxNodeScale: settings.maxNodeScale ?? 2.2,
+    onTick: handlePhysicsTick,
   });
+  getNodeByIdRef.current = getNodeById;
 
   const reheatRef = useRef(reheat);
   reheatRef.current = reheat;
@@ -235,25 +304,46 @@ export function D3Tree({
     return () => window.removeEventListener('resize', updateSize);
   }, [mounted]);
 
-  // Setup D3 Drag on node groups
+  // Rebuild direct-DOM cache only when graph topology changes (never per physics tick)
   useEffect(() => {
-    if (!svgRef.current || !simulation) return;
-
-    const svgElement = select(svgRef.current);
-    const nodeGroups = svgElement.selectAll<SVGGElement, D3NodeDatum>('.starbloom-d3-node');
-
-    nodeGroups.each(function () {
-      const id = this.getAttribute('data-node-id');
-      if (!id) return;
-      const datum = getNodeById(id);
-      if (datum) (this as unknown as { __data__: D3NodeDatum }).__data__ = datum;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const nodeEls = new Map<string, SVGGElement>();
+    svg.querySelectorAll<SVGGElement>('.starbloom-d3-node[data-node-id]').forEach((el) => {
+      const id = el.getAttribute('data-node-id');
+      if (id) nodeEls.set(id, el);
     });
+    const linkEls = new Map<string, SVGLineElement>();
+    svg.querySelectorAll<SVGLineElement>('.starbloom-d3-links line[data-link-id]').forEach((el) => {
+      const id = el.getAttribute('data-link-id');
+      if (id) linkEls.set(id, el);
+    });
+    const meshEls: { el: SVGPathElement; source: string; target: string }[] = [];
+    if (settings.showArchitectureMesh) {
+      svg.querySelectorAll<SVGPathElement>('.starbloom-d3-architecture-mesh path[data-mesh-source]').forEach((el) => {
+        const source = el.getAttribute('data-mesh-source');
+        const target = el.getAttribute('data-mesh-target');
+        if (source && target) meshEls.push({ el, source, target });
+      });
+    }
+    domCacheRef.current = { nodes: nodeEls, links: linkEls, mesh: meshEls };
+  }, [mounted, nodes.length, links.length, settings.showArchitectureMesh, architectureLinks.length]);
 
-    const dragBehavior = drag<SVGGElement, D3NodeDatum>()
+  const dragBehaviorRef = useRef<ReturnType<typeof drag<SVGGElement, D3NodeDatum>> | null>(null);
+  const dragSimRef = useRef<typeof simulation>(null);
+
+  // Create drag behavior once per simulation instance
+  useEffect(() => {
+    if (!simulation) {
+      dragBehaviorRef.current = null;
+      dragSimRef.current = null;
+      return;
+    }
+    const behavior = drag<SVGGElement, D3NodeDatum>()
       .subject(function (this: SVGGElement, _event, d) {
         if (d && d.x !== undefined && d.y !== undefined) return d;
         const id = this.getAttribute('data-node-id');
-        return (id ? getNodeById(id) : undefined) ?? { x: 0, y: 0 };
+        return (id ? getNodeByIdRef.current(id) : undefined) ?? { x: 0, y: 0 };
       })
       .on('start', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
         const target = d || (event.subject as D3NodeDatum | undefined);
@@ -275,11 +365,36 @@ export function D3Tree({
         target.fx = null;
         target.fy = null;
       });
-
-    nodeGroups.call(dragBehavior);
+    dragBehaviorRef.current = behavior;
+    dragSimRef.current = simulation;
+    const svg = svgRef.current;
     return () => {
-      nodeGroups.on('.drag', null);
+      if (svg) {
+        select(svg).selectAll<SVGGElement, D3NodeDatum>('.starbloom-d3-node').on('.drag', null);
+        svg.querySelectorAll('.starbloom-d3-node[data-drag-bound]').forEach((el) => {
+          el.removeAttribute('data-drag-bound');
+        });
+      }
     };
+  }, [simulation]);
+
+  // Bind drag only to newly mounted node elements
+  useEffect(() => {
+    const svg = svgRef.current;
+    const behavior = dragBehaviorRef.current;
+    if (!svg || !behavior || !simulation || dragSimRef.current !== simulation) return;
+
+    const unbound = select(svg).selectAll<SVGGElement, D3NodeDatum>('.starbloom-d3-node:not([data-drag-bound="true"])');
+    if (unbound.empty()) return;
+
+    unbound.each(function () {
+      const id = this.getAttribute('data-node-id');
+      if (!id) return;
+      const datum = getNodeByIdRef.current(id);
+      if (datum) (this as unknown as { __data__: D3NodeDatum }).__data__ = datum;
+      this.setAttribute('data-drag-bound', 'true');
+    });
+    unbound.call(behavior);
   }, [nodes.length, simulation, getNodeById]);
 
   useEffect(() => {

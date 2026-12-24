@@ -65,6 +65,8 @@ export const D3ArchitectureMeshLayer = React.memo(function D3ArchitectureMeshLay
         return (
           <path
             key={`mesh-${link.source}->${link.target}`}
+            data-mesh-source={link.source}
+            data-mesh-target={link.target}
             d={`M ${src.x} ${src.y} Q ${cx} ${cy} ${tgt.x} ${tgt.y}`}
             stroke={strokeColor}
             strokeWidth={strokeWidth}
