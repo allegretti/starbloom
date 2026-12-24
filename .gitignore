@@ -53,3 +53,7 @@ opencode.jsonc
 /docs/assets/*.mp4
 /docs/assets/*.webm
 /docs/assets/*.mov
+
+# Misc
+/tmp/
+/research/
