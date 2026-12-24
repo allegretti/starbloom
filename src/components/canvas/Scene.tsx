@@ -640,7 +640,7 @@ export default function Scene({ children, controlsLocked = false, videoStageMode
         />
         <AdaptivePerformanceLoop />
         {settings.gridMode !== 'off' && settings.viewMode !== '2d' && (
-          <ReferenceGrid mode={settings.gridMode} surfaceMode={surfaceMode} />
+          <ReferenceGrid mode={settings.gridMode} surfaceMode={surfaceMode} color={settings.gridColor} />
         )}
         {settings.starCount > 0 && !isLightSurface && (
           <AdaptiveStars starCount={settings.starCount} starSize={settings.starSize} starSpeed={settings.starSpeed} />

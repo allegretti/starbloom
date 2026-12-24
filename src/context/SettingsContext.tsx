@@ -38,6 +38,7 @@ export interface StarBloomSettings {
   themePreset: ThemePreset;
   backgroundColor: string;
   gridMode: GridMode;
+  gridColor: string;
   accentColor: string;
   starCount: number;
   starSize: number;
@@ -156,6 +157,7 @@ export const DEFAULT_SETTINGS: StarBloomSettings = {
   themePreset: 'deep-space',
   backgroundColor: '',
   gridMode: 'off',
+  gridColor: '',
   accentColor: '#38bdf8',
   starCount: 1000,
   starSize: 16,

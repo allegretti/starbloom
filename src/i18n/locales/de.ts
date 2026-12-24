@@ -427,6 +427,10 @@ export const de: Messages = {
   'settings.gridOff': 'Aus',
   'settings.gridFloor': 'Boden',
   'settings.gridRoom': 'Boden & Wände',
+  'settings.gridColor': 'Gitterfarbe',
+  'settings.gridColorDesc':
+    'Benutzerdefinierte Farbe für das 3D-Referenzgitter. Zurücksetzen für automatische Hell/Dunkel-Anpassung.',
+  'settings.aria.gridColor': 'Farbe des 3D-Referenzgitters',
   'settings.theme.deepSpace': 'Tiefer Weltraum',
   'settings.theme.obsidian': 'Obsidian',
   'settings.theme.midnight': 'Mitternacht',

@@ -458,6 +458,10 @@ export const en = {
   'settings.gridOff': 'Off',
   'settings.gridFloor': 'Floor',
   'settings.gridRoom': 'Floor & Walls',
+  'settings.gridColor': 'Grid Color',
+  'settings.gridColorDesc':
+    'Custom color for the 3D reference grid. Reset to auto-adapt to light and dark backgrounds.',
+  'settings.aria.gridColor': '3D reference grid color',
   'settings.theme.deepSpace': 'Deep Space',
   'settings.theme.obsidian': 'Obsidian',
   'settings.theme.midnight': 'Midnight',

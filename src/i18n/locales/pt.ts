@@ -429,6 +429,10 @@ export const pt: Messages = {
   'settings.gridOff': 'Desligado',
   'settings.gridFloor': 'Chão',
   'settings.gridRoom': 'Chão e paredes',
+  'settings.gridColor': 'Cor da Grade',
+  'settings.gridColorDesc':
+    'Cor personalizada para a grade de referência 3D. Redefina para adaptar automaticamente a fundos claros e escuros.',
+  'settings.aria.gridColor': 'Cor da grade de referência 3D',
   'settings.theme.deepSpace': 'Espaço profundo',
   'settings.theme.obsidian': 'Obsidiana',
   'settings.theme.midnight': 'Meia-noite',

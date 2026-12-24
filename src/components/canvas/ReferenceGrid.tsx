@@ -6,6 +6,34 @@ import type { SurfaceMode } from '@/lib/themeSurface';
 export interface ReferenceGridProps {
   mode: GridMode;
   surfaceMode: SurfaceMode;
+  color?: string;
+}
+
+export interface GridPalette {
+  opacity: number;
+  cellColor: string;
+  sectionColor: string;
+}
+
+const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/**
+ * Resolves high-contrast colors for the 3D reference grid based on the active
+ * dark/light surface mode, or applies a user-chosen hex color override.
+ */
+export function resolveGridPalette(surfaceMode: SurfaceMode, customColor?: string): GridPalette {
+  const trimmed = typeof customColor === 'string' ? customColor.trim() : '';
+  if (HEX_COLOR_RE.test(trimmed)) {
+    return {
+      opacity: 0.65,
+      cellColor: trimmed,
+      sectionColor: trimmed,
+    };
+  }
+  const isLight = surfaceMode === 'light';
+  return isLight
+    ? { opacity: 0.58, cellColor: '#94a3b8', sectionColor: '#475569' }
+    : { opacity: 0.58, cellColor: '#94a3b8', sectionColor: '#cbd5e1' };
 }
 
 const VERTEX_SHADER = `
@@ -49,8 +77,8 @@ const FRAGMENT_SHADER = `
 
 const noopRaycast = () => {};
 
-function createGridMaterial(fadeRadius: number, surfaceMode: SurfaceMode): THREE.ShaderMaterial {
-  const isLight = surfaceMode === 'light';
+function createGridMaterial(fadeRadius: number, surfaceMode: SurfaceMode, customColor?: string): THREE.ShaderMaterial {
+  const palette = resolveGridPalette(surfaceMode, customColor);
   return new THREE.ShaderMaterial({
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -62,39 +90,43 @@ function createGridMaterial(fadeRadius: number, surfaceMode: SurfaceMode): THREE
       uCellSize: { value: 6 },
       uSectionSize: { value: 30 },
       uFadeRadius: { value: fadeRadius },
-      uOpacity: { value: isLight ? 0.55 : 0.45 },
-      uCellColor: { value: new THREE.Color(isLight ? '#94a3b8' : '#334155') },
-      uSectionColor: { value: new THREE.Color(isLight ? '#64748b' : '#475569') },
+      uOpacity: { value: palette.opacity },
+      uCellColor: { value: new THREE.Color(palette.cellColor) },
+      uSectionColor: { value: new THREE.Color(palette.sectionColor) },
     },
   });
 }
 
-function updateGridMaterialSurface(material: THREE.ShaderMaterial, surfaceMode: SurfaceMode): void {
-  const isLight = surfaceMode === 'light';
+function updateGridMaterialSurface(
+  material: THREE.ShaderMaterial,
+  surfaceMode: SurfaceMode,
+  customColor?: string,
+): void {
+  const palette = resolveGridPalette(surfaceMode, customColor);
   const uniforms = material.uniforms as {
     uOpacity: { value: number };
     uCellColor: { value: THREE.Color };
     uSectionColor: { value: THREE.Color };
   };
-  uniforms.uOpacity.value = isLight ? 0.55 : 0.45;
-  uniforms.uCellColor.value.set(isLight ? '#94a3b8' : '#334155');
-  uniforms.uSectionColor.value.set(isLight ? '#64748b' : '#475569');
+  uniforms.uOpacity.value = palette.opacity;
+  uniforms.uCellColor.value.set(palette.cellColor);
+  uniforms.uSectionColor.value.set(palette.sectionColor);
 }
 
 /**
  * Optional 3D spatial reference grid (`floor` or surrounding `room` walls)
  * rendered with screen-space derivative antialiasing and smooth radial edge fade.
  */
-export function ReferenceGrid({ mode, surfaceMode }: ReferenceGridProps) {
+export function ReferenceGrid({ mode, surfaceMode, color }: ReferenceGridProps) {
   const floorGeometry = useMemo(() => new THREE.PlaneGeometry(800, 800), []);
   const wallGeometry = useMemo(() => new THREE.PlaneGeometry(440, 336), []);
-  const floorMaterial = useMemo(() => createGridMaterial(380, surfaceMode), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const wallMaterial = useMemo(() => createGridMaterial(220, surfaceMode), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const floorMaterial = useMemo(() => createGridMaterial(380, surfaceMode, color), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const wallMaterial = useMemo(() => createGridMaterial(220, surfaceMode, color), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    updateGridMaterialSurface(floorMaterial, surfaceMode);
-    updateGridMaterialSurface(wallMaterial, surfaceMode);
-  }, [floorMaterial, wallMaterial, surfaceMode]);
+    updateGridMaterialSurface(floorMaterial, surfaceMode, color);
+    updateGridMaterialSurface(wallMaterial, surfaceMode, color);
+  }, [floorMaterial, wallMaterial, surfaceMode, color]);
 
   useEffect(
     () => () => {

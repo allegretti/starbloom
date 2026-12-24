@@ -432,6 +432,10 @@ export const es: Messages = {
   'settings.gridOff': 'Desactivada',
   'settings.gridFloor': 'Suelo',
   'settings.gridRoom': 'Suelo y paredes',
+  'settings.gridColor': 'Color de la Cuadrícula',
+  'settings.gridColorDesc':
+    'Color personalizado para la cuadrícula de referencia 3D. Restablece para adaptar automáticamente a fondos claros y oscuros.',
+  'settings.aria.gridColor': 'Color de la cuadrícula de referencia 3D',
   'settings.theme.deepSpace': 'Espacio profundo',
   'settings.theme.obsidian': 'Obsidiana',
   'settings.theme.midnight': 'Medianoche',

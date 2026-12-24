@@ -428,6 +428,10 @@ export const it: Messages = {
   'settings.gridOff': 'Spenta',
   'settings.gridFloor': 'Pavimento',
   'settings.gridRoom': 'Pavimento e pareti',
+  'settings.gridColor': 'Colore Griglia',
+  'settings.gridColorDesc':
+    'Colore personalizzato per la griglia di riferimento 3D. Ripristina per adattarla automaticamente a sfondi chiari e scuri.',
+  'settings.aria.gridColor': 'Colore griglia di riferimento 3D',
   'settings.theme.deepSpace': 'Spazio profondo',
   'settings.theme.obsidian': 'Ossidiana',
   'settings.theme.midnight': 'Mezzanotte',

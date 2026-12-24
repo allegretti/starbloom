@@ -121,6 +121,7 @@ export function VisualTabsSection({
         t('settings.themePreset'),
         t('settings.backgroundColor'),
         t('settings.gridMode'),
+        t('settings.gridColor'),
         t('settings.accentColor'),
         t('settings.harmonicPalette'),
         t('settings.glassBlur'),
@@ -216,6 +217,33 @@ export function VisualTabsSection({
                   ]}
                   value={settings.gridMode}
                   onChange={(val) => updateSetting('gridMode', val)}
+                />
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.gridColor'),
+              t('settings.gridColorDesc'),
+              'grid',
+              'color',
+              'floor',
+              'walls',
+              'reference',
+            ) && (
+              <SettingRow
+                label={t('settings.gridColor')}
+                description={t('settings.gridColorDesc')}
+                indented
+                disabled={settings.gridMode === 'off'}
+                isModified={isSettingModified(settings, 'gridColor')}
+                onReset={() => resetSingle('gridColor')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <ColorSwatches
+                  swatches={['#cbd5e1', '#94a3b8', '#475569', '#38bdf8', '#10b981', '#ec4899', '#f59e0b', '#ffffff']}
+                  showPicker
+                  pickerAriaLabel={t('settings.aria.gridColor')}
+                  value={settings.gridColor || (surfaceMode === 'light' ? '#475569' : '#cbd5e1')}
+                  onChange={(hex) => updateSetting('gridColor', hex)}
                 />
               </SettingRow>
             )}

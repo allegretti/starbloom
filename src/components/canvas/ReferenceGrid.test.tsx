@@ -25,12 +25,19 @@ describe('ReferenceGrid', () => {
 
     const floorMesh = meshes[0]!.instance as THREE.Mesh;
     const mat = floorMesh.material as THREE.ShaderMaterial;
-    expect(mat.uniforms['uOpacity']?.value).toBeCloseTo(0.45);
-    expect((mat.uniforms['uCellColor']?.value as THREE.Color).getHexString()).toBe('334155');
+    expect(mat.uniforms['uOpacity']?.value).toBeCloseTo(0.58);
+    expect((mat.uniforms['uCellColor']?.value as THREE.Color).getHexString()).toBe('94a3b8');
+    expect((mat.uniforms['uSectionColor']?.value as THREE.Color).getHexString()).toBe('cbd5e1');
 
     await renderer.update(<ReferenceGrid mode='room' surfaceMode='light' />);
-    expect(mat.uniforms['uOpacity']?.value).toBeCloseTo(0.55);
+    expect(mat.uniforms['uOpacity']?.value).toBeCloseTo(0.58);
     expect((mat.uniforms['uCellColor']?.value as THREE.Color).getHexString()).toBe('94a3b8');
+    expect((mat.uniforms['uSectionColor']?.value as THREE.Color).getHexString()).toBe('475569');
+
+    await renderer.update(<ReferenceGrid mode='room' surfaceMode='dark' color='#38bdf8' />);
+    expect(mat.uniforms['uOpacity']?.value).toBeCloseTo(0.65);
+    expect((mat.uniforms['uCellColor']?.value as THREE.Color).getHexString()).toBe('38bdf8');
+    expect((mat.uniforms['uSectionColor']?.value as THREE.Color).getHexString()).toBe('38bdf8');
 
     await renderer.unmount();
   });
