@@ -51,7 +51,10 @@ function getSupportedMimeType(): string {
 
 function triggerDownloadUrl(url: string, filename: string): void {
   const link = document.createElement('a');
-  link.href = url;
+  const shouldAppendFilename = url.startsWith('/api/video/download') && filename.trim().length > 0;
+  link.href = shouldAppendFilename
+    ? `${url}${url.includes('?') ? '&' : '?'}filename=${encodeURIComponent(filename)}`
+    : url;
   link.download = filename;
   document.body.appendChild(link);
   link.click();

@@ -6,6 +6,7 @@ import {
   getExportJob,
   getJobOutputPath,
   processVideoUpload,
+  resolveDownloadFilename,
   saveFrame,
 } from '../videoExport.mjs';
 import { getRenderSpec, registerRenderSpec } from '../videoSpec.mjs';
@@ -144,7 +145,8 @@ export function registerVideoRoutes(
     const outputPath = getJobOutputPath(jobId);
     if (!outputPath) return res.status(404).json({ error: 'video not found or still processing' });
     const isMp4 = outputPath.endsWith('.mp4');
-    const filename = `starbloom-${jobId}.${isMp4 ? 'mp4' : 'webm'}`;
+    const requestedName = typeof req.query.filename === 'string' ? req.query.filename : '';
+    const filename = resolveDownloadFilename(requestedName, jobId, isMp4 ? 'mp4' : 'webm');
     res.download(outputPath, filename);
   });
 

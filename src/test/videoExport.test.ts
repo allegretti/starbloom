@@ -9,6 +9,7 @@ import {
   deleteExportJob,
   getExportJob,
   processVideoUpload,
+  resolveDownloadFilename,
   getJobOutputPath,
 } from '../../server/videoExport.mjs';
 
@@ -69,5 +70,15 @@ describe('videoExport job orchestrator', () => {
     } finally {
       rmSync(orphanDir, { recursive: true, force: true });
     }
+  });
+
+  it('sanitizes download filenames and enforces the real output extension', () => {
+    expect(resolveDownloadFilename('envisaged-timeline-2026-12-24.mp4', 'job_123', 'mp4')).toBe(
+      'envisaged-timeline-2026-12-24.mp4',
+    );
+    expect(resolveDownloadFilename('../../evil.exe', 'job_123', 'mp4')).toBe('evil.mp4');
+    expect(resolveDownloadFilename('foo"\r\nbar.webm', 'job_123', 'mp4')).toBe('foo-bar.mp4');
+    expect(resolveDownloadFilename('', 'job_123', 'webm')).toBe('starbloom-job_123.webm');
+    expect(resolveDownloadFilename('   ', 'job_123', 'mp4')).toBe('starbloom-job_123.mp4');
   });
 });

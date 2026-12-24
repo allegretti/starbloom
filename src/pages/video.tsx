@@ -31,6 +31,7 @@ import type { VideoRenderSpec } from '../../server/videoSpec.mjs';
 import {
   DEFAULT_HUD_BG_BLUR,
   DEFAULT_HUD_BG_OPACITY,
+  buildVideoExportFilename,
   clampStageRect,
   computeTechStackStats,
   createDefaultStageLayers,
@@ -1210,7 +1211,7 @@ export default function VideoPage() {
     setRenderSec(0);
 
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `starbloom-${source}-${dateStr}.${capabilities.hasFfmpeg ? format : 'webm'}`;
+    const filename = buildVideoExportFilename(projectTitle, source, dateStr, capabilities.hasFfmpeg ? format : 'webm');
 
     if (capabilities.hasFfmpeg) {
       pushToast(`Rendering ${resolution.toUpperCase()} @ ${fps}fps (${source})…`, 'success');
@@ -1404,6 +1405,7 @@ export default function VideoPage() {
     hasExplicitProjectDuration,
     startFrameExactRender,
     projectPreset,
+    projectTitle,
     schedule.buckets,
     filteredCommits,
     windowBaselineSha,

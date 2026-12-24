@@ -21,3 +21,4 @@ export declare function saveFrame(id: string, frameIndex: number, buffer: Buffer
 export declare function finalizeFrameAssembly(id: string, totalFrames: number): Promise<{ ok: boolean; outputPath: string }>;
 export declare function deleteExportJob(id: string): void;
 export declare function cleanupOldJobs(maxAgeMs?: number): void;
+export declare function resolveDownloadFilename(requestedName: string | undefined, jobId: string, ext: 'mp4' | 'webm'): string;

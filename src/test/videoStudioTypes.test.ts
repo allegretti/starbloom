@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildVideoExportFilename,
   clampStageRect,
   computeHudTopCount,
   computeTechStackStats,
@@ -50,5 +51,21 @@ describe('videoStudioTypes helpers', () => {
     const stats = computeTechStackStats(scan);
     expect(stats[0]).toEqual({ name: 'React', count: 2, pct: 67, color: '#61dafb' });
     expect(stats[1]).toEqual({ name: 'Vitest', count: 1, pct: 33, color: '#84cc16' });
+  });
+
+  it('builds sanitized export filenames from the friendly project title with starbloom fallback', () => {
+    expect(buildVideoExportFilename('Envisaged', 'timeline', '2026-12-24', 'mp4')).toBe(
+      'envisaged-timeline-2026-12-24.mp4',
+    );
+    expect(buildVideoExportFilename('@acme/My App!', 'project', '2026-12-24', 'webm')).toBe(
+      'acme-my-app-project-2026-12-24.webm',
+    );
+    expect(buildVideoExportFilename('Ação & Café', 'timeline', '2026-12-24', 'mp4')).toBe(
+      'acao-cafe-timeline-2026-12-24.mp4',
+    );
+    expect(buildVideoExportFilename('   ', 'timeline', '2026-12-24', 'mp4')).toBe('starbloom-timeline-2026-12-24.mp4');
+    expect(buildVideoExportFilename(undefined, 'project', '2026-12-24', 'mp4')).toBe(
+      'starbloom-project-2026-12-24.mp4',
+    );
   });
 });

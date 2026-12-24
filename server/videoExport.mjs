@@ -220,3 +220,22 @@ export function cleanupOldJobs(maxAgeMs = 3600000) {
     // ignore root read error
   }
 }
+
+/**
+ * Sanitizes an optional client-requested download filename and always enforces
+ * the real output extension (`mp4` or `webm`).
+ */
+export function resolveDownloadFilename(requestedName, jobId, ext) {
+  const safeExt = ext === 'mp4' ? 'mp4' : 'webm';
+  if (typeof requestedName === 'string' && requestedName.trim().length > 0) {
+    const basename = requestedName.trim().replace(/^.*[/\\]/, '');
+    const stem = basename
+      .replace(/\.[a-zA-Z0-9]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80)
+      .replace(/-+$/g, '');
+    if (stem.length > 0) return `${stem}.${safeExt}`;
+  }
+  return `starbloom-${jobId}.${safeExt}`;
+}

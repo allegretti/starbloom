@@ -214,3 +214,21 @@ export function createDefaultStageLayers(): VideoStageLayer[] {
     },
   ];
 }
+
+export function buildVideoExportFilename(
+  projectTitle: string | undefined,
+  source: string,
+  dateStr: string,
+  ext: 'mp4' | 'webm',
+): string {
+  const slug = (projectTitle ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+    .replace(/-+$/g, '');
+  const base = slug || 'starbloom';
+  return `${base}-${source}-${dateStr}.${ext}`;
+}

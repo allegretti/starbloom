@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createReadStream, statSync } from 'node:fs';
-import { getJobOutputPath } from '../../../../server/videoExport.mjs';
+import { getJobOutputPath, resolveDownloadFilename } from '../../../../server/videoExport.mjs';
 import { queryString } from '@/lib/apiError';
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -19,11 +19,13 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     const isMp4 = outputPath.endsWith('.mp4');
     const ext = isMp4 ? 'mp4' : 'webm';
     const contentType = isMp4 ? 'video/mp4' : 'video/webm';
+    const requestedName = queryString(req.query['filename'], '');
+    const filename = resolveDownloadFilename(requestedName, jobId, ext);
 
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': stat.size,
-      'Content-Disposition': `attachment; filename="starbloom-${jobId}.${ext}"`,
+      'Content-Disposition': `attachment; filename="${filename}"`,
       'Cache-Control': 'no-store',
     });
 
