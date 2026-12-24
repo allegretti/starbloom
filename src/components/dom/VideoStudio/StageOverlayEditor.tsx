@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HUD_BG_BLUR,
   DEFAULT_HUD_BG_OPACITY,
+  HUD_HEADER_HEIGHT,
+  HUD_PAD_X,
+  HUD_PAD_Y,
+  HUD_ROW_HEIGHT,
   STAGE_SAFE_MARGIN_PCT,
   clampStageRect,
   computeHudTopCount,
@@ -471,9 +475,15 @@ export function StageOverlayEditor({
         const isSelected = !locked && layer.id === selectedId;
         const topCount = computeHudTopCount((clamped.height / 100) * 720);
         const textScale = Math.max(0.4, stageSize.height / 720);
+        const hudScale = Math.max(0.25, stageSize.height / 720);
         const scaledFontSize = Math.max(8, Math.round(layer.fontSize * textScale));
         const hudDateFontSize = Math.max(9, Math.round(Math.max(11, layer.fontSize) * textScale));
-        const hudRowFontSize = Math.max(8, Math.round(Math.max(10.5, layer.fontSize * 0.92) * textScale));
+        const hudRowFontSize = Math.max(8, Math.round(Math.max(10.5, layer.fontSize * 0.92) * hudScale));
+        const hudPadStyle = `${HUD_PAD_Y * hudScale}px ${HUD_PAD_X * hudScale}px`;
+        const hudHeaderHeightPx = `${HUD_HEADER_HEIGHT * hudScale}px`;
+        const hudHeaderFontSize = `${Math.max(7, Math.round(10 * hudScale))}px`;
+        const hudRowHeightPx = `${HUD_ROW_HEIGHT * hudScale}px`;
+        const hudDotSizePx = `${Math.max(4, Math.round(7 * hudScale))}px`;
 
         return (
           <div
@@ -666,15 +676,17 @@ export function StageOverlayEditor({
 
             {layer.kind === 'hud' && layer.hudType === 'contrib' && (
               <div
-                style={getHudSurfaceStyle(layer)}
-                className={cn('flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2', hudCardCls)}>
-                <div className='mb-1 flex shrink-0 items-center justify-between'>
+                style={{ ...getHudSurfaceStyle(layer), padding: hudPadStyle }}
+                className={cn('flex h-full w-full flex-col overflow-hidden rounded-lg border', hudCardCls)}>
+                <div
+                  style={{ height: hudHeaderHeightPx, fontSize: hudHeaderFontSize }}
+                  className='flex shrink-0 items-start justify-between'>
                   <span
-                    className='font-mono text-[10px] font-semibold uppercase tracking-wider'
+                    className='font-mono font-semibold uppercase tracking-wider leading-none'
                     style={{ color: layer.color }}>
                     {t('video.hud.topContributors')}
                   </span>
-                  <span className={cn('font-mono text-[10px]', hudSubCls)}>
+                  <span className={cn('font-mono leading-none', hudSubCls)}>
                     {t('video.hud.topCount', { count: topCount })}
                   </span>
                 </div>
@@ -682,8 +694,8 @@ export function StageOverlayEditor({
                   {contributors.slice(0, topCount).map((c) => (
                     <div
                       key={c.name}
-                      style={{ fontSize: `${hudRowFontSize}px` }}
-                      className='flex items-center justify-between gap-2 leading-[22px]'>
+                      style={{ fontSize: `${hudRowFontSize}px`, height: hudRowHeightPx, lineHeight: hudRowHeightPx }}
+                      className='flex items-center justify-between gap-2'>
                       <span className='truncate'>{c.name}</span>
                       <span className='shrink-0 font-mono font-semibold' style={{ color: layer.color }}>
                         {c.count}
@@ -696,15 +708,17 @@ export function StageOverlayEditor({
 
             {layer.kind === 'hud' && layer.hudType === 'tech' && (
               <div
-                style={getHudSurfaceStyle(layer)}
-                className={cn('flex h-full w-full flex-col overflow-hidden rounded-lg border px-3 py-2', hudCardCls)}>
-                <div className='mb-1 flex shrink-0 items-center justify-between'>
+                style={{ ...getHudSurfaceStyle(layer), padding: hudPadStyle }}
+                className={cn('flex h-full w-full flex-col overflow-hidden rounded-lg border', hudCardCls)}>
+                <div
+                  style={{ height: hudHeaderHeightPx, fontSize: hudHeaderFontSize }}
+                  className='flex shrink-0 items-start justify-between'>
                   <span
-                    className='font-mono text-[10px] font-semibold uppercase tracking-wider'
+                    className='font-mono font-semibold uppercase tracking-wider leading-none'
                     style={{ color: layer.color }}>
                     {t('video.hud.topTechStack')}
                   </span>
-                  <span className={cn('font-mono text-[10px]', hudSubCls)}>
+                  <span className={cn('font-mono leading-none', hudSubCls)}>
                     {t('video.hud.topCount', { count: topCount })}
                   </span>
                 </div>
@@ -712,10 +726,13 @@ export function StageOverlayEditor({
                   {techStack.slice(0, topCount).map((tech) => (
                     <div
                       key={tech.name}
-                      style={{ fontSize: `${hudRowFontSize}px` }}
-                      className='flex items-center justify-between gap-2 leading-[22px]'>
+                      style={{ fontSize: `${hudRowFontSize}px`, height: hudRowHeightPx, lineHeight: hudRowHeightPx }}
+                      className='flex items-center justify-between gap-2'>
                       <span className='flex items-center gap-1.5 truncate'>
-                        <span className='h-2 w-2 shrink-0 rounded-full' style={{ background: tech.color }} />
+                        <span
+                          className='shrink-0 rounded-full'
+                          style={{ background: tech.color, width: hudDotSizePx, height: hudDotSizePx }}
+                        />
                         <span className='truncate'>{tech.name}</span>
                       </span>
                       <span className={cn('shrink-0 font-mono', hudSubCls)}>{tech.pct}%</span>

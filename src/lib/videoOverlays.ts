@@ -1,6 +1,10 @@
 import {
   DEFAULT_HUD_BG_BLUR,
   DEFAULT_HUD_BG_OPACITY,
+  HUD_HEADER_HEIGHT,
+  HUD_PAD_X,
+  HUD_PAD_Y,
+  HUD_ROW_HEIGHT,
   clampStageRect,
   computeHudTopCount,
   type HudStageLayer,
@@ -609,8 +613,8 @@ function drawStageHudLayer(
   drawRoundedRect(ctx, x, y, w, h, radius);
   ctx.clip();
 
-  const padX = 12 * scaleFactor;
-  const padY = 10 * scaleFactor;
+  const padX = HUD_PAD_X * scaleFactor;
+  const padY = HUD_PAD_Y * scaleFactor;
 
   if (layer.hudType === 'date') {
     const commit = context.activeCommit;
@@ -692,8 +696,8 @@ function drawStageHudLayer(
   const topPrefix = context.hudLabels?.topCountPrefix ?? 'Top';
   ctx.fillText(`${topPrefix} ${topCount}`, x + w - padX, y + padY);
 
-  const rowHeight = 20 * scaleFactor;
-  const startY = y + padY + 22 * scaleFactor;
+  const rowHeight = HUD_ROW_HEIGHT * scaleFactor;
+  const startY = y + padY + HUD_HEADER_HEIGHT * scaleFactor;
 
   if (layer.hudType === 'contrib') {
     const rows = (context.contributors ?? []).slice(0, topCount);
@@ -701,7 +705,7 @@ function drawStageHudLayer(
       const item = rows[idx];
       if (!item) continue;
       const rowY = startY + idx * rowHeight;
-      if (rowY + rowHeight * 0.75 > y + h - padY * 0.5) break;
+      if (rowY + rowHeight * 0.5 > y + h - padY * 0.25) break;
       const countText = String(item.count);
       ctx.textAlign = 'right';
       ctx.font = `600 ${Math.round(10.5 * scaleFactor)}px monospace`;
@@ -721,7 +725,7 @@ function drawStageHudLayer(
       const item = rows[idx];
       if (!item) continue;
       const rowY = startY + idx * rowHeight;
-      if (rowY + rowHeight * 0.75 > y + h - padY * 0.5) break;
+      if (rowY + rowHeight * 0.5 > y + h - padY * 0.25) break;
       ctx.fillStyle = item.color || titleColor;
       ctx.beginPath();
       ctx.arc(x + padX + 4 * scaleFactor, rowY + 6 * scaleFactor, 3.5 * scaleFactor, 0, Math.PI * 2);

@@ -99,12 +99,21 @@ export function clampStageRect(rect: StageRect, minW = 5, minH = 4, margin = STA
   };
 }
 
+export const HUD_PAD_X = 12;
+export const HUD_PAD_Y = 10;
+export const HUD_HEADER_HEIGHT = 22;
+export const HUD_ROW_HEIGHT = 20;
+export const HUD_MAX_TOP_COUNT = 15;
+
 /**
- * Computes how many ranked rows fit cleanly inside a HUD box height (clamped 1..7, zero scrollbar).
+ * Computes how many ranked rows fit cleanly inside a 720p-logical HUD box height
+ * (clamped 1..15, zero scrollbar), using the exact same layout metrics as both
+ * `StageOverlayEditor` (preview) and `drawStageHudLayer` (exported video).
  */
 export function computeHudTopCount(heightPx: number): number {
   if (!Number.isFinite(heightPx)) return 3;
-  return Math.max(1, Math.min(7, Math.floor((heightPx - 38) / 22)));
+  const available = heightPx - HUD_PAD_Y * 2 - HUD_HEADER_HEIGHT;
+  return Math.max(1, Math.min(HUD_MAX_TOP_COUNT, Math.floor(available / HUD_ROW_HEIGHT)));
 }
 
 /**

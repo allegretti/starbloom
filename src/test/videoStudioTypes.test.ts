@@ -31,11 +31,13 @@ describe('videoStudioTypes helpers', () => {
     }
   });
 
-  it('maps HUD height dynamically to 1..7 visible ranked items', () => {
-    expect(computeHudTopCount(55)).toBe(1);
-    expect(computeHudTopCount(110)).toBe(3);
-    expect(computeHudTopCount(180)).toBe(6);
-    expect(computeHudTopCount(320)).toBe(7);
+  it('maps HUD height dynamically to 1..15 visible ranked items using shared layout metrics', () => {
+    expect(computeHudTopCount(62)).toBe(1);
+    expect(computeHudTopCount(102)).toBe(3);
+    expect(computeHudTopCount(142)).toBe(5);
+    expect(computeHudTopCount(162)).toBe(6);
+    expect(computeHudTopCount(242)).toBe(10);
+    expect(computeHudTopCount(400)).toBe(15);
   });
 
   it('aggregates project scan into sorted Top Tech Stack percentages', () => {
