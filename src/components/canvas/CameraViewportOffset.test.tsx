@@ -116,20 +116,19 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     const cam = cameraRef.current as THREE.PerspectiveCamera | null;
     if (!cam) throw new Error('Test camera was not captured');
     const setViewOffsetSpy = vi.spyOn(cam, 'setViewOffset');
-    const clearViewOffsetSpy = vi.spyOn(cam, 'clearViewOffset');
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: true } }));
       window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 800 } }));
     });
     await renderer.advanceFrames(1, 0.016);
-    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 400, 0, 1400, 900);
+    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 400, -6, 1400, 900);
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('starbloom:panellayout', { detail: { width: 360 } }));
     });
     await renderer.advanceFrames(1, 0.016);
-    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 180, 0, 1400, 900);
+    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 180, -6, 1400, 900);
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('starbloom:panelresizing', { detail: { resizing: false } }));
@@ -137,7 +136,7 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     });
     fakeNow += 600;
     await renderer.advanceFrames(1, 0.016);
-    expect(clearViewOffsetSpy).toHaveBeenCalled();
+    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 0, -6, 1400, 900);
 
     perfNowSpy.mockRestore();
     await renderer.unmount();
@@ -174,7 +173,6 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     const cam = cameraRef.current as THREE.PerspectiveCamera | null;
     if (!cam) throw new Error('Test camera was not captured');
     const setViewOffsetSpy = vi.spyOn(cam, 'setViewOffset');
-    const clearViewOffsetSpy = vi.spyOn(cam, 'clearViewOffset');
 
     await ReactThreeTestRenderer.act(async () => {
       window.dispatchEvent(new CustomEvent('starbloom:timelinelayout', { detail: { height: 80 } }));
@@ -189,7 +187,7 @@ describe('CameraViewportOffset & Horizontal Centering for Diagnostics & Settings
     });
     fakeNow += 1200;
     await renderer.advanceFrames(1, 0.016);
-    expect(clearViewOffsetSpy).toHaveBeenCalled();
+    expect(setViewOffsetSpy).toHaveBeenLastCalledWith(1400, 900, 0, -6, 1400, 900);
 
     perfNowSpy.mockRestore();
     await renderer.unmount();

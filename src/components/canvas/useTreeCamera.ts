@@ -6,6 +6,7 @@ import type { StarBloomSettings } from '@/context/SettingsContext';
 import type { TechConfig } from '@/config/techIcons';
 import type { DiffLayer, DiffSubgraphFocusDetail } from '@/components/dom/DiffSelector';
 import { emit, useStarBloomEvent, type FlyToNodeDetail } from '@/lib/starbloomEvents';
+import { FOOTER_BAR_HEIGHT, HEADER_BAR_HEIGHT, readFooterBarHeight, readTimelineBarHeight } from '@/lib/panelLayout';
 import { VIRTUAL_ORTHO_CONSTANT } from './Scene';
 import { DEFAULT_CAMERA_ELEVATION_RAD } from './Camera';
 import { setLatestProjectFraming } from './physicsControl';
@@ -152,6 +153,37 @@ export function useTreeCamera({
   const lastBroadcastTarget = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
   const minimapFrameRef = useRef(0);
   const framingCacheRef = useRef<FramingBoundsCache | null>(null);
+  const footerHeightRef = useRef<number>(FOOTER_BAR_HEIGHT);
+  const timelineHeightRef = useRef<number>(0);
+
+  useEffect(() => {
+    footerHeightRef.current = readFooterBarHeight();
+    timelineHeightRef.current = readTimelineBarHeight();
+
+    const onChromeResize = (e: Event) => {
+      const detail = (e as CustomEvent<{ footerHeight?: number }>).detail;
+      if (detail && typeof detail.footerHeight === 'number' && Number.isFinite(detail.footerHeight)) {
+        footerHeightRef.current = Math.max(0, detail.footerHeight);
+      } else {
+        footerHeightRef.current = readFooterBarHeight();
+      }
+    };
+    const onTimelineLayout = (e: Event) => {
+      const detail = (e as CustomEvent<{ height?: number }>).detail;
+      if (detail && typeof detail.height === 'number' && Number.isFinite(detail.height)) {
+        timelineHeightRef.current = Math.max(0, detail.height);
+      } else {
+        timelineHeightRef.current = readTimelineBarHeight();
+      }
+    };
+
+    window.addEventListener('starbloom:chromeresize', onChromeResize);
+    window.addEventListener('starbloom:timelinelayout', onTimelineLayout);
+    return () => {
+      window.removeEventListener('starbloom:chromeresize', onChromeResize);
+      window.removeEventListener('starbloom:timelinelayout', onTimelineLayout);
+    };
+  }, []);
 
   const clearTimelineResumeTimer = useCallback(() => {
     if (timelineResumeTimerRef.current !== null) {
@@ -425,6 +457,9 @@ export function useTreeCamera({
     const s = scale ?? 0.5;
     const py = positionY ?? -4;
     const visWidth = size.width > 0 ? Math.max(320, size.width - settingsWidthRef.current) : 1200;
+    const isVideoStage = typeof window !== 'undefined' && window.location.pathname === '/video';
+    const verticalChrome = isVideoStage ? 0 : HEADER_BAR_HEIGHT + footerHeightRef.current + timelineHeightRef.current;
+    const visHeight = size.height > 0 ? Math.max(200, size.height - verticalChrome) : 800;
     const bounds = resolveFramingBounds(
       framingCacheRef,
       currentFrozen,
@@ -434,14 +469,14 @@ export function useTreeCamera({
       py,
       perspCam,
       visWidth,
-      size.height,
+      visHeight,
     );
     if (!bounds) return;
 
     const { minX, maxX, minY, maxY, centerWorldX, centerWorldY, centerWorldZ, maxDistNeeded } = bounds;
 
     const desiredZoom = orthoCam
-      ? computeOrthoDesiredZoom({ minX, maxX, minY, maxY }, orthoCam, size.width, size.height, settingsWidthRef.current)
+      ? computeOrthoDesiredZoom({ minX, maxX, minY, maxY }, orthoCam, size.width, visHeight, settingsWidthRef.current)
       : 20;
 
     let desiredDistance = orthoCam

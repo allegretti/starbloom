@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { prefersReducedMotion } from '@/lib/motion';
-import { FOOTER_BAR_HEIGHT, HEADER_BAR_HEIGHT, readSettingsPanelWidth, readTimelineBarHeight } from '@/lib/panelLayout';
+import {
+  FOOTER_BAR_HEIGHT,
+  HEADER_BAR_HEIGHT,
+  readFooterBarHeight,
+  readSettingsPanelWidth,
+  readTimelineBarHeight,
+} from '@/lib/panelLayout';
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -25,6 +31,7 @@ export function CameraViewportOffset({
   const { camera, size } = useThree();
   const [offsetWidth, setOffsetWidth] = useState(0);
   const [timelineHeight, setTimelineHeight] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(FOOTER_BAR_HEIGHT);
 
   const currentOffsetRef = useRef(0);
   const startOffsetRef = useRef(0);
@@ -73,6 +80,7 @@ export function CameraViewportOffset({
   useEffect(() => {
     setOffsetWidth(readSettingsPanelWidth());
     setTimelineHeight(readTimelineBarHeight());
+    setFooterHeight(readFooterBarHeight());
 
     const handleLayout = (e: Event) => {
       const detail = (e as CustomEvent<{ width?: number }>).detail;
@@ -103,15 +111,26 @@ export function CameraViewportOffset({
       setIsVideoRendering(active);
     };
 
+    const handleChromeResize = (e: Event) => {
+      const detail = (e as CustomEvent<{ footerHeight?: number }>).detail;
+      if (detail && typeof detail.footerHeight === 'number' && Number.isFinite(detail.footerHeight)) {
+        setFooterHeight(Math.max(0, detail.footerHeight));
+      } else {
+        setFooterHeight(readFooterBarHeight());
+      }
+    };
+
     window.addEventListener('starbloom:settingslayout', handleLayout);
     window.addEventListener('starbloom:panellayout', handleLayout);
     window.addEventListener('starbloom:timelinelayout', handleTimelineLayout);
+    window.addEventListener('starbloom:chromeresize', handleChromeResize);
     window.addEventListener('starbloom:panelresizing', handleResizing);
     window.addEventListener('starbloom:videorendermode', handleVideoRender);
     return () => {
       window.removeEventListener('starbloom:settingslayout', handleLayout);
       window.removeEventListener('starbloom:panellayout', handleLayout);
       window.removeEventListener('starbloom:timelinelayout', handleTimelineLayout);
+      window.removeEventListener('starbloom:chromeresize', handleChromeResize);
       window.removeEventListener('starbloom:panelresizing', handleResizing);
       window.removeEventListener('starbloom:videorendermode', handleVideoRender);
     };
@@ -123,10 +142,8 @@ export function CameraViewportOffset({
   const targetX =
     !effectiveDisabled && offsetWidth > 0 && size.width > offsetWidth + 20 ? Math.round(offsetWidth / 2) : 0;
   const targetY =
-    !effectiveDisabled &&
-    timelineHeight > 0 &&
-    size.height > HEADER_BAR_HEIGHT + FOOTER_BAR_HEIGHT + timelineHeight + 40
-      ? Math.round((FOOTER_BAR_HEIGHT + timelineHeight - HEADER_BAR_HEIGHT) / 2)
+    !effectiveDisabled && size.height > HEADER_BAR_HEIGHT + footerHeight + timelineHeight + 40
+      ? Math.round((footerHeight + timelineHeight - HEADER_BAR_HEIGHT) / 2)
       : 0;
 
   useEffect(() => {

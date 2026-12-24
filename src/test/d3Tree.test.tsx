@@ -209,6 +209,26 @@ describe('D3Tree (Canvas 2D)', () => {
     window.removeEventListener('starbloom:navigatorviewport', onViewport);
   });
 
+  it('centers vertically inside the usable area accounting for header and dynamic footer height', () => {
+    document.documentElement.style.setProperty('--starbloom-footer-height', '90px');
+    const viewportEvents: Array<{ x: number; y: number; k: number; height: number }> = [];
+    const onViewport = (e: Event) => {
+      const detail = (e as CustomEvent<{ x: number; y: number; k: number; height: number }>).detail;
+      if (detail) viewportEvents.push(detail);
+    };
+    window.addEventListener('starbloom:navigatorviewport', onViewport);
+
+    try {
+      renderWithProviders(<D3Tree data={mockData} />);
+      const initial = viewportEvents[viewportEvents.length - 1]!;
+      // HEADER_BAR_HEIGHT (50) + usableHeight (800 - 50 - 90) / 2 = 380
+      expect(initial.y).toBeCloseTo(380, 1);
+    } finally {
+      window.removeEventListener('starbloom:navigatorviewport', onViewport);
+      document.documentElement.style.removeProperty('--starbloom-footer-height');
+    }
+  });
+
   it('blooms progressively in batches by depth and restarts on replaySprout', () => {
     vi.useFakeTimers();
     const metricsHistory: number[] = [];

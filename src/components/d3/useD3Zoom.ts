@@ -6,7 +6,7 @@ import type { D3Layout } from '@/context/SettingsContext';
 import type { D3NodeDatum } from './useD3ForceTree';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { prefersReducedMotion } from '@/lib/motion';
-import { readSettingsPanelWidth } from '@/lib/panelLayout';
+import { FOOTER_BAR_HEIGHT, HEADER_BAR_HEIGHT, readFooterBarHeight, readSettingsPanelWidth } from '@/lib/panelLayout';
 import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 import type { NavigatorPanDetail, NavigatorViewportDetail } from '@/components/dom/Navigator/types';
 
@@ -47,6 +47,7 @@ export function useD3Zoom({
   onTransformRef.current = onTransform;
   const fitScaleRef = useRef<number>(1);
   const settingsWidthRef = useRef<number>(0);
+  const footerHeightRef = useRef<number>(FOOTER_BAR_HEIGHT);
   const isPanelResizingRef = useRef<boolean>(false);
   const isInitialMountRef = useRef<boolean>(true);
   const hasAutoFittedRef = useRef<boolean>(false);
@@ -63,10 +64,20 @@ export function useD3Zoom({
   const transformRef = useRef(transform);
   transformRef.current = transform;
 
-  // Track open right-hand side panel width and smoothly/immediately shift pan to keep
-  // the 2D graph centered in the remaining viewport without altering the current zoom.
+  // Track open right-hand side panel width and live footer height so the 2D graph
+  // stays centered in the usable viewport area without altering the current zoom.
   useEffect(() => {
     settingsWidthRef.current = readSettingsPanelWidth();
+    footerHeightRef.current = readFooterBarHeight();
+
+    const onChromeResize = (e: Event) => {
+      const detail = (e as CustomEvent<{ footerHeight?: number }>).detail;
+      if (detail && typeof detail.footerHeight === 'number' && Number.isFinite(detail.footerHeight)) {
+        footerHeightRef.current = Math.max(0, detail.footerHeight);
+      } else {
+        footerHeightRef.current = readFooterBarHeight();
+      }
+    };
 
     const onResizing = (e: Event) => {
       const detail = (e as CustomEvent<{ resizing?: boolean }>).detail;
@@ -102,10 +113,12 @@ export function useD3Zoom({
     window.addEventListener('starbloom:settingslayout', onLayout);
     window.addEventListener('starbloom:panellayout', onLayout);
     window.addEventListener('starbloom:panelresizing', onResizing);
+    window.addEventListener('starbloom:chromeresize', onChromeResize);
     return () => {
       window.removeEventListener('starbloom:settingslayout', onLayout);
       window.removeEventListener('starbloom:panellayout', onLayout);
       window.removeEventListener('starbloom:panelresizing', onResizing);
+      window.removeEventListener('starbloom:chromeresize', onChromeResize);
     };
   }, [targetRef]);
 
@@ -147,8 +160,11 @@ export function useD3Zoom({
       isInitialMountRef.current = false;
       const { width, height } = dimensionsRef.current;
       const usableWidth = Math.max(200, width - settingsWidthRef.current);
+      const topInset = HEADER_BAR_HEIGHT;
+      const bottomInset = footerHeightRef.current;
+      const usableHeight = Math.max(160, height - topInset - bottomInset);
       const initialX = usableWidth / 2;
-      const initialY = height / 2;
+      const initialY = topInset + usableHeight / 2;
       targetEl.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
     }
 
@@ -193,15 +209,19 @@ export function useD3Zoom({
       const graphWidth = maxX - minX + padding * 2;
       const graphHeight = maxY - minY + padding * 2;
       const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+      const topInset = HEADER_BAR_HEIGHT;
+      const bottomInset = footerHeightRef.current;
+      const usableHeight = Math.max(160, dimensions.height - topInset - bottomInset);
+      const usableCenterY = topInset + usableHeight / 2;
 
-      const scale = Math.max(0.08, Math.min(2.5, Math.min(usableWidth / graphWidth, dimensions.height / graphHeight)));
+      const scale = Math.max(0.08, Math.min(2.5, Math.min(usableWidth / graphWidth, usableHeight / graphHeight)));
       fitScaleRef.current = scale;
 
       const centerX = (minX + maxX) / 2;
       const centerY = (minY + maxY) / 2;
 
       const targetX = usableWidth / 2 - centerX * scale;
-      const targetY = dimensions.height / 2 - centerY * scale;
+      const targetY = usableCenterY - centerY * scale;
 
       const targetTransform = zoomIdentity.translate(targetX, targetY).scale(scale);
       const targetEl = select(targetRef.current);
@@ -249,9 +269,12 @@ export function useD3Zoom({
 
     const { x, y, k } = transformRef.current;
     const margin = 60;
+    const topInset = HEADER_BAR_HEIGHT;
+    const bottomInset = footerHeightRef.current;
     const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
     const fitsHorizontally = minX * k + x >= margin && maxX * k + x <= usableWidth - margin;
-    const fitsVertically = minY * k + y >= margin && maxY * k + y <= dimensions.height - margin;
+    const fitsVertically =
+      minY * k + y >= topInset + margin && maxY * k + y <= dimensions.height - bottomInset - margin;
     if (fitsHorizontally && fitsVertically) return;
 
     lastBloomFitRef.current = now;
@@ -305,8 +328,10 @@ export function useD3Zoom({
     const { k } = transformRef.current;
     if (!(k > 0)) return;
     const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+    const topInset = HEADER_BAR_HEIGHT;
+    const usableHeight = Math.max(160, dimensions.height - topInset - footerHeightRef.current);
     const targetX = usableWidth / 2 - detail.x * k;
-    const targetY = dimensions.height / 2 - detail.y * k;
+    const targetY = topInset + usableHeight / 2 - detail.y * k;
     select(targetRef.current).call(
       zoomBehaviorRef.current.transform,
       zoomIdentity.translate(targetX, targetY).scale(k),
@@ -319,8 +344,10 @@ export function useD3Zoom({
       if (targetNode.x === undefined || targetNode.y === undefined) return;
       const targetScale = Math.max(1.2, fitScaleRef.current * 1.5);
       const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+      const topInset = HEADER_BAR_HEIGHT;
+      const usableHeight = Math.max(160, dimensions.height - topInset - footerHeightRef.current);
       const targetX = usableWidth / 2 - targetNode.x * targetScale;
-      const targetY = dimensions.height / 2 - targetNode.y * targetScale;
+      const targetY = topInset + usableHeight / 2 - targetNode.y * targetScale;
 
       select(targetRef.current)
         .transition()
