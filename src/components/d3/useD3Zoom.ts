@@ -23,7 +23,7 @@ export interface UseD3ZoomOptions {
 export interface UseD3ZoomResult {
   transform: { x: number; y: number; k: number };
   fitScaleRef: React.MutableRefObject<number>;
-  handleFit: (animate?: boolean) => void;
+  handleFit: (animate?: boolean, duration?: number) => void;
   focusNode: (targetNode: D3NodeDatum) => void;
 }
 
@@ -163,7 +163,7 @@ export function useD3Zoom({
   }, [transform, dimensions]);
 
   const handleFit = useCallback(
-    (animate = true) => {
+    (animate = true, duration = 600) => {
       if (!svgRef.current || !zoomBehaviorRef.current || nodes.length === 0) return;
 
       let minX = Infinity;
@@ -200,7 +200,7 @@ export function useD3Zoom({
       const svgElement = select(svgRef.current);
 
       if (animate) {
-        svgElement.transition().duration(600).call(zoomBehaviorRef.current.transform, targetTransform);
+        svgElement.transition().duration(duration).call(zoomBehaviorRef.current.transform, targetTransform);
       } else {
         svgElement.call(zoomBehaviorRef.current.transform, targetTransform);
       }
@@ -224,10 +224,32 @@ export function useD3Zoom({
   useEffect(() => {
     if (!isBlooming || userInteractedRef.current || nodes.length === 0) return;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (now - lastBloomFitRef.current < 280) return;
+    if (now - lastBloomFitRef.current < 700) return;
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const node of nodes) {
+      if (node.x !== undefined && node.y !== undefined) {
+        minX = Math.min(minX, node.x - node.radius);
+        maxX = Math.max(maxX, node.x + node.radius);
+        minY = Math.min(minY, node.y - node.radius);
+        maxY = Math.max(maxY, node.y + node.radius);
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+
+    const { x, y, k } = transformRef.current;
+    const margin = 60;
+    const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
+    const fitsHorizontally = minX * k + x >= margin && maxX * k + x <= usableWidth - margin;
+    const fitsVertically = minY * k + y >= margin && maxY * k + y <= dimensions.height - margin;
+    if (fitsHorizontally && fitsVertically) return;
+
     lastBloomFitRef.current = now;
-    handleFit(true);
-  }, [isBlooming, nodes.length, handleFit]);
+    handleFit(true, 400);
+  }, [isBlooming, nodes, dimensions.width, dimensions.height, handleFit]);
 
   useEffect(() => {
     if (!isBlooming && isSettled && nodes.length > 0) {

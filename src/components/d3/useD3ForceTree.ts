@@ -5,6 +5,7 @@ import {
   forceManyBody,
   forceCollide,
   forceCenter,
+  type ForceLink,
   type Simulation,
   type SimulationNodeDatum,
   type SimulationLinkDatum,
@@ -103,11 +104,18 @@ export function computeNodeRadius(
  * Each directory pushes children outwards along the vector between its grandparent and parent,
  * preventing branch crossing and creating an organic botanical tree growth.
  */
-function forceGourceRadial(parentMap: Map<string, string>, strength = 0.04) {
+interface GourceRadialForce {
+  (alpha: number): void;
+  initialize: (initNodes: D3NodeDatum[]) => void;
+  setParentMap: (next: Map<string, string>) => void;
+}
+
+function forceGourceRadial(initialParentMap: Map<string, string>, strength = 0.04): GourceRadialForce {
+  let parentMap = initialParentMap;
   let nodes: D3NodeDatum[] = [];
   const nodeMap = new Map<string, D3NodeDatum>();
 
-  function force(alpha: number) {
+  const force = ((alpha: number) => {
     nodeMap.clear();
     for (const node of nodes) {
       nodeMap.set(node.id, node);
@@ -141,10 +149,14 @@ function forceGourceRadial(parentMap: Map<string, string>, strength = 0.04) {
         node.vy = (node.vy ?? 0) + (dirY / len) * k;
       }
     }
-  }
+  }) as GourceRadialForce;
 
   force.initialize = (initNodes: D3NodeDatum[]) => {
     nodes = initNodes;
+  };
+  force.setParentMap = (next: Map<string, string>) => {
+    parentMap = next;
+    void parentMap;
   };
 
   return force;
@@ -174,6 +186,20 @@ export function useD3ForceTree({
   // Persistent coordinates cache for incremental updates (avoids reshuffling when branches switch)
   const posCacheRef = useRef<Map<string, { x: number; y: number; vx: number; vy: number }>>(new Map());
   const nodeMapRef = useRef<Map<string, D3NodeDatum>>(new Map());
+  const liveNodesRef = useRef<Map<string, D3NodeDatum>>(new Map());
+  const simConfigKeyRef = useRef<string>('');
+  const gourceForceRef = useRef<GourceRadialForce | null>(null);
+  const currentNodesRef = useRef<D3NodeDatum[]>([]);
+  const currentLinksRef = useRef<D3LinkDatum[]>([]);
+  const lastTickCommitRef = useRef<number>(0);
+
+  // Stop simulation only on unmount so incremental bloom batches keep momentum smoothly
+  useEffect(() => {
+    return () => {
+      simulationRef.current?.stop();
+      simulationRef.current = null;
+    };
+  }, []);
 
   const diffBase = diff?.base;
   const diffBaseRef = diff?.baseRef;
@@ -242,8 +268,15 @@ export function useD3ForceTree({
     };
 
     const sizeBounds = calculateSizeBounds(mergedMap);
+    const configKey = `${d3Layout}|${nodeStyle}|${proportionalSizing}|${minNodeScale}|${maxNodeScale}`;
+    const canUpdateInPlace =
+      d3Layout === 'force' &&
+      simulationRef.current !== null &&
+      simConfigKeyRef.current === configKey &&
+      liveNodesRef.current.size > 0;
 
-    // Prepare node objects
+    // Prepare node objects (reusing live simulation objects on incremental updates to prevent jitter)
+    const nextLiveMap = new Map<string, D3NodeDatum>();
     const newNodes: D3NodeDatum[] = Object.entries(mergedMap).map(([id, config]) => {
       const parentId = parentMap.get(id);
       const childrenCount = childCounts.get(id) ?? 0;
@@ -253,21 +286,43 @@ export function useD3ForceTree({
       const diffState = diffStateMap.get(id) ?? 'normal';
       const effectiveIcon = effectiveIcons.get(id) ?? config.icon;
 
+      if (canUpdateInPlace) {
+        const existing = liveNodesRef.current.get(id);
+        if (existing) {
+          existing.config = config;
+          existing.radius = radius;
+          existing.kind = config.kind;
+          existing.depth = depth;
+          existing.parentId = parentId;
+          existing.childrenCount = childrenCount;
+          existing.effectiveIcon = effectiveIcon;
+          existing.diffState = diffState;
+          nextLiveMap.set(id, existing);
+          return existing;
+        }
+      }
+
       const cached = posCacheRef.current.get(id);
+      const liveParent = parentId ? liveNodesRef.current.get(parentId) : undefined;
 
       let initialX: number | undefined = cached?.x;
       let initialY: number | undefined = cached?.y;
 
-      // If new node, seed position near parent if available
-      if (initialX === undefined && parentId && posCacheRef.current.has(parentId)) {
+      // If new node, seed position near live parent position (or cached parent position)
+      if (initialX === undefined && liveParent && liveParent.x !== undefined && liveParent.y !== undefined) {
+        const angle = Math.random() * Math.PI * 2;
+        const seedDist = radius + 18;
+        initialX = liveParent.x + Math.cos(angle) * seedDist;
+        initialY = liveParent.y + Math.sin(angle) * seedDist;
+      } else if (initialX === undefined && parentId && posCacheRef.current.has(parentId)) {
         const parentPos = posCacheRef.current.get(parentId)!;
         const angle = Math.random() * Math.PI * 2;
-        const seedDist = radius + 20;
+        const seedDist = radius + 18;
         initialX = parentPos.x + Math.cos(angle) * seedDist;
         initialY = parentPos.y + Math.sin(angle) * seedDist;
       }
 
-      return {
+      const datum: D3NodeDatum = {
         id,
         config,
         radius,
@@ -282,6 +337,8 @@ export function useD3ForceTree({
         vx: cached?.vx ?? 0,
         vy: cached?.vy ?? 0,
       };
+      nextLiveMap.set(id, datum);
+      return datum;
     });
 
     // Prepare link objects
@@ -291,6 +348,7 @@ export function useD3ForceTree({
       nodeMap.set(node.id, node);
       nodeMapRef.current.set(node.id, node);
     }
+    liveNodesRef.current = nextLiveMap;
 
     const newLinks: D3LinkDatum[] = rawLinks
       .filter((l) => nodeMap.has(l.source) && nodeMap.has(l.target))
@@ -302,11 +360,29 @@ export function useD3ForceTree({
         restLength: l.restLength,
       }));
 
+    currentNodesRef.current = newNodes;
+    currentLinksRef.current = newLinks;
+
+    // Fast path: update running force simulation in-place during incremental bloom / diff updates
+    if (canUpdateInPlace && simulationRef.current) {
+      const sim = simulationRef.current;
+      sim.nodes(newNodes);
+      const linkForce = sim.force('link') as ForceLink<D3NodeDatum, D3LinkDatum> | undefined;
+      linkForce?.links(newLinks);
+      gourceForceRef.current?.setParentMap(parentMap);
+      setIsSettled(false);
+      sim.alpha(Math.max(sim.alpha(), 0.22)).restart();
+      setNodes([...newNodes]);
+      setLinks([...newLinks]);
+      return;
+    }
+
     // Stop any previous D3 simulation before switching or rebuilding layout
     if (simulationRef.current) {
       simulationRef.current.stop();
       simulationRef.current = null;
     }
+    simConfigKeyRef.current = configKey;
 
     if (d3Layout === 'radial') {
       const layoutResult = radialTidyTreeLayout(mergedMap, widthRef.current, heightRef.current);
@@ -330,20 +406,22 @@ export function useD3ForceTree({
       return;
     }
 
-    const isIncrementalBloom = posCacheRef.current.size > 0;
     setNodes([...newNodes]);
     setLinks([...newLinks]);
     setIsSettled(false);
 
     try {
+      const gourceForce = forceGourceRadial(parentMap, 0.05);
+      gourceForceRef.current = gourceForce;
+
       const simulation = forceSimulation<D3NodeDatum, D3LinkDatum>(newNodes)
         .force(
           'link',
           forceLink<D3NodeDatum, D3LinkDatum>(newLinks)
             .id((d) => d.id)
             .distance((l) => {
-              const src = typeof l.source === 'object' ? l.source : nodeMap.get(l.source as string);
-              const tgt = typeof l.target === 'object' ? l.target : nodeMap.get(l.target as string);
+              const src = typeof l.source === 'object' ? l.source : nodeMapRef.current.get(l.source as string);
+              const tgt = typeof l.target === 'object' ? l.target : nodeMapRef.current.get(l.target as string);
               const baseDist = (src?.radius ?? 15) + (tgt?.radius ?? 15) + 24;
               const linkLen = (l.restLength ?? 8) * (nodeStyle === 'deluxe' ? 4.5 : 3.2);
               return Math.max(baseDist, linkLen);
@@ -368,14 +446,14 @@ export function useD3ForceTree({
             .iterations(2),
         )
         .force('center', forceCenter<D3NodeDatum>(0, 0))
-        .force('gourceRadial', forceGourceRadial(parentMap, 0.05))
-        .alpha(isIncrementalBloom ? 0.55 : 0.8)
-        .alphaDecay(0.028)
-        .velocityDecay(0.42);
+        .force('gourceRadial', gourceForce)
+        .alpha(0.65)
+        .alphaDecay(0.032)
+        .velocityDecay(0.45);
 
       simulation.on('tick', () => {
-        // Keep cache updated with current positions
-        for (const node of newNodes) {
+        const liveNodes = currentNodesRef.current;
+        for (const node of liveNodes) {
           if (node.x !== undefined && node.y !== undefined) {
             posCacheRef.current.set(node.id, {
               x: node.x,
@@ -385,11 +463,16 @@ export function useD3ForceTree({
             });
           }
         }
-        setNodes([...newNodes]);
-        setLinks([...newLinks]);
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now - lastTickCommitRef.current < 33) return;
+        lastTickCommitRef.current = now;
+        setNodes([...liveNodes]);
+        setLinks([...currentLinksRef.current]);
       });
 
       simulation.on('end', () => {
+        setNodes([...currentNodesRef.current]);
+        setLinks([...currentLinksRef.current]);
         setIsSettled(true);
       });
 
@@ -397,10 +480,6 @@ export function useD3ForceTree({
     } catch (err) {
       console.error('Error creating D3 simulation:', err);
     }
-
-    return () => {
-      simulationRef.current?.stop();
-    };
   }, [data, mergedMap, diffStateMap, nodeStyle, d3Layout, autoFreeze, proportionalSizing, minNodeScale, maxNodeScale]);
 
   const reheat = useCallback(() => {
@@ -412,6 +491,12 @@ export function useD3ForceTree({
 
   const resetPositions = useCallback(() => {
     posCacheRef.current.clear();
+    liveNodesRef.current.clear();
+    if (simulationRef.current) {
+      simulationRef.current.stop();
+      simulationRef.current = null;
+    }
+    simConfigKeyRef.current = '';
   }, []);
 
   const getNodeById = useCallback((id: string): D3NodeDatum | undefined => {
