@@ -8,6 +8,7 @@ import type {
   VideoStageLayer,
 } from '@/lib/videoStudioTypes';
 import { DEFAULT_HUD_BG_BLUR, DEFAULT_HUD_BG_OPACITY, VIDEO_RESOLUTION_DIMS } from '@/lib/videoStudioTypes';
+import { isSvgFile, normalizeSvgLogoDataUrl } from '@/lib/svgLogo';
 import { useTranslation } from '@/i18n/I18nContext';
 import { emit } from '@/lib/starbloomEvents';
 import { cn } from '@/lib/cn';
@@ -207,14 +208,28 @@ export function VideoToolbar({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const label = file.name.replace(/\.[^/.]+$/, '') || 'Logo';
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const url = ev.target?.result;
-      if (typeof url === 'string' && url) {
-        onUploadLogoDataUrl(url, file.name.replace(/\.[^/.]+$/, '') || 'Logo');
-      }
-    };
-    reader.readAsDataURL(file);
+    if (isSvgFile(file)) {
+      reader.onload = (ev) => {
+        const raw = ev.target?.result;
+        if (typeof raw === 'string' && raw) {
+          const normalized = normalizeSvgLogoDataUrl(raw);
+          if (normalized) {
+            onUploadLogoDataUrl(normalized, label);
+          }
+        }
+      };
+      reader.readAsText(file);
+    } else {
+      reader.onload = (ev) => {
+        const url = ev.target?.result;
+        if (typeof url === 'string' && url) {
+          onUploadLogoDataUrl(url, label);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
     e.target.value = '';
     setOpenPopover(null);
   };
