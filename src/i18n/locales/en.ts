@@ -53,6 +53,7 @@ export const en = {
   'loader.stepScanning': 'Scanning your project…',
   'loader.stepDependencies': 'Analyzing dependencies…',
   'loader.stepBuilding': 'Building the 3D view…',
+  'loader.stepBuilding2d': 'Building the 2D view…',
   'loader.stepAlmostReady': 'Almost ready…',
 
   // ---------------------------------------------------------------------------

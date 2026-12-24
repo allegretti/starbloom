@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import { useDiagnostics } from '@/context/DiagnosticsContext';
+import { useSettings } from '@/context/SettingsContext';
 import { useTranslation } from '@/i18n/I18nContext';
 import { cn } from '@/lib/cn';
 
@@ -7,6 +9,8 @@ const PROGRESS_RADIUS = 19;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
 
 export function AppLoader() {
+  const router = useRouter();
+  const { settings } = useSettings();
   const { t } = useTranslation();
   const { loading, isInitialComplete, markLoaderDismissed } = useDiagnostics();
 
@@ -35,6 +39,9 @@ export function AppLoader() {
     return () => clearTimeout(timer);
   }, [fadingOut, markLoaderDismissed]);
 
+  const pathname = router?.pathname || '/';
+  const is2D =
+    settings.viewMode === '2d' && (pathname === '/' || pathname === '/settings' || pathname === '/diagnostics');
   const completedCount = Object.values(loading).filter((isLoading) => !isLoading).length;
   const progressPercent = isInitialComplete ? 100 : Math.round((completedCount / 4) * 100);
   const progressOffset = PROGRESS_CIRCUMFERENCE * (1 - progressPercent / 100);
@@ -42,7 +49,9 @@ export function AppLoader() {
     isInitialComplete || completedCount >= 3
       ? 'loader.stepAlmostReady'
       : completedCount === 2
-        ? 'loader.stepBuilding'
+        ? is2D
+          ? 'loader.stepBuilding2d'
+          : 'loader.stepBuilding'
         : completedCount === 1
           ? 'loader.stepDependencies'
           : 'loader.stepScanning';

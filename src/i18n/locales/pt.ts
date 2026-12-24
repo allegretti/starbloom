@@ -44,6 +44,7 @@ export const pt: Messages = {
   'loader.stepScanning': 'Escaneando seu projeto…',
   'loader.stepDependencies': 'Analisando dependências…',
   'loader.stepBuilding': 'Construindo a visualização 3D…',
+  'loader.stepBuilding2d': 'Construindo a visualização 2D…',
   'loader.stepAlmostReady': 'Quase pronto…',
 
   'nav.project': 'Projeto',

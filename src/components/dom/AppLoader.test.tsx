@@ -3,8 +3,13 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppLoader } from './AppLoader';
 import { DiagnosticsContext, DiagnosticsContextValue } from '@/context/DiagnosticsContext';
+import { SettingsProvider } from '@/context/SettingsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
 import { LOCALE_STORAGE_KEY } from '@/i18n';
+
+vi.mock('next/router', () => ({
+  useRouter: () => ({ pathname: '/' }),
+}));
 
 function diagnosticsValue(
   loading: DiagnosticsContextValue['loading'],
@@ -156,6 +161,25 @@ describe('AppLoader', () => {
       expect(screen.getByTestId('app-loader-phase').textContent).toBe('Escaneando seu projeto…');
     } finally {
       window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    }
+  });
+
+  it('shows the 2D building message when viewMode is 2d', () => {
+    window.localStorage.setItem('starbloom:settings:v1', JSON.stringify({ viewMode: '2d' }));
+    try {
+      render(
+        <I18nProvider>
+          <SettingsProvider>
+            <DiagnosticsContext.Provider
+              value={diagnosticsValue({ scan: false, audit: false, outdated: true, complexity: true })}>
+              <AppLoader />
+            </DiagnosticsContext.Provider>
+          </SettingsProvider>
+        </I18nProvider>,
+      );
+      expect(screen.getByTestId('app-loader-phase').textContent).toBe('Building the 2D view…');
+    } finally {
+      window.localStorage.removeItem('starbloom:settings:v1');
     }
   });
 });
