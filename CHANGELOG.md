@@ -3,7 +3,7 @@
 All notable changes to StarBloom are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses Semantic Versioning.
 
-## [Unreleased]
+## [0.4.15]
 
 ### Added
 
@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Per-Project Video Studio Drafts & Auto Title**: Saves stage layouts separately per project and defaults the opening title from `README.md` H1 → `package.json` `name` → folder name.
 - **Magnetic Alignment Snap in Video Studio**: Snap overlays and HUDs to safe stage edges, center lines, and neighboring elements with dashed guide lines, plus on/off and pixel sensitivity (`2–24px`) controls in **Settings → General → Video Studio**.
 - **Video Studio Toolbar Actions**: Added explicit **Undo**, **Redo**, and **Delete** buttons to the Video Studio toolbar.
+- **2D Progressive Blooming on Canvas 2D**: Migrated the 2D view to HTML5 Canvas 2D with smooth progressive blooming animation.
+- **Cosmos Starfield Toggle & Custom 3D Grid Color**: Added a **Show Stars** toggle and custom **3D Reference Grid Color** picker (with automatic dark/light surface contrast) under **Settings → Cosmos**.
+- **Project-Named Video Exports**: Exported videos now use the friendly project title as their filename prefix (e.g. `my-project-timeline-YYYY-MM-DD.mp4`).
 
 ### Changed
 
@@ -20,12 +23,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Localized Stage HUDs & Commit Time**: Video Studio HUDs (**Date & Commit**, **Top Contributors**, **Top Tech Stack**) now follow the active language (`en`, `pt`, `de`, `it`, `es`) and show locale-aware commit date and time.
 - **Settings Progressive Disclosure**: Secondary groups (`Labels & Corner Badges`, `Spatial Layout & Forces`, and `Video Studio`) now start collapsed by default.
 - **Viewport Cursor Feedback**: Added active mode cues and pan/zoom cursor feedback to `ViewportControls` on the canvas container.
+- **Viewport-Aware Fit-to-Screen**: Camera auto-framing and blooming in both 2D and 3D now account for the header and dynamic footer bar heights.
+- **Video Encoding Progress Indicator**: The Video Studio render button now displays a spinner and stable-width animated ellipsis while encoding.
 
 ### Fixed
 
 - **Git Menu Default Ref & Branch Zoom**: Aligned the Git menu default with `Working Tree` and smoothed camera re-framing (`fitcamera`) when switching branches.
 - **Spotlight Root `package.json`**: The root `package.json` now appears in Spotlight (`⌘K`) search results.
 - **Timeline History Overlap**: `ViewportControls` hides while the Timeline commit history drawer (`H`) is open so controls no longer overlap.
+- **4K Video Export Finalization**: Asynchronous FFmpeg assembly with status polling prevents HTTP timeouts during long 4K renders.
+- **No-FFmpeg WebM Fallback**: Realtime WebM recording without FFmpeg now drives 3D frame stepping so the project map renders cleanly in both preview and exported `.webm` files.
+- **Uploaded SVG Logos in Video Studio**: Uploaded `.svg` logos are normalized with explicit `xmlns`, `viewBox`, and crisp dimensions for preview and 4K exports.
+- **Auto-Quality Disabled on `/video`**: Disabled and hid the real-time Auto-Quality optimizer on `/video` so offline frame-by-frame renders never degrade quality mid-export.
+- **Stage HUD Row Count Consistency**: Unified Top N row metrics across preview and exported videos for **Top Contributors** and **Top Tech Stack** HUDs.
+- **2D Loader Status Text**: Displays a 2D-specific status message when loading in 2D mode.
 
 ## [0.4.10]
 
