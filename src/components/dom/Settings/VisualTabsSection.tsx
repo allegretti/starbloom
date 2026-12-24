@@ -120,16 +120,11 @@ export function VisualTabsSection({
       {showSection('appearance', [
         t('settings.themePreset'),
         t('settings.backgroundColor'),
-        t('settings.gridMode'),
-        t('settings.gridColor'),
         t('settings.accentColor'),
         t('settings.harmonicPalette'),
         t('settings.glassBlur'),
         'theme',
         'background',
-        'grid',
-        'floor',
-        'walls',
         'reference',
         'blur',
         'color',
@@ -195,59 +190,6 @@ export function VisualTabsSection({
               </SettingRow>
             )}
 
-            {matchesSearch(
-              t('settings.gridMode'),
-              t('settings.gridModeDesc'),
-              'grid',
-              'floor',
-              'walls',
-              'reference',
-            ) && (
-              <SettingRow
-                label={t('settings.gridMode')}
-                description={t('settings.gridModeDesc')}
-                isModified={isSettingModified(settings, 'gridMode')}
-                onReset={() => resetSingle('gridMode')}
-                resetTitle={t('settings.studio.resetItem')}>
-                <SegmentedControl<GridMode>
-                  options={[
-                    { value: 'off', label: t('settings.gridOff') },
-                    { value: 'floor', label: t('settings.gridFloor') },
-                    { value: 'room', label: t('settings.gridRoom') },
-                  ]}
-                  value={settings.gridMode}
-                  onChange={(val) => updateSetting('gridMode', val)}
-                />
-              </SettingRow>
-            )}
-
-            {matchesSearch(
-              t('settings.gridColor'),
-              t('settings.gridColorDesc'),
-              'grid',
-              'color',
-              'floor',
-              'walls',
-              'reference',
-            ) && (
-              <SettingRow
-                label={t('settings.gridColor')}
-                description={t('settings.gridColorDesc')}
-                indented
-                disabled={settings.gridMode === 'off'}
-                isModified={isSettingModified(settings, 'gridColor')}
-                onReset={() => resetSingle('gridColor')}
-                resetTitle={t('settings.studio.resetItem')}>
-                <ColorSwatches
-                  swatches={['#cbd5e1', '#94a3b8', '#475569', '#38bdf8', '#10b981', '#ec4899', '#f59e0b', '#ffffff']}
-                  showPicker
-                  pickerAriaLabel={t('settings.aria.gridColor')}
-                  value={settings.gridColor || (surfaceMode === 'light' ? '#475569' : '#cbd5e1')}
-                  onChange={(hex) => updateSetting('gridColor', hex)}
-                />
-              </SettingRow>
-            )}
-
             {matchesSearch(t('settings.accentColor'), t('settings.accentColorDesc'), 'accent', 'color') && (
               <SettingRow
                 label={t('settings.accentColor')}
@@ -308,9 +250,15 @@ export function VisualTabsSection({
         t('settings.starSize'),
         t('settings.starDensity'),
         t('settings.starSpeed'),
+        t('settings.gridMode'),
+        t('settings.gridColor'),
         'star',
         'size',
         'cosmos',
+        'grid',
+        'floor',
+        'walls',
+        'reference',
       ]) && (
         <section className='flex flex-col gap-3'>
           <SectionHero
@@ -382,6 +330,59 @@ export function VisualTabsSection({
                   value={settings.starSpeed}
                   ariaLabel={t('settings.aria.starSpeed')}
                   onChange={(val) => updateSetting('starSpeed', val)}
+                />
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.gridMode'),
+              t('settings.gridModeDesc'),
+              'grid',
+              'floor',
+              'walls',
+              'reference',
+            ) && (
+              <SettingRow
+                label={t('settings.gridMode')}
+                description={t('settings.gridModeDesc')}
+                isModified={isSettingModified(settings, 'gridMode')}
+                onReset={() => resetSingle('gridMode')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <SegmentedControl<GridMode>
+                  options={[
+                    { value: 'off', label: t('settings.gridOff') },
+                    { value: 'floor', label: t('settings.gridFloor') },
+                    { value: 'room', label: t('settings.gridRoom') },
+                  ]}
+                  value={settings.gridMode}
+                  onChange={(val) => updateSetting('gridMode', val)}
+                />
+              </SettingRow>
+            )}
+
+            {matchesSearch(
+              t('settings.gridColor'),
+              t('settings.gridColorDesc'),
+              'grid',
+              'color',
+              'floor',
+              'walls',
+              'reference',
+            ) && (
+              <SettingRow
+                label={t('settings.gridColor')}
+                description={t('settings.gridColorDesc')}
+                indented
+                disabled={settings.gridMode === 'off'}
+                isModified={isSettingModified(settings, 'gridColor')}
+                onReset={() => resetSingle('gridColor')}
+                resetTitle={t('settings.studio.resetItem')}>
+                <ColorSwatches
+                  swatches={['#cbd5e1', '#94a3b8', '#475569', '#38bdf8', '#10b981', '#ec4899', '#f59e0b', '#ffffff']}
+                  showPicker
+                  pickerAriaLabel={t('settings.aria.gridColor')}
+                  value={settings.gridColor || (surfaceMode === 'light' ? '#475569' : '#cbd5e1')}
+                  onChange={(hex) => updateSetting('gridColor', hex)}
                 />
               </SettingRow>
             )}
