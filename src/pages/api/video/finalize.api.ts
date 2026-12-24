@@ -20,17 +20,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return res.status(400).json({ error: 'Missing jobId' });
   }
 
-  if (!getExportJob(jobId)) {
+  const existing = getExportJob(jobId);
+  if (!existing) {
     return res.status(404).json({ error: 'Export job not found' });
   }
 
   try {
-    await finalizeFrameAssembly(jobId, totalFrames);
+    if (existing.status === 'done' && existing.hasOutput) {
+      return res.status(200).json({
+        jobId,
+        ...existing,
+        downloadUrl: `/api/video/download?jobId=${jobId}`,
+      });
+    }
+    if (existing.status !== 'processing') {
+      void finalizeFrameAssembly(jobId, totalFrames).catch(() => {});
+    }
     const job = getExportJob(jobId);
     if (!job) {
       return res.status(500).json({ error: 'Export job lost after finalization' });
     }
-    return res.status(200).json({
+    return res.status(202).json({
       jobId,
       ...job,
       downloadUrl: job.hasOutput ? `/api/video/download?jobId=${jobId}` : null,

@@ -102,7 +102,7 @@ export function registerVideoRoutes(
     }
   });
 
-  app.post('/api/video/finalize', async (req, res) => {
+  app.post('/api/video/finalize', (req, res) => {
     if (!isSameOriginRequest(req.headers)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
@@ -112,12 +112,20 @@ export function registerVideoRoutes(
       if (!jobId) {
         return res.status(400).json({ error: 'Missing jobId' });
       }
-      if (!getExportJob(jobId)) {
+      const existing = getExportJob(jobId);
+      if (!existing) {
         return res.status(404).json({ error: 'job not found' });
       }
-      await finalizeFrameAssembly(jobId, totalFrames);
+      if (existing.status === 'done' && existing.hasOutput) {
+        return res.json({ jobId, ...existing, downloadUrl: `/api/video/download?jobId=${jobId}` });
+      }
+      if (existing.status !== 'processing') {
+        void finalizeFrameAssembly(jobId, totalFrames).catch(() => {});
+      }
       const status = getExportJob(jobId);
-      res.json({ jobId, ...status, downloadUrl: status?.hasOutput ? `/api/video/download?jobId=${jobId}` : null });
+      return res
+        .status(202)
+        .json({ jobId, ...status, downloadUrl: status?.hasOutput ? `/api/video/download?jobId=${jobId}` : null });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'video finalization failed' });
     }

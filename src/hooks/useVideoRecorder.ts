@@ -482,13 +482,56 @@ export function useVideoRecorder() {
       if (!finalRes.ok) {
         throw new Error(`Finalization failed (${finalRes.status})`);
       }
-      const finalData = (await finalRes.json()) as { jobId?: string; downloadUrl?: string | null };
-      const downloadUrl = finalData.downloadUrl ?? null;
+      const finalData = (await finalRes.json()) as {
+        jobId?: string;
+        status?: string;
+        downloadUrl?: string | null;
+        error?: string | null;
+      };
+      const resolvedJobId = finalData.jobId || jobId;
+      let jobStatus = finalData.status;
+      let downloadUrl = finalData.downloadUrl ?? null;
+      let jobError = finalData.error ?? null;
+
+      while (!downloadUrl && jobStatus !== 'done') {
+        if (jobStatus === 'error') {
+          throw new Error(jobError || 'Video encoding failed');
+        }
+        if (frameCancelRef.current) {
+          setIsRecording(false);
+          setRenderProgress(null);
+          return false;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (frameCancelRef.current) {
+          setIsRecording(false);
+          setRenderProgress(null);
+          return false;
+        }
+        const statusRes = await fetch(`/api/video/status?jobId=${encodeURIComponent(resolvedJobId)}`, {
+          cache: 'no-store',
+        }).catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : 'Network error';
+          throw new Error(`Status polling failed (${msg})`);
+        });
+        if (!statusRes.ok) {
+          throw new Error(`Failed polling export status (${statusRes.status})`);
+        }
+        const statusData = (await statusRes.json()) as {
+          status?: string;
+          downloadUrl?: string | null;
+          error?: string | null;
+        };
+        jobStatus = statusData.status;
+        downloadUrl = statusData.downloadUrl ?? null;
+        jobError = statusData.error ?? null;
+      }
+
       if (downloadUrl && !options.suppressDownload) {
         const fallbackName = `starbloom-${new Date().toISOString().slice(0, 10)}.${options.format}`;
         triggerDownloadUrl(downloadUrl, options.fileName || fallbackName);
       }
-      options.onComplete?.({ jobId: finalData.jobId || jobId, downloadUrl });
+      options.onComplete?.({ jobId: resolvedJobId, downloadUrl });
 
       return true;
     } catch (err) {
