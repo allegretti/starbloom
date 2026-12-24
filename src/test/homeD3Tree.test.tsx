@@ -1,6 +1,6 @@
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import HomeD3Tree from '@/components/d3/HomeD3Tree';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { I18nProvider } from '@/i18n/I18nContext';
@@ -26,38 +26,85 @@ function jsonResponse(data: unknown) {
   });
 }
 
+function createMock2dContext() {
+  return {
+    save: vi.fn(),
+    restore: vi.fn(),
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+    translate: vi.fn(),
+    scale: vi.fn(),
+    rotate: vi.fn(),
+    beginPath: vi.fn(),
+    closePath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    quadraticCurveTo: vi.fn(),
+    arc: vi.fn(),
+    ellipse: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    setLineDash: vi.fn(),
+    drawImage: vi.fn(),
+    roundRect: vi.fn(),
+    createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineJoin: 'miter',
+    lineCap: 'butt',
+    globalAlpha: 1,
+  } as unknown as CanvasRenderingContext2D;
+}
+
 describe('HomeD3Tree', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(createMock2dContext());
+  });
+
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  it('fetches working tree scan and renders D3Tree with nodes', async () => {
+  it('fetches working tree scan and renders D3Tree on Canvas 2D with nodes', async () => {
     const fetchMock = vi.fn((_url: string) => Promise.resolve(jsonResponse({ scan })));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(
-      <I18nProvider>
-        <SettingsProvider>
-          <HomeD3Tree />
-        </SettingsProvider>
-      </I18nProvider>,
-    );
+    const metrics: number[] = [];
+    const onMetrics = (e: Event) => {
+      const detail = (e as CustomEvent<{ nodesCount?: number }>).detail;
+      if (typeof detail?.nodesCount === 'number') metrics.push(detail.nodesCount);
+    };
+    window.addEventListener('starbloom:graphmetrics', onMetrics);
 
-    await waitFor(() => {
-      expect(document.querySelector('[data-node-id="root"]')).toBeTruthy();
-      expect(document.querySelector('[data-node-id="react"]')).toBeTruthy();
-    });
+    try {
+      render(
+        <I18nProvider>
+          <SettingsProvider>
+            <HomeD3Tree />
+          </SettingsProvider>
+        </I18nProvider>,
+      );
 
-    const rootNode = document.querySelector('[aria-label="Node: my-project"]');
-    expect(rootNode).toBeDefined();
-    if (rootNode) {
-      fireEvent.pointerEnter(rootNode);
+      await waitFor(() => {
+        expect(document.querySelector('canvas[data-testid="d3-canvas"]')).toBeTruthy();
+        expect(metrics[metrics.length - 1]).toBe(2);
+      });
+
+      act(() => {
+        window.dispatchEvent(new CustomEvent('starbloom:selectnode', { detail: { nodeId: 'root' } }));
+      });
+      expect(screen.getByText('my-project')).toBeDefined();
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/git/scan?ref=WORKTREE',
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+    } finally {
+      window.removeEventListener('starbloom:graphmetrics', onMetrics);
     }
-    expect(screen.getByText('my-project')).toBeDefined();
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/git/scan?ref=WORKTREE',
-      expect.objectContaining({ signal: expect.anything() }),
-    );
   });
 });

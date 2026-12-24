@@ -5,12 +5,10 @@ import type { TechConfig } from '@/config/techIcons';
 import type { TreeDiff } from '@/components/canvas/Tree';
 import { useSettings, ThemePreset, type D3Layout } from '@/context/SettingsContext';
 import { THEME_CONFIGS } from '@/components/canvas/Scene';
-import { useD3ForceTree, type D3NodeDatum, type D3NodeStyle } from './useD3ForceTree';
+import { useD3ForceTree, type D3LinkDatum, type D3NodeDatum, type D3NodeStyle } from './useD3ForceTree';
 import { useD3Zoom } from './useD3Zoom';
-import { D3LinksLayer } from './D3LinksLayer';
-import { D3ArchitectureMeshLayer } from './D3ArchitectureMeshLayer';
-import { D3NodesLayer } from './D3NodesLayer';
 import { D3LabelsOverlay } from './D3LabelsOverlay';
+import { drawD3Canvas, findD3NodeAt } from './D3CanvasRenderer';
 import { emit, useStarBloomEvent } from '@/lib/starbloomEvents';
 import { resolveConnectionLineColor } from '@/lib/themeSurface';
 import { buildArchitectureLinks, type ArchitectureLink } from '@/lib/architectureMesh';
@@ -59,76 +57,20 @@ export function D3Tree({
   const [dimensions, setDimensions] = useState({ width: 1200, height: 800 });
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [isDraggingNode, setIsDraggingNode] = useState(false);
+  const [, setLabelTick] = useState(0);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const bornAtMapRef = useRef<Map<string, number>>(new Map());
+  const dragMovedRef = useRef(false);
+  const lastLabelTickRef = useRef(0);
+
   const selectedNodeIdRef = useRef<string | null>(selectedNodeId);
   selectedNodeIdRef.current = selectedNodeId;
   const hoveredNodeIdRef = useRef<string | null>(hoveredNodeId);
   hoveredNodeIdRef.current = hoveredNodeId;
-  const [, setLabelTick] = useState(0);
-  const lastLabelTickRef = useRef(0);
-  const domCacheRef = useRef<{
-    nodes: Map<string, SVGGElement>;
-    links: Map<string, SVGLineElement>;
-    mesh: { el: SVGPathElement; source: string; target: string }[];
-  }>({ nodes: new Map(), links: new Map(), mesh: [] });
-  const getNodeByIdRef = useRef<(id: string) => D3NodeDatum | undefined>(() => undefined);
-
-  const handlePhysicsTick = useCallback((liveNodes: D3NodeDatum[], liveLinks: typeof links) => {
-    const cache = domCacheRef.current;
-    for (let i = 0; i < liveNodes.length; i += 1) {
-      const n = liveNodes[i];
-      if (!n || n.x === undefined || n.y === undefined) continue;
-      const el = cache.nodes.get(n.id);
-      if (el) {
-        el.setAttribute('transform', `translate(${n.x}, ${n.y})`);
-      }
-    }
-    for (let i = 0; i < liveLinks.length; i += 1) {
-      const l = liveLinks[i];
-      if (!l) continue;
-      const el = cache.links.get(l.id);
-      if (!el) continue;
-      const src = typeof l.source === 'object' ? l.source : getNodeByIdRef.current(l.source);
-      const tgt = typeof l.target === 'object' ? l.target : getNodeByIdRef.current(l.target);
-      if (!src || !tgt || src.x === undefined || src.y === undefined || tgt.x === undefined || tgt.y === undefined) {
-        continue;
-      }
-      el.setAttribute('x1', String(src.x));
-      el.setAttribute('y1', String(src.y));
-      el.setAttribute('x2', String(tgt.x));
-      el.setAttribute('y2', String(tgt.y));
-    }
-    if (cache.mesh.length > 0) {
-      for (let i = 0; i < cache.mesh.length; i += 1) {
-        const entry = cache.mesh[i];
-        if (!entry) continue;
-        const src = getNodeByIdRef.current(entry.source);
-        const tgt = getNodeByIdRef.current(entry.target);
-        if (!src || !tgt || src.x === undefined || src.y === undefined || tgt.x === undefined || tgt.y === undefined) {
-          continue;
-        }
-        const dx = tgt.x - src.x;
-        const dy = tgt.y - src.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist === 0) continue;
-        const nx = -dy / dist;
-        const ny = dx / dist;
-        const arcHeight = Math.min(100, Math.max(25, dist * 0.22));
-        const cx = (src.x + tgt.x) / 2 + nx * arcHeight;
-        const cy = (src.y + tgt.y) / 2 + ny * arcHeight;
-        entry.el.setAttribute('d', `M ${src.x} ${src.y} Q ${cx} ${cy} ${tgt.x} ${tgt.y}`);
-      }
-    }
-    if (selectedNodeIdRef.current || hoveredNodeIdRef.current) {
-      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      if (now - lastLabelTickRef.current >= 33) {
-        lastLabelTickRef.current = now;
-        setLabelTick((t) => (t + 1) | 0);
-      }
-    }
-  }, []);
 
   const nodeStyle: D3NodeStyle = settings.d3NodeStyle || 'classic';
   const d3Layout: D3Layout = settings.d3Layout ?? 'force';
@@ -179,7 +121,7 @@ export function D3Tree({
   const isBlooming = !revealAll && revealedCount < orderedIds.length;
 
   // Feed ONLY the currently revealed slice into useD3ForceTree so each batch spawns from its
-  // parent, pushes neighbors outward in live physics, and the camera tracks the real bloom.
+  // parent and pushes neighbors outward in live physics.
   const activeData = useMemo(() => {
     if (!isBlooming) return data;
     const subset: Record<string, TechConfig> = {};
@@ -194,43 +136,8 @@ export function D3Tree({
 
   const architectureLinks: ArchitectureLink[] = useMemo(() => buildArchitectureLinks(activeData), [activeData]);
 
-  const { nodes, links, isSettled, simulation, reheat, resetPositions, getNodeById } = useD3ForceTree({
-    data: activeData,
-    diff,
-    nodeStyle,
-    d3Layout,
-    width: dimensions.width,
-    height: dimensions.height,
-    proportionalSizing: settings.proportionalSizing ?? true,
-    minNodeScale: settings.minNodeScale ?? 0.7,
-    maxNodeScale: settings.maxNodeScale ?? 2.2,
-    isBlooming,
-    onTick: handlePhysicsTick,
-  });
-  getNodeByIdRef.current = getNodeById;
-
-  const reheatRef = useRef(reheat);
-  reheatRef.current = reheat;
-  const resetPositionsRef = useRef(resetPositions);
-  resetPositionsRef.current = resetPositions;
-
-  useEffect(() => {
-    return registerSprout(() => {
-      resetPositionsRef.current();
-      setBloomKey((k) => k + 1);
-      reheatRef.current();
-    });
-  }, []);
-
-  const { transform, handleFit, focusNode } = useD3Zoom({
-    svgRef,
-    mounted,
-    nodes,
-    dimensions,
-    isSettled,
-    d3Layout,
-    isBlooming,
-  });
+  const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
+  const connectionLineColor = resolveConnectionLineColor(settings.connectionLineColor || '#ffffff', surfaceMode);
 
   const [internalAuditReport, setInternalAuditReport] = useState<AuditReport | null>(auditReportProp ?? null);
   const auditReport = auditReportProp !== undefined ? auditReportProp : internalAuditReport;
@@ -254,6 +161,137 @@ export function D3Tree({
   useStarBloomEvent<ComplexityReport>('starbloom:complexityreport', (detail) => {
     if (detail) setInternalComplexityReport(detail);
   });
+
+  // Live refs read inside the requestAnimationFrame Canvas draw loop
+  const nodesRef = useRef<D3NodeDatum[]>([]);
+  const linksRef = useRef<D3LinkDatum[]>([]);
+  const archLinksRef = useRef<ArchitectureLink[]>(architectureLinks);
+  archLinksRef.current = architectureLinks;
+  const transformRef = useRef<{ x: number; y: number; k: number }>({ x: 600, y: 400, k: 1 });
+  const dimensionsRef = useRef(dimensions);
+  dimensionsRef.current = dimensions;
+  const nodeStyleRef = useRef(nodeStyle);
+  nodeStyleRef.current = nodeStyle;
+  const surfaceModeRef = useRef(surfaceMode);
+  surfaceModeRef.current = surfaceMode;
+  const effectiveBgRef = useRef(effectiveBackground);
+  effectiveBgRef.current = effectiveBackground;
+  const glowColorRef = useRef(currentTheme.point1);
+  glowColorRef.current = currentTheme.point1;
+  const lineColorRef = useRef(connectionLineColor);
+  lineColorRef.current = connectionLineColor;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const diagSourcesRef = useRef<NodeDiagnosticSources>({
+    auditReport: null,
+    outdatedReport: null,
+    complexityReport: null,
+    removedIds: new Set(),
+    modifiedIds: new Set(),
+    treatHighComplexityAsError: true,
+  });
+  const getNodeByIdRef = useRef<(id: string) => D3NodeDatum | undefined>(() => undefined);
+
+  const scheduleDraw = useCallback(() => {
+    if (rafRef.current !== null || typeof window === 'undefined') return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const { width, height } = dimensionsRef.current;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const s = settingsRef.current;
+
+      const { hasActiveAnimations } = drawD3Canvas(ctx, {
+        width,
+        height,
+        dpr,
+        transform: transformRef.current,
+        nodes: nodesRef.current,
+        links: linksRef.current,
+        architectureLinks: archLinksRef.current,
+        getNodeById: getNodeByIdRef.current,
+        nodeStyle: nodeStyleRef.current,
+        accentColor: s.accentColor || '#38bdf8',
+        surfaceMode: surfaceModeRef.current,
+        effectiveBackground: effectiveBgRef.current,
+        glowColor: glowColorRef.current,
+        connectionLineColor: lineColorRef.current,
+        connectionLineWidth: s.connectionLineWidth ?? 0.025,
+        connectionLineIntensity: s.connectionLineIntensity ?? 0.35,
+        showArchitectureMesh: Boolean(s.showArchitectureMesh),
+        architectureMeshIntensity: s.architectureMeshIntensity ?? 0.1,
+        selectedNodeId: selectedNodeIdRef.current,
+        hoveredNodeId: hoveredNodeIdRef.current,
+        diagnosticSources: diagSourcesRef.current,
+        bornAtMap: bornAtMapRef.current,
+        now,
+        reducedMotion: prefersReducedMotion(),
+        onImageLoaded: scheduleDraw,
+      });
+
+      if (hasActiveAnimations) {
+        scheduleDraw();
+      }
+    });
+  }, []);
+
+  const handlePhysicsTick = useCallback(
+    (liveNodes: D3NodeDatum[], liveLinks: D3LinkDatum[]) => {
+      nodesRef.current = liveNodes;
+      linksRef.current = liveLinks;
+      scheduleDraw();
+      if (selectedNodeIdRef.current || hoveredNodeIdRef.current) {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (now - lastLabelTickRef.current >= 33) {
+          lastLabelTickRef.current = now;
+          setLabelTick((t) => (t + 1) | 0);
+        }
+      }
+    },
+    [scheduleDraw],
+  );
+
+  const { nodes, links, isSettled, simulation, reheat, resetPositions, getNodeById } = useD3ForceTree({
+    data: activeData,
+    diff,
+    nodeStyle,
+    d3Layout,
+    width: dimensions.width,
+    height: dimensions.height,
+    proportionalSizing: settings.proportionalSizing ?? true,
+    minNodeScale: settings.minNodeScale ?? 0.7,
+    maxNodeScale: settings.maxNodeScale ?? 2.2,
+    isBlooming,
+    onTick: handlePhysicsTick,
+  });
+  nodesRef.current = nodes;
+  linksRef.current = links;
+  getNodeByIdRef.current = getNodeById;
+
+  const handleTransform = useCallback(
+    (nextTransform: { x: number; y: number; k: number }) => {
+      transformRef.current = nextTransform;
+      scheduleDraw();
+    },
+    [scheduleDraw],
+  );
+
+  const { transform, handleFit, focusNode } = useD3Zoom({
+    targetRef: canvasRef,
+    mounted,
+    nodes,
+    dimensions,
+    isSettled,
+    d3Layout,
+    isBlooming,
+    onTransform: handleTransform,
+  });
+  transformRef.current = transform;
 
   const { removedSet, modifiedSet } = useMemo(() => {
     const removed = new Set<string>();
@@ -286,9 +324,30 @@ export function D3Tree({
       settings.treatHighComplexityAsError,
     ],
   );
+  diagSourcesRef.current = diagnosticSources;
+
+  const reheatRef = useRef(reheat);
+  reheatRef.current = reheat;
+  const resetPositionsRef = useRef(resetPositions);
+  resetPositionsRef.current = resetPositions;
+
+  useEffect(() => {
+    return registerSprout(() => {
+      bornAtMapRef.current.clear();
+      resetPositionsRef.current();
+      setBloomKey((k) => k + 1);
+      reheatRef.current();
+    });
+  }, []);
 
   useEffect(() => {
     setMounted(true);
+    return () => {
+      if (rafRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -305,98 +364,106 @@ export function D3Tree({
     return () => window.removeEventListener('resize', updateSize);
   }, [mounted]);
 
-  // Rebuild direct-DOM cache only when graph topology changes (never per physics tick)
+  // Size backing store for HiDPI screens and trigger redraw on visual state changes
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const nodeEls = new Map<string, SVGGElement>();
-    svg.querySelectorAll<SVGGElement>('.starbloom-d3-node[data-node-id]').forEach((el) => {
-      const id = el.getAttribute('data-node-id');
-      if (id) nodeEls.set(id, el);
-    });
-    const linkEls = new Map<string, SVGLineElement>();
-    svg.querySelectorAll<SVGLineElement>('.starbloom-d3-links line[data-link-id]').forEach((el) => {
-      const id = el.getAttribute('data-link-id');
-      if (id) linkEls.set(id, el);
-    });
-    const meshEls: { el: SVGPathElement; source: string; target: string }[] = [];
-    if (settings.showArchitectureMesh) {
-      svg.querySelectorAll<SVGPathElement>('.starbloom-d3-architecture-mesh path[data-mesh-source]').forEach((el) => {
-        const source = el.getAttribute('data-mesh-source');
-        const target = el.getAttribute('data-mesh-target');
-        if (source && target) meshEls.push({ el, source, target });
-      });
+    const canvas = canvasRef.current;
+    if (!canvas || !mounted) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.max(1, Math.floor(dimensions.width * dpr));
+    const targetH = Math.max(1, Math.floor(dimensions.height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
     }
-    domCacheRef.current = { nodes: nodeEls, links: linkEls, mesh: meshEls };
-  }, [mounted, nodes.length, links.length, settings.showArchitectureMesh, architectureLinks.length]);
+    scheduleDraw();
+  }, [
+    mounted,
+    dimensions.width,
+    dimensions.height,
+    nodes,
+    links,
+    architectureLinks,
+    transform,
+    nodeStyle,
+    selectedNodeId,
+    hoveredNodeId,
+    diagnosticSources,
+    surfaceMode,
+    effectiveBackground,
+    currentTheme.point1,
+    connectionLineColor,
+    settings.accentColor,
+    settings.connectionLineWidth,
+    settings.connectionLineIntensity,
+    settings.showArchitectureMesh,
+    settings.architectureMeshIntensity,
+    scheduleDraw,
+  ]);
 
-  const dragBehaviorRef = useRef<ReturnType<typeof drag<SVGGElement, D3NodeDatum>> | null>(null);
-  const dragSimRef = useRef<typeof simulation>(null);
-
-  // Create drag behavior once per simulation instance
+  // Attach d3-drag to canvas so dragging a node repositions it while dragging empty space pans via d3-zoom
   useEffect(() => {
-    if (!simulation) {
-      dragBehaviorRef.current = null;
-      dragSimRef.current = null;
-      return;
-    }
-    const behavior = drag<SVGGElement, D3NodeDatum>()
-      .subject(function (this: SVGGElement, _event, d) {
-        if (d && d.x !== undefined && d.y !== undefined) return d;
-        const id = this.getAttribute('data-node-id');
-        return (id ? getNodeByIdRef.current(id) : undefined) ?? { x: 0, y: 0 };
+    const canvas = canvasRef.current;
+    if (!mounted || !canvas || !simulation) return;
+
+    const toWorld = (event: { sourceEvent?: Event; x: number; y: number }) => {
+      const rect = canvas.getBoundingClientRect();
+      const se = event.sourceEvent as MouseEvent | TouchEvent | undefined;
+      let clientX: number | undefined;
+      let clientY: number | undefined;
+      if (se && 'clientX' in se) {
+        clientX = se.clientX;
+        clientY = se.clientY;
+      } else if (se && 'touches' in se && se.touches[0]) {
+        clientX = se.touches[0].clientX;
+        clientY = se.touches[0].clientY;
+      }
+      const sx = clientX !== undefined ? clientX - rect.left : event.x;
+      const sy = clientY !== undefined ? clientY - rect.top : event.y;
+      const t = transformRef.current;
+      return {
+        wx: (sx - t.x) / (t.k || 1),
+        wy: (sy - t.y) / (t.k || 1),
+      };
+    };
+
+    const behavior = drag<HTMLCanvasElement, unknown>()
+      .subject((event) => {
+        const { wx, wy } = toWorld(event);
+        return findD3NodeAt(nodesRef.current, wx, wy, nodeStyleRef.current) as D3NodeDatum | undefined;
       })
-      .on('start', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
-        const target = d || (event.subject as D3NodeDatum | undefined);
+      .on('start', (event: D3DragEvent<HTMLCanvasElement, unknown, D3NodeDatum>) => {
+        const target = event.subject;
         if (!target || target.x === undefined || target.y === undefined) return;
+        dragMovedRef.current = false;
+        setIsDraggingNode(true);
         if (!event.active) simulation.alphaTarget(0.3).restart();
         target.fx = target.x;
         target.fy = target.y;
       })
-      .on('drag', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
-        const target = d || (event.subject as D3NodeDatum | undefined);
+      .on('drag', (event: D3DragEvent<HTMLCanvasElement, unknown, D3NodeDatum>) => {
+        const target = event.subject;
         if (!target) return;
-        target.fx = event.x;
-        target.fy = event.y;
+        dragMovedRef.current = true;
+        const { wx, wy } = toWorld(event);
+        target.fx = wx;
+        target.fy = wy;
+        scheduleDraw();
       })
-      .on('end', (event: D3DragEvent<SVGGElement, D3NodeDatum, D3NodeDatum>, d) => {
-        const target = d || (event.subject as D3NodeDatum | undefined);
+      .on('end', (event: D3DragEvent<HTMLCanvasElement, unknown, D3NodeDatum>) => {
+        const target = event.subject;
+        setIsDraggingNode(false);
         if (!target) return;
         if (!event.active) simulation.alphaTarget(0);
         target.fx = null;
         target.fy = null;
       });
-    dragBehaviorRef.current = behavior;
-    dragSimRef.current = simulation;
-    const svg = svgRef.current;
+
+    const selection = select(canvas);
+    selection.call(behavior);
     return () => {
-      if (svg) {
-        select(svg).selectAll<SVGGElement, D3NodeDatum>('.starbloom-d3-node').on('.drag', null);
-        svg.querySelectorAll('.starbloom-d3-node[data-drag-bound]').forEach((el) => {
-          el.removeAttribute('data-drag-bound');
-        });
-      }
+      selection.on('.drag', null);
     };
-  }, [simulation]);
-
-  // Bind drag only to newly mounted node elements
-  useEffect(() => {
-    const svg = svgRef.current;
-    const behavior = dragBehaviorRef.current;
-    if (!svg || !behavior || !simulation || dragSimRef.current !== simulation) return;
-
-    const unbound = select(svg).selectAll<SVGGElement, D3NodeDatum>('.starbloom-d3-node:not([data-drag-bound="true"])');
-    if (unbound.empty()) return;
-
-    unbound.each(function () {
-      const id = this.getAttribute('data-node-id');
-      if (!id) return;
-      const datum = getNodeByIdRef.current(id);
-      if (datum) (this as unknown as { __data__: D3NodeDatum }).__data__ = datum;
-      this.setAttribute('data-drag-bound', 'true');
-    });
-    unbound.call(behavior);
-  }, [nodes.length, simulation, getNodeById]);
+  }, [mounted, simulation, scheduleDraw]);
 
   useEffect(() => {
     emit('starbloom:graphmetrics', {
@@ -456,9 +523,7 @@ export function D3Tree({
   });
 
   const handleNodeClick = useCallback(
-    (id: string, e?: React.MouseEvent) => {
-      if (e?.defaultPrevented) return;
-      e?.stopPropagation();
+    (id: string) => {
       setSelectedNodeId(id);
       emit('starbloom:selectnode', { nodeId: id, source: 'tree' });
       emit('starbloom:nodeselect', { nodeId: id });
@@ -496,11 +561,58 @@ export function D3Tree({
     [data, onNodeClick],
   );
 
-  const currentTheme = THEME_CONFIGS[settings.themePreset as ThemePreset] ?? THEME_CONFIGS['deep-space'];
+  const hitTestClient = useCallback((clientX: number, clientY: number): D3NodeDatum | undefined => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const rect = canvas.getBoundingClientRect();
+    const t = transformRef.current;
+    const wx = (clientX - rect.left - t.x) / (t.k || 1);
+    const wy = (clientY - rect.top - t.y) / (t.k || 1);
+    return findD3NodeAt(nodesRef.current, wx, wy, nodeStyleRef.current);
+  }, []);
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (isDraggingNode) return;
+      const hit = hitTestClient(e.clientX, e.clientY);
+      const nextId = hit ? hit.id : null;
+      if (nextId !== hoveredNodeIdRef.current) {
+        setHoveredNodeId(nextId);
+      }
+    },
+    [hitTestClient, isDraggingNode],
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    if (hoveredNodeIdRef.current !== null) {
+      setHoveredNodeId(null);
+    }
+  }, []);
+
+  const handleCanvasClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (dragMovedRef.current) {
+        dragMovedRef.current = false;
+        return;
+      }
+      const hit = hitTestClient(e.clientX, e.clientY);
+      if (hit) {
+        handleNodeClick(hit.id);
+      } else if (selectedNodeIdRef.current !== null) {
+        setSelectedNodeId(null);
+        emit('starbloom:selectnode', { nodeId: null, source: 'tree' });
+        emit('starbloom:nodeselect', { nodeId: null });
+      }
+    },
+    [hitTestClient, handleNodeClick],
+  );
 
   if (!mounted) {
     return <div className='h-full w-full' />;
   }
+
+  const selectedNode = selectedNodeId ? getNodeById(selectedNodeId) : undefined;
+  const hoveredNode = hoveredNodeId && hoveredNodeId !== selectedNodeId ? getNodeById(hoveredNodeId) : undefined;
 
   return (
     <div
@@ -516,92 +628,37 @@ export function D3Tree({
         ...style,
       }}
       className={className}>
+      <canvas
+        ref={canvasRef}
+        data-testid='d3-canvas'
+        style={{ width: `${dimensions.width}px`, height: `${dimensions.height}px` }}
+        className={`block select-none outline-none ${
+          isDraggingNode ? 'cursor-grabbing' : hoveredNodeId ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'
+        }`}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onClick={handleCanvasClick}
+        onDoubleClick={() => handleFit(true)}
+      />
+
       <svg
-        ref={svgRef}
+        data-testid='d3-labels-svg'
         width='100%'
         height='100%'
-        className='cursor-grab active:cursor-grabbing select-none outline-none'
-        onDoubleClick={() => handleFit(true)}>
-        <defs>
-          <radialGradient id='starbloom-d3-glow' cx='50%' cy='50%' r='50%'>
-            <stop offset='0%' stopColor={currentTheme.point1} stopOpacity='0.12' />
-            <stop offset='100%' stopColor={effectiveBackground} stopOpacity='0' />
-          </radialGradient>
-          <marker
-            id='mesh-arrow-outbound'
-            viewBox='0 0 10 10'
-            refX='6'
-            refY='5'
-            markerWidth='5'
-            markerHeight='5'
-            orient='auto-start-reverse'>
-            <path d='M 0 1.5 L 8 5 L 0 8.5 z' fill='#38bdf8' />
-          </marker>
-          <marker
-            id='mesh-arrow-inbound'
-            viewBox='0 0 10 10'
-            refX='6'
-            refY='5'
-            markerWidth='5'
-            markerHeight='5'
-            orient='auto-start-reverse'>
-            <path d='M 0 1.5 L 8 5 L 0 8.5 z' fill='#fbbf24' />
-          </marker>
-        </defs>
-
-        {surfaceMode !== 'light' && <rect width='100%' height='100%' fill={`url(#starbloom-d3-glow)`} />}
-
-        <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.k})`}>
-          <D3LinksLayer
-            links={links}
-            getNodeById={getNodeById}
-            selectedNodeId={selectedNodeId}
-            connectionLineWidth={settings.connectionLineWidth ?? 0.025}
-            connectionLineColor={resolveConnectionLineColor(settings.connectionLineColor || '#ffffff', surfaceMode)}
-            connectionLineIntensity={settings.connectionLineIntensity ?? 0.35}
-          />
-
-          {settings.showArchitectureMesh && (
-            <D3ArchitectureMeshLayer
-              links={architectureLinks}
-              getNodeById={getNodeById}
-              selectedNodeId={selectedNodeId}
-              architectureMeshIntensity={settings.architectureMeshIntensity ?? 0.1}
-            />
-          )}
-
-          <D3NodesLayer
-            nodes={nodes}
-            nodeStyle={nodeStyle}
-            accentColor={settings.accentColor || '#38bdf8'}
-            selectedNodeId={selectedNodeId}
-            hoveredNodeId={hoveredNodeId}
-            diagnosticSources={diagnosticSources}
-            onNodeClick={handleNodeClick}
-            onNodeHover={setHoveredNodeId}
-          />
-        </g>
-
-        {(() => {
-          const selectedNode = selectedNodeId ? getNodeById(selectedNodeId) : undefined;
-          const hoveredNode =
-            hoveredNodeId && hoveredNodeId !== selectedNodeId ? getNodeById(hoveredNodeId) : undefined;
-          return (
-            <D3LabelsOverlay
-              selectedNodeId={selectedNodeId}
-              hoveredNodeId={hoveredNodeId}
-              getNodeById={getNodeById}
-              selectedX={selectedNode?.x}
-              selectedY={selectedNode?.y}
-              hoveredX={hoveredNode?.x}
-              hoveredY={hoveredNode?.y}
-              nodeStyle={nodeStyle}
-              accentColor={settings.accentColor || '#38bdf8'}
-              surfaceMode={surfaceMode}
-              transform={transform}
-            />
-          );
-        })()}
+        className='pointer-events-none absolute inset-0 select-none'>
+        <D3LabelsOverlay
+          selectedNodeId={selectedNodeId}
+          hoveredNodeId={hoveredNodeId}
+          getNodeById={getNodeById}
+          selectedX={selectedNode?.x}
+          selectedY={selectedNode?.y}
+          hoveredX={hoveredNode?.x}
+          hoveredY={hoveredNode?.y}
+          nodeStyle={nodeStyle}
+          accentColor={settings.accentColor || '#38bdf8'}
+          surfaceMode={surfaceMode}
+          transform={transform}
+        />
       </svg>
     </div>
   );

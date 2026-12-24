@@ -11,13 +11,14 @@ import type { CameraZoomDetail } from '@/components/dom/StatusBar/types';
 import type { NavigatorPanDetail, NavigatorViewportDetail } from '@/components/dom/Navigator/types';
 
 export interface UseD3ZoomOptions {
-  svgRef: RefObject<SVGSVGElement | null>;
+  targetRef: RefObject<Element | null>;
   mounted?: boolean;
   nodes: D3NodeDatum[];
   dimensions: { width: number; height: number };
   isSettled: boolean;
   d3Layout: D3Layout;
   isBlooming?: boolean;
+  onTransform?: (transform: { x: number; y: number; k: number }) => void;
 }
 
 export interface UseD3ZoomResult {
@@ -32,15 +33,18 @@ export interface UseD3ZoomResult {
  * and synchronization with Navigator and StatusBar camera controls.
  */
 export function useD3Zoom({
-  svgRef,
+  targetRef,
   mounted = true,
   nodes,
   dimensions,
   isSettled,
   d3Layout,
   isBlooming = false,
+  onTransform,
 }: UseD3ZoomOptions): UseD3ZoomResult {
-  const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const zoomBehaviorRef = useRef<ZoomBehavior<Element, unknown> | null>(null);
+  const onTransformRef = useRef(onTransform);
+  onTransformRef.current = onTransform;
   const fitScaleRef = useRef<number>(1);
   const settingsWidthRef = useRef<number>(0);
   const isPanelResizingRef = useRef<boolean>(false);
@@ -77,7 +81,7 @@ export function useD3Zoom({
       const prev = settingsWidthRef.current;
       settingsWidthRef.current = next;
 
-      if (next === prev || !svgRef.current || !zoomBehaviorRef.current || isInitialMountRef.current) {
+      if (next === prev || !targetRef.current || !zoomBehaviorRef.current || isInitialMountRef.current) {
         return;
       }
 
@@ -86,12 +90,12 @@ export function useD3Zoom({
 
       const cur = transformRef.current;
       const nextTransform = zoomIdentity.translate(cur.x + deltaX, cur.y).scale(cur.k);
-      const svgElement = select(svgRef.current);
+      const targetEl = select(targetRef.current);
 
       if (isPanelResizingRef.current || prefersReducedMotion()) {
-        svgElement.call(zoomBehaviorRef.current.transform, nextTransform);
+        targetEl.call(zoomBehaviorRef.current.transform, nextTransform);
       } else {
-        svgElement.transition().duration(300).call(zoomBehaviorRef.current.transform, nextTransform);
+        targetEl.transition().duration(300).call(zoomBehaviorRef.current.transform, nextTransform);
       }
     };
 
@@ -103,37 +107,40 @@ export function useD3Zoom({
       window.removeEventListener('starbloom:panellayout', onLayout);
       window.removeEventListener('starbloom:panelresizing', onResizing);
     };
-  }, [svgRef]);
+  }, [targetRef]);
 
-  // Setup D3 Zoom on the SVG (attaches once when mounted without tearing down on window resize)
+  // Setup D3 Zoom on the target element (attaches once when mounted without tearing down on window resize)
   useEffect(() => {
-    if (!mounted || !svgRef.current) return;
+    if (!mounted || !targetRef.current) return;
 
-    const svgElement = select(svgRef.current);
+    const targetEl = select(targetRef.current);
 
-    const zoomBehavior = zoom<SVGSVGElement, unknown>()
+    const zoomBehavior = zoom<Element, unknown>()
       .extent(() => [
         [0, 0],
         [Math.max(1, dimensionsRef.current.width), Math.max(1, dimensionsRef.current.height)],
       ])
       .scaleExtent([0.05, 12])
-      .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => {
+      .on('zoom', (event: D3ZoomEvent<Element, unknown>) => {
         if (event.sourceEvent) {
           userInteractedRef.current = true;
         }
-        setTransform({
+        const nextTransform = {
           x: event.transform.x,
           y: event.transform.y,
           k: event.transform.k,
-        });
+        };
+        transformRef.current = nextTransform;
+        onTransformRef.current?.(nextTransform);
+        setTransform(nextTransform);
 
         const fitK = fitScaleRef.current > 0 ? fitScaleRef.current : 1;
         const virtualDist = (100 * fitK) / (event.transform.k > 0 ? event.transform.k : 1);
         emit('starbloom:cameradistance', { distance: virtualDist });
       });
 
-    svgElement.call(zoomBehavior);
-    svgElement.on('dblclick.zoom', null);
+    targetEl.call(zoomBehavior);
+    targetEl.on('dblclick.zoom', null);
     zoomBehaviorRef.current = zoomBehavior;
 
     if (isInitialMountRef.current) {
@@ -142,13 +149,13 @@ export function useD3Zoom({
       const usableWidth = Math.max(200, width - settingsWidthRef.current);
       const initialX = usableWidth / 2;
       const initialY = height / 2;
-      svgElement.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
+      targetEl.call(zoomBehavior.transform, zoomIdentity.translate(initialX, initialY).scale(1));
     }
 
     return () => {
-      svgElement.on('.zoom', null);
+      targetEl.on('.zoom', null);
     };
-  }, [svgRef, mounted]);
+  }, [targetRef, mounted]);
 
   // Keep the Navigator viewport rectangle in sync with the D3 zoom transform.
   useEffect(() => {
@@ -164,7 +171,7 @@ export function useD3Zoom({
 
   const handleFit = useCallback(
     (animate = true, duration = 600) => {
-      if (!svgRef.current || !zoomBehaviorRef.current || nodes.length === 0) return;
+      if (!targetRef.current || !zoomBehaviorRef.current || nodes.length === 0) return;
 
       let minX = Infinity;
       let maxX = -Infinity;
@@ -197,15 +204,15 @@ export function useD3Zoom({
       const targetY = dimensions.height / 2 - centerY * scale;
 
       const targetTransform = zoomIdentity.translate(targetX, targetY).scale(scale);
-      const svgElement = select(svgRef.current);
+      const targetEl = select(targetRef.current);
 
       if (animate) {
-        svgElement.transition().duration(duration).call(zoomBehaviorRef.current.transform, targetTransform);
+        targetEl.transition().duration(duration).call(zoomBehaviorRef.current.transform, targetTransform);
       } else {
-        svgElement.call(zoomBehaviorRef.current.transform, targetTransform);
+        targetEl.call(zoomBehaviorRef.current.transform, targetTransform);
       }
     },
-    [svgRef, nodes, dimensions],
+    [targetRef, nodes, dimensions],
   );
 
   // Auto-fit on initial settle and smoothly re-fit after switching D3 layout modes
@@ -269,55 +276,58 @@ export function useD3Zoom({
   });
 
   useStarBloomEvent<CameraZoomDetail>('starbloom:camerazoom', (detail) => {
-    if (!svgRef.current || !zoomBehaviorRef.current || !detail) return;
-    const svgElement = select(svgRef.current);
+    if (!targetRef.current || !zoomBehaviorRef.current || !detail) return;
+    const targetEl = select(targetRef.current);
     const zoomBehavior = zoomBehaviorRef.current;
 
     if (detail.type === 'step') {
       const step = detail.value ?? 0;
       const factor = step > 0 ? 1.25 : 0.8;
-      svgElement.transition().duration(250).call(zoomBehavior.scaleBy, factor);
+      targetEl.transition().duration(250).call(zoomBehavior.scaleBy, factor);
       return;
     }
 
     if (detail.type === 'scrub') {
       const dx = detail.value ?? 0;
       const factor = 1 + dx * 0.008;
-      svgElement.call(zoomBehavior.scaleBy, factor);
+      targetEl.call(zoomBehavior.scaleBy, factor);
       return;
     }
 
     if (detail.type === 'preset' && detail.value) {
       const targetScale = (fitScaleRef.current > 0 ? fitScaleRef.current : 1) * (detail.value / 100);
-      svgElement.transition().duration(300).call(zoomBehavior.scaleTo, targetScale);
+      targetEl.transition().duration(300).call(zoomBehavior.scaleTo, targetScale);
     }
   });
 
   useStarBloomEvent<NavigatorPanDetail>('starbloom:navigatorpan', (detail) => {
-    if (!detail || !svgRef.current || !zoomBehaviorRef.current) return;
+    if (!detail || !targetRef.current || !zoomBehaviorRef.current) return;
     const { k } = transformRef.current;
     if (!(k > 0)) return;
     const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
     const targetX = usableWidth / 2 - detail.x * k;
     const targetY = dimensions.height / 2 - detail.y * k;
-    select(svgRef.current).call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(k));
+    select(targetRef.current).call(
+      zoomBehaviorRef.current.transform,
+      zoomIdentity.translate(targetX, targetY).scale(k),
+    );
   });
 
   const focusNode = useCallback(
     (targetNode: D3NodeDatum) => {
-      if (!svgRef.current || !zoomBehaviorRef.current) return;
+      if (!targetRef.current || !zoomBehaviorRef.current) return;
       if (targetNode.x === undefined || targetNode.y === undefined) return;
       const targetScale = Math.max(1.2, fitScaleRef.current * 1.5);
       const usableWidth = Math.max(200, dimensions.width - settingsWidthRef.current);
       const targetX = usableWidth / 2 - targetNode.x * targetScale;
       const targetY = dimensions.height / 2 - targetNode.y * targetScale;
 
-      select(svgRef.current)
+      select(targetRef.current)
         .transition()
         .duration(600)
         .call(zoomBehaviorRef.current.transform, zoomIdentity.translate(targetX, targetY).scale(targetScale));
     },
-    [svgRef, dimensions.width, dimensions.height],
+    [targetRef, dimensions.width, dimensions.height],
   );
 
   return { transform, fitScaleRef, handleFit, focusNode };
