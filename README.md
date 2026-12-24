@@ -27,9 +27,11 @@ Created by [Daniel Allegretti](https://github.com/allegretti). Original idea by 
 
 ## Example videos
 
-| Gource | Envisaged |
+| StarBloom | Gource |
 | :---: | :---: |
-| [![Gource — StarBloom 3D Timeline Visualization](https://img.youtube.com/vi/Cjy0uDDtfQE/maxresdefault.jpg)](https://www.youtube.com/watch?v=Cjy0uDDtfQE) | [![Envisaged — StarBloom 3D Timeline Visualization](https://img.youtube.com/vi/UZeYHA5Fjvs/maxresdefault.jpg)](https://www.youtube.com/watch?v=UZeYHA5Fjvs) |
+| [![StarBloom — 3D Timeline Visualization](https://img.youtube.com/vi/XJEnPdYs2X8/maxresdefault.jpg)](https://www.youtube.com/watch?v=XJEnPdYs2X8) | [![Gource — StarBloom 3D Timeline Visualization](https://img.youtube.com/vi/Cjy0uDDtfQE/maxresdefault.jpg)](https://www.youtube.com/watch?v=Cjy0uDDtfQE) |
+| **Envisaged** | |
+| [![Envisaged — StarBloom 3D Timeline Visualization](https://img.youtube.com/vi/UZeYHA5Fjvs/maxresdefault.jpg)](https://www.youtube.com/watch?v=UZeYHA5Fjvs) | |
 
 ---
 
