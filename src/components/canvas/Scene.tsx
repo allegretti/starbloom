@@ -148,6 +148,17 @@ export const THEME_CONFIGS: Record<ThemePreset, ThemeVisualConfig> = {
     point2: '#9ccfd8',
     point2Intensity: 0.32,
   },
+  dracula: {
+    bg: '#282a36',
+    ambient: '#bd93f9',
+    ambientIntensity: 0.24,
+    dirLight: '#f8f8f2',
+    dirLightIntensity: 0.58,
+    point1: '#ff79c6',
+    point1Intensity: 0.46,
+    point2: '#8be9fd',
+    point2Intensity: 0.32,
+  },
 };
 
 type OrbitControlsRef = React.ComponentRef<typeof OrbitControls>;

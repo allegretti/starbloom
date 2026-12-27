@@ -22,6 +22,7 @@ export const THEME_PRESETS = [
   'nord',
   'gruvbox',
   'rose-pine',
+  'dracula',
 ];
 export const TIMELINE_RANGE_PRESETS = ['all', '24h', '7d', '30d', 'custom'];
 

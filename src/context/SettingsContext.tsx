@@ -17,7 +17,8 @@ export type ThemePreset =
   | 'catppuccin'
   | 'nord'
   | 'gruvbox'
-  | 'rose-pine';
+  | 'rose-pine'
+  | 'dracula';
 export type GridMode = 'off' | 'floor' | 'room';
 import type { TimelineIdleSkipHours, TimelinePlaybackMode, TimelineTimePacing } from '@/lib/timelineSchedule';
 

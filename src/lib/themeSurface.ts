@@ -13,6 +13,7 @@ export const THEME_PRESET_BG: Record<ThemePreset, string> = {
   nord: '#2e3440',
   gruvbox: '#282828',
   'rose-pine': '#191724',
+  dracula: '#282a36',
 };
 
 export const BACKGROUND_SWATCHES: string[] = [

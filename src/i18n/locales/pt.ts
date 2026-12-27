@@ -445,6 +445,7 @@ export const pt: Messages = {
   'settings.theme.nord': 'Nord',
   'settings.theme.gruvbox': 'Gruvbox',
   'settings.theme.rosePine': 'Rosé Pine',
+  'settings.theme.dracula': 'Dracula',
   'settings.accentColor': 'Cor de destaque',
   'settings.accentColorDesc': 'Destaque principal da marca para halos, seleções e controles',
   'settings.showStars': 'Mostrar Estrelas',
