@@ -1,4 +1,4 @@
-![StarBloom 3D Project Visualization](docs/assets/starbloom-demo.gif)
+![StarBloom 3D Project Visualization](https://raw.githubusercontent.com/allegretti/starbloom/main/docs/assets/starbloom-demo.gif)
 
 # StarBloom
 
