@@ -190,7 +190,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 - **Codebase Diagnostics (`/diagnostics`)**: Surface CVEs (multi-engine audit), outdated/deprecated dependencies, and cognitive-complexity / git-churn hotspots (`oxc-parser`) directly on the map, plus an interactive package & script inspector.
 - **Themes & Localization**: 10 built-in themes (including **Light Studio**, **Tokyo Night**, **Catppuccin**, **Nord**, **Gruvbox**, and **Rosé Pine**), custom backgrounds with adaptive dark/light UI, and 5 languages (`en`, `pt`, `de`, `it`, `es`).
 
----"
+---
 
 ## Troubleshooting
 
