@@ -139,6 +139,21 @@
   --starbloom-glass-blur: 16px;
 }
 
+[data-theme='dracula'] {
+  color-scheme: dark;
+  --starbloom-bg: rgba(40, 42, 54, 0.88);
+  --starbloom-bg-panel: rgba(33, 34, 44, 0.9);
+  --starbloom-text: #f8f8f2;
+  --starbloom-text-muted: #b5bbd6;
+  --starbloom-accent: #bd93f9;
+  --starbloom-accent-rgb: 189 147 249;
+  --starbloom-border: rgba(248, 248, 242, 0.12);
+  --starbloom-success: #50fa7b;
+  --starbloom-danger: #ff6e6e;
+  --starbloom-warning: #ffb86c;
+  --starbloom-glass-blur: 16px;
+}
+
 :root[data-surface='light'] {
   color-scheme: light;
   --starbloom-bg: rgba(255, 255, 255, 0.86);

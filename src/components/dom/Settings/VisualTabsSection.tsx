@@ -114,6 +114,13 @@ export function VisualTabsSection({
       glow: 'rgba(235, 188, 186, 0.4)',
       dot: '#ebbcba',
     },
+    {
+      value: 'dracula' as ThemePreset,
+      label: t('settings.theme.dracula'),
+      bg: '#282a36',
+      glow: 'rgba(189, 147, 249, 0.4)',
+      dot: '#bd93f9',
+    },
   ];
   return (
     <>

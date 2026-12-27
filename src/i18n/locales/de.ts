@@ -443,6 +443,7 @@ export const de: Messages = {
   'settings.theme.nord': 'Nord',
   'settings.theme.gruvbox': 'Gruvbox',
   'settings.theme.rosePine': 'Rosé Pine',
+  'settings.theme.dracula': 'Dracula',
   'settings.accentColor': 'Akzentfarbe',
   'settings.accentColorDesc': 'Primäre Markenhervorhebung für Halos, Auswahl und Steuerelemente',
   'settings.showStars': 'Sterne anzeigen',

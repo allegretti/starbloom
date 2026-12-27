@@ -13,7 +13,8 @@ export type VideoSpecThemePreset =
   | 'catppuccin'
   | 'nord'
   | 'gruvbox'
-  | 'rose-pine';
+  | 'rose-pine'
+  | 'dracula';
 export type VideoSpecTimelinePreset = 'all' | '24h' | '7d' | '30d' | 'custom';
 
 export interface VideoSpecOverlay {

@@ -100,7 +100,7 @@ program
   .option('--duration <sec>', 'override video duration in seconds')
   .option(
     '--theme <preset>',
-    'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", "light-studio", "tokyo-night", "catppuccin", "nord", "gruvbox", or "rose-pine")',
+    'theme preset ("deep-space", "obsidian", "midnight-emerald", "minimal-slate", "light-studio", "tokyo-night", "catppuccin", "nord", "gruvbox", "rose-pine", or "dracula")',
   )
   .option('--bg <hex>', 'custom stage background hex color (e.g. #e8ecf2)')
   .option(

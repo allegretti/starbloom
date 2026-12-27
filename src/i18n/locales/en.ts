@@ -474,6 +474,7 @@ export const en = {
   'settings.theme.nord': 'Nord',
   'settings.theme.gruvbox': 'Gruvbox',
   'settings.theme.rosePine': 'Rosé Pine',
+  'settings.theme.dracula': 'Dracula',
   'settings.accentColor': 'Accent Color',
   'settings.accentColorDesc': 'Primary brand highlight for halos, selections and controls',
   'settings.showStars': 'Show Stars',

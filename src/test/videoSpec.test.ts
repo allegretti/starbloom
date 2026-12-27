@@ -188,7 +188,7 @@ describe('VideoRenderSpec schema & registry', () => {
   });
 
   it('accepts developer theme palettes in normalizeVideoRenderSpec', () => {
-    for (const theme of ['tokyo-night', 'catppuccin', 'nord', 'gruvbox', 'rose-pine'] as const) {
+    for (const theme of ['tokyo-night', 'catppuccin', 'nord', 'gruvbox', 'rose-pine', 'dracula'] as const) {
       expect(normalizeVideoRenderSpec({ theme }).theme).toBe(theme);
     }
   });
