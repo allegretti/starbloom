@@ -3,6 +3,20 @@
 All notable changes to StarBloom are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses Semantic Versioning.
 
+## [0.5.3]
+
+### Added
+
+- **uv Lockfile Recognition**: Added `uv` icon, catalog entry, and `uv.lock` detection in both worktree and Git ref scans (thanks [@quietcircuit-labs](https://github.com/quietcircuit-labs) in #8).
+
+### Documentation
+
+- **Linux & Windows FFmpeg / Chromium Troubleshooting**: Added distro, WSL, and Windows `PATH` guidance for FFmpeg and headless Chromium in `docs/DEVELOPMENT.md` (thanks [@sapeya-dev](https://github.com/sapeya-dev) in #9).
+
+### Fixed
+
+- **npm README Rendering**: Switched the README demo GIF to an absolute URL so it renders cleanly on both GitHub and npmjs.com.
+
 ## [0.5.0]
 
 First public MVP release of StarBloom.

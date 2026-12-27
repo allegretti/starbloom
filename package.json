@@ -1,6 +1,6 @@
 {
   "name": "starbloom",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Turn any Git repo into a living 3D universe and export 4K timeline videos — local-first, zero config, inspired by Gource.",
   "keywords": [
     "visualization",

@@ -1,6 +1,6 @@
 # Supported Technologies & Filetypes Catalog
 
-StarBloom features an integrated recognition catalog of **642 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
+StarBloom features an integrated recognition catalog of **643 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
 
 Every detected technology automatically receives:
 - **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.
@@ -11,9 +11,9 @@ Every detected technology automatically receives:
 
 | Metric | Count |
 | :--- | :--- |
-| **Total Supported Technologies** | **642** |
+| **Total Supported Technologies** | **643** |
 | **Recognized Package Identifiers** | 1017 |
-| **Recognized Configuration Files** | 829 |
+| **Recognized Configuration Files** | 830 |
 | **Recognized File Extensions** | 399 |
 | **Recognized Folder Conventions** | 244 |
 
@@ -616,6 +616,7 @@ Every detected technology automatically receives:
 | **Uptime Kuma** | `uptimekuma` | `#5CDD8B` | — | — | `uptime-kuma-api`, `uptime-kuma`, `uptimekuma/`, `uptime-kuma/` |
 | **Ur/Web** | `urweb` | `#2E7D32` | `.ur`, `.urs`, `.urp` | — | — |
 | **UUID & Identifiers** | `uuid` | `#845EC2` | — | — | `uuid`, `nanoid` |
+| **uv** | `uv` | `#DE5FE9` | — | `uv.lock` | — |
 | **Vaadin** | `vaadin` | `#00B4F0` | — | — | `@vaadin/router`, `@vaadin/vaadin`, `vaadin` |
 | **Vagrant** | `vagrant` | `#1563FF` | — | `Vagrantfile` | `vagrant` |
 | **Vega** | `vega` | `#245783` | — | — | `vega`, `vega-lite`, `react-vega`, `vega-embed` *+more* |
