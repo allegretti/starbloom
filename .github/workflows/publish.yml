@@ -1,0 +1,60 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Build, Verify & Publish (OIDC Trusted Publisher)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'yarn'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Enforce Yarn only (no package-lock.json)
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "Error: package-lock.json found!"
+            exit 1
+          fi
+
+      - name: Validate (TypeScript, Lint, Tests, Security)
+        run: |
+          yarn tsc --noEmit
+          yarn lint
+          yarn test
+          yarn verify:security
+
+      - name: Pack tarball with Yarn
+        run: |
+          yarn pack -o "$RUNNER_TEMP/starbloom.tgz"
+          ls -lh "$RUNNER_TEMP/starbloom.tgz"
+
+      - name: Publish to npm with OIDC Provenance
+        run: |
+          npm --version
+          npm publish "$RUNNER_TEMP/starbloom.tgz" --provenance --access public
