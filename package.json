@@ -1,6 +1,6 @@
 {
   "name": "starbloom",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Turn any Git repo into a living 3D universe and export 4K timeline videos — local-first, zero config, inspired by Gource.",
   "keywords": [
     "visualization",
@@ -29,6 +29,7 @@
     "type": "git",
     "url": "https://github.com/allegretti/starbloom.git"
   },
+  "preferGlobal": true,
   "bin": {
     "sbloom": "./bin/starbloom.mjs",
     "starbloom": "./bin/starbloom.mjs"
