@@ -75,6 +75,8 @@ export const en = {
   'diagnostics.reportDownloadFailed': 'Could not download the diagnostics report.',
   'diagnostics.focusNodeLabel': 'Select {name} to focus it in the 3D scene',
   'nav.settings': 'Settings',
+  'nav.docs': 'Docs',
+  'nav.buyMeACoffee': 'Buy me a coffee',
   'nav.aria': 'Global navigation',
 
   'header.version': 'StarBloom version',

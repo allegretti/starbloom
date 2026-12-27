@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { StarBloomLogo } from './StarBloomLogo';
-import { ProjectIcon, TimelineIcon, VideoIcon, DiagnosticsIcon, SettingsIcon } from './NavIcons';
+import { ProjectIcon, TimelineIcon, VideoIcon, DiagnosticsIcon, SettingsIcon, DocsIcon, CoffeeIcon } from './NavIcons';
 import { GitMenu, GitMenuProps } from './GitMenu';
 import { LanguageSelector } from './LanguageSelector';
 import { useTranslation } from '@/i18n/I18nContext';
@@ -18,6 +18,9 @@ export interface NavLinkConfig {
   Icon: (props: { size?: number; className?: string }) => JSX.Element;
   activeColor: string;
 }
+
+export const DOCS_URL = 'https://allegretti.github.io/starbloom/#/docs/introduction';
+export const BUY_ME_A_COFFEE_URL = 'https://buymeacoffee.com/allegretti';
 
 export const NAV_LINKS: NavLinkConfig[] = [
   { path: '/', labelKey: 'nav.project', Icon: ProjectIcon, activeColor: 'text-sky-400' },
@@ -115,6 +118,24 @@ export function GlobalNav() {
           </Link>
         );
       })}
+      <span className='mx-0.5 h-3.5 w-px bg-white/10' aria-hidden='true' />
+      <a
+        href={DOCS_URL}
+        target='_blank'
+        rel='noopener noreferrer'
+        className='group inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-transparent px-3 py-1 text-[13px] font-medium text-white/60 no-underline transition-all duration-200 hover:bg-white/5 hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-2 max-[640px]:gap-0 max-[640px]:px-2 max-[640px]:text-xs'>
+        <DocsIcon size={14} className='text-white/40 transition-colors group-hover:text-emerald-300' />
+        <span className='max-[640px]:hidden'>{t('nav.docs')}</span>
+      </a>
+      <a
+        href={BUY_ME_A_COFFEE_URL}
+        target='_blank'
+        rel='noopener noreferrer'
+        aria-label={t('nav.buyMeACoffee')}
+        title={t('nav.buyMeACoffee')}
+        className='group inline-flex cursor-pointer items-center justify-center rounded-full bg-transparent px-2 py-1 text-white/60 no-underline transition-all duration-200 hover:bg-white/5 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-starbloom-accent focus-visible:outline-offset-2'>
+        <CoffeeIcon size={14} className='transition-colors group-hover:text-amber-300' />
+      </a>
     </nav>
   );
 }

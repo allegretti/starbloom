@@ -133,4 +133,19 @@ describe('GlobalNav navigation', () => {
     expect(disabledVideo).toBeDefined();
     expect(disabledVideo.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('renders external Docs and Buy me a coffee links in GlobalNav', () => {
+    mockUseRouter.mockReturnValue({ pathname: '/' });
+    render(<GlobalNav />);
+
+    const docsLink = screen.getByText('Docs').closest('a');
+    expect(docsLink?.getAttribute('href')).toBe('https://allegretti.github.io/starbloom/#/docs/introduction');
+    expect(docsLink?.getAttribute('target')).toBe('_blank');
+    expect(docsLink?.getAttribute('rel')).toBe('noopener noreferrer');
+
+    const coffeeLink = screen.getByLabelText('Buy me a coffee');
+    expect(coffeeLink.getAttribute('href')).toBe('https://buymeacoffee.com/allegretti');
+    expect(coffeeLink.getAttribute('target')).toBe('_blank');
+    expect(coffeeLink.getAttribute('rel')).toBe('noopener noreferrer');
+  });
 });

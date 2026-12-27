@@ -63,6 +63,8 @@ export const es: Messages = {
   'diagnostics.reportDownloadFailed': 'No se pudo descargar el informe de diagnósticos.',
   'diagnostics.focusNodeLabel': 'Seleccionar {name} para enfocarlo en la escena 3D',
   'nav.settings': 'Ajustes',
+  'nav.docs': 'Docs',
+  'nav.buyMeACoffee': 'Buy me a coffee',
   'nav.aria': 'Navegación global',
 
   'header.version': 'Versión de StarBloom',
