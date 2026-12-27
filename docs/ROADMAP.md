@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.4.15**.
+Current version: **v0.5.0**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
@@ -14,11 +14,11 @@ Below is the sequenced plan of pre-launch versions and deliverables:
 ### 🏆 `v0.5.0` — Official MVP Launch
 
 - [ ] **Package & Release**
-  - [ ] Build and publish a dedicated landing page repository (hero video/GIF, `npx starbloom` quickstart, showcase gallery, and GitHub link) and set it as the repository homepage URL.
+  - [x] Build and publish a dedicated landing page repository (hero video/GIF, `npx starbloom` quickstart, showcase gallery, and GitHub link) and set it as the repository homepage URL.
   - [ ] Publish the `starbloom` package to the public npm registry (`npm install -g starbloom` and `npx starbloom`).
   - [ ] Cross-platform global installation testing and validation (macOS, Linux, Windows).
   - [ ] Publish the `v0.5.0` GitHub Release with release notes (highlights, quickstart, and showcase videos based on `CHANGELOG.md`).
-  - [ ] Switch repository visibility to Public and upload the `1280×640` Social preview image (description and 17 topics already updated).
+  - [x] Switch repository visibility to Public and upload the `1280×640` Social preview image (description and 17 topics already updated).
 - [ ] **Launch & Distribution**
   - [ ] Cut a 15–30s native MP4 showcase clip with captions for social feeds.
   - [ ] Post launch on **Show HN** (Hacker News) — concise title, direct link to GitHub repo, short maker comment explaining why/how it was built.

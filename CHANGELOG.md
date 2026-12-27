@@ -3,6 +3,14 @@
 All notable changes to StarBloom are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses Semantic Versioning.
 
+## [0.5.0]
+
+First public MVP release of StarBloom.
+
+### Added
+
+- **Docs & Support Links in Header**: Added external **Docs** (`https://allegretti.github.io/starbloom/#/docs/introduction`) and **Buy me a coffee** links to the global navigation bar.
+
 ## [0.4.15]
 
 ### Added

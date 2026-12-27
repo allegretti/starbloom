@@ -1,7 +1,7 @@
 {
   "name": "starbloom",
-  "version": "0.4.15",
-  "description": "Your Node.js project as a living 3D universe",
+  "version": "0.5.0",
+  "description": "Turn any Git repo into a living 3D universe and export 4K timeline videos — local-first, zero config, inspired by Gource.",
   "keywords": [
     "visualization",
     "3d",
@@ -11,10 +11,16 @@
     "cli",
     "universe",
     "cosmos",
-    "gource"
+    "gource",
+    "git",
+    "git-history",
+    "video-export",
+    "mcp",
+    "developer-tools",
+    "code-visualization"
   ],
   "author": "Daniel Allegretti (https://github.com/allegretti)",
-  "homepage": "https://github.com/allegretti/starbloom#readme",
+  "homepage": "https://allegretti.github.io/starbloom/",
   "bugs": {
     "url": "https://github.com/allegretti/starbloom/issues"
   },
