@@ -1,0 +1,116 @@
+name: Smoke Test Published npm Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published npm version or dist-tag to test'
+        required: false
+        default: 'latest'
+        type: string
+
+jobs:
+  smoke:
+    name: npm smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+
+    steps:
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+
+      - name: Install published starbloom globally
+        run: |
+          PKG_VER="${{ inputs.version || 'latest' }}"
+          npm install -g "starbloom@${PKG_VER}"
+
+      - name: Verify CLI binaries
+        run: |
+          starbloom --version
+          sbloom --version
+          starbloom --help
+
+      - name: End-to-end server & remote clone smoke test
+        run: |
+          node --input-type=module <<'EOF'
+          import { spawn, execSync } from 'node:child_process';
+
+          const port = 4399;
+          const base = `http://127.0.0.1:${port}`;
+          const isWin = process.platform === 'win32';
+
+          const child = spawn(
+            'starbloom',
+            ['allegretti/starbloom', '--depth', '5', '--no-open', '--port', String(port)],
+            { shell: isWin, stdio: 'inherit' }
+          );
+
+          function stopChild() {
+            if (!child.pid) return;
+            try {
+              if (isWin) {
+                execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: 'ignore' });
+              } else {
+                child.kill('SIGTERM');
+              }
+            } catch {}
+          }
+
+          async function waitForServer(timeoutMs = 45000) {
+            const start = Date.now();
+            while (Date.now() - start < timeoutMs) {
+              try {
+                const res = await fetch(`${base}/`);
+                if (res.ok) return;
+              } catch {}
+              await new Promise((r) => setTimeout(r, 1000));
+            }
+            throw new Error(`Server did not respond on ${base} within ${timeoutMs}ms`);
+          }
+
+          try {
+            await waitForServer();
+
+            for (const path of ['/', '/timeline.html', '/video.html', '/logos/typescript.svg']) {
+              const res = await fetch(`${base}${path}`);
+              if (res.status !== 200) {
+                throw new Error(`Expected HTTP 200 for ${path}, got ${res.status}`);
+              }
+              console.log(`GET ${path}: ${res.status}`);
+            }
+
+            const scanRes = await fetch(`${base}/api/git/scan`);
+            if (scanRes.status !== 200) {
+              throw new Error(`Expected HTTP 200 for /api/git/scan, got ${scanRes.status}`);
+            }
+            const scanData = await scanRes.json();
+            const nodeCount = Object.keys(scanData.scan || {}).length;
+            console.log(`GET /api/git/scan: ${nodeCount} nodes`);
+            if (nodeCount <= 100) {
+              throw new Error(`Expected > 100 nodes in /api/git/scan, got ${nodeCount}`);
+            }
+
+            const statusRes = await fetch(`${base}/api/git/status`);
+            if (statusRes.status !== 200) {
+              throw new Error(`Expected HTTP 200 for /api/git/status, got ${statusRes.status}`);
+            }
+            const statusData = await statusRes.json();
+            console.log(`GET /api/git/status: isGit=${statusData.isGit}`);
+            if (statusData.isGit !== true) {
+              throw new Error(`Expected isGit=true, got ${statusData.isGit}`);
+            }
+
+            console.log('Smoke test passed!');
+          } finally {
+            stopChild();
+          }
+          EOF
