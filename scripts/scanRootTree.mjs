@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import {
   CONFIG_FILE_PATTERNS,
   LOCKFILE_PATTERNS,
+  LOCKFILE_TECH_ICONS,
   colorsFor,
   isConfigFile,
   detectFolderTech,
@@ -165,7 +166,7 @@ export function scanRootTree(rootDir) {
     if (LOCKFILES.has(name)) {
       const { color, textBgColor } = colorsFor(name);
       nodes.set(name, {
-        icon: null,
+        icon: LOCKFILE_TECH_ICONS[name] ?? null,
         color,
         textBgColor,
         label: name,

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
-import { LOCKFILE_PATTERNS, colorsFor, isConfigFile, techIconFor, detectFolderTech } from './configFilePatterns.mjs';
+import { LOCKFILE_PATTERNS, LOCKFILE_TECH_ICONS, colorsFor, isConfigFile, techIconFor, detectFolderTech } from './configFilePatterns.mjs';
 import { createScanDiagnostics, withDiagnostics, getScanDiagnostics } from './scanDiagnostics.mjs';
 import { attachGitImportsWithCache, attachImportsToData, clearImportCache } from './scanImports.mjs';
 import { findTechForPackage, findTechForFile } from './techCatalog.mjs';
@@ -234,7 +234,7 @@ function registerGitConfigNodes(data, trackedFiles, fileSizes, blobShas) {
     } else if (LOCKFILE_PATTERNS.includes(file)) {
       const { color, textBgColor } = colorsFor(file);
       data[file] = {
-        icon: null,
+        icon: LOCKFILE_TECH_ICONS[file] ?? null,
         label: file,
         kind: 'file',
         scale: 0.6,

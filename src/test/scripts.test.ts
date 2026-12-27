@@ -106,6 +106,7 @@ describe('configFilePatterns', () => {
     expect(LOCKFILE_PATTERNS).toContain('package-lock.json');
     expect(LOCKFILE_PATTERNS).toContain('pnpm-lock.yaml');
     expect(LOCKFILE_PATTERNS).toContain('bun.lockb');
+    expect(LOCKFILE_PATTERNS).toContain('uv.lock');
     for (const lockfile of LOCKFILE_PATTERNS) {
       expect(CONFIG_FILE_PATTERNS).not.toContain(lockfile);
     }
@@ -259,6 +260,28 @@ describe('readBlobsBatch', () => {
 });
 
 describe('scanProject at a git ref', () => {
+  it('recognizes uv.lock in the worktree and at a git ref', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-uv-'));
+    const git = (args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+    try {
+      writeFileSync(join(root, 'uv.lock'), 'version = 1\n');
+      git(['init', '--quiet']);
+      git(['add', 'uv.lock']);
+      git(['commit', '--quiet', '-m', 'fixture']);
+      for (const ref of [undefined, 'HEAD']) {
+        const data = await scanProject(root, ref);
+        expect(data['uv.lock']).toMatchObject({ icon: 'uv', label: 'uv.lock', kind: 'file' });
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('reads every blob with one cat-file batch instead of one git show per file', async () => {
     const { execFileSync } = await import('node:child_process');
     const root = mkdtempSync(join(tmpdir(), 'starbloom-scan-ref-'));

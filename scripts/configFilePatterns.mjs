@@ -10,7 +10,10 @@ export const LOCKFILE_PATTERNS = [
   'pnpm-lock.yaml',
   'bun.lockb',
   'npm-shrinkwrap.json',
+  'uv.lock',
 ];
+
+export const LOCKFILE_TECH_ICONS = { 'uv.lock': 'uv' };
 
 export const CONFIG_FILE_PATTERNS = [
   // Package management & Node.js core (excluding package lockfiles)
