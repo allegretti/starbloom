@@ -12,7 +12,7 @@ For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
 - [x] Landing page & documentation site live ([allegretti.github.io/starbloom](https://allegretti.github.io/starbloom/)).
 - [x] Public repository & `v0.5.0` GitHub Release.
-- [ ] Public npm package (`npx starbloom` / `npm install -g starbloom`).
+- [x] Public npm package (`npx starbloom` / `npm install -g starbloom`).
 - [ ] Cross-platform global installation validation (macOS, Linux, Windows).
 
 ---
