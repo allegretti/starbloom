@@ -182,20 +182,12 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 
 ## Key Features
 
-- **3D Orbit & 2D Modes**: Toggle between the 3D universe and a native 2D force-directed tree (SVG, no WebGL needed) with its own architecture mesh (<kbd>2</kbd> / <kbd>3</kbd>).
-- **Atomic Project Hierarchy**: Dependencies, devDependencies, configs, scripts, and directory structures rendered as atomic nuclei with electron-like orbitals and billboard labels.
-- **Massive Technology Catalog**: 600+ curated brand icons, official theme colors, and custom extruded 3D geometries covering frontend, backend, AI/ML, cloud, DevOps, security, databases, mobile, web3, and languages. See the complete [Supported Technologies & Filetypes Catalog](docs/SUPPORTED_TECHS.md).
-- **Architecture Mesh**: Static analysis of imports, exports, and `require()` statements rendered as 3D parabolic arcs connecting dependent modules (<kbd>A</kbd>).
-- **Live Working Tree & Visual Git Diff**: Compare uncommitted local edits (`ref=WORKTREE`) or branches in real time with color-coded diff halos: added (emerald), modified (amber), and removed (crimson).
-- **Timeline Replay & Commit History**: Dedicated `/timeline` route with commit playback, contributor metrics, Gource-inspired author particles, and laser beams.
-- **Spotlight Search 3D (`⌘K` / `Ctrl+K`)**: Fuzzy command palette across packages, scripts, and files with cinematic 2-second quintic orbital camera flights.
-- **Package & Script Inspector**: Inspect disk size, licenses, direct dependencies, and execute npm scripts in an embedded real-time terminal.
-- **Code Quality & Hotspot Engine**: Fast JS/TS AST parsing via `oxc-parser` combining Cognitive Complexity, cyclomatic complexity, and git commit churn to surface architectural hotspots with 3D complexity halos in `/diagnostics`.
-- **Multi-Engine Security Auditing**: Runs vulnerability audits through your installed toolchain (`npm`, `yarn`, `pnpm`, `bun`, or `osv-scanner`) with a built-in lockfile fallback — private scoped packages never leak over the network — highlighted as severity rings in `/diagnostics`.
-- **Outdated & Deprecated Package Detection**: Direct registry analysis for dependencies and devDependencies, highlighting major/minor/patch updates, deprecated releases, and stale packages with SemVer-aware 3D halos in `/diagnostics`.
-- **Video Studio (`/video`)**: Render offline frame-exact MP4 or WebM videos (`480p`–`4K` at `30` or `60 fps`) from **Timeline**, **Project**, or **Diff** views, with per-project persistent stage drafts, auto-detected default title, magnetic alignment snap with visual guides, one-click **Copy Render Spec (JSON)**, freeform text overlays, scalable logo (supporting local image paths in headless renders), and localized **Date & Commit** (with commit date & time), **Top Contributors**, and **Top Tech Stack** HUDs (per-HUD layout, color, opacity, background opacity, and backdrop blur) — interactively or headlessly via `starbloom render` (`--diff-base`, `--start-sha`, `--end-sha`, `--query`, `--settings <json>`) and `starbloom mcp`.
-- **Themes, Custom Backgrounds & 3D Reference Grid**: Built-in developer themes (**Tokyo Night**, **Catppuccin**, **Nord**, **Gruvbox**, **Rosé Pine**, and **Light Studio** for presentation decks), custom hex backgrounds with automatic WCAG light/dark UI adaptation, and an optional Floor / Floor & Walls reference grid.
-- **Occlusion culling & auto-fit camera**: Optional distance culling hides atoms beyond a configurable radius, and the camera frames the whole starbloom without fighting manual navigation (`F` to re-fit, configurable max zoom).
+- **3D Cosmos & 2D Canvas**: Explore any Git repository in interactive 3D/isometric orbit or switch to a fast HTML5 Canvas 2D tree (<kbd>2</kbd> / <kbd>3</kbd>), with **640+ tech icons** ([full catalog](docs/SUPPORTED_TECHS.md)), Spotlight search (<kbd>⌘K</kbd>), and an import Architecture Mesh (<kbd>A</kbd>).
+- **Git Timeline & Visual Diff**: Replay commit history with Gource-inspired author avatars and laser beams (`/timeline`), or diff branches and your working tree with live added/modified/removed halos.
+- **4K Video Studio (`/video`)**: Export deterministic, watermark-free MP4/WebM videos (`480p`–`4K`, `30`/`60 fps`) with custom logos (PNG/SVG), text overlays, magnetic alignment snap, and localized live HUDs (**Date & Commit**, **Top Contributors**, **Top Tech Stack**).
+- **Headless CLI & MCP Server**: Render recap videos in CI or from coding agents via `starbloom render` and the zero-dependency stdio `starbloom mcp` server.
+- **Codebase Diagnostics (`/diagnostics`)**: Surface CVEs (multi-engine audit), outdated/deprecated dependencies, and cognitive-complexity / git-churn hotspots (`oxc-parser`) directly on the map, plus an interactive package & script inspector.
+- **Themes & Localization**: 10 built-in themes (including **Light Studio**, **Tokyo Night**, **Catppuccin**, **Nord**, **Gruvbox**, and **Rosé Pine**), custom backgrounds with adaptive dark/light UI, and 5 languages (`en`, `pt`, `de`, `it`, `es`).
 
 ---
 
