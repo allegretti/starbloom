@@ -3,7 +3,7 @@
 # StarBloom
 
 [![CI](https://github.com/allegretti/starbloom/actions/workflows/ci.yml/badge.svg)](https://github.com/allegretti/starbloom/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/starbloom.svg)](https://www.npmjs.com/package/starbloom)
+[![npm version](https://badgen.net/npm/v/starbloom)](https://www.npmjs.com/package/starbloom)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Your project as a living 3D universe. Every dependency, script, config file, and directory becomes a celestial body, turning your software architecture and team development history into an interactive cosmos.
@@ -190,7 +190,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 - **Codebase Diagnostics (`/diagnostics`)**: Surface CVEs (multi-engine audit), outdated/deprecated dependencies, and cognitive-complexity / git-churn hotspots (`oxc-parser`) directly on the map, plus an interactive package & script inspector.
 - **Themes & Localization**: 10 built-in themes (including **Light Studio**, **Tokyo Night**, **Catppuccin**, **Nord**, **Gruvbox**, and **Rosé Pine**), custom backgrounds with adaptive dark/light UI, and 5 languages (`en`, `pt`, `de`, `it`, `es`).
 
----
+---"
 
 ## Troubleshooting
 
@@ -237,24 +237,24 @@ yarn verify:security # scan git history for secrets/tokens
 - **Data Contract**: `Tree.tsx` consumes a domain-agnostic `Record<nodeId, TechConfig>` graph.
 - **Static Export**: Running `yarn export` compiles the UI into `out/`, which the CLI Express server serves statically without runtime Next.js overhead.
 - **Internationalization**: Client-side i18n (`src/i18n/`) supporting `en` (default), `pt`, `de`, `it`, and `es`.
-- **Auto-quality Performance**: Lazy label virtualization and FPS-driven degradation are owned by the Auto-quality cascade (FPS vs target with hysteresis), enabled by default — no node-count threshold or manual toggle required.
+- **Auto-quality Performance**: Lazy label virtualization and FPS-driven degradation are owned by the Auto-quality cascade (FPS vs target with hysteresis), enabled by default, no node-count threshold or manual toggle required.
 
 ---
 
 ## Documentation Map
 
-- [Online Docs](https://allegretti.github.io/starbloom/#/docs/introduction) — Full documentation website and interactive guides
-- [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
-- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 640+ supported technologies, filetypes, packages, and 3D icons
-- [docs/ONBOARDING.md](docs/ONBOARDING.md) — First-day tour: mental model, code map, and a safe first contribution
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
-- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — Measuring draw calls, A/B protocol, reference numbers & regression criteria
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
-- [docs/ROADMAP.md](docs/ROADMAP.md) — Public roadmap and upcoming milestones
-- [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
-- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Third-party licenses, brand icon attributions & trademark disclaimers
+- [Online Docs](https://allegretti.github.io/starbloom/#/docs/introduction): Full documentation website and interactive guides
+- [docs/KEYBOARD.md](docs/KEYBOARD.md): Complete keyboard & mouse shortcuts reference
+- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md): Comprehensive catalog of 640+ supported technologies, filetypes, packages, and 3D icons
+- [docs/ONBOARDING.md](docs/ONBOARDING.md): First-day tour: mental model, code map, and a safe first contribution
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Developer setup, workflows, debugging, and verification
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md): Measuring draw calls, A/B protocol, reference numbers & regression criteria
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): System architecture, data flow, and R3F rendering loop
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): Contribution guidelines, standards, and PR checklist
+- [docs/ROADMAP.md](docs/ROADMAP.md): Public roadmap and upcoming milestones
+- [CHANGELOG.md](CHANGELOG.md): Release notes and architectural history
+- [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md): Open source launch checklist and security standards
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): Third-party licenses, brand icon attributions & trademark disclaimers
 
 Canonical agent rules and system constraints for AI coding assistants live in [AGENTS.md](AGENTS.md).
 
@@ -262,7 +262,7 @@ Canonical agent rules and system constraints for AI coding assistants live in [A
 
 ## Open Source & Community
 
-StarBloom is open source under the MIT license. Contributions of all kinds — new tech icons, translations, themes, docs, bug reports, and ideas — are very welcome!
+StarBloom is open source under the MIT license. Contributions of all kinds (new tech icons, translations, themes, docs, bug reports, and ideas) are very welcome!
 
 - Browse [`good first issue`](https://github.com/allegretti/starbloom/labels/good%20first%20issue) tickets to find a quick, self-contained first PR.
 - Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for local setup, coding standards, and the PR checklist.
