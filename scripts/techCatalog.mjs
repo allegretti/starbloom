@@ -7015,6 +7015,16 @@ export const TECH_CATALOG = {
       'commitlint',
     ],
   },
+  uv: {
+    key: 'uv',
+    label: 'uv',
+    color: '#DE5FE9',
+    textBgColor: '#51285A',
+    svgPath: '/logos/uv.svg',
+    variant: 'sandwichRounded',
+    scale: 0.8,
+    fileNames: ['uv.lock'],
+  },
   ruff: {
     key: 'ruff',
     label: 'Ruff',
