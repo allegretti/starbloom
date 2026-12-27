@@ -1,6 +1,6 @@
 # Roadmap — StarBloom
 
-Current version: **v0.5.2**.
+Current version: **v0.5.21**.
 
 For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
@@ -8,12 +8,11 @@ For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
 ## [ ] 🚀 MVP Launch
 
-### 🏆 `v0.5.0` — Official MVP Launch
+### 🏆 `v0.5.3` — Official MVP Tests
 
-- [x] Landing page & documentation site live ([allegretti.github.io/starbloom](https://allegretti.github.io/starbloom/)).
-- [x] Public repository & `v0.5.0` GitHub Release.
-- [x] Public npm package (`npx starbloom` / `npm install -g starbloom`).
-- [ ] Cross-platform global installation validation (macOS, Linux, Windows).
+- [x] Cross-platform global installation validation (macOS)
+- [ ] Cross-platform global installation validation (Linux)
+- [ ] Cross-platform global installation validation (Windows)
 
 ---
 
