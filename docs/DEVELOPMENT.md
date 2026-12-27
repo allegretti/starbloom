@@ -196,3 +196,64 @@ Always ensure your branch passes all automated checks before submitting a PR:
 ```bash
 yarn tsc --noEmit && yarn lint && yarn test && yarn build && yarn verify:git && yarn verify:security
 ```
+
+---
+
+## 9. Troubleshooting: FFmpeg and Headless Chromium (Linux / Windows)
+
+Video Studio's native MP4 export and `starbloom render` need two external
+binaries: **FFmpeg** and a **Chrome/Chromium** executable. Neither is bundled.
+
+### FFmpeg not detected
+
+Run `starbloom --check-ffmpeg` first; it reports the path StarBloom found, or
+that FFmpeg was not detected. Discovery only checks `ffmpeg` on your `PATH`
+plus `/usr/local/bin/ffmpeg` and `/usr/bin/ffmpeg`, so an install that is not
+on the `PATH` of the shell launching StarBloom will not be seen.
+
+- **Ubuntu/Debian (including WSL):** `sudo apt-get install -y ffmpeg`
+- **Fedora:** `sudo dnf install -y ffmpeg` (FFmpeg may require the RPM Fusion
+  repository to be enabled first)
+- **Arch:** `sudo pacman -S ffmpeg`
+- **Windows:** `winget install Gyan.FFmpeg`, or install via Chocolatey/Scoop.
+  Package managers update the user `PATH`, but already-open terminals keep the
+  old one — open a new terminal, confirm `ffmpeg -version` works there, then
+  re-run `starbloom --check-ffmpeg`. `starbloom --setup-ffmpeg` runs the same
+  install interactively.
+
+On **WSL**, install FFmpeg inside the Linux distribution: a Windows
+`ffmpeg.exe` reachable through PATH interop is not matched by the `ffmpeg`
+lookup above.
+
+### Chrome/Chromium not found for `starbloom render`
+
+Headless rendering looks for Chrome/Chromium in a fixed set of locations
+(`/usr/bin/google-chrome`, `/usr/bin/google-chrome-stable`, `/usr/bin/chromium`,
+`/usr/bin/chromium-browser` on Linux; the `Program Files` install folders on
+Windows). Installs outside those paths are not auto-detected, for example:
+
+- Snap/Flatpak Chromium on Linux (e.g. `/snap/bin/chromium`)
+- A per-user Chrome install on Windows
+  (`%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe`)
+- Chromium installed inside WSL while only Windows Chrome exists, or vice versa
+
+Point StarBloom at the binary explicitly instead:
+
+```bash
+starbloom render --source project -o out.mp4 --chrome /snap/bin/chromium
+# or, for every run:
+CHROME_PATH=/snap/bin/chromium starbloom render --source project -o out.mp4
+```
+
+On Windows PowerShell, set `$env:CHROME_PATH` to the full `chrome.exe` path
+before running the render.
+
+### Headless Linux notes
+
+- No display server is required: rendering launches Chrome with
+  `--headless=new`, so it works over SSH and in containers without `DISPLAY`
+  set, as long as Chrome's shared-library dependencies are installed
+  (installing the distro `chromium` package pulls most of them in).
+- If rendered text shows missing-glyph boxes, the machine likely has no fonts
+  installed; add a base font package such as `fonts-dejavu-core` (Debian/
+  Ubuntu) or `dejavu-sans-fonts` (Fedora) and re-render.
