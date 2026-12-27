@@ -207,7 +207,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 ## Tech Stack
 
 - **UI**: Next.js 13 (Pages Router) + React 18 + TypeScript (strict)
-- **2D Graphics**: D3.js (force-directed SVG tree)
+- **2D Graphics**: HTML5 Canvas 2D with D3 force simulation
 - **3D Graphics**: Three.js (`three@0.149.0`), React Three Fiber (`@react-three/fiber@8.10.1`), Drei (`@react-three/drei@9.56.5`)
 - **Styling**: Tailwind CSS v3, class-variance-authority, clsx, tailwind-merge (zero CSS-in-JS runtime overhead)
 - **Server & CLI**: Express 5, Commander, open, simple-git, ws
@@ -243,14 +243,15 @@ yarn verify:security # scan git history for secrets/tokens
 
 ## Documentation Map
 
+- [Online Docs](https://allegretti.github.io/starbloom/#/docs/introduction) — Full documentation website and interactive guides
 - [docs/KEYBOARD.md](docs/KEYBOARD.md) — Complete keyboard & mouse shortcuts reference
-- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 600+ supported technologies, filetypes, packages, and 3D icons
+- [docs/SUPPORTED_TECHS.md](docs/SUPPORTED_TECHS.md) — Comprehensive catalog of 640+ supported technologies, filetypes, packages, and 3D icons
 - [docs/ONBOARDING.md](docs/ONBOARDING.md) — First-day tour: mental model, code map, and a safe first contribution
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Developer setup, workflows, debugging, and verification
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — Measuring draw calls, A/B protocol, reference numbers & regression criteria
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture, data flow, and R3F rendering loop
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Contribution guidelines, standards, and PR checklist
-- [docs/ROADMAP.md](docs/ROADMAP.md) — Release track to MVP (`v0.5.0`)
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Public roadmap and upcoming milestones
 - [CHANGELOG.md](CHANGELOG.md) — Release notes and architectural history
 - [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) — Open source launch checklist and security standards
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — Third-party licenses, brand icon attributions & trademark disclaimers
@@ -261,11 +262,12 @@ Canonical agent rules and system constraints for AI coding assistants live in [A
 
 ## Open Source & Community
 
-StarBloom is being prepared for its public open-source release (`v0.5.0`). We welcome community involvement, icon contributions, and architectural discussions.
+StarBloom is open source under the MIT license. Contributions of all kinds — new tech icons, translations, themes, docs, bug reports, and ideas — are very welcome!
 
-- See [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for our public release checklist and security standards.
-- See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for how to set up the local environment and submit pull requests.
-- See [CHANGELOG.md](CHANGELOG.md) for recent release notes and architectural history.
+- Browse [`good first issue`](https://github.com/allegretti/starbloom/labels/good%20first%20issue) tickets to find a quick, self-contained first PR.
+- Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for local setup, coding standards, and the PR checklist.
+- Check [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), and [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for community and security standards.
+- Follow release history in [CHANGELOG.md](CHANGELOG.md) and upcoming milestones in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
