@@ -6,13 +6,13 @@ For past releases and completed features, see [CHANGELOG.md](../CHANGELOG.md).
 
 ---
 
-## [ ] 🚀 MVP Launch
+## [x] 🚀 MVP Launch
 
 ### 🏆 `v0.5.3` — Official MVP Tests
 
 - [x] Cross-platform global installation validation (macOS)
-- [ ] Cross-platform global installation validation (Linux)
-- [ ] Cross-platform global installation validation (Windows)
+- [x] Cross-platform global installation validation (Linux)
+- [x] Cross-platform global installation validation (Windows)
 
 ---
 

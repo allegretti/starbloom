@@ -105,3 +105,74 @@ jobs:
           kill "$STARBLOOM_PID"
           wait "$STARBLOOM_PID" 2>/dev/null || true
           trap - EXIT
+
+      - name: Smoke Test Packed Tarball (Global Install)
+        run: |
+          TGZ="$RUNNER_TEMP/starbloom-ci.tgz"
+          yarn pack -o "$TGZ"
+          npm install -g "$TGZ"
+          rm -f "$TGZ"
+
+          starbloom --version
+          sbloom --version
+
+          node --input-type=module <<'EOF'
+          import { spawn, execSync } from 'node:child_process';
+
+          const port = 3457;
+          const base = `http://127.0.0.1:${port}`;
+          const isWin = process.platform === 'win32';
+
+          const child = spawn(
+            'starbloom',
+            ['.', '--no-open', '--port', String(port)],
+            { shell: isWin, stdio: 'inherit' }
+          );
+
+          function stopChild() {
+            if (!child.pid) return;
+            try {
+              if (isWin) {
+                execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: 'ignore' });
+              } else {
+                child.kill('SIGTERM');
+              }
+            } catch {}
+          }
+
+          async function waitForServer(timeoutMs = 30000) {
+            const start = Date.now();
+            while (Date.now() - start < timeoutMs) {
+              try {
+                const res = await fetch(`${base}/`);
+                if (res.ok) return;
+              } catch {}
+              await new Promise((r) => setTimeout(r, 500));
+            }
+            throw new Error(`Packed CLI server did not respond on ${base} within ${timeoutMs}ms`);
+          }
+
+          try {
+            await waitForServer();
+
+            for (const path of ['/', '/timeline.html', '/video.html', '/logos/typescript.svg']) {
+              const res = await fetch(`${base}${path}`);
+              if (res.status !== 200) {
+                throw new Error(`Expected HTTP 200 for ${path}, got ${res.status}`);
+              }
+            }
+
+            const scanRes = await fetch(`${base}/api/git/scan`);
+            if (scanRes.status !== 200) {
+              throw new Error(`Expected HTTP 200 for /api/git/scan, got ${scanRes.status}`);
+            }
+            const scanData = await scanRes.json();
+            const nodeCount = Object.keys(scanData.scan || {}).length;
+            if (nodeCount <= 100) {
+              throw new Error(`Expected > 100 nodes in /api/git/scan, got ${nodeCount}`);
+            }
+            console.log(`Packed tarball smoke test passed (${nodeCount} nodes)`);
+          } finally {
+            stopChild();
+          }
+          EOF
