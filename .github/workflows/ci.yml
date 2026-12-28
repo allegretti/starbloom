@@ -32,8 +32,6 @@ jobs:
         os: [ubuntu-24.04]
         node-version: [20.19.0, 22.x, 24.x]
         include:
-          - os: macos-latest
-            node-version: 24.x
           - os: windows-latest
             node-version: 24.x
 
