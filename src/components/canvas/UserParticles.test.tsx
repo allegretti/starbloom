@@ -415,6 +415,38 @@ describe('UserParticles', () => {
     await renderer.unmount();
   });
 
+  it('spawns and activates all simultaneous authors passed via authors prop', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('n1', new THREE.Vector3(4, 0, 0));
+    positions.set('n2', new THREE.Vector3(6, 2, 0));
+    positions.set('n3', new THREE.Vector3(2, -2, 0));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        authors={[
+          { name: 'Alice', email: 'alice@example.com' },
+          { name: 'Bob', email: 'bob@example.com' },
+          { name: 'Carol', email: 'carol@example.com' },
+        ]}
+        targetActions={[
+          { id: 'n1', type: 'added' },
+          { id: 'n2', type: 'modified' },
+          { id: 'n3', type: 'removed' },
+        ]}
+        positions={positions}
+      />,
+    );
+    await renderer.advanceFrames(3, 0.033);
+
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    expect(particlesGroup).toBeDefined();
+    expect(particlesGroup?.children.find((c) => c.name === 'author-Alice')).toBeDefined();
+    expect(particlesGroup?.children.find((c) => c.name === 'author-Bob')).toBeDefined();
+    expect(particlesGroup?.children.find((c) => c.name === 'author-Carol')).toBeDefined();
+
+    await renderer.unmount();
+  });
+
   it('fades out the last commit author after idle period ends', async () => {
     const positions = new Map<string, THREE.Vector3>();
     positions.set('n1', new THREE.Vector3(4, 0, 0));

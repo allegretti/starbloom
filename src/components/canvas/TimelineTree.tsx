@@ -58,6 +58,7 @@ export function TimelineTree() {
   const [settledResetKey, setSettledResetKey] = useState(0);
   const pendingReadyRef = useRef<{ sha: string; targetResetKey: number | null; scan: Scan } | null>(null);
   const [currentAuthor, setCurrentAuthor] = useState<AuthorInfo | null>(null);
+  const [currentAuthors, setCurrentAuthors] = useState<AuthorInfo[]>([]);
   const [upcomingAuthors, setUpcomingAuthors] = useState<string[] | undefined>(undefined);
   const [minBeamDurationSec, setMinBeamDurationSec] = useState(0);
   const [speed, setSpeed] = useState<number>(1);
@@ -88,6 +89,7 @@ export function TimelineTree() {
       setUpcomingAuthors(undefined);
       setMinBeamDurationSec(0);
       setCurrentAuthor(null);
+      setCurrentAuthors([]);
       setPrevious(null);
       setCurrent(null);
       setSha(null);
@@ -122,8 +124,14 @@ export function TimelineTree() {
       setSha(detail.sha);
       if (detail.staticSnapshot) {
         setCurrentAuthor(null);
+        setCurrentAuthors([]);
+      } else if (Array.isArray(detail.authors) && detail.authors.length > 0) {
+        setCurrentAuthors(detail.authors);
+        setCurrentAuthor(detail.authors[detail.authors.length - 1] ?? null);
       } else if (detail.authorName) {
-        setCurrentAuthor({ name: detail.authorName, email: detail.authorEmail });
+        const single = { name: detail.authorName, email: detail.authorEmail };
+        setCurrentAuthor(single);
+        setCurrentAuthors([single]);
       }
       if (Array.isArray(detail.upcomingAuthors)) {
         setUpcomingAuthors(detail.upcomingAuthors);
@@ -146,6 +154,8 @@ export function TimelineTree() {
     setMinBeamDurationSec(0);
     nextSha.current = null;
     prefetchController.current?.abort();
+    setCurrentAuthor(null);
+    setCurrentAuthors([]);
     setPrevious(null);
     setCurrent(null);
     setSha(null);
@@ -391,6 +401,7 @@ export function TimelineTree() {
       diff={diff}
       onNodeClick={handleNodeClick}
       author={settings.showTimelineAvatar ? currentAuthor : null}
+      authors={settings.showTimelineAvatar ? currentAuthors : undefined}
       upcomingAuthors={upcomingAuthors}
       minBeamDurationSec={minBeamDurationSec}
       commitKey={`${current.sha}:${resetEpoch}`}

@@ -72,6 +72,8 @@ interface TreeProps extends GroupProps {
   complexityReport?: ComplexityReport | null;
   /** Git author for Gource-style commit replay & 3D avatars */
   author?: AuthorInfo | null;
+  /** Multiple simultaneous Git authors (e.g. grouped Time-mode buckets) */
+  authors?: AuthorInfo[];
   /** Distinct author names appearing within the next lookahead commits */
   upcomingAuthors?: string[];
   /** Minimum laser beam lifespan (seconds) so beams bridge until next commit - 1s */
@@ -422,6 +424,7 @@ export default function Tree({
   outdatedReport: outdatedReportProp,
   complexityReport: complexityReportProp,
   author,
+  authors,
   upcomingAuthors,
   minBeamDurationSec,
   commitKey,
@@ -1245,9 +1248,10 @@ export default function Tree({
         onSelectNode={handleSelect}
       />
 
-      {author && (
+      {(author || (authors && authors.length > 0)) && (
         <UserParticles
           author={author}
+          authors={authors}
           upcomingAuthors={upcomingAuthors}
           targetNodeIds={targetNodeIds}
           targetActions={computedTargetActions}

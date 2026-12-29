@@ -293,13 +293,25 @@ export default function TimelinePage() {
       sha: activeCommit.sha,
       authorName: activeCommit.authorName,
       authorEmail: activeCommit.authorEmail,
+      ...(isTimeMode && activeBucket ? { authors: activeBucket.authorInfos } : {}),
       nextSha,
       upcomingAuthors,
       minBeamDurationSec,
       speed,
       ...(isNewWindow ? { baselineSha: windowBaselineSha, resetHistory: true } : {}),
     });
-  }, [activeCommit, nextSha, upcomingAuthors, minBeamDurationSec, speed, windowKey, windowBaselineSha, restartNonce]);
+  }, [
+    activeCommit,
+    isTimeMode,
+    activeBucket,
+    nextSha,
+    upcomingAuthors,
+    minBeamDurationSec,
+    speed,
+    windowKey,
+    windowBaselineSha,
+    restartNonce,
+  ]);
 
   // Respond when canvas asks for the current commit (e.g. on fresh mount)
   useStarBloomEvent('starbloom:timelinerequest', () => {
@@ -309,6 +321,7 @@ export default function TimelinePage() {
       sha: activeCommit.sha,
       authorName: activeCommit.authorName,
       authorEmail: activeCommit.authorEmail,
+      ...(isTimeMode && activeBucket ? { authors: activeBucket.authorInfos } : {}),
       nextSha,
       upcomingAuthors,
       minBeamDurationSec,

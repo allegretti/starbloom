@@ -22,6 +22,7 @@ export interface AuthorInfo {
 
 export interface UserParticlesProps {
   author?: AuthorInfo | null;
+  authors?: AuthorInfo[];
   targetNodeIds?: string[];
   targetActions?: TargetAction[];
   positions?: Map<string, THREE.Vector3>;
@@ -212,6 +213,7 @@ const EMPTY_ACTIONS: TargetAction[] = [];
 
 export function UserParticles({
   author,
+  authors,
   targetNodeIds = EMPTY_TARGETS,
   targetActions = EMPTY_ACTIONS,
   positions,
@@ -248,8 +250,33 @@ export function UserParticles({
     };
   }, [activeLaserNodeIdsRef]);
 
-  const authorName = author?.name?.trim() ?? '';
-  const authorEmail = author?.email?.trim();
+  const activeAuthors = useMemo<AuthorInfo[]>(() => {
+    const dedup = new Map<string, AuthorInfo>();
+    if (Array.isArray(authors) && authors.length > 0) {
+      for (const a of authors) {
+        const name = a?.name?.trim();
+        if (!name) continue;
+        const email = a.email?.trim() || undefined;
+        const existing = dedup.get(name);
+        if (!existing) {
+          dedup.set(name, email ? { name, email } : { name });
+        } else if (!existing.email && email) {
+          dedup.set(name, { name, email });
+        }
+      }
+    } else {
+      const singleName = author?.name?.trim() ?? '';
+      if (singleName) {
+        const singleEmail = author?.email?.trim() || undefined;
+        dedup.set(singleName, singleEmail ? { name: singleName, email: singleEmail } : { name: singleName });
+      }
+    }
+    return Array.from(dedup.values());
+  }, [author, authors]);
+  const activeAuthorsKey = useMemo(
+    () => activeAuthors.map((a) => `${a.name}:${a.email ?? ''}`).join('|'),
+    [activeAuthors],
+  );
   const effectiveBeamDuration = Math.max(0.3, beamDuration);
 
   const resolvedActions = useMemo<TargetAction[]>(() => {
@@ -264,9 +291,11 @@ export function UserParticles({
 
   const actionsKey = useMemo(() => resolvedActions.map((a) => `${a.id}:${a.type}`).join(','), [resolvedActions]);
 
-  // Register / update author state when a commit arrives
+  // Register / update author state when a commit (or multi-commit bucket) arrives
   useEffect(() => {
-    if (!authorName) return;
+    if (activeAuthors.length === 0) return;
+
+    const activeNamesSet = new Set(activeAuthors.map((a) => a.name));
 
     // Evict expired historical authors here (outside useFrame to avoid render-loop setState)
     const upcomingSet = upcomingAuthorsSetRef.current;
@@ -275,7 +304,7 @@ export function UserParticles({
       existing.isCurrentAuthor = false;
       existing.beams = existing.beams.filter((b) => b.age < b.duration);
       const keepUpcoming = upcomingSet !== null && upcomingSet.has(key);
-      if (!keepUpcoming && existing.opacity <= 0 && existing.idleTime > evictionAge && key !== authorName) {
+      if (!keepUpcoming && existing.opacity <= 0 && existing.idleTime > evictionAge && !activeNamesSet.has(key)) {
         authorsMapRef.current.delete(key);
       }
     });
@@ -295,7 +324,7 @@ export function UserParticles({
       }
     }
 
-    const computeInitialGoal = (count: number): THREE.Vector3 => {
+    const computeInitialGoal = (count: number, slotIndex: number): THREE.Vector3 => {
       if (cluster) {
         return computeAvatarGoalPosition({
           clusterCenter: cluster.center,
@@ -303,102 +332,116 @@ export function UserParticles({
           graphCenter: graphCenterRef.current,
           cameraLocalPos: lastCamLocalRef.current,
           targetPositions: clusterTargetPositions,
-          slotIndex: 0,
+          slotIndex,
         });
       }
-      const angle = (count * 137.5 * Math.PI) / 180;
-      const radius = 10 + (count % 3) * 3.0;
+      const angle = ((count + slotIndex) * 137.5 * Math.PI) / 180;
+      const radius = 10 + ((count + slotIndex) % 3) * 3.0;
       return new THREE.Vector3(
         graphCenterRef.current.x + Math.cos(angle) * radius,
-        graphCenterRef.current.y + 3.0 + (count % 2) * 1.5,
+        graphCenterRef.current.y + 3.0 + ((count + slotIndex) % 2) * 1.5,
         graphCenterRef.current.z + Math.sin(angle) * radius + 4.0,
       );
     };
 
-    let slot = authorsMapRef.current.get(authorName);
-    const initialGoal = computeInitialGoal(authorsMapRef.current.size);
+    activeAuthors.forEach((info, authorIdx) => {
+      const name = info.name;
+      const email = info.email;
+      let slot = authorsMapRef.current.get(name);
+      const initialGoal = computeInitialGoal(authorsMapRef.current.size, authorIdx);
 
-    if (!slot) {
-      const count = authorsMapRef.current.size;
-      const angle = (count * 137.5 * Math.PI) / 180;
-      const initialPos = reducedMotion
-        ? initialGoal.clone()
-        : initialGoal.clone().add(new THREE.Vector3(Math.cos(angle) * 3.0, 1.2, Math.sin(angle) * 3.0));
+      if (!slot) {
+        const count = authorsMapRef.current.size + authorIdx;
+        const angle = (count * 137.5 * Math.PI) / 180;
+        const initialPos = reducedMotion
+          ? initialGoal.clone()
+          : initialGoal.clone().add(new THREE.Vector3(Math.cos(angle) * 3.0, 1.2, Math.sin(angle) * 3.0));
 
-      // Pre-allocate trail history
-      const trailHistory: THREE.Vector3[] = [];
-      for (let i = 0; i < AVATAR_TRAIL_LENGTH; i++) {
-        trailHistory.push(initialPos.clone());
-      }
-
-      slot = {
-        name: authorName,
-        email: authorEmail,
-        color: getAuthorColor(authorName),
-        initials: getAuthorInitials(authorName),
-        avatarUrl: getAuthorAvatarUrl(authorEmail, authorName),
-        pos: initialPos,
-        goalPos: initialGoal,
-        vel: new THREE.Vector3(),
-        activeActions: [],
-        beams: [],
-        isCurrentAuthor: true,
-        idleTime: 0,
-        opacity: 1.0,
-        trailHistory,
-        trailHead: 0,
-        trailAccum: 0,
-      };
-      authorsMapRef.current.set(authorName, slot);
-    } else {
-      slot.goalPos.copy(initialGoal);
-      if (authorEmail && !slot.email) {
-        slot.email = authorEmail;
-      }
-      if (!slot.avatarUrl) {
-        slot.avatarUrl = getAuthorAvatarUrl(authorEmail ?? slot.email, authorName);
-      }
-    }
-
-    // Reset author idle timer and upsert independent real-time beam pool
-    slot.isCurrentAuthor = true;
-    slot.idleTime = 0;
-    slot.opacity = 1.0;
-    slot.activeActions = resolvedActions;
-
-    for (const action of resolvedActions) {
-      const livePos = positions?.get(action.id);
-      const existingBeam = slot.beams.find((b) => b.targetId === action.id);
-      if (existingBeam) {
-        existingBeam.age = 0;
-        existingBeam.duration = effectiveBeamDuration;
-        existingBeam.type = action.type;
-        if (livePos) {
-          existingBeam.hasEndPos = true;
-          existingBeam.lastEndPos.copy(livePos);
+        // Pre-allocate trail history
+        const trailHistory: THREE.Vector3[] = [];
+        for (let i = 0; i < AVATAR_TRAIL_LENGTH; i++) {
+          trailHistory.push(initialPos.clone());
         }
-      } else {
-        slot.beams.push({
-          id: action.id,
-          targetId: action.id,
-          type: action.type,
-          age: 0,
-          duration: effectiveBeamDuration,
-          hasEndPos: Boolean(livePos),
-          lastEndPos: livePos ? livePos.clone() : new THREE.Vector3(),
-        });
-      }
-    }
 
-    if (slot.beams.length > MAX_BEAMS_PER_AUTHOR) {
-      slot.beams = slot.beams.slice(-MAX_BEAMS_PER_AUTHOR);
-    }
+        slot = {
+          name,
+          email,
+          color: getAuthorColor(name),
+          initials: getAuthorInitials(name),
+          avatarUrl: getAuthorAvatarUrl(email, name),
+          pos: initialPos,
+          goalPos: initialGoal,
+          vel: new THREE.Vector3(),
+          activeActions: [],
+          beams: [],
+          isCurrentAuthor: true,
+          idleTime: 0,
+          opacity: 1.0,
+          trailHistory,
+          trailHead: 0,
+          trailAccum: 0,
+        };
+        authorsMapRef.current.set(name, slot);
+      } else {
+        slot.goalPos.copy(initialGoal);
+        if (email && !slot.email) {
+          slot.email = email;
+        }
+        if (!slot.avatarUrl) {
+          slot.avatarUrl = getAuthorAvatarUrl(email ?? slot.email, name);
+        }
+      }
+
+      const assignedActions =
+        activeAuthors.length === 1
+          ? resolvedActions
+          : (() => {
+              const slice = resolvedActions.filter((_, i) => i % activeAuthors.length === authorIdx);
+              if (slice.length > 0) return slice;
+              const fallback = resolvedActions[authorIdx % resolvedActions.length];
+              return fallback ? [fallback] : EMPTY_ACTIONS;
+            })();
+
+      // Reset author idle timer and upsert independent real-time beam pool
+      slot.isCurrentAuthor = true;
+      slot.idleTime = 0;
+      slot.opacity = 1.0;
+      slot.activeActions = assignedActions;
+
+      for (const action of assignedActions) {
+        const livePos = positions?.get(action.id);
+        const existingBeam = slot.beams.find((b) => b.targetId === action.id);
+        if (existingBeam) {
+          existingBeam.age = 0;
+          existingBeam.duration = effectiveBeamDuration;
+          existingBeam.type = action.type;
+          if (livePos) {
+            existingBeam.hasEndPos = true;
+            existingBeam.lastEndPos.copy(livePos);
+          }
+        } else {
+          slot.beams.push({
+            id: action.id,
+            targetId: action.id,
+            type: action.type,
+            age: 0,
+            duration: effectiveBeamDuration,
+            hasEndPos: Boolean(livePos),
+            lastEndPos: livePos ? livePos.clone() : new THREE.Vector3(),
+          });
+        }
+      }
+
+      if (slot.beams.length > MAX_BEAMS_PER_AUTHOR) {
+        slot.beams = slot.beams.slice(-MAX_BEAMS_PER_AUTHOR);
+      }
+    });
 
     setAuthorsList(Array.from(authorsMapRef.current.values()));
     setCommitTick((t) => t + 1);
   }, [
-    authorName,
-    authorEmail,
+    activeAuthors,
+    activeAuthorsKey,
     actionsKey,
     resolvedActions,
     positions,

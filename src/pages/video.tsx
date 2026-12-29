@@ -1124,8 +1124,8 @@ export default function VideoPage() {
     pushToast(t('video.toastRedone'), 'info');
   }, [pushToast, syncHistoryState, t]);
 
-  const activeRenderingCommit =
-    activeBucketIndex !== null ? (schedule.buckets[activeBucketIndex]?.commit ?? null) : null;
+  const activeRenderingBucket = activeBucketIndex !== null ? (schedule.buckets[activeBucketIndex] ?? null) : null;
+  const activeRenderingCommit = activeRenderingBucket?.commit ?? null;
   const hudCommit = activeRenderingCommit ?? preWindowBaselineCommit ?? filteredCommits[0] ?? null;
 
   const activeCommitOverlay: ActiveCommitOverlayInfo | null = useMemo(() => {
@@ -1143,7 +1143,10 @@ export default function VideoPage() {
       ? {
           date: hudCommit.date,
           shortSha: hudCommit.shortSha,
-          authorName: hudCommit.authorName,
+          authorName:
+            activeRenderingBucket && activeRenderingBucket.authors.length > 1
+              ? activeRenderingBucket.authors.join(', ')
+              : hudCommit.authorName,
           message: hudCommit.message,
           ...(source === 'timeline' && timelineActionTotals ? { actionTotals: timelineActionTotals } : {}),
         }
@@ -1287,7 +1290,7 @@ export default function VideoPage() {
           activeCommit: {
             date: c.date,
             shortSha: c.shortSha,
-            authorName: c.authorName,
+            authorName: bucket.authors.length > 1 ? bucket.authors.join(', ') : c.authorName,
             message: c.message,
           },
           contributors: bucketContributors,
@@ -1299,6 +1302,7 @@ export default function VideoPage() {
           nextSha: nextBucket?.commit.sha,
           authorName: c.authorName,
           authorEmail: c.authorEmail,
+          authors: bucket.authorInfos,
           upcomingAuthors,
           minBeamDurationSec,
           baselineSha: bucketIdx === 0 ? windowBaselineSha : undefined,

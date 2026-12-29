@@ -12,6 +12,8 @@ export interface TimelineCommitDetail {
   sha: string;
   authorName?: string;
   authorEmail?: string;
+  /** All distinct authors represented in this timeline step/bucket. */
+  authors?: Array<{ name: string; email?: string }>;
   /**
    * Commit that playback will show next. The canvas uses it to prefetch the
    * next scan while the current one is on screen, so stepping through history

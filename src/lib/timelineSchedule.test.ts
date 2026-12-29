@@ -144,4 +144,42 @@ describe('timelineSchedule', () => {
       expect(durations[i]!).toBeGreaterThanOrEqual(durations[i - 1]!);
     }
   });
+
+  it('preserves every distinct author and email in authorInfos across multi-commit buckets', () => {
+    const commits = [
+      makeCommit(0, '2026-06-01T10:00:00Z', 'Alice'),
+      makeCommit(1, '2026-06-01T10:01:00Z', 'Bob'),
+      makeCommit(2, '2026-06-01T10:02:00Z', 'Carol'),
+      makeCommit(3, '2026-06-01T10:03:00Z', 'Alice'),
+    ];
+
+    const evenSchedule = buildTimelineSchedule(commits, {
+      durationSec: 10,
+      pacing: 'even',
+      idleSkip: false,
+      idleSkipHours: 1,
+      minBucketSec: 10,
+    });
+    expect(evenSchedule.buckets).toHaveLength(1);
+    expect(evenSchedule.buckets[0]!.authors).toEqual(['Alice', 'Bob', 'Carol']);
+    expect(evenSchedule.buckets[0]!.authorInfos).toEqual([
+      { name: 'Alice', email: 'alice@example.com' },
+      { name: 'Bob', email: 'bob@example.com' },
+      { name: 'Carol', email: 'carol@example.com' },
+    ]);
+
+    const chronoSchedule = buildTimelineSchedule(commits, {
+      durationSec: 10,
+      pacing: 'chronological',
+      idleSkip: false,
+      idleSkipHours: 1,
+      minBucketSec: 10,
+    });
+    expect(chronoSchedule.buckets).toHaveLength(1);
+    expect(chronoSchedule.buckets[0]!.authorInfos).toEqual([
+      { name: 'Alice', email: 'alice@example.com' },
+      { name: 'Bob', email: 'bob@example.com' },
+      { name: 'Carol', email: 'carol@example.com' },
+    ]);
+  });
 });

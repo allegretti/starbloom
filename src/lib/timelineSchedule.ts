@@ -28,6 +28,7 @@ export interface TimelineBucket {
   commitIndex: number;
   commitCount: number;
   authors: string[];
+  authorInfos: Array<{ name: string; email?: string }>;
 }
 
 export interface TimelineSchedule {
@@ -118,16 +119,27 @@ export function parseTimecode(raw: string, bounds?: { min?: number; max?: number
   return Math.max(min, Math.min(max, Math.round(parsedSec)));
 }
 
-function collectAuthors(slice: TimelineCommit[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
+function collectAuthorInfos(slice: TimelineCommit[]): Array<{ name: string; email?: string }> {
+  const byName = new Map<string, string | undefined>();
   for (const c of slice) {
-    if (c.authorName && !seen.has(c.authorName)) {
-      seen.add(c.authorName);
-      out.push(c.authorName);
+    const name = c.authorName?.trim();
+    if (!name) continue;
+    const email = c.authorEmail?.trim() || undefined;
+    if (!byName.has(name)) {
+      byName.set(name, email);
+    } else if (!byName.get(name) && email) {
+      byName.set(name, email);
     }
   }
+  const out: Array<{ name: string; email?: string }> = [];
+  byName.forEach((email, name) => {
+    out.push(email ? { name, email } : { name });
+  });
   return out;
+}
+
+function collectAuthors(slice: TimelineCommit[]): string[] {
+  return collectAuthorInfos(slice).map((a) => a.name);
 }
 
 function buildEvenBuckets(commits: TimelineCommit[], durationSec: number, maxBuckets: number): TimelineBucket[] {
@@ -149,6 +161,7 @@ function buildEvenBuckets(commits: TimelineCommit[], durationSec: number, maxBuc
       commitIndex: endIdx - 1,
       commitCount: slice.length,
       authors: collectAuthors(slice),
+      authorInfos: collectAuthorInfos(slice),
     });
   }
 
@@ -181,6 +194,7 @@ export function buildTimelineSchedule(commits: TimelineCommit[], options: BuildS
           commitIndex: 0,
           commitCount: 1,
           authors: collectAuthors(commits),
+          authorInfos: collectAuthorInfos(commits),
         },
       ],
     };
@@ -245,6 +259,7 @@ export function buildTimelineSchedule(commits: TimelineCommit[], options: BuildS
         commitIndex: i - 1,
         commitCount: slice.length,
         authors: collectAuthors(slice),
+        authorInfos: collectAuthorInfos(slice),
       });
       groupStartIdx = i;
     }
