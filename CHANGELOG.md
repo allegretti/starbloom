@@ -3,6 +3,16 @@
 All notable changes to StarBloom are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses Semantic Versioning.
 
+## [0.5.5]
+
+### Added
+
+- **Unified Render & Encode Progress Bar**: Added an in-button bottom progress bar on the Video Studio **Render Video** button scaling `0% → 50%` during PNG frame capture and `50% → 100%` using live FFmpeg `frame=` encoding progress.
+
+### Fixed
+
+- **Long & 4K Video FFmpeg Reliability**: Replaced `execFile` (1 MB `maxBuffer` cap, 2-minute timeout) with streaming `spawn` + bounded rolling `stderr` buffer and a 30-minute default timeout, and prevented job cleanup from evicting active renders.
+
 ## [0.5.4]
 
 ### Added
