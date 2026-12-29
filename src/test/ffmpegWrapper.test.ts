@@ -146,6 +146,27 @@ describe('ffmpegWrapper', () => {
       expect(typeof res.durationMs).toBe('number');
     });
 
+    it('reports parsed frame numbers via onProgress while streaming stderr', async () => {
+      const child = createMockChild();
+      const spawnFn = vi.fn().mockReturnValue(child);
+      const onProgress = vi.fn();
+
+      const promise = runFfmpeg('ffmpeg', ['-i', 'frames-%05d.png', 'out.mp4'], {
+        spawnFn,
+        label: 'ffmpeg assemble',
+        onProgress,
+      });
+
+      child.stderr.emit('data', Buffer.from('frame=  120 fps= 45 q=24.0 size= 2048kB\rframe=  240 fps= 50'));
+      child.stderr.emit('data', Buffer.from('frame= 600 fps= 60 q=24.0 size= 8192kB'));
+      child.emit('close', 0, null);
+
+      const res = await promise;
+      expect(res.ok).toBe(true);
+      expect(onProgress).toHaveBeenNthCalledWith(1, { frame: 240 });
+      expect(onProgress).toHaveBeenNthCalledWith(2, { frame: 600 });
+    });
+
     it('rejects with the trailing stderr snippet on non-zero exit code', async () => {
       const child = createMockChild();
       const spawnFn = vi.fn().mockReturnValue(child);

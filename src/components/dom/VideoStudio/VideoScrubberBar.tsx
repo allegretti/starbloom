@@ -12,6 +12,7 @@ export interface VideoScrubberBarProps {
   isRendering: boolean;
   isProcessing: boolean;
   renderProgress: RenderProgressState | null;
+  encodeProgress?: number | null;
   onRenderClick: () => void;
   onCancelRender: () => void;
   disabled?: boolean;
@@ -30,6 +31,7 @@ export function VideoScrubberBar({
   isRendering,
   isProcessing,
   renderProgress,
+  encodeProgress = null,
   onRenderClick,
   onCancelRender,
   disabled = false,
@@ -60,6 +62,14 @@ export function VideoScrubberBar({
   const pct = Math.max(0, Math.min(100, (progressValue / safeMax) * 100));
 
   const encodingBase = t('video.encoding').replace(/\.+$/, '');
+  const buttonProgressPct =
+    isRendering && renderProgress && renderProgress.totalFrames > 0
+      ? Math.max(0, Math.min(50, (renderProgress.frame / renderProgress.totalFrames) * 50))
+      : isProcessing
+        ? typeof encodeProgress === 'number'
+          ? Math.max(50, Math.min(100, encodeProgress))
+          : 50
+        : null;
   const progressText = renderProgress
     ? t('video.renderingProgress', { frame: renderProgress.frame, totalFrames: renderProgress.totalFrames })
     : isRendering
@@ -124,7 +134,10 @@ export function VideoScrubberBar({
         aria-busy={isProcessing || undefined}
         disabled={disabled || isProcessing}
         onClick={isRendering && !renderProgress ? onCancelRender : onRenderClick}
-        className='flex w-[176px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums shadow-[0_4px_16px_rgba(236,72,153,0.35)] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'>
+        className={cn(
+          'relative flex w-[176px] shrink-0 cursor-pointer items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white tabular-nums shadow-[0_4px_16px_rgba(236,72,153,0.35)] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed',
+          isProcessing ? 'disabled:opacity-80' : 'disabled:opacity-50',
+        )}>
         {isProcessing ? (
           <svg
             data-testid='video-encoding-spinner'
@@ -150,6 +163,15 @@ export function VideoScrubberBar({
           </span>
         ) : (
           <span>{isRendering && !renderProgress ? t('video.stop') : progressText}</span>
+        )}
+        {buttonProgressPct !== null && (
+          <span aria-hidden='true' className='pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/25'>
+            <span
+              data-testid='video-render-progress-bar'
+              className='block h-full bg-white/90 transition-[width] duration-200'
+              style={{ width: `${buttonProgressPct}%` }}
+            />
+          </span>
         )}
       </button>
     </section>

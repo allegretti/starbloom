@@ -1195,6 +1195,7 @@ export default function VideoPage() {
     isRecording,
     isProcessing,
     renderProgress,
+    encodeProgress,
     startRecording,
     stopRecording,
     startFrameExactRender,
@@ -1643,6 +1644,7 @@ export default function VideoPage() {
         isRendering={isRecording}
         isProcessing={isProcessing}
         renderProgress={renderProgress}
+        encodeProgress={encodeProgress}
         onRenderClick={handleRenderClick}
         onCancelRender={handleCancelRender}
         disabled={isTimelineDisabled || isPreparingInitialFrame}

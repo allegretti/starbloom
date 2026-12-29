@@ -156,6 +156,12 @@ export async function finalizeFrameAssembly(id, totalFrames) {
     await assembleFrames(pattern, outputPath, {
       fps: job.fps,
       format: job.format,
+      onProgress: ({ frame }) => {
+        if (totalFrames > 0 && Number.isFinite(frame)) {
+          const ratio = Math.max(0, Math.min(1, frame / totalFrames));
+          job.progress = Math.min(99, 50 + Math.round(ratio * 50));
+        }
+      },
     });
 
     job.outputPath = outputPath;

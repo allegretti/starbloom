@@ -95,6 +95,7 @@ export function useVideoRecorder() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFrameExact, setIsFrameExact] = useState(true);
   const [renderProgress, setRenderProgress] = useState<RenderProgressState | null>(null);
+  const [encodeProgress, setEncodeProgress] = useState<number | null>(null);
   const [durationSec, setDurationSec] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,6 +158,7 @@ export function useVideoRecorder() {
 
   const startRecording = useCallback((options: VideoRecordOptions = {}) => {
     setError(null);
+    setEncodeProgress(null);
     setIsFrameExact(false);
     optionsRef.current = options;
     const fps = options.fps ?? 60;
@@ -463,6 +465,7 @@ export function useVideoRecorder() {
     setIsFrameExact(true);
     setIsRecording(true);
     setIsProcessing(false);
+    setEncodeProgress(null);
     setAdaptiveActive(false);
     resetAdaptivePerformance();
     emit('starbloom:videorendermode', {
@@ -582,6 +585,7 @@ export function useVideoRecorder() {
 
       setIsRecording(false);
       setIsProcessing(true);
+      setEncodeProgress(50);
 
       const finalRes = await fetch(
         `/api/video/finalize?jobId=${encodeURIComponent(jobId)}&totalFrames=${actualFrames}`,
@@ -600,6 +604,7 @@ export function useVideoRecorder() {
       const finalData = (await finalRes.json()) as {
         jobId?: string;
         status?: string;
+        progress?: number;
         downloadUrl?: string | null;
         error?: string | null;
       };
@@ -607,6 +612,9 @@ export function useVideoRecorder() {
       let jobStatus = finalData.status;
       let downloadUrl = finalData.downloadUrl ?? null;
       let jobError = finalData.error ?? null;
+      if (typeof finalData.progress === 'number') {
+        setEncodeProgress(Math.max(50, Math.min(100, finalData.progress)));
+      }
 
       while (!downloadUrl && jobStatus !== 'done') {
         if (jobStatus === 'error') {
@@ -634,13 +642,19 @@ export function useVideoRecorder() {
         }
         const statusData = (await statusRes.json()) as {
           status?: string;
+          progress?: number;
           downloadUrl?: string | null;
           error?: string | null;
         };
         jobStatus = statusData.status;
         downloadUrl = statusData.downloadUrl ?? null;
         jobError = statusData.error ?? null;
+        if (typeof statusData.progress === 'number') {
+          setEncodeProgress(Math.max(50, Math.min(100, statusData.progress)));
+        }
       }
+
+      setEncodeProgress(100);
 
       if (downloadUrl && !options.suppressDownload) {
         const fallbackName = `starbloom-${new Date().toISOString().slice(0, 10)}.${options.format}`;
@@ -659,6 +673,7 @@ export function useVideoRecorder() {
       setIsRecording(false);
       setIsProcessing(false);
       setRenderProgress(null);
+      setEncodeProgress(null);
       resetAdaptivePerformance();
     }
   }, []);
@@ -668,6 +683,7 @@ export function useVideoRecorder() {
     stopRecording();
     emit('starbloom:videorendermode', { active: false });
     setRenderProgress(null);
+    setEncodeProgress(null);
     setIsRecording(false);
     setIsProcessing(false);
   }, [stopRecording]);
@@ -677,6 +693,7 @@ export function useVideoRecorder() {
     isProcessing,
     isFrameExact,
     renderProgress,
+    encodeProgress,
     durationSec,
     error,
     startRecording,

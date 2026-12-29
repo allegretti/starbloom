@@ -125,12 +125,13 @@ const MAX_STDERR_TAIL = 8192;
  * @param {number} [options.timeout=DEFAULT_FFMPEG_TIMEOUT_MS] - Timeout in ms (0 disables timeout)
  * @param {Function} [options.spawnFn=defaultSpawn]
  * @param {string} [options.label='ffmpeg']
+ * @param {Function} [options.onProgress] - Optional callback receiving `{ frame }` parsed from stderr
  * @returns {Promise<{ ok: boolean; durationMs: number }>}
  */
 export function runFfmpeg(
   ffmpegPath,
   args,
-  { timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn = defaultSpawn, label = 'ffmpeg' } = {},
+  { timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn = defaultSpawn, label = 'ffmpeg', onProgress } = {},
 ) {
   const start = Date.now();
   return new Promise((resolve, reject) => {
@@ -164,9 +165,20 @@ export function runFfmpeg(
 
     if (child.stderr && typeof child.stderr.on === 'function') {
       child.stderr.on('data', (chunk) => {
-        stderrTail += String(chunk);
+        const text = String(chunk);
+        stderrTail += text;
         if (stderrTail.length > MAX_STDERR_TAIL) {
           stderrTail = stderrTail.slice(-MAX_STDERR_TAIL);
+        }
+        if (typeof onProgress === 'function') {
+          const matches = text.match(/frame=\s*(\d+)/g);
+          const last = matches?.[matches.length - 1];
+          if (last) {
+            const frameMatch = last.match(/(\d+)/);
+            if (frameMatch?.[1]) {
+              onProgress({ frame: Number(frameMatch[1]) });
+            }
+          }
         }
       });
     }
@@ -262,12 +274,13 @@ export async function convertToMp4(inputPath, outputPath, { fps = 60, timeout = 
  * @param {'mp4' | 'webm'} [options.format='mp4']
  * @param {number} [options.timeout=DEFAULT_FFMPEG_TIMEOUT_MS]
  * @param {Function} [options.spawnFn]
+ * @param {Function} [options.onProgress]
  * @returns {Promise<{ ok: boolean; durationMs: number }>}
  */
 export async function assembleFrames(
   framesPattern,
   outputPath,
-  { fps = 60, format = 'mp4', timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn } = {},
+  { fps = 60, format = 'mp4', timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn, onProgress } = {},
 ) {
   const ffmpeg = await getFfmpegPath();
   if (!ffmpeg) {
@@ -295,5 +308,5 @@ export async function assembleFrames(
 
   args.push(outputPath);
 
-  return runFfmpeg(ffmpeg, args, { timeout, spawnFn, label: 'ffmpeg assemble' });
+  return runFfmpeg(ffmpeg, args, { timeout, spawnFn, label: 'ffmpeg assemble', onProgress });
 }

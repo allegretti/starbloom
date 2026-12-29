@@ -32,6 +32,7 @@ export interface RunFfmpegOptions {
   timeout?: number;
   spawnFn?: any;
   label?: string;
+  onProgress?: (progress: { frame: number }) => void;
 }
 
 export declare function runFfmpeg(
@@ -63,6 +64,7 @@ export interface AssembleOptions {
   format?: 'mp4' | 'webm';
   timeout?: number;
   spawnFn?: any;
+  onProgress?: (progress: { frame: number }) => void;
 }
 
 export declare function assembleFrames(
