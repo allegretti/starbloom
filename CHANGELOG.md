@@ -3,6 +3,18 @@
 All notable changes to StarBloom are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses Semantic Versioning.
 
+## [0.5.4]
+
+### Added
+
+- **Dracula Theme Preset**: Added the **Dracula** theme across Settings, 3D scene lighting, UI surfaces, CLI `--theme`, and Video Studio specs (thanks [@goooseby](https://github.com/goooseby) in #10).
+- **Multi-Author Checkboxes in Timeline**: Replaced single-author dropdown filtering with pre-checked contributor checkboxes and a **Select all / Deselect all** toggle in the Timeline **Authors** tab.
+
+### Fixed
+
+- **Complete Timeline History Across Merged Branches**: Removed `--first-parent` in favor of `--date-order` so commits from merged PR branches and all contributors appear in Timeline.
+- **Simultaneous Contributors in Time Mode**: Fixed Time-mode multi-commit buckets dropping intermediate authors — every contributor in a bucket now renders their 3D avatar, laser beams, and Date & Commit HUD entry across `/timeline` and `/video`.
+
 ## [0.5.3]
 
 ### Added
