@@ -26,9 +26,24 @@ export interface InstallFfmpegResult {
 
 export declare function installFfmpeg(options?: InstallFfmpegOptions): Promise<InstallFfmpegResult>;
 
+export declare const DEFAULT_FFMPEG_TIMEOUT_MS: number;
+
+export interface RunFfmpegOptions {
+  timeout?: number;
+  spawnFn?: any;
+  label?: string;
+}
+
+export declare function runFfmpeg(
+  ffmpegPath: string,
+  args: string[],
+  options?: RunFfmpegOptions,
+): Promise<ConvertResult>;
+
 export interface ConvertOptions {
   fps?: number;
   timeout?: number;
+  spawnFn?: any;
 }
 
 export interface ConvertResult {
@@ -47,6 +62,7 @@ export interface AssembleOptions {
   fps?: number;
   format?: 'mp4' | 'webm';
   timeout?: number;
+  spawnFn?: any;
 }
 
 export declare function assembleFrames(

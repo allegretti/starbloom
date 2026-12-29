@@ -192,6 +192,7 @@ export function deleteExportJob(id) {
 export function cleanupOldJobs(maxAgeMs = 3600000) {
   const now = Date.now();
   for (const [id, job] of jobs.entries()) {
+    if (job.status === 'processing') continue;
     if (now - job.createdAt > maxAgeMs) {
       try {
         if (existsSync(job.dir)) rmSync(job.dir, { recursive: true, force: true });

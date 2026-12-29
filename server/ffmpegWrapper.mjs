@@ -112,6 +112,107 @@ export async function installFfmpeg({
   });
 }
 
+export const DEFAULT_FFMPEG_TIMEOUT_MS = 30 * 60 * 1000;
+const MAX_STDERR_TAIL = 8192;
+
+/**
+ * Runs FFmpeg via `spawn` with a bounded rolling stderr buffer so long renders
+ * (thousands of progress lines) never hit `execFile`'s 1 MB maxBuffer limit.
+ *
+ * @param {string} ffmpegPath
+ * @param {string[]} args
+ * @param {object} [options]
+ * @param {number} [options.timeout=DEFAULT_FFMPEG_TIMEOUT_MS] - Timeout in ms (0 disables timeout)
+ * @param {Function} [options.spawnFn=defaultSpawn]
+ * @param {string} [options.label='ffmpeg']
+ * @returns {Promise<{ ok: boolean; durationMs: number }>}
+ */
+export function runFfmpeg(
+  ffmpegPath,
+  args,
+  { timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn = defaultSpawn, label = 'ffmpeg' } = {},
+) {
+  const start = Date.now();
+  return new Promise((resolve, reject) => {
+    const child = spawnFn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderrTail = '';
+    let settled = false;
+    let timedOut = false;
+    let timer = null;
+    let killTimer = null;
+
+    const clearTimers = () => {
+      if (timer) clearTimeout(timer);
+      if (killTimer) clearTimeout(killTimer);
+      timer = null;
+      killTimer = null;
+    };
+
+    const finishReject = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      reject(err);
+    };
+
+    const finishResolve = () => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      resolve({ ok: true, durationMs: Date.now() - start });
+    };
+
+    if (child.stderr && typeof child.stderr.on === 'function') {
+      child.stderr.on('data', (chunk) => {
+        stderrTail += String(chunk);
+        if (stderrTail.length > MAX_STDERR_TAIL) {
+          stderrTail = stderrTail.slice(-MAX_STDERR_TAIL);
+        }
+      });
+    }
+
+    if (timeout > 0) {
+      timer = setTimeout(() => {
+        timedOut = true;
+        try {
+          child.kill?.('SIGTERM');
+        } catch {
+          // ignore kill error
+        }
+        killTimer = setTimeout(() => {
+          try {
+            child.kill?.('SIGKILL');
+          } catch {
+            // ignore kill error
+          }
+        }, 5000);
+        if (killTimer.unref) killTimer.unref();
+      }, timeout);
+      if (timer.unref) timer.unref();
+    }
+
+    child.on('error', (err) => {
+      finishReject(new Error(`${label} failed to start: ${err instanceof Error ? err.message : String(err)}`));
+    });
+
+    child.on('close', (code, signal) => {
+      if (code === 0 && !timedOut) {
+        finishResolve();
+        return;
+      }
+      if (timedOut) {
+        const secs = Math.round(timeout / 1000);
+        const tail = stderrTail.trim().slice(-400);
+        finishReject(new Error(`${label} timed out after ${secs}s${tail ? `: ${tail}` : ''}`));
+        return;
+      }
+      const tail = stderrTail.trim().slice(-400);
+      const reason = signal ? `signal ${signal}` : `exit code ${code}`;
+      finishReject(new Error(`${label} failed (${reason})${tail ? `: ${tail}` : ''}`));
+    });
+  });
+}
+
 /**
  * Converts a video file (e.g. WebM) to high-compatibility MP4 (H.264 / AAC / YUV420p).
  *
@@ -119,16 +220,16 @@ export async function installFfmpeg({
  * @param {string} outputPath - Path to output MP4 file
  * @param {object} [options]
  * @param {number} [options.fps=60] - Target frame rate
- * @param {number} [options.timeout=60000] - Timeout in ms
+ * @param {number} [options.timeout=DEFAULT_FFMPEG_TIMEOUT_MS] - Timeout in ms
+ * @param {Function} [options.spawnFn]
  * @returns {Promise<{ ok: boolean; durationMs: number; error?: string }>}
  */
-export async function convertToMp4(inputPath, outputPath, { fps = 60, timeout = 60000 } = {}) {
+export async function convertToMp4(inputPath, outputPath, { fps = 60, timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn } = {}) {
   const ffmpeg = await getFfmpegPath();
   if (!ffmpeg) {
     throw new Error('ffmpeg is not installed on the system');
   }
 
-  const start = Date.now();
   const args = [
     '-y',
     '-i',
@@ -148,15 +249,7 @@ export async function convertToMp4(inputPath, outputPath, { fps = 60, timeout = 
     outputPath,
   ];
 
-  return new Promise((resolve, reject) => {
-    execFile(ffmpeg, args, { timeout }, (err, _stdout, stderr) => {
-      if (err) {
-        const msg = String(stderr || err.message);
-        return reject(new Error(`ffmpeg conversion failed: ${msg.slice(-300)}`));
-      }
-      resolve({ ok: true, durationMs: Date.now() - start });
-    });
-  });
+  return runFfmpeg(ffmpeg, args, { timeout, spawnFn, label: 'ffmpeg conversion' });
 }
 
 /**
@@ -167,19 +260,20 @@ export async function convertToMp4(inputPath, outputPath, { fps = 60, timeout = 
  * @param {object} [options]
  * @param {number} [options.fps=60]
  * @param {'mp4' | 'webm'} [options.format='mp4']
+ * @param {number} [options.timeout=DEFAULT_FFMPEG_TIMEOUT_MS]
+ * @param {Function} [options.spawnFn]
  * @returns {Promise<{ ok: boolean; durationMs: number }>}
  */
 export async function assembleFrames(
   framesPattern,
   outputPath,
-  { fps = 60, format = 'mp4', timeout = 120000 } = {},
+  { fps = 60, format = 'mp4', timeout = DEFAULT_FFMPEG_TIMEOUT_MS, spawnFn } = {},
 ) {
   const ffmpeg = await getFfmpegPath();
   if (!ffmpeg) {
     throw new Error('ffmpeg is not installed on the system');
   }
 
-  const start = Date.now();
   const args = ['-y', '-framerate', String(fps), '-i', framesPattern];
 
   if (format === 'mp4') {
@@ -201,13 +295,5 @@ export async function assembleFrames(
 
   args.push(outputPath);
 
-  return new Promise((resolve, reject) => {
-    execFile(ffmpeg, args, { timeout }, (err, _stdout, stderr) => {
-      if (err) {
-        const msg = String(stderr || err.message);
-        return reject(new Error(`ffmpeg assemble failed: ${msg.slice(-300)}`));
-      }
-      resolve({ ok: true, durationMs: Date.now() - start });
-    });
-  });
+  return runFfmpeg(ffmpeg, args, { timeout, spawnFn, label: 'ffmpeg assemble' });
 }
