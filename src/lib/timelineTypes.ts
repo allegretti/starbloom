@@ -43,17 +43,23 @@ export interface TimelineScanDetail {
 }
 
 export interface TimelineFilter {
-  author: string | null;
+  author?: string | null;
+  excludedAuthors?: string[];
   query: string;
 }
 
-/** Client-side filter: the full history is already loaded (≤ 500 commits). */
-export function filterCommits(commits: TimelineCommit[], { author, query }: TimelineFilter): TimelineCommit[] {
+/** Client-side filter: the full history is already loaded. */
+export function filterCommits(
+  commits: TimelineCommit[],
+  { author, excludedAuthors, query }: TimelineFilter,
+): TimelineCommit[] {
   const q = query.trim().toLowerCase();
-  if (!author && !q) return commits;
+  const excludedSet = excludedAuthors && excludedAuthors.length > 0 ? new Set(excludedAuthors) : null;
+  if (!author && !excludedSet && !q) return commits;
   return commits.filter(
     (c) =>
       (!author || c.authorName === author) &&
+      (!excludedSet || !excludedSet.has(c.authorName)) &&
       (!q || c.message.toLowerCase().includes(q) || c.shortSha.startsWith(q) || c.authorName.toLowerCase().includes(q)),
   );
 }

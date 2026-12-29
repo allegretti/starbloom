@@ -19,8 +19,8 @@ export interface UseTimelineOptions {
 }
 
 /**
- * Loads the first-parent history of `ref` (oldest first) from
- * `/api/git/timeline`. Defaults to full repository history (`limit = 0`,
+ * Loads the commit history of `ref` (oldest first, including merged branches)
+ * from `/api/git/timeline`. Defaults to full repository history (`limit = 0`,
  * bounded on the server at `TIMELINE_MAX_LIMIT`). A new ref aborts the
  * previous request.
  */

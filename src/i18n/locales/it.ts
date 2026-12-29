@@ -936,6 +936,11 @@ export const it: Messages = {
   'timeline.searchAria': 'Cerca messaggi, hash o autori dei commit',
   'timeline.filterAuthor': 'Filtra per autore',
   'timeline.allAuthors': 'Tutti gli autori ({count})',
+  'timeline.selectAll': 'Seleziona tutti',
+  'timeline.deselectAll': 'Deseleziona tutti',
+  'timeline.authorsHidden_one': '{count} autore nascosto',
+  'timeline.authorsHidden_other': '{count} autori nascosti',
+  'timeline.authorsHidden': '{count} autori nascosti',
 
   'timeline.oldestTitle': 'Commit più vecchio (Home)',
   'timeline.oldest': 'Commit più vecchio',

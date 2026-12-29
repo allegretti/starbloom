@@ -47,16 +47,21 @@ describe('Timeline Helpers', () => {
     expect(formatCommitAuthors('Alice, Bob, Carol, Dave, Eve')).toBe('Alice, Bob, Carol +2 authors');
   });
 
-  it('filterCommits filters by query and author', () => {
-    expect(filterCommits(mockCommits, { author: null, query: '' })).toHaveLength(3);
+  it('filterCommits filters by query, author, and excludedAuthors', () => {
+    expect(filterCommits(mockCommits, { author: null, excludedAuthors: [], query: '' })).toHaveLength(3);
 
     // Filter by query
     expect(filterCommits(mockCommits, { author: null, query: 'styling' })).toHaveLength(1);
     expect(filterCommits(mockCommits, { author: null, query: 'styling' })[0]?.shortSha).toBe('3333333');
 
-    // Filter by author
+    // Filter by single author (CLI/videoSpec backwards compat)
     expect(filterCommits(mockCommits, { author: 'Alice', query: '' })).toHaveLength(2);
     expect(filterCommits(mockCommits, { author: 'Bob', query: '' })).toHaveLength(1);
+
+    // Filter by excludedAuthors
+    expect(filterCommits(mockCommits, { excludedAuthors: ['Alice'], query: '' })).toHaveLength(1);
+    expect(filterCommits(mockCommits, { excludedAuthors: ['Alice'], query: '' })[0]?.authorName).toBe('Bob');
+    expect(filterCommits(mockCommits, { excludedAuthors: ['Alice', 'Bob'], query: '' })).toHaveLength(0);
   });
 
   it('listAuthors aggregates author counts sorted by activity', () => {
@@ -96,17 +101,17 @@ describe('CommitList', () => {
     expect(onSelect).toHaveBeenCalledWith('2222222222222222222222222222222222222222');
   });
 
-  it('switches between Commits and Authors tabs and toggles author filter', () => {
+  it('switches between Commits and Authors tabs with pre-checked checkboxes and Select/Deselect all', () => {
     const onSelect = vi.fn();
     const onFilter = vi.fn();
-    render(
+    const { rerender } = render(
       <CommitList
         commits={mockCommits}
         filteredCommits={mockCommits}
         activeSha='2222222222222222222222222222222222222222'
         activeOrderIndex={1}
         onSelectCommit={onSelect}
-        filter={{ author: null, query: '' }}
+        filter={{ author: null, excludedAuthors: [], query: '' }}
         onFilterChange={onFilter}
         authors={[
           { name: 'Alice', count: 2 },
@@ -123,16 +128,46 @@ describe('CommitList', () => {
     // Switch to Authors tab
     fireEvent.click(authorsTab);
 
-    // Should see author names and commit counts
+    // Should see author names, commit counts, and pre-checked checkboxes
     expect(screen.getByText('Alice')).toBeDefined();
     expect(screen.getByText('Bob')).toBeDefined();
     expect(screen.getByText(/2 commits/i)).toBeDefined();
     expect(screen.getByText(/1 commit/i)).toBeDefined();
 
-    // Click author card to filter
-    const aliceBtn = screen.getByRole('option', { name: /alice/i });
-    fireEvent.click(aliceBtn);
-    expect(onFilter).toHaveBeenCalledWith({ author: 'Alice', query: '' });
+    const aliceCheckbox = screen.getByRole('checkbox', { name: 'Alice' }) as HTMLInputElement;
+    const bobCheckbox = screen.getByRole('checkbox', { name: 'Bob' }) as HTMLInputElement;
+    expect(aliceCheckbox.checked).toBe(true);
+    expect(bobCheckbox.checked).toBe(true);
+
+    // Uncheck Alice to exclude her
+    fireEvent.click(aliceCheckbox);
+    expect(onFilter).toHaveBeenCalledWith({ author: null, excludedAuthors: ['Alice'], query: '' });
+
+    // Deselect all when all are checked
+    fireEvent.click(screen.getByRole('button', { name: 'Deselect all' }));
+    expect(onFilter).toHaveBeenCalledWith({ author: null, excludedAuthors: ['Alice', 'Bob'], query: '' });
+
+    // When one author is excluded, button switches to Select all
+    rerender(
+      <CommitList
+        commits={mockCommits}
+        filteredCommits={mockCommits}
+        activeSha='2222222222222222222222222222222222222222'
+        activeOrderIndex={1}
+        onSelectCommit={onSelect}
+        filter={{ author: null, excludedAuthors: ['Alice'], query: '' }}
+        onFilterChange={onFilter}
+        authors={[
+          { name: 'Alice', count: 2 },
+          { name: 'Bob', count: 1 },
+        ]}
+      />,
+    );
+
+    expect((screen.getByRole('checkbox', { name: 'Alice' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: 'Bob' }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(onFilter).toHaveBeenCalledWith({ author: null, excludedAuthors: [], query: '' });
   });
 });
 

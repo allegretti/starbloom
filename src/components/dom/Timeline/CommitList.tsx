@@ -56,6 +56,11 @@ export function CommitList({
     }
   }, [activeSha]);
 
+  const excludedSet = new Set(filter.excludedAuthors ?? []);
+  const selectedCount = authors.filter((a) => !excludedSet.has(a.name)).length;
+  const excludedCount = authors.length - selectedCount;
+  const allSelected = authors.length > 0 && selectedCount === authors.length;
+
   const totalCommits = commits.length;
 
   const [windowBounds, setWindowBounds] = useState(() => {
@@ -151,16 +156,22 @@ export function CommitList({
                 {filteredCommits.length !== commits.length && ` / ${commits.length}`}
               </small>
             </h1>
-            <TimelineFilters filter={filter} onChange={onFilterChange} authors={authors} />
+            <TimelineFilters filter={filter} onChange={onFilterChange} />
           </header>
 
-          {filter.author && (
+          {(filter.author || excludedCount > 0) && (
             <div className='p-2 pb-1.5'>
               <div className='flex items-center justify-between rounded-[7px] border border-purple-400/35 bg-purple-400/[0.15] px-2.5 py-1.5 text-[0.72rem] text-purple-200 [&_button]:cursor-pointer [&_button]:border-none [&_button]:bg-transparent [&_button]:p-0 [&_button]:text-[0.72rem] [&_button]:text-white [&_button]:underline'>
                 <span>
-                  {t('timeline.by')} <strong>{filter.author}</strong>
+                  {filter.author ? (
+                    <>
+                      {t('timeline.by')} <strong>{filter.author}</strong>
+                    </>
+                  ) : (
+                    t('timeline.authorsHidden', { count: excludedCount })
+                  )}
                 </span>
-                <button type='button' onClick={() => onFilterChange({ ...filter, author: null })}>
+                <button type='button' onClick={() => onFilterChange({ ...filter, author: null, excludedAuthors: [] })}>
                   {t('timeline.clear')}
                 </button>
               </div>
@@ -339,16 +350,23 @@ export function CommitList({
         </>
       ) : (
         <>
-          {filter.author && (
-            <div className='p-2 pb-1'>
-              <div className='flex items-center justify-between rounded-[7px] border border-purple-400/35 bg-purple-400/[0.15] px-2.5 py-1.5 text-[0.72rem] text-purple-200 [&_button]:cursor-pointer [&_button]:border-none [&_button]:bg-transparent [&_button]:p-0 [&_button]:text-[0.72rem] [&_button]:text-white [&_button]:underline'>
-                <span>
-                  {t('timeline.activeFilter')} <strong>{filter.author}</strong>
-                </span>
-                <button type='button' onClick={() => onFilterChange({ ...filter, author: null })}>
-                  {t('timeline.reset')}
-                </button>
-              </div>
+          {authors.length > 0 && (
+            <div className='flex items-center justify-between border-b border-white/[0.06] px-3 py-2 text-[0.7rem] text-slate-300'>
+              <span className='tabular-nums text-slate-400'>
+                {selectedCount} / {authors.length}
+              </span>
+              <button
+                type='button'
+                onClick={() =>
+                  onFilterChange({
+                    ...filter,
+                    author: null,
+                    excludedAuthors: allSelected ? authors.map((a) => a.name) : [],
+                  })
+                }
+                className='cursor-pointer border-none bg-transparent p-0 text-[0.7rem] font-medium text-purple-300 hover:text-white hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-2'>
+                {allSelected ? t('timeline.deselectAll') : t('timeline.selectAll')}
+              </button>
             </div>
           )}
 
@@ -356,11 +374,11 @@ export function CommitList({
             <p className='mx-3 my-4 text-[0.76rem] text-gray-400'>{t('timeline.noAuthors')}</p>
           ) : (
             <ol
-              role='listbox'
+              role='list'
               aria-label={t('timeline.contributors')}
               className='m-0 flex flex-1 flex-col gap-1.5 list-none overflow-y-auto p-2 overscroll-contain [scrollbar-width:thin]'>
               {authors.map((author) => {
-                const isSelected = filter.author === author.name;
+                const isIncluded = !excludedSet.has(author.name);
                 const color = getAuthorColor(author.name);
                 const initials = getAuthorInitials(author.name);
                 const sampleCommit = commits.find((c) => c.authorName === author.name);
@@ -370,24 +388,31 @@ export function CommitList({
                 const percent = totalCommits > 0 ? (author.count / totalCommits) * 100 : 0;
 
                 return (
-                  <li key={author.name} role='presentation'>
-                    <button
-                      type='button'
-                      role='option'
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        onFilterChange({
-                          ...filter,
-                          author: isSelected ? null : author.name,
-                        });
-                      }}
+                  <li key={author.name}>
+                    <label
                       className={cn(
-                        'flex w-full flex-col gap-1.5 rounded-lg border p-2 px-2.5 text-left transition-all duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400 focus-visible:outline-offset-2',
-                        isSelected
-                          ? 'border-purple-400/50 bg-purple-400/[0.12]'
-                          : 'border-white/[0.06] bg-white/[0.025] hover:border-white/[0.14] hover:bg-white/[0.06]',
+                        'flex w-full flex-col gap-1.5 rounded-lg border p-2 px-2.5 text-left transition-all duration-150 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-purple-400 focus-within:outline-offset-2',
+                        isIncluded
+                          ? 'border-purple-400/35 bg-purple-400/[0.08] opacity-100 hover:border-purple-400/50 hover:bg-purple-400/[0.12]'
+                          : 'border-white/[0.06] bg-white/[0.02] opacity-45 hover:border-white/[0.14] hover:opacity-75',
                       )}>
                       <div className='flex w-full items-center gap-2'>
+                        <input
+                          type='checkbox'
+                          checked={isIncluded}
+                          aria-label={author.name}
+                          onChange={() => {
+                            const nextExcluded = new Set(filter.excludedAuthors ?? []);
+                            if (isIncluded) nextExcluded.add(author.name);
+                            else nextExcluded.delete(author.name);
+                            onFilterChange({
+                              ...filter,
+                              author: null,
+                              excludedAuthors: Array.from(nextExcluded),
+                            });
+                          }}
+                          className='h-3.5 w-3.5 flex-shrink-0 cursor-pointer accent-purple-500'
+                        />
                         {avatarUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
@@ -425,7 +450,7 @@ export function CommitList({
                           className='h-full rounded-[2px]'
                         />
                       </div>
-                    </button>
+                    </label>
                   </li>
                 );
               })}

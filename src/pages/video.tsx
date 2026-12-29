@@ -226,7 +226,11 @@ export default function VideoPage() {
   // Git ref & Timeline slice inherited from /timeline session state or spec
   const [ref, setRef] = useState<string>('HEAD');
   const [inheritedRange, setInheritedRange] = useState<TimelineRangeState>(() => ({ ...EMPTY_TIMELINE_RANGE }));
-  const [inheritedFilter, setInheritedFilter] = useState<TimelineFilter>({ author: null, query: '' });
+  const [inheritedFilter, setInheritedFilter] = useState<TimelineFilter>({
+    author: null,
+    excludedAuthors: [],
+    query: '',
+  });
 
   // Headless automation & URL spec state
   const [isHeadless, setIsHeadless] = useState(false);
@@ -335,7 +339,13 @@ export default function VideoPage() {
         if (raw) {
           const parsed = JSON.parse(raw) as { range?: TimelineRangeState; filter?: TimelineFilter };
           if (parsed.range) setInheritedRange(parsed.range);
-          if (parsed.filter) setInheritedFilter(parsed.filter);
+          if (parsed.filter) {
+            setInheritedFilter({
+              author: parsed.filter.author ?? null,
+              excludedAuthors: Array.isArray(parsed.filter.excludedAuthors) ? parsed.filter.excludedAuthors : [],
+              query: parsed.filter.query ?? '',
+            });
+          }
         }
       } catch {
         // Ignore malformed session data
@@ -895,7 +905,7 @@ export default function VideoPage() {
               until: inheritedRange.until,
               startSha: inheritedRange.startSha,
               endSha: inheritedRange.endSha,
-              author: inheritedFilter.author,
+              author: inheritedFilter.author ?? null,
               query: inheritedFilter.query,
             },
           }

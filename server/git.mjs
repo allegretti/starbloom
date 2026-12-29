@@ -335,7 +335,7 @@ export async function readTimeline(repoPath, { ref = 'HEAD', limit = 0, since, u
   let out = '';
   try {
     // One extra commit tells us whether history was truncated.
-    const args = ['log', '--first-parent', `--max-count=${max + 1}`];
+    const args = ['log', '--date-order', `--max-count=${max + 1}`];
     if (since) args.push(`--since=${since}`);
     if (until) args.push(`--until=${until}`);
     args.push(`--format=${TIMELINE_FORMAT}`, ref, '--');

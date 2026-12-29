@@ -38,7 +38,7 @@ export default function TimelinePage() {
   const { t } = useTranslation();
   const router = useRouter();
   const [ref, setRef] = useState<string>('HEAD');
-  const [filter, setFilter] = useState<TimelineFilter>({ author: null, query: '' });
+  const [filter, setFilter] = useState<TimelineFilter>({ author: null, excludedAuthors: [], query: '' });
   const [scanStatus, setScanStatus] = useState<'loading' | 'ready' | 'error' | 'idle'>('idle');
   const [readySha, setReadySha] = useState<string | null>(null);
   const [preparingBaseline, setPreparingBaseline] = useState(false);

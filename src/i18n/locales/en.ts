@@ -962,6 +962,11 @@ export const en = {
   'timeline.searchAria': 'Search commit messages, hashes or authors',
   'timeline.filterAuthor': 'Filter by author',
   'timeline.allAuthors': 'All authors ({count})',
+  'timeline.selectAll': 'Select all',
+  'timeline.deselectAll': 'Deselect all',
+  'timeline.authorsHidden_one': '{count} author hidden',
+  'timeline.authorsHidden_other': '{count} authors hidden',
+  'timeline.authorsHidden': '{count} authors hidden',
 
   // ---------------------------------------------------------------------------
   // Time machine
