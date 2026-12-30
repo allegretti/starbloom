@@ -4,6 +4,7 @@
 //   starbloom [dir|repo-url] [--port 3042] [--no-open] [--json]
 //   starbloom render [dir|repo-url] [--source timeline|project] [--spec spec.json] [-o out.mp4]
 //   starbloom mcp [dir]
+//   starbloom doctor [--json]
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -277,6 +278,23 @@ program
     });
 
     await instance.closed;
+  });
+
+program
+  .command('doctor')
+  .description('check the local environment for visualization and video export')
+  .option('--json', 'print structured diagnostic results')
+  .option('--chrome <path>', 'explicit Chrome/Chromium executable path (or set CHROME_PATH)')
+  .action(async (opts) => {
+    const { collectDoctorChecks, doctorExitCode, formatDoctorReport } = await import('../server/doctor.mjs');
+    const checks = await collectDoctorChecks(pkg, { chromePath: opts.chrome });
+    const exitCode = doctorExitCode(checks);
+    console.log(
+      opts.json || program.opts().json
+        ? JSON.stringify({ ok: exitCode === 0, checks }, null, 2)
+        : formatDoctorReport(checks),
+    );
+    process.exitCode = exitCode;
   });
 
 program
