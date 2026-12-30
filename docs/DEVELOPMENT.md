@@ -27,10 +27,23 @@ yarn export              # Builds the static UI into out/ and writes out/BUILD_V
 ./bin/starbloom.mjs render --source project -o out.mp4  # Headless video render
 ./bin/starbloom.mjs mcp                                 # Stdio MCP server
 ./bin/starbloom.mjs --check-ffmpeg                      # Or --setup-ffmpeg
+./bin/starbloom.mjs doctor --json                       # Read-only environment report
 ```
 
 `yarn prepack` runs the export, checks that every `public/logos/*.svg` reached
 `out/logos`, and is what `npm publish` uses to assemble the tarball.
+
+---
+
+To diagnose a local install, use `starbloom doctor` or `starbloom doctor --json`.
+The JSON report contains an `ok` flag and five named checks, each with a
+`pass`, `warn`, or `fail` status. Unsupported Node.js or unavailable Git causes
+exit code 1; optional video tool and UI bundle warnings exit with 0. A warning
+for FFmpeg affects native MP4 export; a missing Chromium binary affects headless
+rendering. Set `CHROME_PATH` or pass `doctor --chrome <path>` to use the same
+discovery rules as the renderer. For stale/missing build markers, run
+`yarn export` from source or reinstall the published package. Discovery does
+not launch the browser or prove that WebGL rendering works.
 
 ---
 
