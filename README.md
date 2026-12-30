@@ -146,9 +146,16 @@ Options:
 Commands:
   render [options] [target]  render a headless MP4 or WebM video without opening a visible browser window
   mcp [target]               start the StarBloom MCP server over stdio for AI agents
+  doctor [options]           check local Node.js, Git, FFmpeg, Chromium and UI bundle
 
 Aliases: sbloom, starbloom (same binary).
 ```
+
+Run `starbloom doctor` to diagnose the local environment or `starbloom doctor --json`
+for a machine-readable report. Node.js and Git failures exit with code 1;
+optional FFmpeg/Chromium and missing or stale UI build warnings alone exit with 0.
+The command never installs tools, starts a server, clones a repository, or opens
+a browser. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for troubleshooting.
 
 ### Examples
 
