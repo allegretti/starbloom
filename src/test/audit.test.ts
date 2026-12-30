@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, beforeEach } from 'vitest';
 import { parseAuditOutput, maxSeverity, clearAuditCache, runAudit } from '../../server/audit.mjs';
 
@@ -122,13 +125,20 @@ describe('server/audit', () => {
 
   describe('runAudit', () => {
     it('returns report and caches subsequent calls', async () => {
-      const rep1 = await runAudit({ projectPath: process.cwd(), fresh: true });
-      expect(rep1.ok).toBe(true);
-      expect(typeof rep1.summary.total).toBe('number');
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starbloom-audit-cache-test-'));
+      try {
+        fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'audit-cache-test' }));
 
-      // Second call uses cache (fresh: false)
-      const rep2 = await runAudit({ projectPath: process.cwd(), fresh: false });
-      expect(rep2.timestamp).toBe(rep1.timestamp);
-    }, 20000);
+        const rep1 = await runAudit({ projectPath: tmpDir, fresh: true, engine: 'builtin' });
+        expect(rep1.ok).toBe(true);
+        expect(typeof rep1.summary.total).toBe('number');
+
+        // Second call uses cache (fresh: false)
+        const rep2 = await runAudit({ projectPath: tmpDir, fresh: false, engine: 'builtin' });
+        expect(rep2.timestamp).toBe(rep1.timestamp);
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    });
   });
 });
