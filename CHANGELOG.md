@@ -3,6 +3,12 @@
 All notable changes to StarBloom are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses Semantic Versioning.
 
+## [Unreleased]
+
+### Fixed
+
+- **Overlapping 3D Avatar Layering**: Assigned each timeline author avatar its own back-to-front `renderOrder` band so overlapping avatars occlude each other cleanly instead of interleaving backdrops, photos, rings, and labels.
+
 ## [0.5.5]
 
 ### Added

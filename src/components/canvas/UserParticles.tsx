@@ -111,6 +111,7 @@ interface AuthorSlot {
   trailHistory: THREE.Vector3[];
   trailHead: number;
   trailAccum: number;
+  renderOrderBase: number;
 }
 
 // Shared geometry singletons across all authors & frames
@@ -380,6 +381,7 @@ export function UserParticles({
           trailHistory,
           trailHead: 0,
           trailAccum: 0,
+          renderOrderBase: 20,
         };
         authorsMapRef.current.set(name, slot);
       } else {
@@ -651,6 +653,18 @@ export function UserParticles({
         slot.trailHistory[slot.trailHead]?.copy(slot.pos);
       }
     }
+
+    // Assign each author a non-overlapping renderOrder band (backdrop, photo, ring, text)
+    // sorted back-to-front by camera distance so overlapping avatars never interleave layers.
+    slotsArray.sort((a, b) => {
+      const distSqDiff = b.pos.distanceToSquared(scratchCamLocal) - a.pos.distanceToSquared(scratchCamLocal);
+      if (Math.abs(distSqDiff) > 1e-4) return distSqDiff;
+      if (a.isCurrentAuthor !== b.isCurrentAuthor) return a.isCurrentAuthor ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    });
+    for (let rank = 0; rank < slotsArray.length; rank++) {
+      slotsArray[rank]!.renderOrderBase = 20 + rank * 4;
+    }
   });
 
   return (
@@ -680,9 +694,9 @@ export type TextWithOpacity = THREE.Object3D & {
  * Keeps Troika `<Text>` overlays (both single material and `[outline, fill]` arrays)
  * rendered strictly above 3D nodes without depth masking or frustum culling.
  */
-export function enforceTextOverlayMaterial(textObj: TextWithOpacity | null, opacity?: number) {
+export function enforceTextOverlayMaterial(textObj: TextWithOpacity | null, opacity?: number, renderOrder = 23) {
   if (!textObj) return;
-  textObj.renderOrder = 23;
+  textObj.renderOrder = renderOrder;
   textObj.frustumCulled = false;
   if (typeof opacity === 'number') {
     textObj.fillOpacity = opacity;
@@ -718,6 +732,8 @@ function UserAuthorEntity({
   const { surfaceMode } = useSettings();
   const isLightSurface = surfaceMode === 'light';
   const meshGroupRef = useRef<THREE.Group>(null);
+  const backdropRef = useRef<THREE.Mesh>(null);
+  const photoRef = useRef<THREE.Mesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const initialsTextRef = useRef<TextWithOpacity>(null);
   const nameTextRef = useRef<TextWithOpacity>(null);
@@ -812,8 +828,13 @@ function UserAuthorEntity({
       ringMat.opacity = 0.95 * slot.opacity;
       if (avatarMat) avatarMat.opacity = slot.opacity;
 
-      enforceTextOverlayMaterial(initialsTextRef.current, slot.opacity);
-      enforceTextOverlayMaterial(nameTextRef.current, slot.opacity);
+      const baseOrder = slot.renderOrderBase;
+      if (backdropRef.current) backdropRef.current.renderOrder = baseOrder;
+      if (photoRef.current) photoRef.current.renderOrder = baseOrder + 1;
+      if (ringRef.current) ringRef.current.renderOrder = baseOrder + 2;
+
+      enforceTextOverlayMaterial(initialsTextRef.current, slot.opacity, baseOrder + 3);
+      enforceTextOverlayMaterial(nameTextRef.current, slot.opacity, baseOrder + 3);
     }
 
     if (ringRef.current) {
@@ -828,6 +849,7 @@ function UserAuthorEntity({
         {/* @ts-ignore */}
         <Billboard follow={true} lockX={false} lockY={false} lockZ={false}>
           <mesh
+            ref={backdropRef}
             position={[0, 0, -0.01]}
             geometry={avatarBackdropGeo}
             material={backdropMat}
@@ -836,6 +858,7 @@ function UserAuthorEntity({
           />
           {avatarMat ? (
             <mesh
+              ref={photoRef}
               position={[0, 0, 0.01]}
               geometry={avatarPhotoGeo}
               material={avatarMat}
@@ -845,6 +868,7 @@ function UserAuthorEntity({
           ) : (
             <>
               <mesh
+                ref={photoRef}
                 position={[0, 0, 0.01]}
                 geometry={avatarPhotoGeo}
                 material={authorMat}
@@ -864,7 +888,9 @@ function UserAuthorEntity({
                 anchorY='middle'
                 renderOrder={23}
                 frustumCulled={false}
-                onSync={(troika: unknown) => enforceTextOverlayMaterial(troika as TextWithOpacity)}
+                onSync={(troika: unknown) =>
+                  enforceTextOverlayMaterial(troika as TextWithOpacity, slot.opacity, slot.renderOrderBase + 3)
+                }
                 material-transparent={true}
                 material-toneMapped={false}
                 material-depthTest={false}
@@ -897,7 +923,9 @@ function UserAuthorEntity({
             anchorY='top'
             renderOrder={23}
             frustumCulled={false}
-            onSync={(troika: unknown) => enforceTextOverlayMaterial(troika as TextWithOpacity)}
+            onSync={(troika: unknown) =>
+              enforceTextOverlayMaterial(troika as TextWithOpacity, slot.opacity, slot.renderOrderBase + 3)
+            }
             material-transparent={true}
             material-toneMapped={false}
             material-depthTest={false}

@@ -447,6 +447,54 @@ describe('UserParticles', () => {
     await renderer.unmount();
   });
 
+  it('assigns non-overlapping renderOrder bands per author so overlapping avatars do not interleave layers', async () => {
+    const positions = new Map<string, THREE.Vector3>();
+    positions.set('n1', new THREE.Vector3(0, 0, 0));
+    positions.set('n2', new THREE.Vector3(0, 0, -10));
+
+    const renderer = await ReactThreeTestRenderer.create(
+      <UserParticles
+        authors={[
+          { name: 'Alice', email: 'alice@example.com' },
+          { name: 'Bob', email: 'bob@example.com' },
+        ]}
+        targetActions={[
+          { id: 'n1', type: 'added' },
+          { id: 'n2', type: 'modified' },
+        ]}
+        positions={positions}
+      />,
+    );
+    await renderer.advanceFrames(4, 0.033);
+
+    const particlesGroup = renderer.scene.instance.children.find((c) => c.name === 'user-particles');
+    const getOrders = (name: string): number[] => {
+      const entity = particlesGroup?.children.find((c) => c.name === `author-${name}`)?.children[0];
+      const orders: number[] = [];
+      entity?.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          orders.push((obj as THREE.Mesh).renderOrder);
+        }
+      });
+      return orders;
+    };
+
+    const aliceOrders = getOrders('Alice');
+    const bobOrders = getOrders('Bob');
+    expect(aliceOrders.length).toBeGreaterThan(0);
+    expect(bobOrders.length).toBeGreaterThan(0);
+
+    const aliceMin = Math.min(...aliceOrders);
+    const aliceMax = Math.max(...aliceOrders);
+    const bobMin = Math.min(...bobOrders);
+    const bobMax = Math.max(...bobOrders);
+
+    // The two authors' renderOrder bands must never overlap
+    expect(aliceMin > bobMax || bobMin > aliceMax).toBe(true);
+
+    await renderer.unmount();
+  });
+
   it('fades out the last commit author after idle period ends', async () => {
     const positions = new Map<string, THREE.Vector3>();
     positions.set('n1', new THREE.Vector3(4, 0, 0));
