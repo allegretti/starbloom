@@ -211,6 +211,46 @@ describe('SpotlightSearch', () => {
     expect(screen.getByTestId('spotlight-tab-dep').getAttribute('aria-selected')).toBe('true');
   });
 
+  it('filters items via colon-style prefixes (with or without space)', () => {
+    render(<SpotlightSearch />);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('starbloom:scandata', { detail: mockScan }));
+      window.dispatchEvent(new CustomEvent('starbloom:openspotlight'));
+    });
+
+    const input = screen.getByTestId('spotlight-input');
+
+    fireEvent.change(input, { target: { value: 'dep:react' } });
+    expect(screen.getByTestId('spotlight-item-react')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-typescript')).toBeNull();
+    expect(screen.queryByTestId('spotlight-item-script:build')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'dev: type' } });
+    expect(screen.getByTestId('spotlight-item-typescript')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-react')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'script:build' } });
+    expect(screen.getByTestId('spotlight-item-script:build')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-react')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'config:' } });
+    expect(screen.getByTestId('spotlight-item-tsconfig.json')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-react')).toBeNull();
+    expect(screen.queryByTestId('spotlight-item-src')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'folder:src' } });
+    expect(screen.getByTestId('spotlight-item-src')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-tsconfig.json')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'dir:src' } });
+    expect(screen.getByTestId('spotlight-item-src')).toBeDefined();
+    expect(screen.queryByTestId('spotlight-item-react')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'unknown:xyz' } });
+    expect(screen.getByTestId('spotlight-empty-state')).toBeDefined();
+  });
+
   it('resets layer filter from empty state reset button', () => {
     render(<SpotlightSearch />);
 
