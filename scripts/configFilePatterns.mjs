@@ -44,6 +44,8 @@ export const CONFIG_FILE_PATTERNS = [
   '.editorconfig',
   '.zed/settings.json',
   'biome.json',
+  '.oxlintrc.json',
+  'oxlint.json',
 
   // Framework config
   'next.config.js',

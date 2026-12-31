@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **mise & Zed Tech Recognition**: Added SVG logos, catalog entries, and config file detection for `mise.toml`, `.mise.toml`, and nested `.zed/settings.json` across both worktree and Git ref scans (`#3`).
+- **Elysia, HTMX, Valibot, Effect & Oxlint Tech Recognition**: Added SVG logos, catalog entries, colors, and `.oxlintrc.json` / `oxlint.json` config detection (`#7`).
 
 ### Fixed
 

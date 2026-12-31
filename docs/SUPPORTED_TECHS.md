@@ -1,6 +1,6 @@
 # Supported Technologies & Filetypes Catalog
 
-StarBloom features an integrated recognition catalog of **645 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
+StarBloom features an integrated recognition catalog of **650 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
 
 Every detected technology automatically receives:
 - **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.
@@ -11,9 +11,9 @@ Every detected technology automatically receives:
 
 | Metric | Count |
 | :--- | :--- |
-| **Total Supported Technologies** | **645** |
-| **Recognized Package Identifiers** | 1017 |
-| **Recognized Configuration Files** | 833 |
+| **Total Supported Technologies** | **650** |
+| **Recognized Package Identifiers** | 1040 |
+| **Recognized Configuration Files** | 835 |
 | **Recognized File Extensions** | 399 |
 | **Recognized Folder Conventions** | 245 |
 
@@ -192,12 +192,14 @@ Every detected technology automatically receives:
 | **EdgeQL / Gel** | `edgeql` | `#00C7B7` | `.edgeql`, `.esdl` | — | `edgedb`, `gel` |
 | **EditorConfig** | `editorconfig` | `#E0EFEA` | — | `.editorconfig` | `editorconfig`, `editorconfig-checker`, `editorconfig/` |
 | **Eff** | `eff` | `#7B1FA2` | `.eff` | — | — |
+| **Effect** | `effect` | `#FFFFFF` | — | — | `effect`, `@effect/schema`, `@effect/platform`, `@effect/cli` *+more* |
 | **Eframe** | `eframe` | `#5C6BC0` | — | — | `eframe`, `egui`, `egui_glow`, `egui-wgpu` *+more* |
 | **EJS** | `ejs` | `#B4CA65` | `.ejs` | — | `ejs` |
 | **Elasticsearch** | `elasticsearch` | `#005571` | — | `elasticsearch.yml` | `@elastic/elasticsearch` |
 | **Electron** | `electron` | `#47848F` | — | `electron-builder.json`, `electron-builder.yml` | `electron` |
 | **Elixir** | `elixir` | `#4E2A8E` | `.ex`, `.exs` | `mix.exs`, `mix.lock` | `elixir` |
 | **Elvish** | `elvish` | `#00A388` | `.elv` | `rc.elv` | — |
+| **Elysia** | `elysia` | `#A78BFA` | — | — | `elysia`, `@elysiajs/cors`, `@elysiajs/swagger`, `@elysiajs/static` *+more* |
 | **Envoy** | `envoy` | `#AD0B56` | — | `envoy.yaml`, `envoy.yml` | — |
 | **Erlang** | `erlang` | `#A90533` | `.erl`, `.hrl` | `rebar.config`, `rebar.lock` | `erlang` |
 | **esbuild** | `esbuild` | `#FFCF00` | — | `esbuild.config.js`, `esbuild.config.ts` | `esbuild` |
@@ -280,6 +282,7 @@ Every detected technology automatically receives:
 | **Hoon** | `hoon` | `#000000` | `.hoon` | `desk.docket`, `desk.ship` | — |
 | **Hoppscotch** | `hoppscotch` | `#2563eb` | — | `hoppscotch.json`, `hopp-collection.json` | `@hoppscotch/app`, `@hoppscotch/cli`, `hoppscotch/`, `.hoppscotch/` |
 | **HTML5** | `html` | `#E34F26` | `.html`, `.htm` | — | — |
+| **HTMX** | `htmx` | `#3366CC` | — | — | `htmx.org` |
 | **Huff** | `huff` | `#4242C7` | `.huff` | `huff.config.json` | `huff-cli`, `foundry-huff` |
 | **Hugging Face** | `huggingface` | `#FFD21E` | — | — | `@huggingface/inference` |
 | **Hy** | `hy` | `#324B64` | `.hy` | — | `hy` |
@@ -437,6 +440,7 @@ Every detected technology automatically receives:
 | **Opsgenie** | `opsgenie` | `#0052CC` | — | — | `opsgenie-sdk`, `opsgenie/` |
 | **Ory** | `ory` | `#5528FF` | — | `ory.json`, `kratos.yml`, `hydra.yml` | `@ory/client`, `@ory/kratos-client`, `@ory/hydra-client` |
 | **OWASP** | `owasp` | `#000000` | — | `dependency-check.xml`, `owasp-suppressions.xml`, `zap.yaml`, `zap.yml`, `.zap.yaml` | `dependency-check`, `owasp-dependency-check`, `zaproxy`, `owasp/` *+more* |
+| **Oxlint** | `oxlint` | `#F59E0B` | — | `.oxlintrc.json`, `oxlint.json` | `oxlint`, `oxc-parser`, `oxc-resolver`, `oxc-minify` *+more* |
 | **P4** | `p4` | `#7357A5` | `.p4` | `p4app.json` | — |
 | **p5.js** | `p5` | `#ED225D` | — | `sketch.js`, `sketch.ts` | `p5`, `@types/p5`, `react-p5`, `p5/` *+more* |
 | **Packer** | `packer` | `#02A8EF` | `.pkr.hcl` | `packer.json`, `template.pkr.hcl` | `packer` |
@@ -620,6 +624,7 @@ Every detected technology automatically receives:
 | **uv** | `uv` | `#DE5FE9` | — | `uv.lock` | — |
 | **Vaadin** | `vaadin` | `#00B4F0` | — | — | `@vaadin/router`, `@vaadin/vaadin`, `vaadin` |
 | **Vagrant** | `vagrant` | `#1563FF` | — | `Vagrantfile` | `vagrant` |
+| **Valibot** | `valibot` | `#38BDF8` | — | — | `valibot`, `@valibot/to-json-schema` |
 | **Vega** | `vega` | `#245783` | — | — | `vega`, `vega-lite`, `react-vega`, `vega-embed` *+more* |
 | **Vercel** | `vercel` | `#FFFFFF` | — | `vercel.json` | — |
 | **Verilog** | `verilog` | `#005580` | `.v`, `.vh` | — | — |

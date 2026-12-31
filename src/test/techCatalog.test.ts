@@ -45,6 +45,12 @@ describe('TECH_CATALOG', () => {
       expect(findTechForPackage('axios')?.key).toBe('axios');
       expect(findTechForPackage('pinia')?.key).toBe('pinia');
       expect(findTechForPackage('openai')?.key).toBe('openai');
+      expect(findTechForPackage('elysia')?.key).toBe('elysia');
+      expect(findTechForPackage('htmx.org')?.key).toBe('htmx');
+      expect(findTechForPackage('valibot')?.key).toBe('valibot');
+      expect(findTechForPackage('effect')?.key).toBe('effect');
+      expect(findTechForPackage('oxlint')?.key).toBe('oxlint');
+      expect(findTechForPackage('oxc-parser')?.key).toBe('oxlint');
     });
 
     it('matches scoped packages and prefixes', () => {
@@ -71,6 +77,8 @@ describe('TECH_CATALOG', () => {
       expect(findTechForFile('mise.toml')?.key).toBe('mise');
       expect(findTechForFile('.mise.toml')?.key).toBe('mise');
       expect(findTechForFile('.zed/settings.json')?.key).toBe('zed');
+      expect(findTechForFile('.oxlintrc.json')?.key).toBe('oxlint');
+      expect(findTechForFile('oxlint.json')?.key).toBe('oxlint');
       expect(findTechForFile('vite.config.ts')?.key).toBe('vite');
       expect(findTechForFile('vite.config.js')?.key).toBe('vite');
       expect(findTechForFile('tailwind.config.js')?.key).toBe('tailwind');
