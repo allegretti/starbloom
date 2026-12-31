@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import {
@@ -229,6 +229,58 @@ try {
       ['second | with pipe', 'third'],
     );
     assert.equal(hasMore, true);
+  });
+
+  await check('timeline honors repository mailmap aliases without changing commit history', async () => {
+    const mapped = join(root, 'mapped-history');
+    execFileSync('git', ['init', '-q', '-b', 'main', mapped]);
+    const commitAs = (name, email, subject) =>
+      git(mapped, '-c', `user.name=${name}`, '-c', `user.email=${email}`, 'commit', '-q', '--allow-empty', '-m', subject);
+    commitAs('Alias One', 'one@example.invalid', 'first alias');
+    commitAs('Alias Two', 'two@example.invalid', 'second alias');
+    commitAs('Separate Person', 'two@example.invalid', 'same email, different name');
+    commitAs('Unmapped', 'unmapped@example.invalid', 'unmapped author');
+
+    const before = await readTimeline(mapped);
+    assert.deepEqual(
+      before.commits.map((c) => [c.authorName, c.authorEmail]),
+      [
+        ['Alias One', 'one@example.invalid'],
+        ['Alias Two', 'two@example.invalid'],
+        ['Separate Person', 'two@example.invalid'],
+        ['Unmapped', 'unmapped@example.invalid'],
+      ],
+    );
+    writeFileSync(
+      join(mapped, '.mailmap'),
+      [
+        'Canonical Person <canonical@example.invalid> <one@example.invalid>',
+        'Canonical Person <canonical@example.invalid> Alias Two <two@example.invalid>',
+        '',
+      ].join('\n'),
+    );
+    // The timeline explicitly uses mailmap even when the user's Git log display disables it.
+    git(mapped, 'config', 'log.mailmap', 'false');
+    const statusBefore = git(mapped, 'status', '--porcelain');
+    const after = await readTimeline(mapped);
+    assert.deepEqual(
+      after.commits.map((c) => [c.authorName, c.authorEmail]),
+      [
+        ['Canonical Person', 'canonical@example.invalid'],
+        ['Canonical Person', 'canonical@example.invalid'],
+        ['Separate Person', 'two@example.invalid'],
+        ['Unmapped', 'unmapped@example.invalid'],
+      ],
+    );
+    assert.deepEqual(
+      after.commits.map(({ authorName, authorEmail, ...commit }) => commit),
+      before.commits.map(({ authorName, authorEmail, ...commit }) => commit),
+    );
+    const limited = await readTimeline(mapped, { limit: 3 });
+    assert.equal(limited.hasMore, true);
+    assert.deepEqual(limited.commits, after.commits.slice(-3));
+    assert.equal(git(mapped, 'show', '-s', '--format=%an <%ae>', before.commits[0].sha), 'Alias One <one@example.invalid>');
+    assert.equal(git(mapped, 'status', '--porcelain'), statusBefore);
   });
 
   await check('timeline rejects a ref git would read as an option', async () => {
