@@ -191,7 +191,7 @@ console.log(starbloom.url); // http://127.0.0.1:3042
 ## Key Features
 
 - **3D Cosmos & 2D Canvas**: Explore any Git repository in interactive 3D/isometric orbit or switch to a fast HTML5 Canvas 2D tree (<kbd>2</kbd> / <kbd>3</kbd>), with **640+ tech icons** ([full catalog](docs/SUPPORTED_TECHS.md)), Spotlight search (<kbd>⌘K</kbd>), and an import Architecture Mesh (<kbd>A</kbd>).
-- **Git Timeline & Visual Diff**: Replay commit history with Gource-inspired author avatars and laser beams (`/timeline`), or diff branches and your working tree with live added/modified/removed halos.
+- **Git Timeline & Visual Diff**: Replay commit history with Gource-inspired author avatars and laser beams (`/timeline`), or diff branches and your working tree with live added/modified/removed halos. Timeline author names and emails follow Git's local `.mailmap` aliases, including in Video Studio and the MCP timeline.
 - **4K Video Studio (`/video`)**: Export deterministic, watermark-free MP4/WebM videos (`480p`–`4K`, `30`/`60 fps`) with custom logos (PNG/SVG), text overlays, magnetic alignment snap, and localized live HUDs (**Date & Commit**, **Top Contributors**, **Top Tech Stack**).
 - **Headless CLI & MCP Server**: Render recap videos in CI or from coding agents via `starbloom render` and the zero-dependency stdio `starbloom mcp` server.
 - **Codebase Diagnostics (`/diagnostics`)**: Surface CVEs (multi-engine audit), outdated/deprecated dependencies, and cognitive-complexity / git-churn hotspots (`oxc-parser`) directly on the map, plus an interactive package & script inspector.
