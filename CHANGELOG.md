@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **mise & Zed Tech Recognition**: Added SVG logos, catalog entries, and config file detection for `mise.toml`, `.mise.toml`, and nested `.zed/settings.json` across both worktree and Git ref scans (`#3`).
 - **Elysia, HTMX, Valibot, Effect & Oxlint Tech Recognition**: Added SVG logos, catalog entries, colors, and `.oxlintrc.json` / `oxlint.json` config detection (`#7`).
+- **Spotlight Colon Filter Prefixes**: Added colon-style category prefixes (`dep:`, `dev:`, `script:`, `config:`, `file:`, `folder:`) alongside existing `@`/`#` prefixes and category tabs in Spotlight Search (`⌘K`) (`#17`).
 
 ### Fixed
 

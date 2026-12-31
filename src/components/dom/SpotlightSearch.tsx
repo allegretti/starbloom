@@ -199,14 +199,14 @@ export function SpotlightSearch() {
     return counts;
   }, [allItems]);
 
-  // Detecção de prefixos (@dep, @script, @file, etc.) digitados na query
+  // Detecção de prefixos (@dep, #script, dep:, script:, etc.) digitados na query
   const { effectiveLayer, effectiveQuery } = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    const prefixMatch = trimmed.match(/^([@#][a-z0-9_-]+)(?:\s+(.*))?$/);
+    const prefixMatch = trimmed.match(/^(?:([@#][a-z0-9_-]+)(?:\s+(.*))?|([a-z0-9_-]+):(?:\s*(.*))?)$/);
 
     if (prefixMatch) {
-      const tag = prefixMatch[1]!.replace(/^[@#]/, '');
-      const remainder = prefixMatch[2]?.trim() ?? '';
+      const tag = (prefixMatch[1] ?? prefixMatch[3] ?? '').replace(/^[@#]/, '');
+      const remainder = (prefixMatch[1] ? prefixMatch[2] : prefixMatch[4])?.trim() ?? '';
 
       if (tag.startsWith('dep') && !tag.startsWith('dev')) {
         return { effectiveLayer: 'dep' as SpotlightLayer, effectiveQuery: remainder };
