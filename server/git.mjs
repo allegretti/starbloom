@@ -299,7 +299,8 @@ export const TIMELINE_MAX_LIMIT = 50000;
 
 // Unit (0x1f) and record (0x1e) separators cannot appear in a subject line, so
 // the parse never depends on how many lines a commit body has.
-const TIMELINE_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1e';
+// Uppercase author fields honor Git's mailmap; lowercase fields return raw identities.
+const TIMELINE_FORMAT = '%H%x1f%aN%x1f%aE%x1f%aI%x1f%P%x1f%s%x1e';
 
 /**
  * Commits reachable from `ref`, **oldest first** (the order a timeline plays).
@@ -335,7 +336,7 @@ export async function readTimeline(repoPath, { ref = 'HEAD', limit = 0, since, u
   let out = '';
   try {
     // One extra commit tells us whether history was truncated.
-    const args = ['log', '--date-order', `--max-count=${max + 1}`];
+    const args = ['log', '--use-mailmap', '--date-order', `--max-count=${max + 1}`];
     if (since) args.push(`--since=${since}`);
     if (until) args.push(`--until=${until}`);
     args.push(`--format=${TIMELINE_FORMAT}`, ref, '--');
