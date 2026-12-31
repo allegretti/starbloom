@@ -1,6 +1,6 @@
 # Supported Technologies & Filetypes Catalog
 
-StarBloom features an integrated recognition catalog of **643 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
+StarBloom features an integrated recognition catalog of **645 technologies**, frameworks, libraries, runtime environments, languages, and file formats.
 
 Every detected technology automatically receives:
 - **Extruded 3D Geometry**: Authentically vector-extruded from brand SVGs with custom materials and theme colors.
@@ -11,11 +11,11 @@ Every detected technology automatically receives:
 
 | Metric | Count |
 | :--- | :--- |
-| **Total Supported Technologies** | **643** |
+| **Total Supported Technologies** | **645** |
 | **Recognized Package Identifiers** | 1017 |
-| **Recognized Configuration Files** | 830 |
+| **Recognized Configuration Files** | 833 |
 | **Recognized File Extensions** | 399 |
-| **Recognized Folder Conventions** | 244 |
+| **Recognized Folder Conventions** | 245 |
 
 ## Full Technology Index
 
@@ -378,6 +378,7 @@ Every detected technology automatically receives:
 | **MikroTik RouterOS** | `routeros` | `#2B303A` | `.rsc` | — | — |
 | **Milvus** | `milvus` | `#00A1EA` | — | `milvus.yaml`, `milvus.yml` | `@zilliz/milvus2-sdk-node` |
 | **MinIO** | `minio` | `#C72C48` | — | `minio.json` | `minio`, `minio-js`, `minio/` |
+| **mise** | `mise` | `#8B5CF6` | — | `mise.toml`, `.mise.toml` | — |
 | **Mizar** | `mizar` | `#003366` | `.miz`, `.voc` | `environ.miz` | — |
 | **MkDocs** | `mkdocs` | `#526CFE` | — | `mkdocs.yml`, `mkdocs.yaml` | `mkdocs`, `mkdocs-material` |
 | **MLflow** | `mlflow` | `#0194E2` | — | `MLproject`, `mlflow.yaml` | `mlflow`, `mlflow/` |
@@ -655,6 +656,7 @@ Every detected technology automatically receives:
 | **Xonsh** | `xonsh` | `#D84315` | `.xsh` | `.xonshrc`, `xonshrc` | — |
 | **YAML** | `yaml` | `#CB171E` | `.yaml`, `.yml` | — | — |
 | **Yul** | `yul` | `#8C8C8C` | `.yul` | — | — |
+| **Zed** | `zed` | `#084CCF` | — | `.zed/settings.json` | `.zed/` |
 | **Zephir** | `zephir` | `#184158` | `.zep` | — | `zephir-parser` |
 | **ZeroTier** | `zerotier` | `#FFB441` | — | `zerotier-one.conf`, `zerotier.json` | `zerotier` |
 | **Zig** | `zig` | `#F7A41D` | `.zig`, `.zon` | `build.zig`, `build.zig.zon` | `zig` |

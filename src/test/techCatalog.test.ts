@@ -68,6 +68,9 @@ describe('TECH_CATALOG', () => {
   describe('findTechForFile', () => {
     it('matches exact configuration filenames', () => {
       expect(findTechForFile('uv.lock')?.key).toBe('uv');
+      expect(findTechForFile('mise.toml')?.key).toBe('mise');
+      expect(findTechForFile('.mise.toml')?.key).toBe('mise');
+      expect(findTechForFile('.zed/settings.json')?.key).toBe('zed');
       expect(findTechForFile('vite.config.ts')?.key).toBe('vite');
       expect(findTechForFile('vite.config.js')?.key).toBe('vite');
       expect(findTechForFile('tailwind.config.js')?.key).toBe('tailwind');

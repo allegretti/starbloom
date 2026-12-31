@@ -1,9 +1,9 @@
 // Scans the project root for config files (respecting .gitignore).
 // Imported as a library (returns data for runtime injection into the Tree component).
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE_PATTERNS, colorsFor, techIconFor, isConfigFile } from './configFilePatterns.mjs';
+import { NESTED_CONFIG_FILE_PATTERNS, colorsFor, techIconFor, isConfigFile } from './configFilePatterns.mjs';
 import { parseGitignore, isIgnoredPath } from './gitignore.mjs';
 
 export const CONFIG_GROUP = {
@@ -37,8 +37,17 @@ export function scanConfigFiles(rootDir) {
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
     .filter((name) => isConfigFile(name))
-    .filter((name) => !isIgnoredPath(name, ignorePatterns))
-    .sort();
+    .filter((name) => !isIgnoredPath(name, ignorePatterns));
+
+  for (const relPath of NESTED_CONFIG_FILE_PATTERNS) {
+    if (isIgnoredPath(relPath, ignorePatterns)) continue;
+    const fullPath = join(rootDir, relPath);
+    if (existsSync(fullPath) && statSync(fullPath).isFile()) {
+      found.push(relPath);
+    }
+  }
+
+  found.sort();
 
   const nodes = {};
   for (const name of found) {

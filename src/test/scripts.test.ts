@@ -282,6 +282,43 @@ describe('scanProject at a git ref', () => {
     }
   });
 
+  it('recognizes mise.toml, .mise.toml, and .zed/settings.json in the worktree and at a git ref', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const root = mkdtempSync(join(tmpdir(), 'starbloom-mise-zed-'));
+    const git = (args: string[]) =>
+      execFileSync('git', ['-C', root, '-c', 'user.email=test@example.com', '-c', 'user.name=Test', ...args], {
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+    try {
+      mkdirSync(join(root, '.zed'), { recursive: true });
+      writeFileSync(join(root, 'mise.toml'), '[tools]\nnode = "22"\n');
+      writeFileSync(join(root, '.mise.toml'), '[env]\nFOO = "bar"\n');
+      writeFileSync(join(root, '.zed', 'settings.json'), '{}\n');
+      git(['init', '--quiet']);
+      git(['add', 'mise.toml', '.mise.toml', '.zed/settings.json']);
+      git(['commit', '--quiet', '-m', 'fixture']);
+      for (const ref of [undefined, 'HEAD']) {
+        const data = await scanProject(root, ref);
+        expect(data['mise.toml']).toMatchObject({ icon: 'mise', label: 'mise.toml', kind: 'config', badge: 'configs' });
+        expect(data['.mise.toml']).toMatchObject({
+          icon: 'mise',
+          label: '.mise.toml',
+          kind: 'config',
+          badge: 'configs',
+        });
+        expect(data['.zed/settings.json']).toMatchObject({
+          icon: 'zed',
+          label: '.zed/settings.json',
+          kind: 'config',
+          badge: 'configs',
+        });
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('reads every blob with one cat-file batch instead of one git show per file', async () => {
     const { execFileSync } = await import('node:child_process');
     const root = mkdtempSync(join(tmpdir(), 'starbloom-scan-ref-'));

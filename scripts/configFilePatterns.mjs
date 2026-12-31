@@ -23,6 +23,8 @@ export const CONFIG_FILE_PATTERNS = [
   '.node-version',
   '.nvmrc',
   '.tool-versions',
+  'mise.toml',
+  '.mise.toml',
 
   // Compilers & transpilers
   'tsconfig.json',
@@ -40,6 +42,7 @@ export const CONFIG_FILE_PATTERNS = [
   'prettier.config.js',
   '.prettierignore',
   '.editorconfig',
+  '.zed/settings.json',
   'biome.json',
 
   // Framework config
@@ -244,6 +247,8 @@ export const CONFIG_FILE_PATTERNS = [
   'terser.config.json',
   '.terserrc',
 ];
+
+export const NESTED_CONFIG_FILE_PATTERNS = CONFIG_FILE_PATTERNS.filter((pattern) => pattern.includes('/'));
 
 // Curated keywords for technologies that can appear in root config files.
 export const KNOWN_TECH_KEYWORDS = {

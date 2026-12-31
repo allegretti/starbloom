@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **mise & Zed Tech Recognition**: Added SVG logos, catalog entries, and config file detection for `mise.toml`, `.mise.toml`, and nested `.zed/settings.json` across both worktree and Git ref scans (`#3`).
+
 ### Fixed
 
 - **Overlapping 3D Avatar Layering**: Assigned each timeline author avatar its own back-to-front `renderOrder` band so overlapping avatars occlude each other cleanly instead of interleaving backdrops, photos, rings, and labels.

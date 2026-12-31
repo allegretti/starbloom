@@ -8,7 +8,15 @@ import { fileURLToPath } from 'node:url';
 import * as simpleGit from 'simple-git';
 import { scanRootTree, ROOT_GROUP } from './scanRootTree.mjs';
 import { scanConfigFiles, CONFIG_GROUP } from './scanConfigFiles.mjs';
-import { LOCKFILE_PATTERNS, LOCKFILE_TECH_ICONS, colorsFor, isConfigFile, techIconFor, detectFolderTech } from './configFilePatterns.mjs';
+import {
+  LOCKFILE_PATTERNS,
+  LOCKFILE_TECH_ICONS,
+  NESTED_CONFIG_FILE_PATTERNS,
+  colorsFor,
+  isConfigFile,
+  techIconFor,
+  detectFolderTech,
+} from './configFilePatterns.mjs';
 import { createScanDiagnostics, withDiagnostics, getScanDiagnostics } from './scanDiagnostics.mjs';
 import { attachGitImportsWithCache, attachImportsToData, clearImportCache } from './scanImports.mjs';
 import { findTechForPackage, findTechForFile } from './techCatalog.mjs';
@@ -214,7 +222,7 @@ async function listGitTrackedTree(git, ref) {
 
 function registerGitConfigNodes(data, trackedFiles, fileSizes, blobShas) {
   for (const file of trackedFiles) {
-    if (file.includes('/')) continue;
+    if (file.includes('/') && !NESTED_CONFIG_FILE_PATTERNS.includes(file)) continue;
     if (isConfigFile(file)) {
       const { color, textBgColor } = colorsFor(file);
       const techIcon = techIconFor(file);
